@@ -115,7 +115,7 @@ face: Brigid, Doun's Mind
 type: Legendary Creature — Kithkin Soldier
 > {T}: Add X {G} or X {W}, where X is the number of other creatures you control.
 > At the beginning of your first main phase, you may pay {W}. If you do, transform Brigid.
-= BROKE at "x" after: {T} : add x {G} or
+= Activated { cost: [Tap], effect: [Where { then: [AddMana(Or([AmountOf { mana: Mana(["G"]), n: X }, AmountOf { mana: Mana(["W"]), n: X }]))], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 = Triggered { trigger: At(PrecombatMain(Yours)), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["W"]))] }] }, IfYouDo([Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])], limits: [] }
 
 ## Cadira, Caller of the Small

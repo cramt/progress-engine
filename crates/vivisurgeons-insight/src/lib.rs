@@ -13715,4 +13715,37 @@ mod round_b123 {
         );
         assert!(!c.contains("In(Hand(You))"), "{c}");
     }
+
+    #[test]
+    fn the_same_amount_of_one_mana_or_another() {
+        // Brigid, Clachan's Heart ([mana-amount-or]).
+        let a = trees(
+            "Creature",
+            "{T}: Add X {G} or X {W}, where X is the number of other creatures you control.",
+        );
+        assert!(a.contains("AddMana(Or([AmountOf { mana: Mana([\"G\"]), n: X }, AmountOf { mana: Mana([\"W\"]), n: X }]))"), "{a}");
+        // Near miss: two different amounts are not this arm's.
+        let b = trees(
+            "Creature",
+            "{T}: Add X {G} or two {W}, where X is the number of other creatures you control.",
+        );
+        assert!(!b.contains("Or([AmountOf"), "{b}");
+    }
+
+    #[test]
+    fn an_even_or_odd_number_of_counters() {
+        // Sab-Sunen, Luxa Embodied ([amount-parity]).
+        let a = trees(
+            "Legendary Creature — Avatar",
+            "This creature can't attack or block unless it has an even number of counters on it.",
+        );
+        assert!(a.contains("AmountParity { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef"), "{a}");
+        assert!(a.contains("parity: Even"), "{a}");
+        let b = trees("Legendary Creature — Avatar", "At the beginning of your first main phase, put a +1/+1 counter on this creature. Then if it has an odd number of counters on it, draw two cards.");
+        assert!(b.contains("parity: Odd"), "{b}");
+        // Near miss: counters of one kind are not this arm's, which reads
+        // every counter together.
+        let c = trees("Legendary Creature — Avatar", "This creature can't attack or block unless it has an even number of +1/+1 counters on it.");
+        assert!(!c.contains("Counter(None)"), "{c}");
+    }
 }

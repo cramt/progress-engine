@@ -398,7 +398,7 @@ cost: {5}{R}
 > When this enchantment enters, choose four nonenchantment permanents you don't control and put an aim counter on each of them.
 > At the beginning of your end step, if two or more permanents you don't control have an aim counter on them, destroy one of those permanents at random.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* chosen */ Objects { quant: N(N(4)), filter: Filter { alts: [[Non("enchantment")]], kind: Some(Permanent), posts: [NotControlledBy(You)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), PutCounters { n: N(1), kind: "aim", on: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
-= BROKE at "an" after: at the beginning of your end step , if two or more permanents you don't control have
+= BROKE at "aim" after: at the beginning of your end step , if two or more permanents you don't control have an
 
 ## Hazardroot Herbalist
 face: Hazardroot Herbalist

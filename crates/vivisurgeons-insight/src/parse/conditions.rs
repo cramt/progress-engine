@@ -1042,6 +1042,18 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let counters = Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Counter(Some(kind))), posts: vec![Post::On(Box::new(what.clone()))], ..Filter::default() } };
                     Some(Condition::AmountIs { n: Amount::CountOf(Box::new(counters)), op: Op::Ge, value: Amount::N(value) })
                 },
+                // "unless it has an even number of counters on it", "if it
+                // has an odd number of counters on it" (Sab-Sunen): counters
+                // of every kind together ([amount-parity]).
+                |p| {
+                    p.one_of(&["has", "have"])?;
+                    p.word("an")?;
+                    let parity = alt!(p; |p| p.word("odd").map(|_| Parity::Odd), |p| p.word("even").map(|_| Parity::Even))?;
+                    p.words("number of counters on")?;
+                    p.one_of(&["it", "them"])?;
+                    let counters = Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Counter(None)), posts: vec![Post::On(Box::new(what.clone()))], ..Filter::default() } };
+                    Some(Condition::AmountParity { n: Amount::CountOf(Box::new(counters)), parity })
+                },
                 // "if this enchantment has no charge counters on it".
                 // "When this creature dies, if it had no counters on it"
                 // (Unstoppable Slasher): as it was when it left.

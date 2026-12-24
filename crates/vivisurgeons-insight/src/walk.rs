@@ -553,6 +553,9 @@ impl Walk for Condition {
                 Walk::walk(n, v);
                 Walk::walk(value, v);
             }
+            Condition::AmountParity { n, .. } => {
+                Walk::walk(n, v);
+            }
             Condition::SameName { what, as_any_of } => {
                 Walk::walk(what, v);
                 for x0 in (as_any_of).iter_mut() {

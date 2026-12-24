@@ -15450,6 +15450,32 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("mana");
         }
         Condition::AmountIs { n, op, value } => amount_is(o, n, *op, value),
+        // "it has an even number of counters on it" ([amount-parity]).
+        Condition::AmountParity { n, parity } => {
+            let on = match n {
+                Amount::CountOf(c) => c.filter.posts.iter().find_map(|q| match q {
+                    Post::On(x) => Some(x),
+                    _ => None,
+                }),
+                _ => None,
+            };
+            let word = match parity {
+                Parity::Odd => "odd",
+                Parity::Even => "even",
+            };
+            if let Some(x) = on {
+                pronoun_or(o, x, syn::it, |o| objects(o, x));
+                o.verb("have", obj_num(x));
+                o.w("an");
+                o.w(word);
+                o.w("number of counters on");
+                syn::it(o);
+            } else {
+                amount(o, n);
+                o.w("is");
+                o.w(word);
+            }
+        }
         Condition::SameName { what, as_any_of } => {
             objects(o, what);
             o.verb("have", obj_num(what));

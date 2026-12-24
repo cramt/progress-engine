@@ -399,7 +399,24 @@ pub(super) fn mana_add(p: &mut P) -> Option<ManaAdd> {
         },
         |p| { p.words("an amount of")?; let m = mana(p)?; p.words("equal to")?; let n = measure(p)?; Some(ManaAdd::AmountOf { mana: m, n }) },
         // "Add six {G}".
-        |p| { let n = amount(p)?; let m = mana(p)?; Some(ManaAdd::AmountOf { mana: m, n }) },
+        |p| {
+            let n = amount(p)?;
+            let m = mana(p)?;
+            let first = ManaAdd::AmountOf { mana: m, n: n.clone() };
+            // "Add X {G} or X {W}" (Brigid, Clachan's Heart): the same
+            // amount of one symbol or of the other, one chosen as the
+            // mana is added ([mana-amount-or]).
+            let other = p.attempt(|p| {
+                p.word("or")?;
+                let again = amount(p)?;
+                let m = mana(p)?;
+                (again == n).then_some(ManaAdd::AmountOf { mana: m, n: again })
+            });
+            Some(match other {
+                Some(o) => ManaAdd::Or(vec![first, o]),
+                None => first,
+            })
+        },
         |p| {
             p.words("an amount of mana")?;
             let (pick, within) = mana_pick(p)?;

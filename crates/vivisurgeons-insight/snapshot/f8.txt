@@ -768,8 +768,8 @@ cost: {3}{G}{U}
 > Sab-Sunen can't attack or block unless it has an even number of counters on it. (Zero is even.)
 > At the beginning of your first main phase, put a +1/+1 counter on Sab-Sunen. Then if it has an odd number of counters on it, draw two cards.
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "indestructible", param: None }])
-= BROKE at "an" after: ~ can't attack or block unless it has
-= BROKE at "an" after: at the beginning of your first main phase , put a <pt> counter on ~ . then if it has
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantAttackOrBlock, AmountParity { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), parity: Even }) }])
+= Triggered { trigger: At(PrecombatMain(Yours)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: AmountParity { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), parity: Odd }, then: [Draw { who: You, n: N(2) }] }], limits: [] }
 
 ## Scrapper Champion
 face: Scrapper Champion

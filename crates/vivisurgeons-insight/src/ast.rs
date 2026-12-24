@@ -6134,6 +6134,12 @@ pub enum Condition {
         op: Op,
         value: Amount,
     },
+    /// "it has an even number of counters on it" (Sab-Sunen): an amount of
+    /// the parity said, zero being even ([amount-parity]).
+    AmountParity {
+        n: Amount,
+        parity: Parity,
+    },
     /// "it has the same name as another creature you control or a creature
     /// card in your graveyard".
     SameName {

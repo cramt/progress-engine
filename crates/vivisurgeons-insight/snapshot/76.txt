@@ -997,7 +997,7 @@ cost: {1}{B}{R}{G}
 > Flying, haste
 > Whenever Xira attacks, put an egg counter on another target creature without an egg counter on it. When that creature dies, if it has an egg counter on it, draw a card and create a 1/1 black Insect creature token with flying.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "an" after: whenever ~ attacks , put an egg counter on another target creature without an egg counter on it . when that creature dies , if it has
+= BROKE at "egg" after: whenever ~ attacks , put an egg counter on another target creature without an egg counter on it . when that creature dies , if it has an
 
 ## Yavimaya Elder
 face: Yavimaya Elder
