@@ -13275,4 +13275,24 @@ mod round_b121 {
         );
         assert!(!ever.contains("action: \"surveil\""), "{ever}");
     }
+
+    #[test]
+    fn also_deals_is_a_damage() {
+        // Misthios's Fury ([also-deals]).
+        let fury = trees(
+            "Instant",
+            "Some Card deals 3 damage to target creature. If you control an Equipment, Some Card also deals 2 damage to that creature's controller.",
+        );
+        assert!(
+            fury.contains("then: [Damage { source: Some(Objects { quant: SelfRef"),
+            "{fury}"
+        );
+        // Near miss: a bare "it" before "also" is refused (Goblin Barrage:
+        // the spell, not the creature the nearest fit would take).
+        let barrage = trees(
+            "Instant",
+            "Some Card deals 4 damage to target creature. If this spell was kicked, it also deals 4 damage to target player or planeswalker.",
+        );
+        assert!(barrage.starts_with("[None"), "{barrage}");
+    }
 }

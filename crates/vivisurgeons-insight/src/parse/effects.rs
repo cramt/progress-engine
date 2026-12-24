@@ -1030,6 +1030,21 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         },
         |p| {
             let source = p.attempt(objects);
+            // "If the gift was promised, ~ also deals 3 damage to that
+            // creature's controller" (Blooming Blast): "also" says only
+            // that a damage came before ([also-deals]). Not after a bare
+            // "it": "If this spell was kicked, it also deals 4 damage"
+            // (Goblin Barrage) is the spell, which the nearest-fit binder
+            // would take for the creature the first damage was dealt to.
+            if let Some(s) = &source {
+                if p.peek_word() == Some("also") {
+                    let it = Objects { quant: Quant::Unresolved(Hint::Antecedent), filter: Filter::default() };
+                    if *s == it {
+                        return None;
+                    }
+                    p.bump();
+                }
+            }
             p.verb("deal")?;
             let (n, to) = alt!(p;
                 |p| { let n = amount(p)?; p.word("damage")?; p.word("to")?; Some((n, recipients(p)?)) },

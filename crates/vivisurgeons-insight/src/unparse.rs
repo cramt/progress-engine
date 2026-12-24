@@ -7364,8 +7364,15 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             ) if same_subject(s1, s2) => {
                 let subject = out(|o| objects(o, s2));
                 let n = subject.0.len();
+                // The subject, `damage`'s optional "also" ([also-deals])
+                // and the verb.
+                let head = out(|o| {
+                    objects(o, s2);
+                    syn::also(o);
+                    o.verb("deal", obj_num(s2));
+                });
                 let pred = out(|o| o.0.extend(full.0.iter().skip(n).cloned()));
-                let no_verb = out(|o| o.0.extend(full.0.iter().skip(n + 1).cloned()));
+                let no_verb = out(|o| o.0.extend(full.0.iter().skip(head.0.len()).cloned()));
                 let alone = out(|o| syn::gapped(o, pred.clone(), no_verb));
                 syn::subject(o, subject, alone, pred);
             }
@@ -8963,7 +8970,11 @@ fn damage(o: &mut Out, source: &Option<Objects>, n: &Amount, to: &[Recipient], c
             objects(o, s);
             o.verb("deal", Num::Pl);
         }
-        Some(s) => obj_subj(o, s, "deal"),
+        Some(s) => {
+            objects(o, s);
+            syn::also(o);
+            o.verb("deal", obj_num(s));
+        }
         None => o.verb("deal", Num::Any),
     }
     if to[..] == [Recipient::Same] {
