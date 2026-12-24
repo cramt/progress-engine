@@ -1625,6 +1625,8 @@ impl Game {
                     .count() as u32
                     >= *at_least
             }
+            lower::ThisTurn::GainedLife => self.player(you).gained_life > 0,
+            lower::ThisTurn::OpponentLostLife => self.opponent_lost_life(you),
         }
     }
 

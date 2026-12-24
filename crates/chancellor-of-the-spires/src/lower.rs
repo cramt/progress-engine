@@ -2888,6 +2888,12 @@ pub enum ThisTurn {
     /// spells the filter matches, cast by the asking ability's controller,
     /// by their characteristics as each became cast (CR 601.2i).
     YouCast { spells: CardFilter, at_least: u32 },
+    /// Infusion's "if you gained life this turn": the asking ability's
+    /// controller gained one or more life (CR 119.9: gaining 0 is no gain).
+    GainedLife,
+    /// "If an opponent lost life this turn": a player other than the
+    /// asking ability's controller did (CR 119.3).
+    OpponentLostLife,
 }
 
 /// What an "instead" asks of the game as its spell resolves, other than
@@ -9737,6 +9743,15 @@ impl<'a> Scope<'a> {
                 than: self.compared_amount(value)?,
                 then: self.effects(then)?,
             },
+            // Infusion's "If you gained life this turn, that creature's
+            // controller loses 3 life": what happened this turn, read as
+            // the instruction is followed (CR 608.2c), "you" its
+            // controller (CR 109.5).
+            i::Effect::If { cond, then, .. } if this_turn(cond).is_some() => Effect::IfThisTurn {
+                cond: this_turn(cond).expect("matched")?,
+                holds: true,
+                then: self.effects(then)?,
+            },
             // "Then if it has no ice counters on it" (Thing in the Ice), of
             // the ability's source, as it is or last existed (CR 608.2h).
             i::Effect::If { cond, then, .. } if source_has_no_counters(cond).is_some() => {
@@ -11071,6 +11086,13 @@ impl<'a> Scope<'a> {
                 }
                 if let Some(cond) = this_turn(cond) {
                     let cond = cond?;
+                    // Asked twice, around the damage and around its
+                    // "instead": damage to a player is life lost (CR
+                    // 120.3a), and lifelink's life gained (CR 702.15b), so
+                    // the first could make the second hold.
+                    if matches!(cond, ThisTurn::GainedLife | ThisTurn::OpponentLostLife) {
+                        return Err("an instead, for life gained or lost this turn".into());
+                    }
                     let replaced = self.effect(&effects[k])?;
                     let instead = self.instead(&effects[k], &replaced, then)?;
                     let damage =
@@ -13645,6 +13667,8 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
                 Ok(ThisTurn::YouCast { spells, at_least })
             }))
         }
+        i::Event::GainsLife(i::Player::You) => Some(Ok(ThisTurn::GainedLife)),
+        i::Event::LosesLife(i::Player::AnOpponent) => Some(Ok(ThisTurn::OpponentLostLife)),
         _ => None,
     };
     let warped = |e: &i::Event| {

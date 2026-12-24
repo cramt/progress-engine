@@ -3567,6 +3567,15 @@ ends with the turn. **That ran 2 more cards, 1,724 of 3,825 (45.1%),
 1,425 of them whole (37.3%)**: Thornfist Striker and Ulna Alley
 Shopkeep, both whole.
 
+Then the same conditions said of an instruction rather than of a
+trigger: Old-Growth Educator's "put two +1/+1 counters on it if you
+gained life this turn" and Thoughtweft Charge's "If a creature entered
+the battlefield under your control this turn, draw a card", read as the
+instruction is followed (CR 608.2c), "you" its controller (CR 109.5).
+**That ran 3 more cards, 1,728 of 3,825 (45.2%), 1,428 of them whole
+(37.3%)**: Old-Growth Educator, Poisoner's Apprentice and Thoughtweft
+Charge, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

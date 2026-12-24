@@ -2038,6 +2038,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(1, 1)),
         ),
+        // Instructions conditioned on what happened this turn: Old-Growth
+        // Educator's and Thoughtweft Charge's shapes.
+        "Test Infused Grower" => (
+            "Creature — Elf",
+            "{0}",
+            "Infusion — When this creature enters, put two +1/+1 counters on it if you gained life this turn.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Charge" => (
+            "Instant",
+            "{0}",
+            "If a creature entered the battlefield under your control this turn, draw a card.",
+            vec![],
+            None,
+        ),
+        "Test Bloodied Draw" => (
+            "Instant",
+            "{0}",
+            "If an opponent lost life this turn, draw a card.",
+            vec![],
+            None,
+        ),
+        "Test Bleed" => ("Instant", "{0}", "Each opponent loses 1 life.", vec![], None),
         // An artifact creature with flash, for them to cast on my turn.
         "Test Ambusher" => (
             "Artifact Creature — Construct",
@@ -5628,6 +5652,85 @@ fn infusion_pumps_while_its_controller_gained_life_this_turn() {
     assert_eq!(pt_of(&game, bear), pt(3, 1), "I gained life");
     my_next_main(&mut game);
     assert_eq!(pt_of(&game, bear), pt(1, 1), "last turn");
+}
+
+/// An instruction's "if you gained life this turn" (CR 608.2c), read as
+/// it is followed, "you" its controller (CR 109.5): their gain puts no
+/// counters on the first Grower, mine two on the second.
+#[test]
+fn an_instruction_if_you_gained_life_this_turn_is_its_controllers() {
+    let mut game = deal_both(
+        &[("Test Infused Grower", 30), ("Test Small Mercy", 30)],
+        &[("Test Small Mercy", 60)],
+        &[("Test Infused Grower", 2), ("Test Small Mercy", 1)],
+        &[("Test Small Mercy", 1)],
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(&mut game, THEM, "Test Small Mercy", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Infused Grower", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let first = creature(&game, "Test Infused Grower").unwrap();
+    assert_eq!(pt_of(&game, first), pt(1, 1), "they gained life");
+    cast(&mut game, "Test Small Mercy", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Infused Grower", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let second = game
+        .characteristics()
+        .iter()
+        .find(|(id, c)| **id != first && c.pt == Some(pt(3, 3)))
+        .map(|(id, _)| *id);
+    assert!(second.is_some(), "I gained life: a 3/3 Grower");
+}
+
+/// "If a creature entered the battlefield under your control this turn,
+/// draw a card", read as it is followed (CR 608.2c): their Ambusher entering draws nothing, my
+/// Memnite a card.
+#[test]
+fn an_instruction_if_a_creature_entered_under_your_control() {
+    let mut game = watching_against("Test Charge", &[("Test Charge", 15)], "Test Ambusher");
+    they_ambush(&mut game);
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Charge", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand - 1, "theirs entered");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Charge", None);
+    resolve(&mut game);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand - 2,
+        "mine entered, a card drawn"
+    );
+}
+
+/// "If an opponent lost life this turn" (CR 119.3): nothing drawn before
+/// they lose any, a card after.
+#[test]
+fn an_instruction_if_an_opponent_lost_life_this_turn() {
+    let mut game = deal(
+        &[("Test Bloodied Draw", 30), ("Test Bleed", 30)],
+        &[("Island", 60)],
+        &[("Test Bloodied Draw", 2), ("Test Bleed", 1)],
+    );
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Bloodied Draw", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand - 1, "none lost");
+    cast(&mut game, "Test Bleed", None);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    cast(&mut game, "Test Bloodied Draw", None);
+    resolve(&mut game);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand - 2,
+        "they lost 1, a card drawn"
+    );
 }
 
 /// "If two or more creatures died this turn" counts them (CR 700.4): one
@@ -35747,4 +35850,31 @@ fn two_triggers_limited_to_once_each_turn_both_resolve_after_ordering() {
     }
     assert!(ordered, "two triggers of mine at once");
     assert_eq!(game.player(ME).life(), life + 2);
+}
+
+/// Void's "instead" asks its condition around the damage and again
+/// around what replaces it, so a condition the damage itself can change
+/// is refused: damage to a player is life lost (CR 120.3a), lifelink's
+/// life gained (CR 702.15b). What left the battlefield the damage doesn't
+/// change before state-based actions.
+#[test]
+fn an_instead_of_life_this_turn_is_refused() {
+    let reads = |text: &str| {
+        let c = CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Test Bleed")
+        };
+        Game::reads(&c).0.map(|u| u.node)
+    };
+    for life in ["an opponent lost life", "you gained life"] {
+        assert_eq!(
+            reads(&format!("Test Bleed deals 2 damage to any target.\nVoid — Test Bleed deals 4 damage instead if {life} this turn.")).as_deref(),
+            Some("an instead, for life gained or lost this turn"),
+            "{life}"
+        );
+    }
+    assert_eq!(
+        reads("Test Bleed deals 2 damage to any target.\nVoid — Test Bleed deals 4 damage instead if a nonland permanent left the battlefield this turn."),
+        None
+    );
 }
