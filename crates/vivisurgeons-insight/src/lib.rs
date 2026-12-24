@@ -13356,4 +13356,17 @@ mod round_b121 {
         );
         assert!(!one.contains("or: Some("), "{one}");
     }
+
+    #[test]
+    fn players_cant_draw_cards() {
+        // Omen Machine, Mornsong Aria ([cant-draw-cards]).
+        let aria = trees("Enchantment", "Players can't draw cards or gain life.");
+        assert!(
+            aria.contains("rules: [CantDrawCards, CantGainLife]"),
+            "{aria}"
+        );
+        // Near miss: "draw extra cards" is not every draw.
+        let extra = trees("Enchantment", "Players can't draw extra cards.");
+        assert!(!extra.contains("CantDrawCards"), "{extra}");
+    }
 }

@@ -8375,6 +8375,7 @@ fn player_rule(o: &mut Out, r: &PlayerRule) {
             o.w("during their untap steps");
         }
         PlayerRule::CantGainLife => o.w("gain life"),
+        PlayerRule::CantDrawCards => o.w("draw cards"),
         PlayerRule::CantLoseLife => o.w("lose life"),
         PlayerRule::CantLoseGame => o.w("lose the game"),
         PlayerRule::NoLossForZeroLife => {

@@ -3515,6 +3515,9 @@ pub enum PlayerRule {
         what: Filter,
     },
     CantGainLife,
+    /// "Players can't draw cards" (Omen Machine): no card is drawn, by any
+    /// effect or the draw step (CR 121.1) ([cant-draw-cards]).
+    CantDrawCards,
     /// "can't lose life": no exchange or new life total lowers it, and no
     /// life can be paid (CR 119.8).
     CantLoseLife,

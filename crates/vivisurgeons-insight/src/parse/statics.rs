@@ -2426,6 +2426,8 @@ pub(super) fn player_rule_bare(p: &mut P) -> Option<PlayerRule> {
             Some(PlayerRule::CantUntapMoreThan { n, what })
         },
         |p| p.words("gain life").map(|_| PlayerRule::CantGainLife),
+        // "Players can't draw cards" ([cant-draw-cards]).
+        |p| p.words("draw cards").map(|_| PlayerRule::CantDrawCards),
         |p| p.words("lose life").map(|_| PlayerRule::CantLoseLife),
         |p| p.words("lose the game").map(|_| PlayerRule::CantLoseGame),
         |p| p.words("win the game").map(|_| PlayerRule::CantWinGame),
