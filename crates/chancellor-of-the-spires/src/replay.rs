@@ -10344,6 +10344,13 @@ impl Driver<'_> {
                     then.iter().any(|e| matches!(e, lower::Effect::Draw { .. }))
                 }) {
                     self.act(Answer::May(true))?;
+                    // Reactor Raid's "You may sacrifice an artifact or
+                    // creature. If you do, draw two cards.": the draw
+                    // shows it paid, and which, the lines after it.
+                    if let Decision::Sacrifice { .. } = self.game().decision() {
+                        let at = self.at;
+                        self.sacrifice_unprinted(at, &format!("for {name}'s draw"))?;
+                    }
                     return Ok(());
                 }
                 asks = true;
@@ -13254,6 +13261,37 @@ impl Driver<'_> {
         let Decision::May { player, .. } = self.game().decision() else {
             unreachable!("waiting on a \"may\"")
         };
+        // Springbloom Druid's "you may sacrifice a land. If you do,
+        // search …", a sacrifice the log doesn't print either (Reactor
+        // Raid's, 961756974): paid first, what follows "if you do" the
+        // lines after it, and declining the way back; which permanent,
+        // what those lines show.
+        let copies = self
+            .game()
+            .waiting_may()
+            .is_some_and(|then| then.iter().any(|e| matches!(e, lower::Effect::May(_, inner) if inner.as_slice() == [lower::Effect::CopySelf])));
+        if !copies {
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Answer(
+                    Answer::May(false),
+                    format!("declined {name}'s sacrifice"),
+                )],
+                knew: self.knew(),
+                back: Back::Any,
+            });
+            self.act(Answer::May(true))?;
+            let at = self.at;
+            self.did(at, format!("paid {name}'s \"may\", which no line declines"));
+            if let Decision::Sacrifice { .. } = self.game().decision() {
+                self.sacrifice_unprinted(at, &format!("for {name}'s \"may\""))?;
+            }
+            return Ok(());
+        }
         if self.copied_line(player, &name).is_some() {
             self.act(Answer::May(true))?;
             let at = self.at;

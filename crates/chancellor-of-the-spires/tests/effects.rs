@@ -538,6 +538,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // A "may" priced by two lands.
+        "Test Two-Land Toll" => (
+            "Sorcery",
+            "{0}",
+            "You may sacrifice two lands. If you do, draw a card.",
+            vec![Color::Green],
+            None,
+        ),
         // One only during its controller's turn.
         "Test Daytime Vestige" => (
             "Creature — Eldrazi",
@@ -16117,20 +16125,107 @@ fn annihilator_has_the_defending_player_sacrifice_a_permanent() {
     assert_eq!(theirs(&game).len(), before - 1);
 }
 
-/// CR 701.21a: Springbloom Druid's "you may sacrifice a land. If you do,
-/// search …" is refused by name: a "may"'s sacrifice pays for what
-/// follows, and as many lands as there are, none, would not.
+/// CR 608.2d, 701.21a: Springbloom Druid's "you may sacrifice a land. If
+/// you do, search your library for up to two basic land cards": taken,
+/// I choose the land as it resolves, and then the search follows.
 #[test]
-fn a_may_s_sacrifice_is_refused() {
-    let game = deal_both(
+fn springbloom_druid_sacrifices_a_land_chosen_then_searches() {
+    let mut game = deal(
         &[("Forest", 40), ("Springbloom Druid", 20)],
         &[("Forest", 60)],
-        &[("Springbloom Druid", 1)],
-        &[],
+        &[("Forest", 3), ("Springbloom Druid", 1)],
     );
-    let druid = in_hand(&game, ME, "Springbloom Druid").unwrap();
-    let refusal = game.refusal(druid).expect("refused");
-    assert_eq!(refusal.node, "sacrificing permanents as a \"may\"");
+    for _ in 0..2 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Springbloom Druid", None);
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let d = step(&mut game, Answer::May(true));
+    let Decision::Sacrifice { count, legal, .. } = d else {
+        panic!("the land to sacrifice: {d:?}")
+    };
+    assert_eq!(count, 1);
+    assert_eq!(legal.len(), 3, "my three Forests, not the Druid");
+    let forest = legal[1];
+    let d = step(&mut game, Answer::Sacrifice(vec![forest]));
+    assert!(!game.permanents().contains_key(&forest));
+    assert!(matches!(d, Decision::Search { player: ME, .. }), "{d:?}");
+}
+
+/// CR 608.2c: Springbloom Druid's "may" declined, nothing is sacrificed
+/// and the search after "if you do" isn't followed.
+#[test]
+fn springbloom_druid_declined_sacrifices_and_searches_nothing() {
+    let mut game = deal(
+        &[("Forest", 40), ("Springbloom Druid", 20)],
+        &[("Forest", 60)],
+        &[("Forest", 3), ("Springbloom Druid", 1)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Springbloom Druid", None);
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let lands = game.permanents().len();
+    let d = step(&mut game, Answer::May(false));
+    assert!(matches!(d, Decision::Priority { .. }), "no search: {d:?}");
+    assert_eq!(game.permanents().len(), lands);
+}
+
+/// CR 608.2d: "You may sacrifice two lands. If you do, draw a card." is no
+/// option with one land, so it isn't offered and no card is drawn; with
+/// two it is, and both go.
+#[test]
+fn a_may_priced_by_more_than_i_control_isnt_offered() {
+    let mut game = deal(
+        &[("Forest", 40), ("Test Two-Land Toll", 20)],
+        &[("Forest", 60)],
+        &[("Forest", 2), ("Test Two-Land Toll", 2)],
+    );
+    play(&mut game, "Forest");
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Two-Land Toll", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "not offered: {d:?}");
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand - 1,
+        "the spell cast, nothing drawn"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Two-Land Toll", None);
+    let hand = game.player(ME).hand().len();
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Sacrifice { count, legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the lands to sacrifice")
+    };
+    assert_eq!((count, legal.len()), (2, 2));
+    step(&mut game, Answer::Sacrifice(legal.clone()));
+    assert!(legal.iter().all(|l| !game.permanents().contains_key(l)));
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "a card drawn");
+}
+
+/// High-Society Hunter's "you may sacrifice another creature" is still
+/// refused by name: only a sacrifice of one or a number of permanents is
+/// a "may"'s price, and "another" needs the ability's source, which the
+/// choice of what to sacrifice doesn't see.
+#[test]
+fn a_may_s_sacrifice_of_another_is_refused() {
+    let (refused, _) = Game::reads(&card("High-Society Hunter"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "sacrificing permanents as a \"may\""
+    );
 }
 
 /// CR 702.74a, 113.6k, 603.4: Nulldrifter cast for its evoke cost: its

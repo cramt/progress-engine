@@ -556,6 +556,8 @@ const INDEXED: &[&str] = &[
     "Ill-Timed Explosion",
     "Hill Giant",
     "Stock Up",
+    "Springbloom Druid",
+    "Excavating Anurid",
 ];
 
 fn index() -> &'static IndexFile {
@@ -6327,6 +6329,121 @@ fn a_choice_of_two_of_the_cards_looked_at_stops_the_replay_by_name() {
         matches!(stop, Stop::Unfollowed { event, card: None } if event == "a choice of 2 of the cards looked at"),
         "{stop:?} at {}",
         g.entries[*entry].text
+    );
+}
+
+/// Springbloom Druid's "you may sacrifice a land. If you do, search your
+/// library for up to two basic land cards": the log prints neither the
+/// sacrifice nor the search, so the "may" is paid first, declining the
+/// way back. Paying explains the next turn's five lands for Nissa:
+/// three, one sacrificed, two found and the land drop.
+#[test]
+fn a_may_s_sacrifice_no_line_prints_is_paid_for_what_follows() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Springbloom Druid].
+        alice puts a triggered ability from [Springbloom Druid] onto the stack (When this creature enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them...).
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Nissa, Who Shakes the World].
+        Turn 4: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ");
+    // Nissa's own mana trigger is refused as she is cast: past the
+    // Druid, at the line it needed paid.
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. } if card == "Nissa, Who Shakes the World"),
+        "{:?}",
+        r.end
+    );
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "sacrificed Forest for Springbloom Druid's \"may\""),
+        "{:#?}",
+        r.trace
+    );
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("paid Springbloom Druid's")),
+        "{:#?}",
+        r.trace
+    );
+}
+
+/// Excavating Anurid's "you may sacrifice a land. If you do, draw a
+/// card.": the draw's line shows the "may" taken, and the land sacrificed,
+/// which no line prints, is chosen by the lines after it.
+#[test]
+fn a_draw_shows_a_may_s_sacrifice_paid() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 4: alice
+        alice draws a card.
+        alice plays [Forest].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 5: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Excavating Anurid].
+        alice puts a triggered ability from [Excavating Anurid] onto the stack (When this creature enters, you may sacrifice a land. If you do, draw a card.).
+        alice draws a card with [Excavating Anurid].
+        Turn 5: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "sacrificed Forest for Excavating Anurid's draw"),
+        "{:#?}",
+        r.trace
     );
 }
 

@@ -9483,8 +9483,8 @@ impl<'a> Scope<'a> {
             // 608.2d), and "the player" after it is the one who paid. Only
             // where what it buys is a copy of the spell: the log prints
             // neither the sacrifice nor the choice, and the replay reads
-            // them from the copy's line alone. Springbloom Druid's "you may
-            // sacrifice a land. If you do, search …" stays refused.
+            // them from the copy's line alone. Any other "may" priced by
+            // a sacrifice is the arm after this one's.
             i::Effect::May { who, then }
                 if matches!(then.as_slice(), [i::Effect::Sacrifice { who: w, what }, i::Effect::May { who: i::Player::That, then: copy }]
                     if w == who
@@ -9529,6 +9529,31 @@ impl<'a> Scope<'a> {
                     owed,
                     then: then?,
                 }
+            }
+            // Springbloom Druid's "you may sacrifice a land. If you do,
+            // search …": the sacrifice is the price of what follows, so
+            // the "may" is offered only to a player who controls enough to
+            // pay all of it (CR 608.2d), and what follows is followed only
+            // if it was paid (CR 608.2c). The player who sacrifices is the
+            // one asked, and chooses which as it resolves (CR 608.2d,
+            // 701.21a).
+            i::Effect::May {
+                who: i::Player::You,
+                then,
+            } if matches!(then.first(), Some(i::Effect::Sacrifice { who: i::Player::You, what })
+                if matches!(what.quant, Quant::One | Quant::N(i::Amount::N(_)))
+                    && self.made_by(what).is_none()) =>
+            {
+                let who = self.who(&i::Player::You)?;
+                let price = self.effect(&then[0])?;
+                if !matches!(price.as_slice(), [Effect::SacrificeChosen { who: w, .. }] if *w == who)
+                {
+                    return Err("a \"may\" priced by a sacrifice the engine can't ask".into());
+                }
+                let outer = std::mem::replace(&mut self.in_may, true);
+                let rest = self.effects(&then[1..]);
+                self.in_may = outer;
+                Effect::May(who, price.into_iter().chain(rest?).collect())
             }
             i::Effect::May { who, then } => {
                 // "Target opponent may investigate": the action is theirs,

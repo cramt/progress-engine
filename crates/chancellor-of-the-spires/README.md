@@ -1381,11 +1381,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-21 366 of the 500 replay to
-the end and 88.02% of their lines are followed** (27,866 of 31,659), 3
+Worked card by card from there, **on 2026-12-24 366 of the 500 replay to
+the end and 88.04% of their lines are followed** (27,874 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 414 games have no card the engine refuses before any game (from 21). The
+and 416 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2930,7 +2930,12 @@ and "or fewer" refused, since a player who left the game has none there
 (CR 800.4a); and "each opponent mills two cards" (CR 701.17a), among
 several opponents refused by name, as the log prints a line apiece:
 Thieves' Guild Enforcer, whose game now stops at Kitsune's Technique's
-sneak.
+sneak. And a "may" priced by its player's sacrifice, offered only to
+one who can pay all of it (CR 608.2d), what follows "if you do" only
+if paid, the sacrifice chosen by the lines after it since no line
+prints it, a draw of the card's showing it taken: Reactor Raid's "You
+may sacrifice an artifact or creature. If you do, draw two cards.",
+whose game now stops at Michelangelo's Technique's hidden find.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with
@@ -3606,6 +3611,19 @@ creature cards from among them") is still refused. The replay, which
 would take the first two and couldn't take them back, stops there by
 name. **That ran 2 more cards, 1,736 of 3,825 (45.4%), 1,436 of them
 whole (37.5%)**: Rakshasa's Bargain and Stock Up, both whole.
+
+Then Springbloom Druid's "you may sacrifice a land. If you do, search
+your library for up to two basic land cards": a "may" whose first
+instruction is its player's sacrifice of one or a number of permanents
+is offered only to a player who can pay all of it (CR 608.2d), the
+permanents chosen as it resolves, and what follows "if you do" is
+followed only if it was paid. The log prints neither the sacrifice nor
+the choice, so the replay takes the "may" first, declining the way
+back, and chooses the permanent by the lines after it; a draw line of
+the card's shows it taken. **That ran 6 more cards, 1,744 of 3,825
+(45.6%), 1,443 of them whole (37.7%)**: Entrust the Spark; In the Pale
+Moonlight; Larval Scoutlander; Midgar, City of Mako // Reactor Raid;
+Springbloom Druid; and Vengeful Villagers.
 
 ## Speed
 
