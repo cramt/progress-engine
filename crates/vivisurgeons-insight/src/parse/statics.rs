@@ -1013,7 +1013,7 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             // "is a Wizard in addition to its other types and has …": the
             // types are added, which the rule before or the predicate list reads.
             if matches!(p.peek_word(), Some("with" | "in")) { return None; }
-            Some(vec![Static::Is { what, types }])
+            Some(vec![is_static(what, types)])
         },
         |p| {
             p.words("you may play")?;
@@ -2318,7 +2318,7 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 colors.append(&mut types);
                 types = colors;
             }
-            let mut v = vec![Static::Is { what: what.clone(), types: set_of(types.clone()) }];
+            let mut v = vec![is_static(what.clone(), set_of(types.clone()))];
             if p.attempt(|p| p.word("with")).is_some() {
                 v.push(alt!(p;
                     |p| {
@@ -2511,6 +2511,19 @@ fn static_permission_rules(v: &mut Vec<Static>) {
 /// subtypes of their set, and a color said with them the color (CR 205.1a,
 /// 305.7, 105.3): Blood Moon's lands are still lands, Lignify's Treefolk
 /// and Eye of Nidhogg's black Dragon still creatures ([is-subtypes]).
+/// "Lands you control … are basic", "Enchanted permanent is legendary": a
+/// supertype alone is gained, and the object keeps every type it had (CR
+/// 205.4b; Rootpath Purifier's ruling, [supertype-is-added]). Anything with
+/// a card type, subtype or color in it is set, replacing its own kind.
+fn is_static(what: Objects, types: TypeSet) -> Static {
+    match &types {
+        TypeSet::Listed(v) if !v.is_empty() && v.iter().all(|a| matches!(a, Adj::Supertype(_))) => {
+            Static::AlsoIs { what, types }
+        }
+        _ => Static::Is { what, types },
+    }
+}
+
 fn set_of(g: Vec<Adj>) -> TypeSet {
     let subtype = g.iter().any(|a| matches!(a, Adj::Subtype(_)));
     if subtype && !g.iter().any(|a| matches!(a, Adj::Type(_))) {

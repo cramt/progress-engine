@@ -562,7 +562,7 @@ cost: {4}{U}{U}
 > Enchanted permanent is legendary.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })) }])
 = Static([Control(Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })])
-= Static([Is { what: Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, types: Listed([Supertype("legendary")]) }])
+= Static([AlsoIs { what: Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, types: Listed([Supertype("legendary")]) }])
 
 ## Inner Calm, Outer Strength
 face: Inner Calm, Outer Strength

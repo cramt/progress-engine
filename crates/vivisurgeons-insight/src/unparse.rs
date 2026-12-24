@@ -17015,6 +17015,12 @@ fn static_predicate(o: &mut Out, s: &Static) {
             let land_types = matches!(types, TypeSet::Listed(v) if v.iter().all(is_land_type))
                 || *types == TypeSet::EveryBasicLandType;
             let creature_types = matches!(types, TypeSet::Listed(v) if v.iter().all(|a| matches!(a, Adj::Subtype(_)) && !is_land_type(a)));
+            // A supertype alone is always added ([supertype-is-added]), so
+            // Oracle never says "in addition" for it.
+            let supertypes = matches!(types, TypeSet::Listed(v) if v.iter().all(|a| matches!(a, Adj::Supertype(_))));
+            if supertypes {
+                return;
+            }
             if land_types {
                 syn::other_land_types(o);
             } else if creature_types {

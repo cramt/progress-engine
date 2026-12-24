@@ -922,7 +922,7 @@ cost: {5}{U}{U}
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Supertype("snow")]], kind: Some(Permanent), posts: [In(Battlefield)], or: None } }) }])
 = Activated { cost: [Mana(Mana(["1", "S"]))], effect: [PutCounters { n: N(1), kind: "ice", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }], limits: [] }
-= Static([Is { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [WithCounter(Some("ice"))], or: None } }, types: Listed([Supertype("snow")]) }])
+= Static([AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [WithCounter(Some("ice"))], or: None } }, types: Listed([Supertype("snow")]) }])
 
 ## Ripples of Potential
 face: Ripples of Potential

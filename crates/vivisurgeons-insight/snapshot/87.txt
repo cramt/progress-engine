@@ -620,7 +620,7 @@ cost: {2}{U}{U}
 > If this card is in your opening hand, you may begin the game with it on the battlefield.
 > All nonland permanents are legendary.
 = OpeningHandAction(BeginOnBattlefield { not_starting_player: false, counters: None, if_you_do: [] })
-= Static([Is { what: Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, types: Listed([Supertype("legendary")]) }])
+= Static([AlsoIs { what: Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, types: Listed([Supertype("legendary")]) }])
 
 ## Light of the Legion
 face: Light of the Legion

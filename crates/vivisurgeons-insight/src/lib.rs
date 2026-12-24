@@ -13406,3 +13406,48 @@ mod round_b121 {
         assert!(!added.contains("ChosenColor"), "{added}");
     }
 }
+
+#[cfg(test)]
+mod round_b122 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn a_supertype_alone_is_added() {
+        // Rootpath Purifier, In Bolas's Clutches ([supertype-is-added]).
+        let basic = trees(
+            "Creature — Elemental",
+            "Lands you control and land cards in your library are basic.",
+        );
+        assert!(
+            basic.contains("Static([AlsoIs {") && basic.contains("Supertype(\"basic\")"),
+            "{basic}"
+        );
+        let legendary = trees("Enchantment — Aura", "Enchanted permanent is legendary.");
+        assert!(legendary.contains("Static([AlsoIs {"), "{legendary}");
+        // Near miss: a card type beside the supertype is set, and replaces.
+        let artifact = trees(
+            "Enchantment — Aura",
+            "Enchanted permanent is a legendary artifact.",
+        );
+        assert!(
+            artifact.contains("Static([Is {")
+                && artifact.contains("Supertype(\"legendary\"), Type(\"artifact\")"),
+            "{artifact}"
+        );
+    }
+}
