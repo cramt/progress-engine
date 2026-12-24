@@ -555,6 +555,7 @@ const INDEXED: &[&str] = &[
     "Invert Polarity",
     "Ill-Timed Explosion",
     "Hill Giant",
+    "Stock Up",
 ];
 
 fn index() -> &'static IndexFile {
@@ -6287,6 +6288,46 @@ fn accumulated_knowledge_refuses_to_count_a_graveyard_holding_fact_or_fictions_h
         "alice draws a card with [Accumulated Knowledge]."
     );
     assert!(r.presumed > 0);
+}
+
+/// Stock Up's "Put two of them into your hand" of five cards no log
+/// prints: which two the replay would take first and couldn't take back,
+/// so it stops there by name rather than at a later line those two
+/// don't explain.
+#[test]
+fn a_choice_of_two_of_the_cards_looked_at_stops_the_replay_by_name() {
+    let (g, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Stock Up].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ");
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, card: None } if event == "a choice of 2 of the cards looked at"),
+        "{stop:?} at {}",
+        g.entries[*entry].text
+    );
 }
 
 /// Fact or Fiction cast at the end of bob's turn, its piles unprinted. A

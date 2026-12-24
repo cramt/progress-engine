@@ -530,6 +530,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // Stock Up's two, but only of a kind among them.
+        "Test Choosy Stock" => (
+            "Sorcery",
+            "{U}",
+            "Look at the top five cards of your library. Put two creature cards from among them into your hand and the rest on the bottom of your library in any order.",
+            vec![Color::Blue],
+            None,
+        ),
         // One only during its controller's turn.
         "Test Daytime Vestige" => (
             "Creature — Eldrazi",
@@ -4909,6 +4917,117 @@ fn strategic_planning_takes_one_of_three_and_puts_the_rest_in_the_graveyard() {
     assert!(graveyard.contains(&three[1]) && graveyard.contains(&three[2]));
     assert!(!game.player(ME).library().contains(&three[1]));
     assert_eq!(game.bottomed(), 0);
+}
+
+/// CR 401.4: Stock Up looks at the top five, puts the two chosen into
+/// my hand and the other three on the bottom in the order I give; one
+/// chosen, or the same card twice, is no answer.
+#[test]
+fn stock_up_takes_two_of_five_and_bottoms_the_rest_in_order() {
+    let mut game = deal(
+        &[("Island", 30), ("Stock Up", 30)],
+        &[("Forest", 60)],
+        &[("Island", 3), ("Stock Up", 1)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Island");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Island");
+    cast(&mut game, "Stock Up", None);
+    let five: Vec<CardId> = game.player(ME).library().iter().take(5).copied().collect();
+    let Decision::ChooseAmong { cards, n, .. } = resolve(&mut game) else {
+        panic!("a choice of two")
+    };
+    assert_eq!((cards.clone(), n), (five.clone(), 2));
+    assert!(game.clone().step(Answer::Choose(vec![five[1]])).is_err());
+    assert!(game
+        .clone()
+        .step(Answer::Choose(vec![five[1], five[1]]))
+        .is_err());
+    let hand = game.player(ME).hand().len();
+    let Decision::Arrange { cards, top, .. } =
+        step(&mut game, Answer::Choose(vec![five[1], five[4]]))
+    else {
+        panic!("an order for the rest")
+    };
+    assert_eq!((cards, top), (vec![five[0], five[2], five[3]], false));
+    step(&mut game, Answer::Arrange(vec![five[3], five[0], five[2]]));
+    assert_eq!(game.player(ME).hand().len(), hand + 2);
+    assert!(game.player(ME).hand().contains(&five[1]) && game.player(ME).hand().contains(&five[4]));
+    let library = game.player(ME).library();
+    let bottom: Vec<CardId> = library.iter().skip(library.len() - 3).copied().collect();
+    assert_eq!(bottom, vec![five[3], five[0], five[2]]);
+    assert_eq!(game.bottomed(), 3);
+}
+
+/// CR 608.2c: Rakshasa's Bargain looks at the top four, puts the two
+/// chosen into my hand and the other two into my graveyard.
+#[test]
+fn rakshasas_bargain_takes_two_of_four_and_puts_the_rest_in_the_graveyard() {
+    let mut game = deal(
+        &[("Swamp", 15), ("Forest", 15), ("Rakshasa's Bargain", 30)],
+        &[("Forest", 60)],
+        &[("Swamp", 2), ("Forest", 2), ("Rakshasa's Bargain", 1)],
+    );
+    for land in ["Swamp", "Forest", "Swamp"] {
+        play(&mut game, land);
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Rakshasa's Bargain", None);
+    let four: Vec<CardId> = game.player(ME).library().iter().take(4).copied().collect();
+    let Decision::ChooseAmong { cards, n, .. } = resolve(&mut game) else {
+        panic!("a choice of two")
+    };
+    assert_eq!((cards, n), (four.clone(), 2));
+    step(&mut game, Answer::Choose(vec![four[0], four[2]]));
+    let hand = game.player(ME).hand();
+    assert!(hand.contains(&four[0]) && hand.contains(&four[2]));
+    let graveyard = game.player(ME).graveyard();
+    assert!(graveyard.contains(&four[1]) && graveyard.contains(&four[3]));
+    assert_eq!(game.bottomed(), 0);
+}
+
+/// CR 609.3: Stock Up with one card left in my library looks at it and
+/// puts it into my hand, the most of two it can, with no choice to make.
+#[test]
+fn stock_up_with_one_card_left_takes_it() {
+    // The opening hand is seven, and a turn's draw depends on who
+    // plays first, so the deck that leaves one card is found.
+    let (mut game, last) = (8..12)
+        .find_map(|islands| {
+            let mut game = deal(
+                &[("Island", islands), ("Stock Up", 1)],
+                &[("Forest", 60)],
+                &[("Island", 3), ("Stock Up", 1)],
+            );
+            for _ in 0..2 {
+                play(&mut game, "Island");
+                my_next_main(&mut game);
+            }
+            play(&mut game, "Island");
+            let last: Vec<CardId> = game.player(ME).library().iter().copied().collect();
+            (last.len() == 1).then_some((game, last))
+        })
+        .expect("a deck that leaves one card");
+    cast(&mut game, "Stock Up", None);
+    let d = resolve(&mut game);
+    assert!(
+        !matches!(d, Decision::ChooseAmong { .. }),
+        "no choice: {d:?}"
+    );
+    assert!(game.player(ME).hand().contains(&last[0]));
+    assert!(game.player(ME).library().is_empty());
+}
+
+/// A choice of two of a kind from among the cards looked at is still
+/// refused by name: the binder reads only "two of them", whatever kind
+/// they are.
+#[test]
+fn two_of_a_kind_from_among_the_cards_looked_at_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Choosy Stock"));
+    assert_eq!(refused.expect("refused").node, "With");
 }
 
 /// CR 103.6, 103.6a, 702.11c, 115.4: after the mulligans, Leyline of

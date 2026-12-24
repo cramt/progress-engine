@@ -10584,7 +10584,22 @@ impl<'a> Scope<'a> {
                 out.extend(lowered?);
                 return Ok(out);
             }
-            [o] if o.quant == Quant::N(i::Amount::N(1)) => {
+            // "Put one of them into your hand", Stock Up's "Put two of
+            // them into your hand and the rest on the bottom": that many
+            // of the cards, each chosen, all of them when there are no
+            // more (CR 609.3).
+            // Only "N of them" itself, of more than one: any other filter
+            // of more is the arms' below.
+            [o] if o.quant == Quant::N(i::Amount::N(1))
+                || matches!(o.quant, Quant::N(i::Amount::N(k)) if k > 1)
+                    && o.filter.alts.is_empty()
+                    && o.filter.kind.is_none()
+                    && o.filter.or.is_none()
+                    && matches!(o.filter.posts.as_slice(), [Post::FromAmong(_)]) =>
+            {
+                let Quant::N(i::Amount::N(n)) = o.quant else {
+                    unreachable!("matched")
+                };
                 let from = match o.filter.posts.as_slice() {
                     [Post::FromAmong(among)] if o.filter.alts.is_empty() => {
                         match self.cards(among)? {
@@ -10597,9 +10612,9 @@ impl<'a> Scope<'a> {
                 let into = self.new_slot();
                 self.among.insert(into, from);
                 out.push(if self.exiled == Some(from) {
-                    Effect::ChooseAmongExiled { from, n: 1, into }
+                    Effect::ChooseAmongExiled { from, n, into }
                 } else {
-                    Effect::ChooseAmong { from, n: 1, into }
+                    Effect::ChooseAmong { from, n, into }
                 });
                 // "Choose one of them": the choice the binder made, said
                 // again.

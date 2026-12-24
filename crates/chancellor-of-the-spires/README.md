@@ -482,7 +482,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**55 of Loam's 90 distinct cards are played or cast and resolved, 45 of
+**56 of Loam's 90 distinct cards are played or cast and resolved, 46 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -525,7 +525,8 @@ and Wrenn and Six and Wrenn and Seven, since a planeswalker enters with its
 loyalty, their loyalty abilities carried, 52, 2026-12-19, 53 the same
 day, 54, 2026-12-20, and Lumra, Bellow of the Woods, since its "Then
 return all land cards from your graveyard to the battlefield tapped"
-runs, 55 and 45 whole, 2026-12-21:
+runs, 55 and 45 whole, 2026-12-21, and Stock Up, since "Put two of them
+into your hand" chooses that many, 56 and 46 whole, 2026-12-24:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card and playing
@@ -3596,6 +3597,15 @@ reflexive trigger's as it resolves, since the game counts neither.
 **That ran 4 more cards, 1,734 of 3,825 (45.3%), 1,434 of them whole
 (37.5%)**: Jake Sisko, War Correspondent; South Pole Voyager; Tannuk,
 Memorial Ensign; and Venom Connoisseur, all whole.
+
+Then Stock Up's "Put two of them into your hand and the rest on the
+bottom of your library in any order.": as "one of them" is, that many of
+the cards looked at, chosen as it resolves, all of them when there are no
+more (CR 609.3). Only "two of them" itself is: a kind among them ("two
+creature cards from among them") is still refused. The replay, which
+would take the first two and couldn't take them back, stops there by
+name. **That ran 2 more cards, 1,736 of 3,825 (45.4%), 1,436 of them
+whole (37.5%)**: Rakshasa's Bargain and Stock Up, both whole.
 
 ## Speed
 

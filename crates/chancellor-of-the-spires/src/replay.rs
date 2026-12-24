@@ -5375,7 +5375,7 @@ impl Driver<'_> {
             Decision::ChoosePile { .. } => self.act(Answer::Pile(0)),
             // Cards looked at are hidden alike to the log: which is chosen,
             // and the order they go back in, is nothing it can tell.
-            Decision::ChooseAmong { cards, n, .. } => self.choose_among(cards, n),
+            Decision::ChooseAmong { player, cards, n } => self.choose_among(player, cards, n),
             Decision::ChooseMatching {
                 player,
                 cards,
@@ -12708,7 +12708,21 @@ impl Driver<'_> {
     /// one is chosen and the cards' names differ, a checkpoint to go back
     /// and choose each other one if a later line can't be followed. Hidden
     /// cards are alike, so there is nothing to go back to among them.
-    fn choose_among(&mut self, cards: Vec<CardId>, n: usize) -> Followed {
+    fn choose_among(&mut self, player: PlayerId, cards: Vec<CardId>, n: usize) -> Followed {
+        // Stock Up's "Put two of them into your hand": which two of the
+        // cards looked at (in any library, or exiled), the replay would
+        // take first and never take back, so a later line showing
+        // another would stop the game somewhere else than here. Sylvan
+        // Library's two of its player's hand are left as they were: the
+        // cards drawn are hidden, and hidden cards are alike to the log.
+        // A stop for only a choice among named cards would be narrower.
+        let hand = self.game().player(player).hand();
+        if n > 1 && cards.len() > n && !cards.iter().all(|c| hand.contains(c)) {
+            return Err(Stop::Unfollowed {
+                event: format!("a choice of {n} of the cards looked at"),
+                card: None,
+            });
+        }
         let names: Vec<Option<String>> = {
             let game = self.game();
             cards
