@@ -3815,6 +3815,13 @@ Road Packbeast; Sapling Nursery; Thrumming Hivepool; Travel the
 Overworld; Valkyrie Aerial Unit; and Voyage Home, all whole but Sapling
 Nursery, which carries an activated ability.
 
+Then what an Aura or Equipment is attached to, whatever it is:
+Hardlight Containment's "Enchanted permanent has ward {1}" reads
+"enchanted permanent" as the permanent the source is attached to (CR
+303.4m, 301.5f), with no type to match. **That ran 1 more card, 1,851 of
+3,825 (48.4%), 1,550 of them whole (40.5%)**: Hardlight Containment,
+whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

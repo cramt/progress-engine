@@ -38266,3 +38266,44 @@ fn affinity_for_a_land_type_counts_lands_of_that_type() {
     play(&mut game, "Forest");
     assert_eq!(owed(&game), "{5}{G}{G}");
 }
+
+/// CR 303.4m: Hardlight Containment's "Enchanted permanent has ward {1}."
+/// gives ward to the artifact it enchants, whatever it is, and to nothing
+/// else.
+#[test]
+fn enchanted_permanent_is_whatever_the_aura_enchants() {
+    use chancellor_of_the_spires::model::{Keyword, WardCost};
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Hardlight Containment", 10),
+            ("Ornithopter", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 1),
+            ("Hardlight Containment", 1),
+            ("Ornithopter", 2),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let first = creature(&game, "Ornithopter").unwrap();
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let second = *game
+        .permanents()
+        .keys()
+        .find(|id| **id != first && game.characteristics()[*id].pt.is_some())
+        .expect("the other Ornithopter");
+    cast(
+        &mut game,
+        "Hardlight Containment",
+        Some(vec![Target::Object(first)]),
+    );
+    resolve(&mut game);
+    let ward = |id| game.characteristics()[&id].has(Keyword::Ward(WardCost::Mana(1)));
+    assert!(ward(first));
+    assert!(!ward(second));
+}

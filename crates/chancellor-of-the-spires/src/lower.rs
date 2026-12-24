@@ -2649,6 +2649,17 @@ fn objects(o: &Objects) -> Result<Filter, String> {
         preds.extend(objects(&rest)?.0);
         return Ok(Filter(preds));
     }
+    // "Enchanted permanent", "equipped permanent": whatever the source is
+    // attached to (CR 303.4m, 301.5f), on the battlefield and so a
+    // permanent.
+    if f.alts.is_empty()
+        && f.kind == Some(i::Noun::Permanent)
+        && f.posts.is_empty()
+        && f.or.is_none()
+        && preds == [Pred::AttachedTo]
+    {
+        return Ok(Filter(preds));
+    }
     let [alt] = f.alts.as_slice() else {
         return Err("a filter with alternatives".into());
     };
