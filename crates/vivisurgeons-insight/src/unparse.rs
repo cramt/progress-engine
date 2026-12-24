@@ -12518,6 +12518,11 @@ fn unless_costs(o: &mut Out, cs: &[Cost], n: Num) {
             o.w("to");
             zone(o, &Zone::OwnersHand);
         }
+        // [unless-tap]: "unless you tap an untapped permanent you control".
+        [Cost::TapUntapped(x)] => {
+            o.verb("tap", n);
+            objects(o, x);
+        }
         [Cost::OneOf(v)]
             if v.iter()
                 .all(|c| matches!(c, Cost::Sacrifice(_) | Cost::Discard(_))) =>

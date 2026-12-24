@@ -12871,6 +12871,23 @@ mod round_b116 {
     }
 
     #[test]
+    fn unless_you_tap_an_untapped_permanent() {
+        // Command Bridge ([unless-tap]).
+        let bridge = trees(
+            "Land",
+            "When this land enters, sacrifice it unless you tap an untapped permanent you control.",
+        );
+        assert!(bridge.contains("cost: [TapUntapped(Objects { quant: One, filter: Filter { alts: [[State(Untapped)]]"), "{bridge}");
+        // Near miss: a tap of a permanent the text doesn't say is untapped
+        // is no cost this reads.
+        let tapped = trees(
+            "Land",
+            "When this land enters, sacrifice it unless you tap a permanent you control.",
+        );
+        assert!(!tapped.contains("TapUntapped"), "{tapped}");
+    }
+
+    #[test]
     fn if_it_was_cast_is_a_condition_of_the_object() {
         // Mirror of Life Trapping ([was-cast]): the entering creature was
         // cast, and "all other" cards exiled with it are other than it.

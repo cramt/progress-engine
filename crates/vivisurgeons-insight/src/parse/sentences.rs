@@ -431,6 +431,15 @@ pub(super) fn unless_costs(p: &mut P) -> Option<Vec<Cost>> {
         alt!(p;
             |p| { p.verb("sacrifice")?; objects(p).map(Cost::Sacrifice) },
             |p| { p.verb("discard")?; objects(p).map(Cost::Discard) },
+            // "sacrifice it unless you tap an untapped permanent you
+            // control" (Command Bridge) ([unless-tap]): the cost "tap an
+            // untapped …" says as an activated ability's cost.
+            |p| {
+                p.verb("tap")?;
+                let x = objects(p)?;
+                let untapped = |g: &Vec<Adj>| g.contains(&Adj::State(State::Untapped));
+                (!x.filter.alts.is_empty() && x.filter.alts.iter().all(untapped)).then_some(Cost::TapUntapped(x))
+            },
             // "sacrifice it unless you return an untapped Plains you control
             // to its owner's hand" (Karoo).
             |p| {
