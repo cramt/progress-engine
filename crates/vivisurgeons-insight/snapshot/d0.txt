@@ -235,7 +235,7 @@ face: Darkblade Agent
 type: Creature — Human Assassin
 cost: {1}{U}{B}
 > As long as you've surveilled this turn, this creature has deathtouch and "Whenever this creature deals combat damage to a player, you draw a card."
-= BROKE at "," after: as long as you've surveilled this turn
+= Static([AsLongAs { order: Leading, cond: DidThisTurn(Performs { who: You, action: "surveil" }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "deathtouch", param: None }], per: None }, HasAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] } }] }])
 
 ## Day of Destiny
 face: Day of Destiny

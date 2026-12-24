@@ -14381,6 +14381,28 @@ fn a_source() -> Objects {
     }
 }
 
+/// The player and past tense of "you've scried", "you've scried or
+/// surveilled" ([scried-this-turn]).
+fn scried_this_turn(e: &Event) -> Option<(&Player, String)> {
+    fn past(e: &Event) -> Option<(&Player, &'static str)> {
+        match e {
+            Event::Performs { who, action } if action == "scry" => Some((who, "scried")),
+            Event::Performs { who, action } if action == "surveil" => Some((who, "surveilled")),
+            _ => None,
+        }
+    }
+    match e {
+        Event::Or(es) => match &es[..] {
+            [a, b] => {
+                let ((who, a), (w, b)) = (past(a)?, past(b)?);
+                (who == w).then(|| (who, format!("{a} or {b}")))
+            }
+            _ => None,
+        },
+        e => past(e).map(|(who, a)| (who, a.to_string())),
+    }
+}
+
 fn would(o: &mut Out, e: &Event) {
     match e {
         Event::DamageRemovesAllCounters { to, kind } => {
@@ -15167,6 +15189,17 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 }
                 syn::did_this_turn(o, you, past);
                 o.w("this turn");
+            }
+            // "you've scried or surveilled this turn" ([scried-this-turn]).
+            e if scried_this_turn(e).is_some() => {
+                if let Some((who, past)) = scried_this_turn(e) {
+                    let you = *who == Player::You;
+                    if !you {
+                        player(o, who);
+                    }
+                    syn::did_this_turn(o, you, &past);
+                    o.w("this turn");
+                }
             }
             Event::Searches { who, zone: z } => {
                 player(o, who);

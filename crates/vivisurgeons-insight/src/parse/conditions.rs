@@ -401,6 +401,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let e = alt!(p;
                 |p| p.words("faced a dilemma").map(|_| Event::FacesDilemma(who.clone())),
                 |p| p.words("committed a crime").map(|_| Event::CommitsCrime(who.clone())),
+                // "if you've scried or surveilled this turn" (Proctor of
+                // Potential), "as long as you've surveilled this turn"
+                // ([scried-this-turn]).
+                |p| {
+                    let past = |p: &mut P| alt!(p;
+                        |p| p.word("scried").map(|_| "scry"),
+                        |p| p.word("surveilled").map(|_| "surveil"),
+                    );
+                    let did = |a: &str| Event::Performs { who: who.clone(), action: a.into() };
+                    let a = past(p)?;
+                    Some(match p.attempt(|p| { p.word("or")?; past(p) }) {
+                        Some(b) => Event::Or(vec![did(a), did(b)]),
+                        None => did(a),
+                    })
+                },
             )?;
             p.words("this turn")?;
             Some(Condition::DidThisTurn(Box::new(e)))

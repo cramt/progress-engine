@@ -13247,4 +13247,32 @@ mod round_b121 {
             "{other}"
         );
     }
+
+    #[test]
+    fn scried_or_surveilled_this_turn() {
+        // Proctor of Potential, Surveillance Phantasm ([scried-this-turn]).
+        let proctor = trees(
+            "Creature — Human Wizard",
+            "{W}{U}: Return this card from your graveyard to the battlefield with a finality counter on it. Activate only if you've scried or surveilled this turn.",
+        );
+        assert!(
+            proctor.contains("DidThisTurn(Or([Performs { who: You, action: \"scry\" }, Performs { who: You, action: \"surveil\" }]))"),
+            "{proctor}"
+        );
+        let agent = trees(
+            "Creature — Human Rogue",
+            "As long as you've surveilled this turn, this creature has deathtouch.",
+        );
+        assert!(
+            agent.contains("DidThisTurn(Performs { who: You, action: \"surveil\" })"),
+            "{agent}"
+        );
+        // Near miss: with no "this turn" it is no past action of the
+        // turn.
+        let ever = trees(
+            "Creature — Human Rogue",
+            "As long as you've surveilled, this creature has deathtouch.",
+        );
+        assert!(!ever.contains("action: \"surveil\""), "{ever}");
+    }
 }

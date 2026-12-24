@@ -966,7 +966,7 @@ cost: {1}{U}
 > As long as you've scried or surveilled this turn, this creature can attack as though it didn't have defender.
 > {3}{U}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 = Keywords([Keyword { name: "defender", param: None }, Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "this" after: as long as you've scried or surveilled
+= Static([AsLongAs { order: Leading, cond: DidThisTurn(Or([Performs { who: You, action: "scry" }, Performs { who: You, action: "surveil" }])), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }] }])
 = Activated { cost: [Mana(Mana(["3", "U"]))], effect: [Surveil(N(1))], limits: [] }
 
 ## Syr Vondam, the Lucent

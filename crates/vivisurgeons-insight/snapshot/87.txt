@@ -239,7 +239,7 @@ cost: {2}{W}{U}
 > Flying
 > At the beginning of combat on your turn, another target creature you control gets +1/+1 until end of turn. If you've scried or surveilled this turn, put a +1/+1 counter on that creature instead.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "scried" after: at the beginning of combat on your turn , another target creature you control gets <pt> until end of turn . if you've
+= Let { bind: [/* target */ Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }, Instead { cond: DidThisTurn(Or([Performs { who: You, action: "scry" }, Performs { who: You, action: "surveil" }])), then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] } }
 
 ## Discordant Dirge
 face: Discordant Dirge
