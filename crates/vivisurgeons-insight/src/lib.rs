@@ -13548,4 +13548,26 @@ mod round_b122 {
             "{scrap}"
         );
     }
+
+    #[test]
+    fn each_combat_this_turn() {
+        // Full Throttle ([each-step-this-turn]).
+        let full = trees(
+            "Sorcery",
+            "At the beginning of each combat this turn, untap all creatures that attacked this turn.",
+        );
+        assert!(
+            full.contains("During { dur: ThisTurn, then: [Delayed { step: Combat(EachTurns)"),
+            "{full}"
+        );
+        // Near miss: one named step does not repeat.
+        let one = trees(
+            "Sorcery",
+            "At the beginning of the end step this turn, draw a card.",
+        );
+        assert!(
+            !one.contains("During { dur: ThisTurn, then: [Delayed"),
+            "{one}"
+        );
+    }
 }

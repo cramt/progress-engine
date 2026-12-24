@@ -304,7 +304,7 @@ cost: {4}{R}{R}
 > After this main phase, there are two additional combat phases.
 > At the beginning of each combat this turn, untap all creatures that attacked this turn.
 = Spell([AdditionalPhases { after: Some(Main), phases: [Combat, Combat] }])
-= BROKE at "turn" after: at the beginning of each combat this
+= Spell([During { dur: ThisTurn, then: [Delayed { step: Combat(EachTurns), then: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Attacked { this_combat: false }], or: None } })] }] }])
 
 ## Gilded Cerodon
 face: Gilded Cerodon

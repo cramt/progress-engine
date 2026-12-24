@@ -1121,6 +1121,19 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 _ => Effect::Instead { cond, then },
             }])
         },
+        // "At the beginning of each combat this turn, untap …" (Full
+        // Throttle): a delayed trigger with a stated duration, so it
+        // triggers at each such step of the turn (CR 603.7b)
+        // ([each-step-this-turn]).
+        |p| {
+            p.words("at the beginning of")?;
+            let step = step(p)?;
+            if !matches!(step, Step::Combat(Whose::EachTurns) | Step::Upkeep(Whose::EachTurns) | Step::EndStep(Whose::EachTurns)) { return None; }
+            p.words("this turn")?;
+            p.tok(&Tok::Comma)?;
+            let then = delayed_body(p)?;
+            Some(vec![Effect::During { dur: Duration::ThisTurn, then: vec![Effect::Delayed { step, then }] }])
+        },
         |p| { p.words("at the beginning of")?; let step = step(p)?; p.tok(&Tok::Comma)?; let then = delayed_body(p)?; Some(vec![Effect::Delayed { step, then }]) },
         // [as-you-untap]: only the untap step, and only the active player
         // untapping their own permanents.

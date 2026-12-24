@@ -9704,6 +9704,19 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         // "Whenever you attack this turn, …", "When that creature dies this
         // turn, …", "If that creature would die this turn, …": a delayed
         // trigger or replacement that lasts the turn says so after its event.
+        // "At the beginning of each combat this turn, …" (Full Throttle)
+        // ([each-step-this-turn]).
+        Effect::During {
+            dur: td @ Duration::ThisTurn,
+            then,
+        } if matches!(&then[..], [Effect::Delayed { .. }]) => {
+            if let [Effect::Delayed { step: s, then }] = &then[..] {
+                at_step(o, s, false);
+                dur(o, td);
+                o.w(",");
+                clauses(o, then, cx);
+            }
+        }
         Effect::During {
             dur: td @ (Duration::ThisTurn | Duration::ThisCombat),
             then,
