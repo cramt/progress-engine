@@ -2273,7 +2273,24 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // same rules (CR 701.28a, [convert-is-transform]).
         |p| { p.one_of(&["transform", "convert"])?; objects(p).map(Effect::Transform) },
         |p| { p.word("regenerate")?; objects(p).map(Effect::Regenerate) },
-        |p| { p.word("attach")?; let what = objects(p)?; p.word("to")?; let to = Recipient::Objects(objects(p)?); Some(Effect::Attach { what, to }) },
+        |p| {
+            p.word("attach")?;
+            let what = objects(p)?;
+            p.word("to")?;
+            // "attach this Aura to that player" (Archnemesis), "attach it
+            // to a player" (Curse of Leeches): a player, which an Aura with
+            // enchant player can be attached to (CR 303.4b). Only a player
+            // that ends the clause, not one that starts an object phrase.
+            let player = p.attempt(|p| {
+                let pl = super::objects::player_simple(p)?;
+                matches!(p.peek(), Some(Tok::Period) | None).then_some(pl)
+            });
+            let to = match player {
+                Some(pl) => Recipient::Player(pl),
+                None => Recipient::Objects(objects(p)?),
+            };
+            Some(Effect::Attach { what, to })
+        },
         |p| {
             p.word("copy")?;
             let what = objects(p)?;

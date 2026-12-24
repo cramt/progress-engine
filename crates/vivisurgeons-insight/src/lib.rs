@@ -14373,6 +14373,34 @@ mod round_b124 {
     }
 
     #[test]
+    fn an_aura_is_attached_to_a_player() {
+        // Archnemesis ([attach-to-player], b127).
+        let a = trees(
+            "Enchantment — Aura Curse",
+            "Whenever a player attacks you, you may attach this Aura to that player.",
+        );
+        assert!(
+            a.contains("Attach { what: Objects { quant: SelfRef") && a.contains("to: Player(That)"),
+            "{a}"
+        );
+        // Curse of Leeches: "a player", chosen as it transforms.
+        let b = trees(
+            "Enchantment — Aura Curse",
+            "As this permanent transforms into this card, attach it to a player.",
+        );
+        assert!(b.contains("to: Player(APlayer)"), "{b}");
+        // An object is still objects.
+        let c = trees(
+            "Artifact — Equipment",
+            "Whenever a player attacks you, attach this Equipment to target creature that player controls.",
+        );
+        assert!(
+            c.contains("to: Objects(") && !c.contains("to: Player("),
+            "{c}"
+        );
+    }
+
+    #[test]
     fn exile_one_face_down_after_a_look_is_one_of_them() {
         // Clone Shell ([one-of-them], b127).
         let a = trees(

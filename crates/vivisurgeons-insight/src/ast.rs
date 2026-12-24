@@ -2214,7 +2214,7 @@ pub enum Effect {
     Regenerate(Objects),
     /// "attach this Equipment to target creature you control"; "attach
     /// this Aura to that player" (Archnemesis) attaches to a player, which
-    /// an Aura with enchant player can be (CR 303.4e), so `to` is a
+    /// an Aura with enchant player can be (CR 303.4b), so `to` is a
     /// recipient, never objects of kind player.
     Attach {
         what: Objects,

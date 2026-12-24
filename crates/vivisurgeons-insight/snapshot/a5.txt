@@ -210,7 +210,7 @@ cost: {2}{B}
 > At the beginning of enchanted player's upkeep, they lose 1 life and you gain 1 life.
 > Daybound (If a player casts no spells during their own turn, it becomes night next turn.)
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
-= Static([AsTransforms { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, into: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: One, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }] }])
+= Static([AsTransforms { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, into: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Player(APlayer) }] }])
 = Triggered { trigger: At(Upkeep(EnchantedPlayers)), effect: [LoseLife { who: That, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] }
 = Keywords([Keyword { name: "daybound", param: None }])
 

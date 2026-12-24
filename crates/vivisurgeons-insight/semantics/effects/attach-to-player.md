@@ -1,0 +1,7 @@
+# [attach-to-player]
+
+**Text:** "Whenever a player attacks you, you may attach this Aura to that player." (Archnemesis), "As this permanent transforms into ~, attach it to a player." (Curse of Leeches)
+
+**Tree:** `Attach { what: <the Aura>, to: Recipient::Player(That) }`, `to: Recipient::Player(APlayer)`
+
+**Status:** settled (b127). An Aura can be attached to a player: CR 303.4b, "The object or player an Aura is attached to is called enchanted." `Effect::Attach.to` was `Objects`, so "that player" was an object of kind Player with an `Unresolved(Antecedent)` quant, which points at nothing and attaches the Aura nowhere. `to` is now a `Recipient` (7e58e7e1, representation only: 200 trees, each `Recipient::Objects` of what it was), and `parse/effects.rs`'s attach arm reads a player (`player_simple`) where one ends the clause, before trying objects. Archnemesis' "that player" is the player the trigger names (`PlayerAttacks { who: APlayer }`), as `Player::That` is elsewhere. Curse of Leeches' "a player" is one its controller chooses as it transforms. Chancellor lowers only an objects recipient, so both stay refused there. 2 trees moved, 0 abilities gained. No near miss can fail when the guard is widened: no corpus line or test line that parses has a player word after "attach … to" that goes on into an object phrase, so the sentence-end check is untested; "attach this Equipment to target creature that player controls" stays objects (it never reads as a player).
