@@ -3337,6 +3337,15 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             let cards = out(|o| filter(o, f, n));
             syn::cards_in_hand(o, cards);
         }
+        Quant::All
+            if f.kind == Some(Noun::Card)
+                && f.posts
+                    .iter()
+                    .any(|p| matches!(p, Post::ExiledWith(x) if x.quant == Quant::SelfRef)) =>
+        {
+            syn::cards_exiled_with(o);
+            filter(o, f, n);
+        }
         Quant::All => {
             syn::all_the(o);
             filter(o, f, n);

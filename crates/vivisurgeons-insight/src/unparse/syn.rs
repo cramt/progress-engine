@@ -1917,6 +1917,13 @@ pub fn all_the(o: &mut Out) {
     any_of(o, &["all", "all the"]);
 }
 
+/// Named rewrite [exiled-with-it]: "put the cards exiled with it into
+/// their owner's hand" (Toluz, Clever Conductor) is every card exiled with
+/// this object, "all cards exiled with it" (CR 607.2a).
+pub fn cards_exiled_with(o: &mut Out) {
+    any_of(o, &["all", "all the", "the"]);
+}
+
 /// "shuffle the cards from your hand into your library" is every card
 /// in that hand, "all cards from your hand" ([cards-in-hand]).
 pub fn cards_in_hand(o: &mut Out, cards: Out) {

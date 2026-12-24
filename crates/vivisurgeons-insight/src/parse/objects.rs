@@ -2377,6 +2377,19 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
                 {
                     return Some(Objects { quant: Quant::Unresolved(Hint::Listed), filter: f });
                 }
+                // Toluz, Clever Conductor's "put the cards exiled with it
+                // into their owner's hand": every card its linked ability
+                // ever exiled (CR 607.2a), not one firing's cards, so the
+                // set is described, not pointed back at ([exiled-with-it]).
+                // Spellweaver Helix's "one of the cards exiled with this
+                // artifact" is one of them, the "of" arm's to read.
+                None if matches!(&p.t[start], Tok::Word(w) if w == "the")
+                    && !matches!(start.checked_sub(1).map(|i| &p.t[i]), Some(Tok::Word(w)) if w == "of")
+                    && plural_noun(&p.t[start..p.i])
+                    && f.posts.iter().any(|q| matches!(q, Post::ExiledWith(w) if w.quant == Quant::SelfRef)) =>
+                {
+                    return Some(Objects { quant: Quant::All, filter: f });
+                }
                 None => {}
             }
             Some(Objects { quant: Quant::Unresolved(Hint::Antecedent), filter: f })

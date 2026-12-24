@@ -13781,3 +13781,44 @@ mod round_b123 {
         assert!(!b.contains("Subtype(\"spirit\")], gains: [Keyword"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod round_b124 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn the_cards_exiled_with_it_are_every_card_its_link_exiled() {
+        // Toluz, Clever Conductor ([exiled-with-it]).
+        let a = trees(
+            "Legendary Creature — Human Wizard",
+            "Whenever you discard one or more cards, exile them from your graveyard.\nWhen this creature dies, put the cards exiled with it into their owner's hand.",
+        );
+        assert!(a.contains("Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef"), "{a}");
+        assert!(!a.contains("LinkedBound"), "{a}");
+        // Near miss: one card exiled with it is still a reference to the
+        // card its link exiled.
+        let b = trees(
+            "Legendary Creature — Human Wizard",
+            "Whenever you discard a card, exile it from your graveyard.\nWhen this creature dies, put the card exiled with it into its owner's hand.",
+        );
+        assert!(
+            b.contains("Move { what: Objects { quant: LinkedBound"),
+            "{b}"
+        );
+    }
+}
