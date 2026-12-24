@@ -586,6 +586,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             Some(pt(1, 1)),
         ),
+        // Personify, for {0}.
+        "Test Personify" => (
+            "Instant",
+            "{0}",
+            "Exile target creature you control, then return that card to the battlefield under its owner's control. Create a 1/1 colorless Shapeshifter creature token with changeling.",
+            vec![Color::White],
+            None,
+        ),
+        // Personify's flicker of any permanent, for {0}.
+        "Test Blink" => (
+            "Instant",
+            "{0}",
+            "Exile target permanent you control, then return that card to the battlefield under its owner's control.",
+            vec![Color::White],
+            None,
+        ),
         // An up-to target card in a graveyard, bound.
         "Test Up To Recall" => (
             "Sorcery",
@@ -37394,4 +37410,155 @@ fn an_up_to_binder_of_a_graveyard_card_or_a_spell_is_refused() {
         let refusal = game.refusal(c).expect("refused");
         assert_eq!(refusal.node, node, "{name}");
     }
+}
+
+/// The tokens on the battlefield.
+fn tokens(game: &Game) -> usize {
+    game.permanents()
+        .keys()
+        .filter(|o| game.is_token(**o))
+        .count()
+}
+
+/// CR 400.7, 400.7j: Personify's "Exile target creature you control,
+/// then return that card to the battlefield under its owner's control":
+/// the card exiled comes back as a new object, with none of its
+/// counters; a token exiled stays there (CR 111.8).
+#[test]
+fn personify_returns_the_card_it_exiled_as_a_new_object_and_never_a_token() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Test Personify", 15),
+            ("Test Up To Bear", 15),
+        ],
+        &[("Island", 60)],
+        &[("Test Personify", 2), ("Test Up To Bear", 2)],
+    );
+    cast(&mut game, "Test Up To Bear", None);
+    to_targets(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Nothing]));
+    resolve(&mut game);
+    let first = creature(&game, "Test Up To Bear").expect("mine");
+    cast(&mut game, "Test Up To Bear", None);
+    to_targets(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Object(first)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1);
+    let card = game.permanents()[&first].card;
+    cast(
+        &mut game,
+        "Test Personify",
+        Some(vec![Target::Object(first)]),
+    );
+    let d = resolve(&mut game);
+    // The returned Bear's own enters trigger (CR 603.6a).
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(&mut game, Answer::Targets(vec![Target::Nothing]));
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&first), "a new object");
+    let back = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| p.card == card)
+        .map(|(o, _)| *o)
+        .expect("returned");
+    assert_eq!(game.counters_on(back, &Counter::PlusOne), 0);
+    assert_eq!(game.characteristics()[&back].controller, ME);
+    assert_eq!(tokens(&game), 1, "the Shapeshifter");
+    let token = game
+        .permanents()
+        .keys()
+        .copied()
+        .find(|o| game.is_token(*o))
+        .expect("made");
+    cast(
+        &mut game,
+        "Test Personify",
+        Some(vec![Target::Object(token)]),
+    );
+    resolve(&mut game);
+    assert!(
+        !game.permanents().contains_key(&token),
+        "exiled, not returned"
+    );
+    assert_eq!(tokens(&game), 1, "only the new Shapeshifter");
+}
+
+/// CR 110.2a: under its owner's control, which taking control of it
+/// doesn't change.
+#[test]
+fn personify_returns_a_card_under_its_owner_s_control() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 30),
+            ("Instant Threat", 15),
+            ("Test Personify", 15),
+        ],
+        &[("Island", 30), ("Ornithopter", 30)],
+        &[
+            ("Mountain", 1),
+            ("Instant Threat", 1),
+            ("Test Personify", 1),
+        ],
+        &[("Ornithopter", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("theirs");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(ME), Target::Object(thopter)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&thopter].controller, ME);
+    cast(
+        &mut game,
+        "Test Personify",
+        Some(vec![Target::Object(thopter)]),
+    );
+    resolve(&mut game);
+    let back = creature(&game, "Ornithopter").expect("returned");
+    assert_ne!(back, thopter);
+    assert_eq!(game.characteristics()[&back].controller, THEM);
+}
+
+/// CR 303.4f: an Aura returned is attached as it enters, which isn't
+/// asked: refused, never left unattached.
+#[test]
+fn an_aura_returned_from_exile_is_refused() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Ornithopter", 10),
+            ("Steal Aura Test", 10),
+            ("Test Blink", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Ornithopter", 1),
+            ("Steal Aura Test", 1),
+            ("Test Blink", 1),
+        ],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("mine");
+    cast(
+        &mut game,
+        "Steal Aura Test",
+        Some(vec![Target::Object(thopter)]),
+    );
+    resolve(&mut game);
+    let aura = creature(&game, "Steal Aura Test").expect("attached");
+    cast(&mut game, "Test Blink", Some(vec![Target::Object(aura)]));
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(refusal.node, "ExiledToBattlefield of an Aura");
 }

@@ -1382,7 +1382,7 @@ matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-24 366 of the 500 replay to
-the end and 88.04% of their lines are followed** (27,874 of 31,659), 3
+the end and 88.05% of their lines are followed** (27,876 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 416 games have no card the engine refuses before any game (from 21). The
@@ -3738,6 +3738,18 @@ reads a may that acted on nothing as done. **That ran 7 more cards,
 Beorn the Fierce; Chandra, Spark Hunter; Plan for All Outcomes;
 Subcommander T'Pol; Tam's Resistance; and Utrom Scientists, all whole
 but Chandra.
+
+Then a flicker: Personify's "Exile target creature you control, then
+return that card to the battlefield under its owner's control" binds the
+card the exile put in exile, which the return finds there (CR 400.7j), a
+new object (CR 400.7) entering under its owner's control whoever
+controlled it (CR 110.2a). A token exiled stays there (CR 111.8), and an
+Aura returned, which is attached as it enters (CR 303.4f), is refused by
+name. With Insight's batches since, at 1,805 and 1,507 whole, **that
+ran 3 more cards, 1,808 of 3,825 (47.3%), 1,510 of them whole
+(39.5%)**: Flickering Hound; Personify; and Skycoach Conductor, all
+whole. The delayed return ("Return that card … at the beginning of
+the next end step") and one with counters (Daydream) stay refused.
 
 ## Speed
 

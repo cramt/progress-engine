@@ -817,6 +817,61 @@ impl Game {
                     }
                     self.entered();
                 }
+                // CR 400.7j: the card an exile before put there, if it
+                // still is, one at a time as `ToBattlefield`, under its
+                // owner's control as the instruction says (CR 110.2a). A
+                // token stays in exile (CR 111.8).
+                Effect::ExiledToBattlefield { cards, tapped } => {
+                    let back = at
+                        .found
+                        .get(&cards)
+                        .into_iter()
+                        .flatten()
+                        .copied()
+                        .find(|c| {
+                            self.exile.contains(c) && self.cards[c.0 as usize].made == Made::Card
+                        });
+                    if let Some(c) = back {
+                        // A face-down permanent's card, which no one may
+                        // have seen.
+                        if self.known(c).filter(|k| k.runs.is_ok()).is_none() {
+                            self.halted = Some(Rejected::Refused {
+                                card: "a hidden card".into(),
+                                refusal: Unrunnable::new(
+                                    "ExiledToBattlefield of a card that doesn't run",
+                                    "returns a card from exile that the game can't run",
+                                ),
+                            });
+                            return;
+                        }
+                        // CR 303.4f: an Aura is attached as it enters, to
+                        // what its owner chooses, which isn't asked here.
+                        if self
+                            .runs_of(c)
+                            .lowered
+                            .chars
+                            .subtypes
+                            .contains(&Subtype::Other("Aura".into()))
+                        {
+                            self.halted = Some(Rejected::Refused {
+                                card: self.face_name(c).unwrap_or("a card").to_string(),
+                                refusal: Unrunnable::new(
+                                    "ExiledToBattlefield of an Aura",
+                                    "an Aura returned from exile is attached as it enters, \
+                                     which the game can't ask yet",
+                                ),
+                            });
+                            return;
+                        }
+                        let owner = self.owner(c);
+                        self.exile.keep(|x| *x != c);
+                        self.exiled_with.remove(&c);
+                        self.entering.get_or_insert_with(Vec::new);
+                        self.enter(c, owner, tapped, Then::Resume(here));
+                        return;
+                    }
+                    self.entered();
+                }
                 // CR 110.2a: under the control of the player who put it,
                 // its owner, whose hand it was in.
                 Effect::HandsToBattlefield { cards, tapped } => {
@@ -1251,6 +1306,15 @@ impl Game {
                             exiled.push(c);
                         }
                     }
+                    for o in self.objects_on(&at, &on) {
+                        if let Some(perm) = self.permanents.get(&o) {
+                            let card = perm.card;
+                            self.leave_battlefield(o, Zone::Exile);
+                            exiled.push(card);
+                        }
+                    }
+                    // CR 400.7j: the cards it moved to exile, which other
+                    // parts of the effect can find there.
                     if let Some(into) = into {
                         at.found.insert(
                             into,
@@ -1260,13 +1324,6 @@ impl Game {
                                 .filter(|c| self.exile.contains(c))
                                 .collect(),
                         );
-                    }
-                    for o in self.objects_on(&at, &on) {
-                        if let Some(perm) = self.permanents.get(&o) {
-                            let card = perm.card;
-                            self.leave_battlefield(o, Zone::Exile);
-                            exiled.push(card);
-                        }
                     }
                     // CR 607.2a: what an ability of a permanent's exiles
                     // is linked to that permanent, for an ability of its

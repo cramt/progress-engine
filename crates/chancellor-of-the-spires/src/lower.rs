@@ -3429,6 +3429,15 @@ pub enum Effect {
     ReturnExiledDied {
         tapped: bool,
     },
+    /// Personify's "then return that card to the battlefield under its
+    /// owner's control": the card a target permanent became as an
+    /// instruction before exiled it, bound to `cards`, if it is still
+    /// that card in exile (CR 400.7j), entering under its owner's
+    /// control. A token exiled stays there (CR 111.8).
+    ExiledToBattlefield {
+        cards: Slot,
+        tapped: bool,
+    },
     /// Misdirection's "Change the target of target spell with a single
     /// target": the spell in the slot has its target changed, as this
     /// resolves, to another target legal for it, chosen by this one's
@@ -6502,6 +6511,10 @@ struct Scope<'a> {
     /// The slot the cards an instruction before exiled from the top of a
     /// library, or from a graveyard, are bound to, "exiled this way".
     exiled: Option<Slot>,
+    /// The target permanents an instruction before exiled, each by its
+    /// target slot with the slot the card it became in exile is bound
+    /// to, which "return that card" reads (CR 400.7j).
+    flickered: Vec<(usize, Slot)>,
     /// How many instructions before exiled anything: past one, "exiled
     /// this way" could mean any of them, and only one is bound.
     exiles: u32,
@@ -6565,6 +6578,7 @@ impl<'a> Scope<'a> {
             x: None,
             discarded: None,
             exiled: None,
+            flickered: Vec::new(),
             exiles: 0,
             piles: None,
             cost_x: false,
@@ -6763,6 +6777,29 @@ impl<'a> Scope<'a> {
                 short(who)
             )),
         }
+    }
+
+    /// The slot of the card a target permanent became as an instruction
+    /// before exiled it, if `o` is "that card" naming it again and nothing
+    /// more.
+    fn flickered_card(&self, o: &Objects) -> Option<Slot> {
+        let (Quant::Introduced(i) | Quant::Bound(i)) = o.quant else {
+            return None;
+        };
+        if o.filter.alts.iter().any(|a| !a.is_empty())
+            || !o.filter.posts.is_empty()
+            || o.filter.or.is_some()
+            || !matches!(o.filter.kind, None | Some(i::Noun::Card))
+        {
+            return None;
+        }
+        let i = (i as usize).checked_sub(self.withs.len())?;
+        let b = self.bind.len().checked_sub(1 + i)?;
+        let s = self.bound[b]?;
+        self.flickered
+            .iter()
+            .find(|(t, _)| *t == s)
+            .map(|(_, into)| *into)
     }
 
     fn slot(&mut self, spec: TargetSpec) -> usize {
@@ -7915,6 +7952,13 @@ impl<'a> Scope<'a> {
                         self.exiled = Some(into);
                         Some(into)
                     }
+                    // Its card, though, is bound apart for "return that
+                    // card", never as "exiled this way".
+                    On::One(Obj::Target(s)) => {
+                        let into = self.new_slot();
+                        self.flickered.push((s, into));
+                        Some(into)
+                    }
                     _ => None,
                 };
                 Effect::Exile { on, into }
@@ -7933,6 +7977,24 @@ impl<'a> Scope<'a> {
                 order: None,
             } if self.exiled_died && self.in_may && itself(what) => {
                 Effect::ReturnExiledDied { tapped: *tapped }
+            }
+            // Personify's "Exile target creature you control, then return
+            // that card to the battlefield under its owner's control".
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Battlefield,
+                tapped,
+                transformed: false,
+                under: Some(i::Player::OwnerOf(owner)),
+                order: None,
+            } if self.flickered_card(what).is_some()
+                && self.flickered_card(owner) == self.flickered_card(what) =>
+            {
+                Effect::ExiledToBattlefield {
+                    cards: self.flickered_card(what).expect("matched"),
+                    tapped: *tapped,
+                }
             }
             i::Effect::BecomesPrepared(what) if itself(what) => Effect::BecomesPrepared,
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {
