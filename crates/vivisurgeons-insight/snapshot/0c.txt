@@ -12,7 +12,7 @@ face: Agent 13, Sharon Carter
 type: Legendary Creature — Human Spy Hero
 cost: {2}{W}
 > Whenever a creature you control attacks alone, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-= Triggered { trigger: When(AttacksAlone(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
+= Triggered { trigger: When(AttacksAlone { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, at: None }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 
 ## Alms
 face: Alms

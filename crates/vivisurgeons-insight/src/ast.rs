@@ -5170,8 +5170,12 @@ pub enum Event {
         keyword: String,
     },
     /// "a creature you control attacks alone": the only creature declared
-    /// as an attacker (CR 506.5).
-    AttacksAlone(Objects),
+    /// as an attacker (CR 506.5); "attacks a player alone", at the
+    /// attack's recipient when one is said ([attacks-alone]).
+    AttacksAlone {
+        what: Objects,
+        at: Option<Recipient>,
+    },
     /// "Whenever this creature attacks and isn't blocked", "attacks a player
     /// and isn't blocked": no creature was declared as its blocker (CR
     /// 509.3g), at the attack's recipient when one is said.

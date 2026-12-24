@@ -516,7 +516,7 @@ face: Imperial Subduer
 type: Creature — Human Samurai
 cost: {2}{W}
 > Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control.
-= Triggered { trigger: When(AttacksAlone(Objects { quant: One, filter: Filter { alts: [[Subtype("samurai")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } })], limits: [] }
+= Triggered { trigger: When(AttacksAlone { what: Objects { quant: One, filter: Filter { alts: [[Subtype("samurai")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } }, at: None }), effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } })], limits: [] }
 
 ## Ironclaw Curse
 face: Ironclaw Curse

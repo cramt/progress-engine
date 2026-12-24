@@ -685,7 +685,7 @@ cost: {2}{W}
 > Vigilance
 > Whenever a Samurai or Warrior you control attacks alone, you may cast target enchantment card from your graveyard this turn.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(AttacksAlone(Objects { quant: One, filter: Filter { alts: [[Subtype("samurai")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } })), effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("enchantment")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, payment: ManaCost, dur: ThisTurn }] }], limits: [] }
+= Triggered { trigger: When(AttacksAlone { what: Objects { quant: One, filter: Filter { alts: [[Subtype("samurai")], [Subtype("warrior")]], kind: None, posts: [Controller(You)], or: None } }, at: None }), effect: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("enchantment")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, payment: ManaCost, dur: ThisTurn }] }], limits: [] }
 
 ## Novijen Sages
 face: Novijen Sages

@@ -2444,7 +2444,7 @@ mod tests {
         else {
             panic!("{a:?}")
         };
-        let Event::AttacksAlone(o) = &**e else {
+        let Event::AttacksAlone { what: o, .. } = &**e else {
             panic!("{e:?}")
         };
         assert!(matches!(&o.quant, Quant::SelfOrA(me) if me.quant == Quant::SelfRef));
@@ -3771,7 +3771,7 @@ mod round_nine_c {
             "Creature — Horse Mount",
             "Whenever a creature you control attacks alone, draw a card.\nWhenever this creature attacks while saddled, draw a card.",
         );
-        assert!(matches!(event(&a[0]), Event::AttacksAlone(_)));
+        assert!(matches!(event(&a[0]), Event::AttacksAlone { .. }));
         let Event::While { event: e, cond } = event(&a[1]) else {
             panic!("{a:?}")
         };

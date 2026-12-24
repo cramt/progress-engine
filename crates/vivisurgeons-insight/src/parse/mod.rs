@@ -1319,7 +1319,7 @@ fn trigger_object(e: &Event) -> Option<Objects> {
         | Event::Activates { what, .. }
         | Event::BecomesLevel { what, .. }
         | Event::AttacksWith { what, .. }
-        | Event::AttacksAlone(what)
+        | Event::AttacksAlone { what, .. }
         | Event::AttacksUnblocked { what, .. }
         // "Whenever a creature attacks enchanted player, put a +1/+1 counter
         // on it", "Whenever this creature attacks a battle, it gets +1/+1":

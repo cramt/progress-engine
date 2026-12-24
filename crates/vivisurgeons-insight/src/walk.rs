@@ -2168,8 +2168,11 @@ impl Walk for Event {
             Event::CastUsing { what, .. } => {
                 Walk::walk(what, v);
             }
-            Event::AttacksAlone(f0) => {
-                Walk::walk(f0, v);
+            Event::AttacksAlone { what, at } => {
+                Walk::walk(what, v);
+                if let Some(x0) = (at).as_mut() {
+                    Walk::walk(x0, v);
+                }
             }
             Event::AttacksUnblocked { what, at } => {
                 Walk::walk(what, v);

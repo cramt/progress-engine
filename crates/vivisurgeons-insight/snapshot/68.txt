@@ -514,7 +514,7 @@ face: Ironsoul Enforcer
 type: Artifact Creature — Human Samurai
 cost: {4}{W}
 > Whenever this creature or a commander you control attacks alone, return target artifact card from your graveyard to the battlefield.
-= Triggered { trigger: When(AttacksAlone(Objects { quant: SelfOrA(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [], kind: Some(Commander), posts: [Controller(You)], or: None } })), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
+= Triggered { trigger: When(AttacksAlone { what: Objects { quant: SelfOrA(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [], kind: Some(Commander), posts: [Controller(You)], or: None } }, at: None }), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Kairi, the Swirling Sky
 face: Kairi, the Swirling Sky
@@ -1014,7 +1014,7 @@ face: Thoughtweft Imbuer
 type: Creature — Kithkin Advisor
 cost: {3}{W}
 > Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the number of Kithkin you control.
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(AttacksAlone(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("kithkin")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(AttacksAlone { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [Where { then: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("kithkin")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
 
 ## Thrilling Encore
 face: Thrilling Encore

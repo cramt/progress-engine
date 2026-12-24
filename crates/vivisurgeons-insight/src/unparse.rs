@@ -13614,8 +13614,11 @@ fn event(o: &mut Out, e: &Event) {
             enters_rest(o, under, state);
         }
         Event::Dies(x) => obj_subj(o, x, "die"),
-        Event::AttacksAlone(x) => {
-            obj_subj(o, x, "attack");
+        Event::AttacksAlone { what, at } => {
+            obj_subj(o, what, "attack");
+            if let Some(r) = at {
+                recipient(o, r);
+            }
             o.w("alone");
         }
         Event::AttacksUnblocked { what, at } => {
@@ -14210,7 +14213,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::TransformsInto { what, .. } => Subject::Obj(what),
         Event::Dies(x)
         | Event::Attacks(x)
-        | Event::AttacksAlone(x)
+        | Event::AttacksAlone { what: x, .. }
         | Event::Blocks(x)
         | Event::AttacksOrBlocks(x)
         | Event::BecomesBlocked(x)

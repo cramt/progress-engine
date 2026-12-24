@@ -717,7 +717,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::DrawsOneOrMore(_)
         | Event::MillsOneOrMore(_)
         | Event::DrawsByCycling { .. }
-        | Event::AttacksAlone(_)
+        | Event::AttacksAlone { .. }
         | Event::AttacksUnblocked { .. }
         | Event::Exerts { .. }
         | Event::BecomesMonarch(_)

@@ -632,7 +632,7 @@ cost: {3}{R}{R}
 > Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 > Whenever Ma Chao attacks alone, it can't be blocked this combat.
 = Keywords([Keyword { name: "horsemanship", param: None }])
-= Triggered { trigger: When(AttacksAlone(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisCombat }], limits: [] }
+= Triggered { trigger: When(AttacksAlone { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, at: None }), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisCombat }], limits: [] }
 
 ## Maddening Cacophony
 face: Maddening Cacophony

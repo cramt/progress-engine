@@ -515,7 +515,7 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
             Some(Event::Enters { what: what.clone(), under, state })
         },
         |p| p.verb("die").map(|_| Event::Dies(what.clone())),
-        |p| { p.verb("attack")?; p.word("alone")?; Some(Event::AttacksAlone(what.clone())) },
+        |p| { p.verb("attack")?; p.word("alone")?; Some(Event::AttacksAlone { what: what.clone(), at: None }) },
         |p| {
             p.verb("attack")?;
             let at = p.attempt(recipient);
