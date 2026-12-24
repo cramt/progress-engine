@@ -9101,7 +9101,17 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             });
             syn::damage_prevented_that_much(o, equal, that_much);
         }
-        Effect::Damage { source, n, to, .. } => damage(o, source, n, to, cx),
+        Effect::Damage {
+            source,
+            n,
+            to,
+            unpreventable,
+        } => {
+            damage(o, source, n, to, cx);
+            if *unpreventable {
+                syn::damage_unpreventable(o);
+            }
+        }
         Effect::Destroy { what, no_regen } => {
             o.w("destroy");
             objects(o, what);

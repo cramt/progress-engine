@@ -1133,6 +1133,13 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             matches!(e, Effect::Damage { source: Some(_), .. } | Effect::Fight { .. } | Effect::Becomes { .. } | Effect::Modify { .. } | Effect::LoseKeywords { .. } | Effect::Performed { .. }).then_some(e)
         },
         |p| { p.words("damage can't be prevented")?; duration(p).map(Effect::DamageCantBePrevented) },
+        // "The damage can't be prevented." (Combust): said of the damage
+        // before it, which `sentences::unpreventable_after` folds it into
+        // as that Damage's `unpreventable`; the line is refused where no
+        // damage takes it ([damage-cant-be-prevented]). Never a lasting
+        // rule: a bare "Damage can't be prevented" with no duration is a
+        // static's.
+        |p| { p.words("the damage can't be prevented")?; Some(Effect::DamageCantBePrevented(Duration::Permanent)) },
         |p| {
             let (who, floor) = damage_life_floor(p)?;
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);

@@ -203,7 +203,7 @@ cost: {1}{R}
 > This spell can't be countered.
 > Combust deals 5 damage to target white or blue creature. The damage can't be prevented.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "can't" after: ~ deals 5 damage to target white or blue creature . the damage
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Color(White), Type("creature")], [Color(Blue), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: true }])
 
 ## Concealed Courtyard
 face: Concealed Courtyard

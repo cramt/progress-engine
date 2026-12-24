@@ -2929,6 +2929,9 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
     }
     permission_rules(&mut v);
     no_regen_after(&mut v);
+    if !unpreventable_after(&mut v) {
+        return None;
+    }
     new_targets_after(&mut v);
     enters_with_after(&mut v);
     source_of_ability(&mut v);
@@ -3058,6 +3061,67 @@ fn no_regen_after(v: &mut Vec<Effect>) {
         }
         i += 1;
     }
+}
+
+/// "~ deals 5 damage to target white or blue creature. The damage can't be
+/// prevented." (Combust), "instead ~ deals 5 damage to that permanent or
+/// player and the damage can't be prevented" (Arrow Storm): the damage
+/// said just before, also inside the branch that ends with it, can't be
+/// prevented (CR 615.12, [damage-cant-be-prevented]). False where a
+/// sentence finds no damage to take it, so the line is refused rather than
+/// read as a lasting rule.
+fn unpreventable_after(v: &mut Vec<Effect>) -> bool {
+    fn branch(e: &mut Effect) -> Option<&mut Vec<Effect>> {
+        match e {
+            Effect::If { then, .. }
+            | Effect::Instead { then, .. }
+            | Effect::Where { then, .. }
+            | Effect::May { then, .. }
+            | Effect::IfYouDo(then)
+            | Effect::IfYouDont(then)
+            | Effect::Otherwise(then) => Some(then),
+            _ => None,
+        }
+    }
+    fn set(e: &mut Effect) -> bool {
+        if let Effect::Damage { unpreventable, .. } = e {
+            *unpreventable = true;
+            return true;
+        }
+        branch(e).and_then(|then| then.last_mut()).is_some_and(set)
+    }
+    for e in v.iter_mut() {
+        if let Some(then) = branch(e) {
+            if !unpreventable_after(then) {
+                return false;
+            }
+        }
+    }
+    let mut i = 0;
+    while i < v.len() {
+        if v[i] == Effect::DamageCantBePrevented(Duration::Permanent) {
+            if i == 0 || !set(&mut v[i - 1]) {
+                return false;
+            }
+            v.remove(i);
+            continue;
+        }
+        i += 1;
+    }
+    struct Left(bool);
+    impl Visitor for Left {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            self.0 |= *e == Effect::DamageCantBePrevented(Duration::Permanent);
+        }
+    }
+    let mut left = Left(false);
+    for e in v.iter_mut() {
+        e.walk(&mut left);
+    }
+    !left.0
 }
 
 /// "any player", "any opponent", "any other player" before "may": the

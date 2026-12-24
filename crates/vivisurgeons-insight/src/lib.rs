@@ -13821,4 +13821,30 @@ mod round_b124 {
             "{b}"
         );
     }
+
+    #[test]
+    fn the_damage_cant_be_prevented_is_the_damage_before() {
+        // Combust, Arrow Storm ([damage-cant-be-prevented]).
+        let a = trees(
+            "Instant",
+            "This spell deals 5 damage to target creature. The damage can't be prevented.",
+        );
+        assert!(a.contains("unpreventable: true }])"), "{a}");
+        let b = trees(
+            "Sorcery",
+            "This spell deals 4 damage to any target.\nIf you attacked this turn, instead this spell deals 5 damage to that permanent or player and the damage can't be prevented.",
+        );
+        assert!(
+            b.contains("Instead { cond: YouAttackedThisTurn, then: [Damage {")
+                && b.contains("unpreventable: true }] }"),
+            "{b}"
+        );
+        // Near miss: with no damage before it, the sentence is no lasting
+        // rule; the line is refused.
+        let c = trees(
+            "Instant",
+            "Destroy target creature. The damage can't be prevented.",
+        );
+        assert!(c.contains("[None]"), "{c}");
+    }
 }
