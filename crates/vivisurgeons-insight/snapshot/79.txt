@@ -926,7 +926,7 @@ cost: {U}{B}
 = Activated { cost: [Mana(Mana(["1", "U", "B"]))], effect: [ClassLevel(2)], limits: [] }
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "menace", param: None }], per: None }])
 = Activated { cost: [Mana(Mana(["2", "U", "B"]))], effect: [ClassLevel(3)], limits: [] }
-= BROKE at "you" after: you may play cards exiled with this class , and
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], ability: Static([PlayFrom { verb: Play, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile }, SpendAsAnyColor { mana: None, uses: [Cast(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }]) }
 
 ## Salvation Colossus
 face: Salvation Colossus

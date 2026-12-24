@@ -423,7 +423,7 @@ cost: {3}{B}
 > Devour Intellect — When this creature enters, each opponent exiles a card from their hand until this creature leaves the battlefield.
 > Body Thief — You may play lands and cast spells from among cards exiled with this creature. If you cast a spell this way, you may spend mana as though it were mana of any color to cast it.
 = BROKE at "until" after: devour intellect — when this creature enters , each opponent exiles a card from their hand
-= BROKE at "." after: body thief — you may play lands and cast spells from among cards exiled with this creature
+= Labelled { label: "body thief", ability: Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Static([PermissionRules { permissions: [PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }, PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }], spell: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [SpendAsAnyColor { mana: None, uses: [Cast(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }]) } }
 
 ## Jenara, Asura of War
 face: Jenara, Asura of War

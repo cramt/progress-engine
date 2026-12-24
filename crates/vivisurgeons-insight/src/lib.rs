@@ -14376,4 +14376,32 @@ mod round_b126 {
         );
         assert!(!b.contains("name: \"~\""), "{b}");
     }
+
+    #[test]
+    fn a_permission_to_play_cards_exiled_with_this_is_from_exile() {
+        // Nightveil Specter, Rogue Class ([play-exiled-with]).
+        let linked = "posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }";
+        let a = trees(
+            "Creature — Specter",
+            "You may play lands and cast spells from among cards exiled with this creature.",
+        );
+        assert!(
+            a.contains("PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [[Type(\"land\")]], kind: None, ")
+                && a.contains("PlayFrom { verb: Cast")
+                && a.matches(linked).count() == 2,
+            "{a}"
+        );
+        let b = trees(
+            "Enchantment — Class",
+            "You may play cards exiled with this enchantment.",
+        );
+        assert!(b.matches(linked).count() == 1, "{b}");
+        // Near miss: "from among cards in your graveyard" is no exile
+        // permission (fails when the shared set is not checked).
+        let c = trees(
+            "Creature — Specter",
+            "You may play lands and cast spells from among cards in your graveyard.",
+        );
+        assert!(!c.contains("zone: Exile"), "{c}");
+    }
 }

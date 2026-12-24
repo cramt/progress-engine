@@ -973,7 +973,7 @@ cost: {1}{U}{B}
 > You may cast spells from among cards exiled with Rona.
 > {4}, {T}: Exile the top card of your library.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Historic)]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })] }], limits: [] }
-= BROKE at "." after: you may cast spells from among cards exiled with ~
+= Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }])
 = Activated { cost: [Mana(Mana(["4"])), Tap], effect: [Exile(Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } })], limits: [] }
 
 ## Ruinous Intrusion

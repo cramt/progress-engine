@@ -142,7 +142,7 @@ cost: {2}{U}{B}{B}
 > During your turn, you may cast cards exiled with Azula and you may cast them as though they had flash. Mana of any type can be spent to cast those spells.
 = Keywords([Keyword { name: "firebending", param: Some(N(N(2))) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Performed { by: TargetOpponent, effect: Exile(Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [Controller(That)], or: None } }) }, Performed { by: That, effect: Exile(Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }) }], limits: [] }
-= BROKE at "may" after: during your turn , you may cast cards exiled with ~ and you
+= Let { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }], ability: Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [PlayFrom { verb: Cast, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile }, CastAsThoughFlash(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, SpendAsAnyType([Cast(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])]) }
 
 ## Banshee of the Dread Choir
 face: Banshee of the Dread Choir

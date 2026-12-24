@@ -18549,6 +18549,27 @@ fn play_from_run(o: &mut Out, ss: &[Static], i: usize) -> Option<usize> {
         j += 1;
     }
     o.w("you may");
+    let run: Vec<(Option<CastVerb>, &Objects)> = ss[i..j]
+        .iter()
+        .filter_map(|s| match s {
+            Static::PlayFrom { verb, what, .. } => Some((Some(*verb), what)),
+            _ => None,
+        })
+        .collect();
+    let whats: Vec<&Objects> = run.iter().map(|(_, w)| *w).collect();
+    if let Some(post) = exiled_with_post(&whats, z) {
+        match run[..] {
+            [(Some(verb), what)] => {
+                o.w(match verb {
+                    CastVerb::Play => "play",
+                    CastVerb::Cast | CastVerb::CastAsAdventure => "cast",
+                });
+                play_exiled_with(o, &[(None, what)], post);
+            }
+            _ => play_exiled_with(o, &run, post),
+        }
+        return Some(j);
+    }
     let mut last_verb = None;
     for (k, p) in ss[i..j].iter().enumerate() {
         if k > 0 {
@@ -18605,7 +18626,68 @@ fn from_zone(o: &mut Out, z: &Zone) {
     syn::zone_each_from(o, each, once);
 }
 
+/// "cards exiled with this creature", "spells from among cards exiled
+/// with this creature": the linked cards in exile ([play-exiled-with]),
+/// said without the zone. The post the items share, if they share one.
+fn exiled_with_post<'a>(whats: &[&'a Objects], z: &Zone) -> Option<&'a Post> {
+    let first = whats.first()?;
+    let post @ Post::ExiledWith(_) = first.filter.posts.first()? else {
+        return None;
+    };
+    (*z == Zone::Exile && whats.iter().all(|w| w.filter.posts == [post.clone()])).then_some(post)
+}
+
+/// The items of an exile permission linked to this object, bare, then
+/// "from among cards exiled with …"; a lone "cards" says the post itself.
+fn play_exiled_with(o: &mut Out, whats: &[(Option<CastVerb>, &Objects)], post: &Post) {
+    if let [(_, what)] = whats {
+        if what.filter.kind == Some(Noun::Card) && what.filter.alts.is_empty() {
+            objects(o, what);
+            return;
+        }
+    }
+    let mut last_verb = None;
+    for (k, (verb, what)) in whats.iter().enumerate() {
+        if k > 0 {
+            o.w("and");
+        }
+        if let Some(verb) = verb {
+            let word = out(|o| {
+                o.w(match verb {
+                    CastVerb::Play => "play",
+                    CastVerb::Cast | CastVerb::CastAsAdventure => "cast",
+                })
+            });
+            if last_verb == Some(*verb) {
+                syn::gapped(o, word, Out::default());
+            } else {
+                o.add(word);
+            }
+            last_verb = Some(*verb);
+        }
+        let mut bare = (*what).clone();
+        bare.filter.posts.clear();
+        objects(o, &bare);
+    }
+    o.w("from among");
+    objects(
+        o,
+        &Objects {
+            quant: Quant::Plural,
+            filter: Filter {
+                kind: Some(Noun::Card),
+                posts: vec![post.clone()],
+                ..Filter::default()
+            },
+        },
+    );
+}
+
 fn play_what_from(o: &mut Out, what: &Objects, z: &Zone) {
+    if let Some(post) = exiled_with_post(&[what], z) {
+        play_exiled_with(o, &[(None, what)], post);
+        return;
+    }
     if what.quant == Quant::N(Amount::N(1))
         && what.filter.kind == Some(Noun::Card)
         && what.filter.alts.is_empty()

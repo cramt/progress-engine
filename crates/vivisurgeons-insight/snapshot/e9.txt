@@ -871,7 +871,7 @@ cost: {1}{R}
 > Whenever a creature you control that entered this turn attacks, exile the top card of your library.
 > You may play cards exiled with this enchantment as long as you attacked this turn.
 = Triggered { trigger: When(Attacks(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), EnteredThisTurn], or: None } })), effect: [Exile(Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } })], limits: [] }
-= BROKE at "long" after: you may play cards exiled with this enchantment as
+= Static([AsLongAs { order: Trailing, cond: YouAttackedThisTurn, then: [PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }] }])
 
 ## Potioner's Trove
 face: Potioner's Trove

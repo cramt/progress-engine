@@ -935,7 +935,7 @@ cost: {6}{B}{B}{B}
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "lifelink", param: None }])
 = Keywords([Keyword { name: "ward", param: Some(Cost([Sacrifice(Objects { quant: N(N(3)), filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } })])) }])
 = BROKE at "be" after: if a card you didn't control would
-= BROKE at "." after: during your turn , you may play cards exiled with ~
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Static([PermissionRules { permissions: [AsLongAs { order: Leading, cond: ItsYourTurn, then: [PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }] }], spell: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [PaysRather { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, cost: [PayLife(ManaValueOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))] }] }]) }
 
 ## Venarian Glimmer
 face: Venarian Glimmer

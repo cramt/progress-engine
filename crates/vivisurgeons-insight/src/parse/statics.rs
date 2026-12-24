@@ -1547,6 +1547,34 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             }) {
                 items.push(item);
             }
+            // "You may play lands and cast spells from among cards exiled
+            // with this creature" (Nightveil Specter), "You may play cards
+            // exiled with this Class" (Rogue Class): cards in exile linked
+            // to this permanent (CR 607.2a), each item one of them, so the
+            // "from among" said once after the last is every item's
+            // ([play-exiled-with]).
+            let linked = |o: &Objects| {
+                matches!(o.filter.posts.as_slice(), [Post::ExiledWith(s)] if s.quant == Quant::SelfRef)
+            };
+            let exiled_with = match &items.last()?.1.filter.posts[..] {
+                [Post::FromAmong(set)] if set.quant == Quant::Plural && set.filter.kind == Some(Noun::Card) && set.filter.alts.is_empty() && linked(set) => {
+                    Some(set.filter.posts[0].clone())
+                }
+                _ if linked(&items.last()?.1) && items.len() == 1 && items[0].1.filter.kind == Some(Noun::Card) => {
+                    Some(items[0].1.filter.posts[0].clone())
+                }
+                _ => None,
+            };
+            if let Some(post) = exiled_with {
+                if items.iter().take(items.len() - 1).any(|(_, o)| !o.filter.posts.is_empty()) {
+                    return None;
+                }
+                let items = items.into_iter().map(|(verb, mut what)| {
+                    what.filter.posts = vec![post.clone()];
+                    Static::PlayFrom { verb, what, zone: Zone::Exile }
+                });
+                return Some(items.collect());
+            }
             // The last object's own "from your graveyard" got there first.
             let last = &mut items.last_mut()?.1;
             let zone = match last.filter.posts.last() {

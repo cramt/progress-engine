@@ -421,8 +421,8 @@ cost: {5}{B}{B}
 > You may play lands from among cards exiled with this enchantment.
 > You may cast spells from among cards exiled with this enchantment. You can't cast more than one spell this way each turn.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [ExileZone(Graveyard(TargetOpponent))], limits: [] }
-= BROKE at "." after: you may play lands from among cards exiled with this enchantment
-= BROKE at "." after: you may cast spells from among cards exiled with this enchantment
+= Static([PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }])
+= BROKE at "this" after: you may cast spells from among cards exiled with this enchantment . you can't cast more than one spell
 
 ## Hedron Detonator
 face: Hedron Detonator
