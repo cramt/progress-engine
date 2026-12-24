@@ -5175,9 +5175,11 @@ pub enum Event {
         what: Objects,
         keyword: String,
     },
-    /// "a creature you control attacks alone": the only creature declared
-    /// as an attacker (CR 506.5); "attacks a player alone", at the
-    /// attack's recipient when one is said ([attacks-alone]).
+    /// "a creature you control attacks alone": with `at: None`, the only
+    /// creature declared as an attacker (CR 506.5). "attacks a player
+    /// alone": with `at: Some(r)`, the only creature declared as an
+    /// attacker attacking `r`, whatever else attacks planeswalkers, battles
+    /// or other players (Jiang Yanggu, Alone's ruling) ([attacks-alone]).
     AttacksAlone {
         what: Objects,
         at: Option<Recipient>,
