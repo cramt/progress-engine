@@ -558,6 +558,7 @@ const INDEXED: &[&str] = &[
     "Stock Up",
     "Springbloom Druid",
     "Scuzzback Scrounger",
+    "Warren Torchmaster",
     "Excavating Anurid",
 ];
 
@@ -15868,4 +15869,47 @@ fn a_blight_of_another_count_diverges() {
     "
     ));
     assert_ne!(r.end, End::Finished, "{:#?}", r.trace);
+}
+
+/// Warren Torchmaster's "you may blight 1. When you do, target creature
+/// gains haste until end of turn": the blight's line, then the reflexive
+/// trigger's with its target, which then attacks the turn it was cast
+/// after.
+#[test]
+fn a_blight_s_reflexive_trigger_takes_its_logged_target() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Warren Torchmaster].
+        alice puts a triggered ability from [Warren Torchmaster] onto the stack (At the beginning of combat on your turn, you may blight 1. When you do, target creature gains haste until e...).
+        alice blights [Warren Torchmaster] 1.
+        alice puts a triggered ability from [Warren Torchmaster] onto the stack (When you do, target creature gains haste until end of turn.) targeting [Warren Torchmaster].
+        bob is being attacked by [Warren Torchmaster]
+        Turn 2: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert_eq!(
+        r.game.as_ref().unwrap().player(BOB).life(),
+        19,
+        "a 1/1 with haste"
+    );
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "blighted Warren Torchmaster 1 (CR 701.68a)"),
+        "{:#?}",
+        r.trace
+    );
 }

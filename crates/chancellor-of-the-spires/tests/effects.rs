@@ -554,6 +554,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // A reflexive trigger priced by a land.
+        "Test Land Spark" => (
+            "Sorcery",
+            "{0}",
+            "You may sacrifice a land. When you do, draw a card.",
+            vec![Color::Green],
+            None,
+        ),
+        // A reflexive trigger with a target, priced by a land.
+        "Test Land Strike" => (
+            "Sorcery",
+            "{0}",
+            "You may sacrifice a land. When you do, destroy target artifact.",
+            vec![Color::Red],
+            None,
+        ),
+        // A reflexive trigger after a "may" that is no price.
+        "Test Clue Spark" => (
+            "Sorcery",
+            "{0}",
+            "You may investigate. When you do, draw a card.",
+            vec![Color::Blue],
+            None,
+        ),
         // A blight no one can decline.
         "Test Blight Order" => (
             "Sorcery",
@@ -1957,7 +1981,7 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
-        // A reflexive trigger after a "may" other than a discard.
+        // A reflexive trigger after a "may" priced by a sacrifice.
         "Test Rash Offering" => (
             "Sorcery",
             "{1}",
@@ -33003,8 +33027,8 @@ fn a_discard_too_big_for_the_hand_is_not_offered() {
     }
 }
 
-/// A reflexive trigger's target would be chosen as it is put on the
-/// stack, which the engine doesn't do: refused by name.
+/// A discard's reflexive trigger with a target is refused by name; a
+/// sacrifice's or a blight's is read (Warren Torchmaster's).
 #[test]
 fn a_reflexive_trigger_with_a_target_is_refused() {
     let (refused, _) = Game::reads(&card("Test Aimed Discard"));
@@ -33014,14 +33038,12 @@ fn a_reflexive_trigger_with_a_target_is_refused() {
     );
 }
 
-/// "When you do" after a sacrifice: refused by name.
+/// "When you do" after a sacrifice is read: the reflexive trigger the
+/// sacrifice makes (CR 603.12).
 #[test]
-fn a_reflexive_trigger_after_a_sacrifice_is_refused() {
+fn a_reflexive_trigger_after_a_sacrifice_is_read() {
     let (refused, _) = Game::reads(&card("Test Rash Offering"));
-    assert_eq!(
-        refused.expect("refused").node,
-        "a reflexive trigger after a \"may\" other than a discard"
-    );
+    assert!(refused.is_none(), "{refused:?}");
 }
 
 /// CR 603.4, 102.1: Lavaborn Muse's "At the beginning of each opponent's
@@ -36636,4 +36658,144 @@ fn a_may_that_blights_after_drawing_is_refused() {
         refusal.node.contains("blights after something else"),
         "{refusal:?}"
     );
+}
+
+/// Pass until a "may" is asked, as `pass_until` can't answer one.
+fn until_may(game: &mut Game) -> Decision {
+    let mut d = game.decision();
+    for _ in 0..200 {
+        if matches!(d, Decision::May { .. }) {
+            return d;
+        }
+        d = match d {
+            Decision::Attackers { .. } => step(game, Answer::Attack(vec![])),
+            Decision::Blockers { .. } => step(game, Answer::Block(vec![])),
+            _ => step(game, Answer::Act(Action::Pass)),
+        };
+    }
+    panic!("no \"may\": {d:?}")
+}
+
+/// Warren Torchmaster cast on my second turn, at the beginning of that
+/// turn's combat with its "may".
+fn torchmaster_at_combat() -> (Game, ObjectId) {
+    let mut game = deal(
+        &[("Mountain", 40), ("Warren Torchmaster", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 2), ("Warren Torchmaster", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Warren Torchmaster", None);
+    resolve(&mut game);
+    let torchmaster = creature(&game, "Warren Torchmaster").expect("on the battlefield");
+    // This turn's beginning of combat asks it first.
+    let d = until_may(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    (game, torchmaster)
+}
+
+/// CR 603.12, 603.3d, 701.68a: Warren Torchmaster's "you may blight 1.
+/// When you do, target creature gains haste until end of turn": taken,
+/// the counter goes on the creature I choose, and then the reflexive
+/// trigger is put on the stack with its own target, which gains haste.
+#[test]
+fn warren_torchmaster_s_blight_makes_its_reflexive_trigger() {
+    let (mut game, torchmaster) = torchmaster_at_combat();
+    let Decision::Blight { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the creature to blight")
+    };
+    assert_eq!(legal, vec![torchmaster]);
+    let d = step(&mut game, Answer::Blight(torchmaster));
+    assert_eq!(game.counters_on(torchmaster, &Counter::MinusOne), 1);
+    let Decision::Targets { .. } = d else {
+        panic!("the reflexive trigger's target: {d:?}")
+    };
+    step(
+        &mut game,
+        Answer::Targets(vec![Target::Object(torchmaster)]),
+    );
+    assert_eq!(game.stack().len(), 1, "the reflexive trigger");
+    resolve(&mut game);
+    let chars = &game.characteristics()[&torchmaster];
+    assert!(chars.has(chancellor_of_the_spires::model::Keyword::Haste));
+    assert_eq!(chars.pt, Some(pt(1, 1)));
+}
+
+/// CR 603.12: declined, nothing is blighted and no reflexive trigger is
+/// made.
+#[test]
+fn warren_torchmaster_declined_makes_no_reflexive_trigger() {
+    let (mut game, torchmaster) = torchmaster_at_combat();
+    let d = step(&mut game, Answer::May(false));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert_eq!(game.counters_on(torchmaster, &Counter::MinusOne), 0);
+}
+
+/// CR 603.12, 608.2d: "You may sacrifice a land. When you do, draw a
+/// card." isn't offered with no land, so nothing is drawn; with one, the
+/// land goes and the reflexive trigger draws.
+#[test]
+fn a_sacrifice_s_reflexive_trigger_draws_only_once_paid() {
+    let mut game = deal(
+        &[("Forest", 40), ("Test Land Spark", 20)],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Test Land Spark", 2)],
+    );
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Land Spark", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "not offered: {d:?}");
+    assert!(game.stack().is_empty(), "no reflexive trigger");
+    assert_eq!(game.player(ME).hand().len(), hand - 1);
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Land Spark", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Sacrifice { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the land to sacrifice")
+    };
+    step(&mut game, Answer::Sacrifice(legal.clone()));
+    assert_eq!(game.stack().len(), 1, "the reflexive trigger");
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// A reflexive trigger after a "may" that pays no price the engine
+/// checks is refused by name.
+#[test]
+fn a_reflexive_trigger_after_another_may_is_refused() {
+    let game = deal(
+        &[("Island", 30), ("Test Clue Spark", 30)],
+        &[("Island", 60)],
+        &[("Test Clue Spark", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Clue Spark").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(refusal.node.contains("reflexive trigger"), "{refusal:?}");
+}
+
+/// CR 603.3d: with no artifact to target, the land is still sacrificed
+/// and the reflexive trigger is removed as it would be put on the stack.
+#[test]
+fn a_reflexive_trigger_with_no_legal_target_is_removed() {
+    let mut game = deal(
+        &[("Forest", 40), ("Test Land Strike", 20)],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Test Land Strike", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Land Strike", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Sacrifice { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the land to sacrifice")
+    };
+    let d = step(&mut game, Answer::Sacrifice(legal.clone()));
+    assert!(!game.permanents().contains_key(&legal[0]));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert!(game.stack().is_empty(), "no reflexive trigger");
 }

@@ -3647,6 +3647,19 @@ opponent's blight stay refused by name. Magic Online prints the choice,
 3,825 (46.0%), 1,455 of them whole (38.0%)**: Blighted Blackthorn;
 Boggart Mischief; Scuzzback Scrounger; and Sourbread Auntie, all whole.
 
+Then a reflexive trigger after a "may" priced by a sacrifice or a
+blight: Dahar Master's "you may sacrifice another nonland permanent.
+When you do, this creature deals 2 damage to any target" makes its
+trigger only once the price is paid, which the "may" is offered only if
+it can be (CR 603.12, 608.2d, 701.68b), and the trigger's targets are its
+own, chosen as it is put on the stack, the trigger removed with none
+legal (CR 603.3d). It binds nothing the price chose, so "the sacrificed
+creature" stays refused, as does a reflexive trigger after any other
+"may" but a discard. **That ran 8 more cards, 1,767 of 3,825 (46.2%),
+1,463 of them whole (38.2%)**: Dahar Master; Felothar, Dawn of the
+Abzan; Gastal Blockbuster; General Traag, Heart of Stone; Lithobraking;
+Selfcraft Mechan; Warren Torchmaster; and Winter, Tormented Loner.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

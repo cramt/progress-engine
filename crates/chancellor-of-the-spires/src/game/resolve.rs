@@ -2258,7 +2258,8 @@ impl Game {
                     object: at.object,
                     fired: false,
                 }),
-                // CR 603.12: it triggers on the discard or reveal just made, and
+                // CR 603.12: it triggers on the discard, reveal, sacrifice or
+                // blight just made, and
                 // waits for the next time a player would receive priority
                 // (CR 603.3). Its source and controller are the spell's or
                 // ability's as it resolved (CR 603.7d–e).

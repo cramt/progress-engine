@@ -11080,6 +11080,48 @@ impl<'a> Scope<'a> {
                 k += 2;
                 continue;
             }
+            // Dahar Master's "you may sacrifice another nonland permanent.
+            // When you do, this creature deals 2 damage to any target",
+            // Warren Torchmaster's "you may blight 1. When you do, …": a
+            // reflexive triggered ability (CR 603.12), created by the
+            // price the "may" pays, which it is offered only if it can
+            // pay all of (CR 608.2d, 701.68b), so only if it is taken. Its
+            // targets are its own, chosen as it is put on the stack (CR
+            // 603.3d). It names nothing the price chose: its scope binds
+            // none, so "the sacrificed creature" is refused.
+            if let (i::Effect::May { then, .. }, Some(i::Effect::WhenYouDo(body))) =
+                (&effects[k], effects.get(k + 1))
+            {
+                if matches!(
+                    then.as_slice(),
+                    [i::Effect::Sacrifice { .. }] | [i::Effect::Action { .. }]
+                ) {
+                    let mut lowered = self.effect(&effects[k])?;
+                    let [Effect::May(_, inner)] = lowered.as_mut_slice() else {
+                        return Err("a reflexive trigger after a \"may\" lowered otherwise".into());
+                    };
+                    if !matches!(
+                        inner.as_slice(),
+                        [Effect::SacrificeChosen { .. }] | [Effect::Blight(_)]
+                    ) {
+                        return Err(
+                            "a reflexive trigger after a \"may\" other than a sacrifice or a blight"
+                                .into(),
+                        );
+                    }
+                    let mut reflexive = Scope::new(&[]);
+                    reflexive.slots = self.slots;
+                    let body = reflexive.effects(body)?;
+                    self.slots = reflexive.slots;
+                    inner.push(Effect::Reflexive(Program {
+                        targets: reflexive.program.targets,
+                        effects: body,
+                    }));
+                    out.extend(lowered);
+                    k += 2;
+                    continue;
+                }
+            }
             // Ill-Timed Explosion's "Then you may discard two cards. When
             // you do, …": a reflexive triggered ability (CR 603.12),
             // created by the discard the "may" makes and so only if it is
