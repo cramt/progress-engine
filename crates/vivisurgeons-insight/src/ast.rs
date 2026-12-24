@@ -5678,7 +5678,9 @@ pub enum Static {
         keeps: Keeps,
     },
     /// "Creatures you control are every creature type": types that replace
-    /// the old, where `AlsoIs` adds to them.
+    /// the old, where `AlsoIs` adds to them. A supertype in the list never
+    /// replaces: the object keeps its other supertypes (CR 205.4b,
+    /// [supertype-is-added]).
     Is {
         what: Objects,
         types: TypeSet,
