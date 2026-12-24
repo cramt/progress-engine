@@ -441,7 +441,7 @@ cost: {4}{G}
 > Whenever an artifact is put into a graveyard from the battlefield, put a +1/+1 counter on Ich-Tekik and a +1/+1 counter on each Golem you control.
 > Partner (You can have two commanders if both have partner.)
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["phyrexian", "golem", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
-= BROKE at "golem" after: whenever an artifact is put into a graveyard from the battlefield , put a <pt> counter on ~ and a <pt> counter on each
+= BROKE at "." after: whenever an artifact is put into a graveyard from the battlefield , put a <pt> counter on ~ and a <pt> counter on each golem you control
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Illusory Angel

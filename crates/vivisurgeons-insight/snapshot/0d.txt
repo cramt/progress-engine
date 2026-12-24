@@ -190,7 +190,7 @@ cost: {2}{G}
 > Vigilance (Attacking doesn't cause this creature to tap.)
 > {5}{G}, {T}: Draw a card. This ability costs {1} less to activate for each +1/+1 counter on creatures you control.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "creatures" after: {5} {G} , {T} : draw a card . this ability costs {1} less to activate for each <pt> counter on
+= Activated { cost: [Mana(Mana(["5", "G"])), Tap], effect: [Draw { who: You, n: N(1) }], limits: [CostChange { by: Mana(["1"]), less: true, per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [On(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], or: None } })), cond: None }] }
 
 ## Deputized Protester
 face: Deputized Protester
@@ -796,7 +796,7 @@ face: Serrated Biskelion
 type: Artifact Creature — Construct
 cost: {3}
 > {T}: Put a -1/-1 counter on this creature and a -1/-1 counter on target creature.
-= BROKE at "target" after: {T} : put a <pt> counter on this creature and a <pt> counter on
+= BROKE at "." after: {T} : put a <pt> counter on this creature and a <pt> counter on target creature
 
 ## Sighted-Caste Sorcerer
 face: Sighted-Caste Sorcerer

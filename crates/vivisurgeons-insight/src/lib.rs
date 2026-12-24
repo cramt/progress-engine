@@ -13514,4 +13514,23 @@ mod round_b122 {
         );
         assert!(vault.contains("to: OwnersGraveyard"), "{vault}");
     }
+
+    #[test]
+    fn counters_on_a_group() {
+        // Toph, the Blind Bandit ([counters-on-group]).
+        let toph = trees(
+            "Legendary Creature — Human Warrior Ally",
+            "This creature's power is equal to the number of +1/+1 counters on lands you control.",
+        );
+        assert!(
+            toph.contains("posts: [On(Objects { quant: Plural"),
+            "{toph}"
+        );
+        // Near miss: one object that is no pronoun is not this arm's.
+        let one = trees(
+            "Creature — Elemental",
+            "This creature's power is equal to the number of +1/+1 counters on target creature.",
+        );
+        assert!(!one.contains("On(Objects { quant: Target"), "{one}");
+    }
 }

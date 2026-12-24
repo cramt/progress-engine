@@ -407,7 +407,7 @@ face: Incremental Blight
 type: Sorcery
 cost: {3}{B}{B}
 > Put a -1/-1 counter on target creature, two -1/-1 counters on another target creature, and three -1/-1 counters on a third target creature.
-= BROKE at "another" after: put a <pt> counter on target creature , two <pt> counters on
+= BROKE at "and" after: put a <pt> counter on target creature , two <pt> counters on another target creature ,
 
 ## Interdimensional Web Watch
 face: Interdimensional Web Watch

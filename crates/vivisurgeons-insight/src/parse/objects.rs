@@ -1441,6 +1441,14 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         },
         |p| p.words("on the battlefield").map(|_| Post::In(Zone::Battlefield)),
         |p| { p.word("on")?; let o = pronoun(p)?; Some(Post::On(Box::new(o))) },
+        // "the number of +1/+1 counters on lands you control" (Toph, the
+        // Blind Bandit): counters on a whole group; only a counter noun
+        // takes it (the caller's filter) ([counters-on-group]).
+        |p| {
+            p.word("on")?;
+            let o = objects(p)?;
+            matches!(o.quant, Quant::Plural).then(|| Post::On(Box::new(o)))
+        },
         |p| { p.words("put onto the battlefield with")?; objects(p).map(|o| Post::PutOntoBattlefieldWith(Box::new(o))) },
         |p| {
             p.one_of(&["from among them", "from among those cards", "among them"])?;

@@ -829,7 +829,7 @@ face: Stand Together
 type: Instant
 cost: {3}{G}{G}
 > Put two +1/+1 counters on target creature and two +1/+1 counters on another target creature.
-= BROKE at "another" after: put two <pt> counters on target creature and two <pt> counters on
+= BROKE at "." after: put two <pt> counters on target creature and two <pt> counters on another target creature
 
 ## Steelclad Spirit
 face: Steelclad Spirit

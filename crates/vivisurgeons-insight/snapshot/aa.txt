@@ -428,7 +428,7 @@ cost: {1}{U}{R}{W}
 > Whenever another historic permanent you control with mana value 3 or greater enters, draw a card. (Artifacts, legendaries, and Sagas are historic.)
 > Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on up to one other target creature and two charge counters on up to one target Spacecraft.
 = Triggered { trigger: When(Enters { what: Objects { quant: Another, filter: Filter { alts: [[State(Historic)]], kind: Some(Permanent), posts: [Controller(You), With(Compare { stat: ManaValue, op: Ge, value: N(3) })], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "target" after: seek out — whenever you draw your second card each turn , put a <pt> counter on up to one other target creature and two charge counters on up to one
+= BROKE at "." after: seek out — whenever you draw your second card each turn , put a <pt> counter on up to one other target creature and two charge counters on up to one target spacecraft
 
 ## Keldon Battlewagon
 face: Keldon Battlewagon

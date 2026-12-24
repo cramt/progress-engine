@@ -164,7 +164,7 @@ face: Dismantle
 type: Sorcery
 cost: {2}{R}
 > Destroy target artifact. If that artifact had counters on it, put that many +1/+1 counters or charge counters on an artifact you control.
-= BROKE at "artifact" after: destroy target artifact . if that artifact had counters on it , put that many <pt> counters or charge counters on an
+= BROKE at "." after: destroy target artifact . if that artifact had counters on it , put that many <pt> counters or charge counters on an artifact you control
 
 ## Disturbing Mirth
 face: Disturbing Mirth

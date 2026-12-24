@@ -241,7 +241,7 @@ face: Drillworks Mole
 type: Artifact Creature — Mole
 cost: {1}
 > {2}, {T}: Put a +1/+1 counter on this creature and a +1/+1 counter on up to one target commander creature you control.
-= BROKE at "target" after: {2} , {T} : put a <pt> counter on this creature and a <pt> counter on up to one
+= BROKE at "." after: {2} , {T} : put a <pt> counter on this creature and a <pt> counter on up to one target commander creature you control
 
 ## Driver of the Dead
 face: Driver of the Dead

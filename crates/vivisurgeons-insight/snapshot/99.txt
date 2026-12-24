@@ -855,7 +855,7 @@ face: Trygon Prime
 type: Creature — Tyranid
 cost: {2}{G}{U}
 > Subterranean Assault — Whenever this creature attacks, put a +1/+1 counter on it and a +1/+1 counter on up to one other target attacking creature. That creature can't be blocked this turn.
-= BROKE at "other" after: subterranean assault — whenever this creature attacks , put a <pt> counter on it and a <pt> counter on up to one
+= BROKE at "." after: subterranean assault — whenever this creature attacks , put a <pt> counter on it and a <pt> counter on up to one other target attacking creature
 
 ## Tunnel Ignus
 face: Tunnel Ignus

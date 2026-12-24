@@ -88,7 +88,7 @@ face: Azra Bladeseeker
 type: Creature — Azra Warrior
 cost: {2}{R}
 > When this creature enters, each player on your team may discard a card, then each player who discarded a card this way draws a card.
-= BROKE at "your" after: when this creature enters , each player on
+= BROKE at "may" after: when this creature enters , each player on your team
 
 ## Banon, the Returners' Leader
 face: Banon, the Returners' Leader

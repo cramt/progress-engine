@@ -374,7 +374,7 @@ type: Creature — Human Warrior
 cost: {1}{G}
 > You may exert this creature as it attacks. When you do, target creature gets +X/+X until end of turn, where X is the number of counters on permanents you control. (An exerted creature won't untap during your next untap step.)
 > {2}{G}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
-= BROKE at "permanents" after: you may exert this creature as it attacks . when you do , target creature gets <pt> until end of turn , where x is the number of counters on
+= Static([ExertAsAttacks { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [WhenYouDo([Where { then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })], or: None } }) }])] }])
 = Activated { cost: [Mana(Mana(["2", "G"]))], effect: [Action { by: None, name: "adapt", n: Some(N(2)) }], limits: [] }
 
 ## In the Web of War

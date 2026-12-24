@@ -651,7 +651,7 @@ face: River Heralds' Boon
 type: Instant
 cost: {1}{G}
 > Put a +1/+1 counter on target creature and a +1/+1 counter on up to one target Merfolk.
-= BROKE at "target" after: put a <pt> counter on target creature and a <pt> counter on up to one
+= BROKE at "." after: put a <pt> counter on target creature and a <pt> counter on up to one target merfolk
 
 ## Root Greevil
 face: Root Greevil

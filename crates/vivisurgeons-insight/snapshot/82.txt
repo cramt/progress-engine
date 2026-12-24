@@ -420,7 +420,7 @@ type: Enchantment
 cost: {G}
 > You may play any number of lands on each of your turns.
 > Whenever you play a land, if it wasn't the first land you played this turn, this enchantment deals 1 damage to you.
-= BROKE at "your" after: you may play any number of lands on each of
+= BROKE at "." after: you may play any number of lands on each of your turns
 = BROKE at "first" after: whenever you play a land , if it wasn't the
 
 ## Feline Sovereign

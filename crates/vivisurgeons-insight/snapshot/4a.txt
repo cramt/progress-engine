@@ -106,7 +106,7 @@ face: Brokers Ascendancy
 type: Enchantment
 cost: {G}{W}{U}
 > At the beginning of your end step, put a +1/+1 counter on each creature you control and a loyalty counter on each planeswalker you control.
-= BROKE at "planeswalker" after: at the beginning of your end step , put a <pt> counter on each creature you control and a loyalty counter on each
+= BROKE at "." after: at the beginning of your end step , put a <pt> counter on each creature you control and a loyalty counter on each planeswalker you control
 
 ## Burning Prophet
 face: Burning Prophet
@@ -507,7 +507,7 @@ face: Incremental Growth
 type: Sorcery
 cost: {3}{G}{G}
 > Put a +1/+1 counter on target creature, two +1/+1 counters on another target creature, and three +1/+1 counters on a third target creature.
-= BROKE at "another" after: put a <pt> counter on target creature , two <pt> counters on
+= BROKE at "and" after: put a <pt> counter on target creature , two <pt> counters on another target creature ,
 
 ## Information Dealer
 face: Information Dealer

@@ -41,7 +41,7 @@ cost: {2}{G}{W}
 > −2: Put a +1/+1 counter on each creature you control and a loyalty counter on each other planeswalker you control.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "vigilance", param: None }], per: None }])
 = Loyalty { change: N(1), effect: [GainLife { who: You, n: N(3) }] }
-= BROKE at "other" after: N(-2) : put a <pt> counter on each creature you control and a loyalty counter on each
+= BROKE at "." after: N(-2) : put a <pt> counter on each creature you control and a loyalty counter on each other planeswalker you control
 
 ## Angrath's Ambusher
 face: Angrath's Ambusher
