@@ -3835,6 +3835,17 @@ carried an activated ability with it, now run whole. Sleep Magic,
 Starlight Snare, Ringing Strike Mastery and Tractor Beam now stop at
 their untap restriction on the creature they enchant.
 
+Then the permanent a trigger is about: Good-Fortune Unicorn's "Whenever
+another creature you control enters, put a +1/+1 counter on that
+creature" names, in "that creature" or "it", the one permanent that
+entered, attacked or became blocked, which the engine records as the
+trigger's own object and reads as it is or last existed (CR 608.2h); one
+gone before the trigger resolves is a new object and gets nothing (CR
+400.7). A dying records no object yet, so its "it" stays refused, as
+does a reference saying more than its one card type. **That ran 3 more
+cards, 1,861 of 3,825 (48.7%), 1,562 of them whole (40.8%)**: Agents of
+S.H.I.E.L.D.; Good-Fortune Unicorn; and Wartime Protestors, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

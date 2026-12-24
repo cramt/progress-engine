@@ -38195,6 +38195,219 @@ fn an_attack_alone_triggers_it_of_a_target_is_the_target() {
     assert_eq!(pt_of(&game, attacker), pt(2, 2));
 }
 
+/// CR 603.2, 608.2h: Good-Fortune Unicorn's "Whenever another creature you
+/// control enters, put a +1/+1 counter on that creature." doesn't trigger
+/// as it enters itself nor as their Bears enters; my Bears entering gets
+/// the counter, and the Unicorn none.
+#[test]
+fn good_fortune_unicorn_counters_the_creature_that_entered() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 15),
+            ("Plains", 15),
+            ("Good-Fortune Unicorn", 10),
+            ("Grizzly Bears", 20),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[
+            ("Forest", 2),
+            ("Plains", 1),
+            ("Good-Fortune Unicorn", 1),
+            ("Grizzly Bears", 1),
+        ],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Good-Fortune Unicorn", None);
+    resolve(&mut game);
+    let unicorn = creature(&game, "Good-Fortune Unicorn").expect("it entered");
+    assert!(game.stack().is_empty(), "it doesn't see itself enter");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let theirs = creature(&game, "Grizzly Bears").expect("their Bears");
+    assert!(game.stack().is_empty(), "their creature: no trigger");
+    my_next_main(&mut game);
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let mine = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != theirs
+                && game.characteristics().get(*id).is_some_and(|c| {
+                    c.controller == ME && c.pt == Some(pt(2, 2)) && **id != unicorn
+                })
+        })
+        .expect("my Bears");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { triggering: Some(t), .. }) if *t == mine
+    ));
+    resolve(&mut game);
+    let plus = Counter::PlusOne;
+    assert_eq!(game.counters_on(mine, &plus), 1);
+    assert_eq!(pt_of(&game, mine), pt(3, 3));
+    assert_eq!(game.counters_on(unicorn, &plus), 0);
+    assert_eq!(game.counters_on(theirs, &plus), 0);
+}
+
+/// CR 400.7: the creature that entered, destroyed with Good-Fortune
+/// Unicorn's trigger on the stack, is a new object in the graveyard, and
+/// the counter goes on nothing.
+#[test]
+fn good_fortune_unicorn_counters_nothing_once_the_creature_is_gone() {
+    let mut game = deal(
+        &[
+            ("Forest", 15),
+            ("Plains", 15),
+            ("Good-Fortune Unicorn", 10),
+            ("Grizzly Bears", 10),
+            ("Test Unmake", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 2),
+            ("Plains", 1),
+            ("Good-Fortune Unicorn", 1),
+            ("Grizzly Bears", 1),
+            ("Test Unmake", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Good-Fortune Unicorn", None);
+    resolve(&mut game);
+    let unicorn = creature(&game, "Good-Fortune Unicorn").expect("it entered");
+    my_next_main(&mut game);
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("it entered");
+    assert_eq!(game.stack().len(), 1, "the Unicorn's trigger");
+    cast(&mut game, "Test Unmake", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Grizzly Bears").is_none());
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.counters_on(unicorn, &Counter::PlusOne), 0);
+    assert_eq!(pt_of(&game, unicorn), pt(2, 2));
+}
+
+/// CR 508.3a, 608.2h: Glory Bearers's "Whenever another creature you
+/// control attacks, it gets +0/+1 until end of turn." triggers once as it
+/// and Elite Vanguard attack, for the Vanguard, which gets +0/+1, and the
+/// Bearers nothing.
+#[test]
+fn glory_bearers_pumps_the_other_creature_that_attacked() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Glory Bearers", 15),
+            ("Elite Vanguard", 15),
+        ],
+        &[("Island", 60)],
+        &[("Plains", 4), ("Glory Bearers", 1), ("Elite Vanguard", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Elite Vanguard", None);
+    resolve(&mut game);
+    let vanguard = creature(&game, "Elite Vanguard").unwrap();
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    cast(&mut game, "Glory Bearers", None);
+    resolve(&mut game);
+    let bearers = creature(&game, "Glory Bearers").unwrap();
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(vanguard, THEM), (bearers, THEM)]),
+    );
+    assert_eq!(game.stack().len(), 1, "another: the Vanguard's alone");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { triggering: Some(t), .. }) if *t == vanguard
+    ));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, vanguard), pt(2, 2));
+    assert_eq!(pt_of(&game, bearers), pt(3, 4));
+}
+
+/// CR 509.3c, 608.2h: Somberwald Alpha's "Whenever a creature you control
+/// becomes blocked, it gets +1/+1 until end of turn." gives my Bears,
+/// blocked by theirs, +1/+1, and their blocking Bears nothing.
+#[test]
+fn somberwald_alpha_pumps_the_creature_that_became_blocked() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Somberwald Alpha", 15),
+            ("Grizzly Bears", 15),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Forest", 4), ("Somberwald Alpha", 1), ("Grizzly Bears", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Grizzly Bears").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let theirs = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != mine
+                && game
+                    .characteristics()
+                    .get(*id)
+                    .is_some_and(|c| c.controller == THEM && c.pt.is_some())
+        })
+        .expect("their Bears");
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Somberwald Alpha", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(mine, THEM)]));
+    loop {
+        if let Decision::Blockers { .. } = game.decision() {
+            break;
+        }
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    step(&mut game, Answer::Block(vec![(theirs, mine)]));
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { triggering: Some(t), .. }) if *t == mine
+    ));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, mine), pt(3, 3));
+    assert_eq!(pt_of(&game, theirs), pt(2, 2));
+}
 /// CR 702.41a, 601.2f: Gearseeker Serpent's "Affinity for artifacts (This
 /// spell costs {1} less to cast for each artifact you control.)" costs
 /// {5}{U}{U} with no artifact, {3}{U}{U} with my two Ornithopters, and still

@@ -5410,10 +5410,20 @@ pub fn triggered(
             scope.event_object = binder(what, bind);
         }
     }
-    // CR 506.5: the one creature that attacked alone, recorded as the
-    // trigger's object as it triggers.
-    if let (TriggerEvent::AttacksAlone(_), i::Trigger::When(e)) = (&event, trigger) {
-        if let i::Event::AttacksAlone { what, .. } = &**e {
+    // The one permanent that entered, attacked (alone, CR 506.5) or became
+    // blocked: the engine records it as the trigger's object as it
+    // triggers, so a `Let`'s "it" is that object, read as it is or last
+    // existed (CR 608.2h). Not an "or" (whose parts may bind apart) nor a
+    // dying, which records none.
+    if let i::Trigger::When(e) = trigger {
+        let what = match (&event, &**e) {
+            (TriggerEvent::AttacksAlone(_), i::Event::AttacksAlone { what, .. })
+            | (TriggerEvent::Enters(_), i::Event::Enters { what, .. })
+            | (TriggerEvent::Attacks(_), i::Event::Attacks(what))
+            | (TriggerEvent::BecomesBlocked(_), i::Event::BecomesBlocked(what)) => Some(what),
+            _ => None,
+        };
+        if let Some(what) = what {
             scope.triggering = binder(what, bind);
         }
     }
@@ -5612,7 +5622,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             what,
             at: None,
         } if beside(what).is_some() => beside(what).expect("checked")?,
-        i::Event::Attacks(what) => TriggerEvent::Attacks(entering(what)?),
+        i::Event::Attacks(what) => TriggerEvent::Attacks(entering(&bound(what))?),
         // Only a permanent's own exerting: its exerter is the one who
         // attacks with it, which a filter read of another doesn't say.
         i::Event::Exerts {
@@ -5791,7 +5801,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             from: i::Zone::Library(i::Player::You),
         } if itself(what) => TriggerEvent::PutIntoGraveyardItself(GoneFrom::Library),
         i::Event::Blocks(what) => TriggerEvent::Blocks(entering(what)?),
-        i::Event::BecomesBlocked(what) => TriggerEvent::BecomesBlocked(entering(what)?),
+        i::Event::BecomesBlocked(what) => TriggerEvent::BecomesBlocked(entering(&bound(what))?),
         // CR 506.5: "attacks alone" is the only creature declared as an
         // attacker, as exalted reads it. "Attacks a player alone" (`at`)
         // allows others attacking anything but that player (CR 506.6),
@@ -7076,11 +7086,15 @@ impl<'a> Scope<'a> {
                 }
                 Ok(Obj::Found(slot))
             }
-            // "It": the trigger's object, said again as nothing more. A
-            // reference with words of its own ("that creature") isn't
-            // this arm's.
+            // "It" or "that creature": the trigger's object, said again as
+            // nothing more or by one card type, which names it and
+            // filters nothing. A reference with other words of its own
+            // isn't this arm's.
             Quant::Introduced(i) | Quant::Bound(i)
-                if o.filter == i::Filter::default()
+                if (o.filter == i::Filter::default()
+                    || matches!(&o.filter, i::Filter { alts, kind: None, posts, or: None }
+                        if posts.is_empty()
+                            && matches!(alts.as_slice(), [a] if matches!(a.as_slice(), [i::Adj::Type(_)]))))
                     && self.triggering.is_some()
                     && (i as usize)
                         .checked_sub(self.withs.len())
