@@ -8083,8 +8083,11 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
             }
             o.w("this turn if able");
         }
-        Restriction::AttacksThisCombat => {
+        Restriction::AttacksThisCombat(whom) => {
             o.verb("attack", n);
+            if let Some(whom) = whom {
+                player(o, whom);
+            }
             o.w("this combat if able");
         }
         Restriction::BlocksThisCombat(whom) => {

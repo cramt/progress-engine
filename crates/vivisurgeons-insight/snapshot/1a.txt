@@ -1043,7 +1043,7 @@ cost: {2}{G}
 > Trample
 > At the beginning of combat on your turn, mill a card and choose an opponent at random. This creature attacks that player this combat if able. Until end of turn, this creature gains indestructible and gets +1/+1 for each card type among cards in your graveyard.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "this" after: at the beginning of combat on your turn , mill a card and choose an opponent at random . this creature attacks that player
+= Triggered { trigger: At(Combat(Yours)), effect: [Mill { who: You, n: N(1) }, Choose(Opponent(AtRandom)), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksThisCombat(Some(That)), dur: Permanent }, During { dur: UntilEndOfTurn, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: Permanent }, Repeat { times: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: Permanent }] }] }], limits: [] }
 
 ## Venser, Corpse Puppet
 face: Venser, Corpse Puppet

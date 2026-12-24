@@ -581,7 +581,7 @@ cost: {4}{R}
 > Frenzied Rampage — At the beginning of combat on your turn, choose an opponent at random. This creature attacks that player this combat if able.
 > When this creature dies, it deals 4 damage to target opponent chosen at random.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "this" after: frenzied rampage — at the beginning of combat on your turn , choose an opponent at random . this creature attacks that player
+= Labelled { label: "frenzied rampage", ability: Triggered { trigger: At(Combat(Yours)), effect: [Choose(Opponent(AtRandom)), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksThisCombat(Some(That)), dur: Permanent }], limits: [] } }
 = BROKE at "chosen" after: when this creature dies , it deals 4 damage to target opponent
 
 ## Lantern Kami

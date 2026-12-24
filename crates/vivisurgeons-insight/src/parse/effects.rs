@@ -742,7 +742,12 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
         },
         // [this-combat-if-able]: "attacks this combat if able", "blocks it
         // this combat if able".
-        |p| p.one_of(&["attacks this combat if able", "attack this combat if able"]).map(|_| Restriction::AttacksThisCombat),
+        |p| {
+            p.verb("attack")?;
+            let whom = if p.next_words_are(&["this", "combat"]) { None } else { Some(player_simple(p)?) };
+            p.words("this combat if able")?;
+            Some(Restriction::AttacksThisCombat(whom))
+        },
         |p| {
             p.verb("block")?;
             let whom = if p.next_words_are(&["this", "combat"]) { None } else { Some(objects(p)?) };

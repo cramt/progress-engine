@@ -4657,8 +4657,10 @@ pub enum Restriction {
     /// "That token attacks this combat if able" (Howlsquad Heavy), "blocks
     /// it this combat if able" (Fighter Class): the requirement holds for
     /// this combat's declaration only (CR 508.1d, 509.1c), not a later
-    /// combat of the turn ([this-combat-if-able]).
-    AttacksThisCombat,
+    /// combat of the turn ([this-combat-if-able]). With a player, it
+    /// attacks that player ("choose an opponent at random. This creature
+    /// attacks that player this combat if able", Raving Dead).
+    AttacksThisCombat(Option<Player>),
     BlocksThisCombat(Option<Objects>),
     CantBeRegenerated,
     CanBlockOnly(Filter),

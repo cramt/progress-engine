@@ -12877,7 +12877,15 @@ mod round_b116 {
             "Creature — Goblin Warrior",
             "At the beginning of combat on your turn, create a 1/1 red Goblin creature token. That token attacks this combat if able.",
         );
-        assert!(heavy.contains("rule: AttacksThisCombat"), "{heavy}");
+        assert!(heavy.contains("rule: AttacksThisCombat(None)"), "{heavy}");
+        let dead = trees(
+            "Creature — Zombie",
+            "At the beginning of combat on your turn, choose an opponent at random. This creature attacks that player this combat if able.",
+        );
+        assert!(
+            dead.contains("rule: AttacksThisCombat(Some(That))"),
+            "{dead}"
+        );
         let class = trees(
             "Enchantment — Class",
             "Whenever a creature you control attacks, up to one target creature blocks it this combat if able.",

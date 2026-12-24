@@ -814,7 +814,7 @@ face: Ruhan of the Fomori
 type: Legendary Creature — Giant Warrior
 cost: {1}{U}{R}{W}
 > At the beginning of combat on your turn, choose an opponent at random. Ruhan attacks that player this combat if able.
-= BROKE at "this" after: at the beginning of combat on your turn , choose an opponent at random . ~ attacks that player
+= Triggered { trigger: At(Combat(Yours)), effect: [Choose(Opponent(AtRandom)), Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksThisCombat(Some(That)), dur: Permanent }], limits: [] }
 
 ## Rust Goliath
 face: Rust Goliath
