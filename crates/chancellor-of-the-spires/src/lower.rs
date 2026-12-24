@@ -5622,7 +5622,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             what,
             at: None,
         } if beside(what).is_some() => beside(what).expect("checked")?,
-        i::Event::Attacks(what) => TriggerEvent::Attacks(entering(&bound(what))?),
+        i::Event::Attacks(what) => TriggerEvent::Attacks(attacker(&bound(what))?),
         // Only a permanent's own exerting: its exerter is the one who
         // attacks with it, which a filter read of another doesn't say.
         i::Event::Exerts {
@@ -5807,7 +5807,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
         // allows others attacking anything but that player (CR 506.6),
         // which isn't read.
         i::Event::AttacksAlone { what, at: None } => {
-            TriggerEvent::AttacksAlone(entering(&bound(what))?)
+            TriggerEvent::AttacksAlone(attacker(&bound(what))?)
         }
         i::Event::AttacksUnblocked { what, at: None } => {
             TriggerEvent::AttacksUnblocked(entering(what)?)
@@ -6473,6 +6473,17 @@ fn beside(o: &Objects) -> Option<Result<TriggerEvent, String>> {
             _ => Err(format!("attacking beside {}", short(&o.quant))),
         },
     )
+}
+
+/// The creature an attack trigger watches: as `entering` reads it, or
+/// "equipped creature" or "enchanted creature", whatever the trigger's
+/// permanent is attached to as the attackers are declared (CR 301.5f,
+/// 303.4m, 508.2a).
+fn attacker(o: &Objects) -> Result<Filter, String> {
+    match o.quant {
+        Quant::Enchanted | Quant::Equipped => objects(o),
+        _ => entering(o),
+    }
 }
 
 fn entering(o: &Objects) -> Result<Filter, String> {

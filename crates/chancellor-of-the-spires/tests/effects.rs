@@ -38650,6 +38650,109 @@ fn equipped_creature_is_what_the_equipment_is_attached_to_or_nothing() {
     assert_eq!(pt_of(&game, bears), pt(4, 3));
 }
 
+/// Two Savannah Lions, the first equipped with this test's Equipment, out
+/// on my fifth turn's main phase with nothing on the stack.
+fn lions_one_equipped(
+    equipment: &str,
+) -> (
+    Game,
+    chancellor_of_the_spires::model::ObjectId,
+    chancellor_of_the_spires::model::ObjectId,
+) {
+    let mut game = deal(
+        &[("Plains", 30), (equipment, 10), ("Savannah Lions", 20)],
+        &[("Island", 60)],
+        &[("Plains", 4), (equipment, 1), ("Savannah Lions", 2)],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, equipment, None);
+    resolve(&mut game);
+    let kit = creature(&game, equipment).unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let first = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let second = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != first
+                && game
+                    .characteristics()
+                    .get(*id)
+                    .is_some_and(|c| c.pt.is_some())
+        })
+        .expect("the second Lions");
+    equip_to(&mut game, kit, first);
+    assert!(game.stack().is_empty());
+    (game, first, second)
+}
+
+/// CR 301.5f, 506.5, 608.2h: S.H.I.E.L.D. Spy Kit's "Whenever equipped
+/// creature attacks alone, untap it and scry 1." doesn't trigger as the
+/// unequipped Lions attacks alone; the equipped one attacking alone is
+/// untapped and I scry 1.
+#[test]
+fn spy_kit_untaps_the_equipped_creature_attacking_alone() {
+    let (mut game, first, second) = lions_one_equipped("S.H.I.E.L.D. Spy Kit");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(second, THEM)]));
+    assert!(game.stack().is_empty(), "not the equipped creature");
+    through_combat(&mut game);
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(first, THEM)]));
+    assert!(game.permanents()[&first].tapped);
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { triggering: Some(t), .. }) if *t == first
+    ));
+    let Decision::Scry { player, cards } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, cards.len()), (ME, 1));
+    assert!(!game.permanents()[&first].tapped, "untapped");
+    assert!(!game.permanents()[&second].tapped);
+}
+
+/// CR 301.5f, 508.3a: Stormbeacon Blade's "Whenever equipped creature
+/// attacks, draw a card if you control three or more attacking
+/// creatures." doesn't trigger as the unequipped Lions attacks alone, and
+/// triggers once as both attack, for the equipped one, drawing nothing
+/// with two attacking.
+#[test]
+fn stormbeacon_blade_triggers_as_the_equipped_creature_attacks() {
+    let (mut game, first, second) = lions_one_equipped("Stormbeacon Blade");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(second, THEM)]));
+    assert!(game.stack().is_empty(), "not the equipped creature");
+    through_combat(&mut game);
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(first, THEM), (second, THEM)]),
+    );
+    assert_eq!(game.stack().len(), 1, "the equipped one's alone");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { triggering: Some(t), .. }) if *t == first
+    ));
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).hand().len(), hand, "two attacking: no draw");
+}
+
 /// A spell is attached to nothing, so its "enchanted creature" is refused
 /// by name, not read as no creature.
 #[test]

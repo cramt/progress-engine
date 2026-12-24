@@ -3846,6 +3846,14 @@ does a reference saying more than its one card type. **That ran 3 more
 cards, 1,861 of 3,825 (48.7%), 1,562 of them whole (40.8%)**: Agents of
 S.H.I.E.L.D.; Good-Fortune Unicorn; and Wartime Protestors, all whole.
 
+Then an attack trigger on the creature an Equipment or Aura is attached
+to: Tricorder's "Whenever equipped creature attacks, surveil 1." watches
+whatever its permanent is attached to as the attackers are declared (CR
+301.5f, 303.4m, 508.2a), alone (CR 506.5) or not, and S.H.I.E.L.D. Spy
+Kit's "untap it" is the creature that attacked. **That ran 4 more cards,
+1,865 of 3,825 (48.8%), 1,566 of them whole (40.9%)**: S.H.I.E.L.D. Spy
+Kit; Stormbeacon Blade; Tricorder; and Ultima Weapon, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
