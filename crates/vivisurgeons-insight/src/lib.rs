@@ -75,13 +75,39 @@ pub fn read_face_bound(face: &Face, card_name: &str) -> Vec<Line> {
 /// own owner's control ([exiled-with-it], b125). A die row or a spell's
 /// later paragraph is one resolution of its ability, and keeps the
 /// reference. The round trip says the line as printed.
+///
+/// Not only a return: "the exiled card" said of such a link is every card
+/// exiled with this object wherever it stands, for its colors (Chrome Mox),
+/// its name (Ixalan's Binding), its power (Drach'Nyen's ruling: "X is the
+/// total power of the exiled cards") or a copy of it (Isochron Scepter).
+/// The exiling line repeats when it is a trigger or an activated ability
+/// however it is written: a chapter ability (CR 715.2; The Measure of a
+/// Man's ruling, "its third chapter ability will return all of the exiled
+/// cards"), a loyalty ability, hideaway (CR 702.75a, a triggered ability),
+/// or a trigger whose X is fixed as it triggers (Aurelia's Vindicator).
+/// The referring line may be any but a die row, which is one resolution of
+/// the ability that rolled. Left for later: a line that says "the exiled
+/// card's owner" (Skyclave Apparition), which the rulings read as each
+/// owner of one, and a line that says "it" of the exiled card too
+/// (Summoner's Egg's "If it's a creature card, put it onto the
+/// battlefield"), which is each card in turn: such a line keeps every
+/// reference as it was rather than say two different things.
 fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
     use ast::{Effect, Filter, Marked, Noun, Objects, Player, Post, Quant};
     use walk::{Visitor, Walk};
     fn repeatable(a: &Ability) -> bool {
         match a {
-            Ability::Let { ability, .. } | Ability::Labelled { ability, .. } => repeatable(ability),
-            Ability::Triggered { .. } | Ability::Activated { .. } => true,
+            Ability::Let { ability, .. }
+            | Ability::Labelled { ability, .. }
+            | Ability::Where { ability, .. }
+            | Ability::Station { ability, .. }
+            | Ability::Harnessed(ability)
+            | Ability::KeywordOn { ability, .. } => repeatable(ability),
+            Ability::Triggered { .. }
+            | Ability::Activated { .. }
+            | Ability::Loyalty { .. }
+            | Ability::Chapter { .. } => true,
+            Ability::Keywords(ks) => ks.iter().any(|k| k.name == "hideaway"),
             _ => false,
         }
     }
@@ -89,50 +115,58 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
         .iter()
         .map(|l| l.parsed.as_ref().is_ok_and(repeatable))
         .collect();
-    struct Returns<'a> {
+    // One linked line's binders: "the exiled cards" of The Spot's two
+    // targets is a `Bounds` of both.
+    fn linked_line(q: &Quant) -> Option<u8> {
+        match q {
+            Quant::LinkedBound { line, .. } => Some(*line),
+            Quant::Bounds(ps) => {
+                let mut lines = ps.iter().map(|p| match p {
+                    ast::Pointer::LinkedBound { line, .. } => Some(*line),
+                    _ => None,
+                });
+                let first = lines.next()??;
+                lines.all(|l| l == Some(first)).then_some(first)
+            }
+            _ => None,
+        }
+    }
+    struct Exiled<'a> {
         reps: &'a [bool],
         here: usize,
         changed: bool,
+        /// "the exiled card's owner" outside a Move's "under its owner's
+        /// control", or another reference into the same link: the line is
+        /// left as it is (see above).
+        keep: bool,
     }
-    impl Visitor for Returns<'_> {
-        fn enter(&mut self, _: &mut Objects) -> bool {
-            true
-        }
-        fn ability(&mut self, _: &mut Ability) -> bool {
-            true
-        }
-        fn effect(&mut self, e: &mut Effect) {
-            let Effect::Move { what, under, .. } = e else {
-                return;
-            };
-            // One linked line's binders: "the exiled cards" of The Spot's
-            // two targets is a `Bounds` of both.
-            fn linked_line(q: &Quant) -> Option<u8> {
-                match q {
-                    Quant::LinkedBound { line, .. } => Some(*line),
-                    Quant::Bounds(ps) => {
-                        let mut lines = ps.iter().map(|p| match p {
-                            ast::Pointer::LinkedBound { line, .. } => Some(*line),
-                            _ => None,
-                        });
-                        let first = lines.next()??;
-                        lines.all(|l| l == Some(first)).then_some(first)
-                    }
-                    _ => None,
-                }
-            }
-            let Some(line) = linked_line(&what.quant) else {
-                return;
-            };
-            let exiled = what.filter.kind == Some(Noun::Card)
-                && what.filter.alts.is_empty()
-                && what.filter.or.is_none()
-                && what.filter.posts == [Post::Marked(Marked::Exiled)];
+    impl Exiled<'_> {
+        /// The repeatable line "the exiled card(s)" links to.
+        fn link(&self, o: &Objects) -> Option<u8> {
+            let line = linked_line(&o.quant)?;
+            let exiled = o.filter.kind == Some(Noun::Card)
+                && o.filter.alts.is_empty()
+                && o.filter.or.is_none()
+                && o.filter.posts == [Post::Marked(Marked::Exiled)];
             let at = line as usize;
-            if !exiled || at == self.here || !self.reps.get(at).copied().unwrap_or(false) {
-                return;
+            (exiled && at != self.here && self.reps.get(at).copied().unwrap_or(false))
+                .then_some(line)
+        }
+    }
+    impl Visitor for Exiled<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if self.link(o).is_none() {
+                // "If it's a creature card, put it onto the battlefield"
+                // after "turn the exiled card face up": the "it" is each
+                // exiled card in turn, which no rewrite here says.
+                if linked_line(&o.quant).is_some_and(|l| {
+                    l as usize != self.here && self.reps.get(l as usize).copied().unwrap_or(false)
+                }) {
+                    self.keep = true;
+                }
+                return true;
             }
-            *what = Objects {
+            *o = Objects {
                 quant: Quant::All,
                 filter: Filter {
                     kind: Some(Noun::Card),
@@ -143,28 +177,53 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
                     ..Filter::default()
                 },
             };
-            if let Some(Player::OwnerOf(o)) = under {
-                if linked_line(&o.quant) == Some(line) {
+            self.changed = true;
+            false
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn player(&mut self, p: &mut Player) {
+            if let Player::OwnerOf(o) = p {
+                if self.link(o).is_some() {
+                    self.keep = true;
+                }
+            }
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            // Before its parts, so "under its owner's control" is each
+            // card's own owner by the time the walk reaches the player.
+            let Effect::Move {
+                what,
+                under: Some(Player::OwnerOf(o)),
+                ..
+            } = e
+            else {
+                return;
+            };
+            if let (Some(line), Some(owner)) = (self.link(what), linked_line(&o.quant)) {
+                if line == owner {
                     o.quant = Quant::Itself;
                 }
             }
-            self.changed = true;
         }
     }
-    for i in 0..lines.len() {
-        if !reps[i] {
+    for (i, l) in lines.iter_mut().enumerate() {
+        let Ok(a) = &mut l.parsed else { continue };
+        if matches!(a, Ability::DieRow { .. }) {
             continue;
         }
-        let mut v = Returns {
+        let mut v = Exiled {
             reps: &reps,
             here: i,
             changed: false,
+            keep: false,
         };
-        let l = &mut lines[i];
-        let Ok(a) = &mut l.parsed else { continue };
         let before = a.clone();
         a.walk(&mut v);
-        if v.changed {
+        if v.keep {
+            *a = before;
+        } else if v.changed {
             l.said.get_or_insert(before);
         }
     }
@@ -14040,6 +14099,56 @@ mod round_b124 {
         assert!(
             b.contains("Move { what: Objects { quant: LinkedBound"),
             "{b}"
+        );
+    }
+
+    #[test]
+    fn the_exiled_card_of_a_repeatable_link_is_every_card_exiled_with_it() {
+        // The Measure of a Man, Territory Forge, Watcher for Tomorrow
+        // ([exiled-with-it], b126): a chapter, hideaway, or any use of the
+        // exiled card, not only a return.
+        let exiled_with = "Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef";
+        let a = trees(
+            "Enchantment — Saga",
+            "I — Exile target creature an opponent controls.\nII — Draw a card.\nIII — Return the exiled card to the battlefield under its owner's control.",
+        );
+        assert!(a.contains(exiled_with) && !a.contains("LinkedBound"), "{a}");
+        let b = trees(
+            "Artifact",
+            "When this artifact enters, exile target artifact or land.\nThis artifact has all activated abilities of the exiled card.",
+        );
+        assert!(b.contains(exiled_with) && !b.contains("LinkedBound"), "{b}");
+        let c = trees(
+            "Land",
+            "Hideaway 4\n{W}, {T}: You may play the exiled card without paying its mana cost.",
+        );
+        assert!(c.contains(exiled_with) && !c.contains("LinkedBound"), "{c}");
+        // Near miss: "as this artifact enters" exiles once, so the static's
+        // "exiled card" stays the one it exiled (fails when the linked
+        // line's kind is not checked).
+        let d = trees(
+            "Artifact",
+            "As this artifact enters, exile an artifact card from a graveyard.\nThis artifact has all activated abilities of the exiled card.",
+        );
+        assert!(d.contains("of: Objects { quant: LinkedBound"), "{d}");
+        // Near miss: "the exiled card's owner" is each owner of one
+        // (Skyclave Apparition's ruling), which `OwnerOf` of all of them
+        // does not say: the line keeps its reference for now.
+        let e = trees(
+            "Creature — Illusion",
+            "When this creature enters, exile up to one target nonland permanent you don't control.\nWhen this creature leaves the battlefield, the exiled card's owner manifests dread.",
+        );
+        assert!(e.contains("OwnerOf(Objects { quant: LinkedBound"), "{e}");
+        // Near miss: "it" of the exiled card in the same line (Summoner's
+        // Egg) is each card in turn, so the line keeps its references
+        // (fails when another reference into the link is not checked).
+        let f = trees(
+            "Artifact Creature — Construct",
+            "When this creature enters, you may exile a card from your hand face down.\nWhen this creature dies, turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control.",
+        );
+        assert!(
+            f.contains("TurnFaceUp(Objects { quant: LinkedBound") && !f.contains("ExiledWith"),
+            "{f}"
         );
     }
 

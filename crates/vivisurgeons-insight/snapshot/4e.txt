@@ -921,7 +921,7 @@ cost: {2}{G}
 > II — Put a number of +1/+1 counters on target creature you control equal to the mana value of the exiled card.
 > III — Return this Saga and the exiled card to their owner's hand.
 = Chapter { chapters: [1], effect: [With { bind: [/* exiled */ Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), GainLife { who: You, n: ManaValueOf(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }] }
-= Chapter { chapters: [2], effect: [PutCounters { n: ManaValueOf(Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)], or: None } }), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }] }
+= Chapter { chapters: [2], effect: [PutCounters { n: ManaValueOf(Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }] }
 = BROKE at "to" after: iii — return this saga and the exiled card
 
 ## The Eternity Elevator
