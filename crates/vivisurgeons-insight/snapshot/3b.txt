@@ -862,7 +862,7 @@ cost: {R/G}{W}{U}
 > When you cast this spell, reveal the top fourteen cards of your library. Put all Doctor cards revealed this way into your graveyard and the rest on the bottom of your library in a random order.
 > You may have The Fourteenth Doctor enter as a copy of a Doctor card in your graveyard that was put there from your library this turn. If you do, it gains haste until end of turn.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [RevealTop { who: You, whose: You, n: N(14) }, Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype("doctor")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Rest { of: 0 } /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: Some(Random) }] }], limits: [] }
-= BROKE at "your" after: you may have ~ enter as a copy of a doctor card in your graveyard that was put there from
+= BROKE at "do" after: you may have ~ enter as a copy of a doctor card in your graveyard that was put there from your library this turn . if you
 
 ## The Master, Transcendent
 face: The Master, Transcendent

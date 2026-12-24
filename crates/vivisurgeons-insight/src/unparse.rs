@@ -4471,9 +4471,17 @@ fn posts(o: &mut Out, ps: &[Post], n: Num) {
         // "exile target creature card from an opponent's graveyard that
         // was put there from the battlefield this turn" (Lobelia
         // Sackville-Baggins): an opponent's graveyard follows the verb.
-        Post::PutThereThisTurn { .. } => {
-            !ps.contains(&Post::In(Zone::Graveyard(Player::AnOpponent)))
-        }
+        Post::PutThereThisTurn {
+            from: Some(Zone::Battlefield),
+        } => !ps.contains(&Post::In(Zone::Graveyard(Player::AnOpponent))),
+        // "Exile target creature card from a graveyard that was put there
+        // this turn" (Abyssal Harvester): with no origin, the verb's word.
+        Post::PutThereThisTurn { from: None } => false,
+        // "choose target artifact or creature card in an opponent's
+        // graveyard that was put there from their library this turn"
+        // (Captain N'ghathrod), "in a graveyard that was put there from
+        // anywhere this turn" (Reenact the Crime).
+        Post::PutThereThisTurn { from: Some(_) } => true,
         // "return all cards in your graveyard destroyed this way"
         // (Cleansing Meditation), but "the chosen card from your graveyard".
         Post::Marked(_) => more_after_zone,

@@ -387,7 +387,7 @@ cost: {3}{B}{R}
 > When Garna enters, return to your hand all creature cards in your graveyard that were put there from anywhere this turn.
 > Other creatures you control have haste.
 = Keywords([Keyword { name: "flash", param: None }])
-= BROKE at "anywhere" after: when ~ enters , return to your hand all creature cards in your graveyard that were put there from
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You)), PutThereThisTurn { from: Some(Anywhere) }], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }], per: None }])
 
 ## Gerrard's Irregulars

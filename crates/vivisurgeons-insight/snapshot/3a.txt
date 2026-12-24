@@ -96,7 +96,7 @@ type: Legendary Creature — Human Cleric Rebel
 cost: {R}{W}
 > Pray — Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were put there from anywhere other than the battlefield this turn.
 > Whenever you attack, you may pay {1} and discard a card. If you do, draw a card.
-= BROKE at "anywhere" after: pray — once during each of your turns , you may cast a creature spell from among cards in your graveyard that were put there from
+= BROKE at "." after: pray — once during each of your turns , you may cast a creature spell from among cards in your graveyard that were put there from anywhere other than the battlefield this turn
 = Triggered { trigger: When(YouAttack), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1"])), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })] }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Basilica Skullbomb

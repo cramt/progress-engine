@@ -13994,6 +13994,30 @@ mod round_b124 {
     }
 
     #[test]
+    fn put_there_this_turn_names_the_zone_it_came_from() {
+        // Night Nurse, Abyssal Harvester ([put-there-this-turn]).
+        let a = trees(
+            "Creature — Human",
+            "When this creature enters, choose target permanent card in your graveyard that was put there from anywhere this turn. Return it to your hand.",
+        );
+        assert!(
+            a.contains("PutThereThisTurn { from: Some(Anywhere) }"),
+            "{a}"
+        );
+        let b = trees(
+            "Creature — Horror",
+            "{T}: Exile target creature card from a graveyard that was put there this turn.",
+        );
+        assert!(b.contains("PutThereThisTurn { from: None }"), "{b}");
+        // Near miss: "from" a thing that is no zone is no origin.
+        let c = trees(
+            "Creature — Horror",
+            "{T}: Exile target creature card from a graveyard that was put there from a spell this turn.",
+        );
+        assert!(!c.contains("PutThereThisTurn"), "{c}");
+    }
+
+    #[test]
     fn a_return_of_what_a_trigger_exiled_is_every_card_exiled_with_it() {
         // Oblivion Ring, Ugin's Labyrinth ([exiled-with-it], b125): the
         // exiling trigger can resolve twice, so the return takes them all.

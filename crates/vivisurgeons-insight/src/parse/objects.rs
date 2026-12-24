@@ -1367,7 +1367,18 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.words("this turn")?;
             Some(Post::CrewedThisTurn { what: Box::new(what), saddle })
         },
-        |p| { p.one_of(&["that was", "that were"])?; p.words("put there from the battlefield this turn").map(|_| Post::PutThereThisTurn { from: Some(Zone::Battlefield) }) },
+        // "that were put there from your library this turn" (Kagha), "from
+        // anywhere other than the battlefield" (Banon), "that was put there
+        // this turn" (Abyssal Harvester): put into the zone it is in this
+        // turn, from that zone if it is said ([put-there-this-turn]). Only
+        // a zone a card can come from: "from among …" is no origin.
+        |p| {
+            p.one_of(&["that was", "that were"])?;
+            p.words("put there")?;
+            let from = p.attempt(|p| { p.word("from")?; zone(p) });
+            p.words("this turn")?;
+            Some(Post::PutThereThisTurn { from })
+        },
         // [in-pile]: "all permanents in the pile of their choice".
         |p| {
             p.word("in")?;
