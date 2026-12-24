@@ -2018,6 +2018,14 @@ enum Waiting {
         on: lower::On,
         resume: Resuming,
     },
+    /// "Blight 2": `player` chooses a creature they control to put `n`
+    /// -1/-1 counters on (CR 701.68a, 608.2d), for `spell`'s instruction.
+    Blight {
+        player: PlayerId,
+        spell: CardId,
+        n: u32,
+        resume: Resuming,
+    },
     /// CR 508.1: the active player declares attackers.
     Attackers {
         player: PlayerId,
@@ -2565,6 +2573,15 @@ pub enum Decision {
     /// `Answer::Untap` (CR 608.2d, 701.26b).
     UntapUpTo {
         player: PlayerId,
+        n: u32,
+        legal: Vec<ObjectId>,
+    },
+    /// "Blight 2" of `card`'s: `player` chooses one of `legal`, the
+    /// creatures they control, to put `n` -1/-1 counters on (CR 701.68a,
+    /// 608.2d), answered with `Answer::Blight`.
+    Blight {
+        player: PlayerId,
+        card: CardId,
         n: u32,
         legal: Vec<ObjectId>,
     },
@@ -3218,6 +3235,8 @@ pub enum Answer {
     Tap(Vec<ObjectId>),
     /// The permanents chosen to untap (CR 701.26b).
     Untap(Vec<ObjectId>),
+    /// The creature chosen to blight (CR 701.68a).
+    Blight(ObjectId),
     /// A creature type, as the Oracle text names it: "Beast" (CR 205.3m).
     CreatureType(String),
     /// Which permanent a card entering as a copy copies, if any.

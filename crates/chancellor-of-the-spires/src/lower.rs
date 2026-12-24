@@ -3456,6 +3456,11 @@ pub enum Effect {
         n: Amount,
         filter: Filter,
     },
+    /// "Blight 2": the controller puts that many -1/-1 counters on a
+    /// creature they control (CR 701.68a), chosen as it resolves (CR
+    /// 608.2d). One who controls none puts them on none (CR 609.3); in a
+    /// "may", they can't choose to (CR 701.68b).
+    Blight(u32),
     /// "Counter target spell", "counter target activated or triggered
     /// ability" (CR 701.6a): the spell or ability in this target slot.
     Counter(usize),
@@ -7584,6 +7589,14 @@ impl<'a> Scope<'a> {
                     },
                 ]);
             }
+            // CR 701.68a. "The blighted creature" (CR 701.68c) is a
+            // reference nothing binds yet, so it is refused where it is
+            // read; "blight X" has no count to put.
+            i::Effect::Action {
+                by: None,
+                name,
+                n: Some(i::Amount::N(n)),
+            } if name == "blight" && *n > 0 => Effect::Blight(*n),
             i::Effect::Action {
                 by: None,
                 name,
@@ -9568,6 +9581,16 @@ impl<'a> Scope<'a> {
                     && then.iter().any(|e| matches!(e, i::Effect::Action { .. }))
                 {
                     return Err(format!("a keyword action by Player::{}", short(who)));
+                }
+                // CR 701.68b is checked as the "may" is offered, of its
+                // first instruction: one after something else in it
+                // depends on what that did first.
+                if then
+                    .iter()
+                    .skip(1)
+                    .any(|e| matches!(e, i::Effect::Action { name, .. } if name == "blight"))
+                {
+                    return Err("a \"may\" that blights after something else".into());
                 }
                 let who = self.who(who)?;
                 let outer = std::mem::replace(&mut self.in_may, true);

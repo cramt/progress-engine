@@ -538,6 +538,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // A "may" priced by a blight.
+        "Test Blight Toll" => (
+            "Sorcery",
+            "{0}",
+            "You may blight 1. If you do, draw a card.",
+            vec![Color::Black],
+            None,
+        ),
+        // A blight after a draw in one "may".
+        "Test Draw Then Blight" => (
+            "Sorcery",
+            "{0}",
+            "You may draw a card and blight 1.",
+            vec![Color::Black],
+            None,
+        ),
+        // A blight no one can decline.
+        "Test Blight Order" => (
+            "Sorcery",
+            "{0}",
+            "Blight 1.",
+            vec![Color::Black],
+            None,
+        ),
         // A "may" priced by two lands.
         "Test Two-Land Toll" => (
             "Sorcery",
@@ -36481,4 +36505,135 @@ fn an_activated_abilitys_second_resolution_draws() {
     assert_eq!(activated(&mut game), 1, "the second");
     assert_eq!(activated(&mut game), 0, "the third");
     assert_eq!(game.player(ME).life(), 23);
+}
+
+/// CR 701.68a, 608.2d: Scuzzback Scrounger's "At the beginning of your
+/// first main phase, you may blight 1. If you do, create a Treasure
+/// token.": taken, I choose a creature I control as it resolves, never a
+/// land or theirs, and the -1/-1 counter goes on it before the Treasure.
+#[test]
+fn scuzzback_scrounger_blights_a_creature_i_control_for_a_treasure() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Scuzzback Scrounger", 20)],
+        &[("Island", 40), ("Ornithopter", 20)],
+        &[("Mountain", 2), ("Scuzzback Scrounger", 1)],
+        &[("Ornithopter", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Scuzzback Scrounger", None);
+    resolve(&mut game);
+    let scrounger = creature(&game, "Scuzzback Scrounger").expect("on the battlefield");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    let theirs = creature(&game, "Ornithopter").expect("theirs");
+    pass_until(&mut game, THEM, Step::End);
+    let mut d = game.decision();
+    for _ in 0..50 {
+        if matches!(d, Decision::May { .. }) {
+            break;
+        }
+        d = step(&mut game, Answer::Act(Action::Pass));
+    }
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Blight {
+        player, n, legal, ..
+    } = step(&mut game, Answer::May(true))
+    else {
+        panic!("the creature to blight")
+    };
+    assert_eq!((player, n), (ME, 1));
+    assert_eq!(
+        legal,
+        vec![scrounger],
+        "not my Mountains, not their Ornithopter"
+    );
+    assert!(game.clone().step(Answer::Blight(theirs)).is_err());
+    let artifacts = game.permanents().len();
+    step(&mut game, Answer::Blight(scrounger));
+    assert_eq!(game.counters_on(scrounger, &Counter::MinusOne), 1);
+    assert_eq!(game.permanents().len(), artifacts + 1, "a Treasure");
+}
+
+/// CR 701.68b: "You may blight 1. If you do, draw a card." isn't offered
+/// to one who controls no creature, so nothing is drawn; with a creature
+/// it is.
+#[test]
+fn a_may_blight_isnt_offered_without_a_creature() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Test Blight Toll", 10), ("Ornithopter", 10)],
+        &[("Island", 60)],
+        &[("Test Blight Toll", 2), ("Ornithopter", 1)],
+    );
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Blight Toll", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "not offered: {d:?}");
+    assert_eq!(game.player(ME).hand().len(), hand - 1, "nothing drawn");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("mine");
+    cast(&mut game, "Test Blight Toll", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Blight { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the creature to blight")
+    };
+    assert_eq!(legal, vec![thopter]);
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::Blight(thopter));
+    assert_eq!(game.counters_on(thopter, &Counter::MinusOne), 1);
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drawn");
+}
+
+/// CR 609.3: "Blight 1." with no creature to put the counter on does
+/// nothing, and asks nothing; with one, it asks which.
+#[test]
+fn a_blight_with_no_creature_does_nothing() {
+    let mut game = deal(
+        &[
+            ("Swamp", 40),
+            ("Test Blight Order", 10),
+            ("Ornithopter", 10),
+        ],
+        &[("Island", 60)],
+        &[("Test Blight Order", 2), ("Ornithopter", 1)],
+    );
+    cast(&mut game, "Test Blight Order", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Blight Order", None);
+    let d = resolve(&mut game);
+    assert!(
+        matches!(
+            d,
+            Decision::Blight {
+                player: ME,
+                n: 1,
+                ..
+            }
+        ),
+        "{d:?}"
+    );
+}
+
+/// CR 701.68b is checked of a "may"'s first instruction, so one that
+/// blights after drawing is refused by name, not offered unchecked.
+#[test]
+fn a_may_that_blights_after_drawing_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Test Draw Then Blight", 30)],
+        &[("Island", 60)],
+        &[("Test Draw Then Blight", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Draw Then Blight").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(
+        refusal.node.contains("blights after something else"),
+        "{refusal:?}"
+    );
 }

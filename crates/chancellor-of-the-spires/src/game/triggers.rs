@@ -610,6 +610,7 @@ impl Game {
             | Waiting::ChooseFromHand { resume: at, .. }
             | Waiting::ExileFromHand { resume: at, .. }
             | Waiting::UntapUpTo { resume: at, .. }
+            | Waiting::Blight { resume: at, .. }
             | Waiting::Scry { resume: at, .. }
             | Waiting::Surveil { resume: at, .. }
             | Waiting::Search { resume: at, .. }

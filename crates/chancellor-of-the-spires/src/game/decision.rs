@@ -114,6 +114,14 @@ impl Game {
                 n: *n,
                 legal: self.untappable(resume, on),
             },
+            Waiting::Blight {
+                player, spell, n, ..
+            } => Decision::Blight {
+                player: *player,
+                card: *spell,
+                n: *n,
+                legal: self.blightable(*player),
+            },
             Waiting::CastFromHand {
                 player,
                 max,
@@ -779,6 +787,16 @@ impl Game {
             legal,
             hand.iter().filter(|c| self.known(**c).is_none()).count(),
         )
+    }
+
+    /// CR 701.68a: the creatures `p` controls, which a blight of theirs
+    /// puts its counters on one of.
+    pub(super) fn blightable(&self, p: PlayerId) -> Vec<ObjectId> {
+        self.characteristics()
+            .iter()
+            .filter(|(_, c)| c.controller == p && c.is(CardType::Creature))
+            .map(|(o, _)| *o)
+            .collect()
     }
 
     /// The permanents `p` controls that `filter` matches, which they may

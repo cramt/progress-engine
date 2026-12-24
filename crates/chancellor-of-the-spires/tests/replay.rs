@@ -557,6 +557,7 @@ const INDEXED: &[&str] = &[
     "Hill Giant",
     "Stock Up",
     "Springbloom Druid",
+    "Scuzzback Scrounger",
     "Excavating Anurid",
 ];
 
@@ -15787,4 +15788,84 @@ fn a_suspended_cards_ability_is_activated_from_exile() {
         "{:?}",
         r.trace
     );
+}
+
+const SCUZZBACK: &str = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Scuzzback Scrounger].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 3: alice
+        alice draws a card.
+        alice puts a triggered ability from [Scuzzback Scrounger] onto the stack (At the beginning of your first main phase, you may blight 1. If you do, create a Treasure token. (To blight 1,...).
+";
+
+/// Scuzzback Scrounger's "you may blight 1. If you do, create a Treasure
+/// token.": the log's "blights [Scuzzback Scrounger] 1." names the
+/// creature, which takes the counter, and the Treasure's line follows.
+#[test]
+fn a_blight_line_names_the_creature_blighted() {
+    let (_, r) = run(&format!(
+        "{SCUZZBACK}
+        alice blights [Scuzzback Scrounger] 1.
+        alice's [Scuzzback Scrounger] creates a Treasure Token.
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    "
+    ));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "blighted Scuzzback Scrounger 1 (CR 701.68a)"),
+        "{:#?}",
+        r.trace
+    );
+}
+
+/// The same "may" with no line blighting is declined: no Treasure is
+/// made, and the game goes on to its end.
+#[test]
+fn a_may_blight_no_line_shows_is_declined() {
+    let (_, r) = run(&format!(
+        "{SCUZZBACK}
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    "
+    ));
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        !r.trace.iter().any(|t| t.did.starts_with("blighted")),
+        "{:#?}",
+        r.trace
+    );
+}
+
+/// A line blighting by another count than the card's diverges.
+#[test]
+fn a_blight_of_another_count_diverges() {
+    let (_, r) = run(&format!(
+        "{SCUZZBACK}
+        alice blights [Scuzzback Scrounger] 2.
+        alice's [Scuzzback Scrounger] creates a Treasure Token.
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    "
+    ));
+    assert_ne!(r.end, End::Finished, "{:#?}", r.trace);
 }

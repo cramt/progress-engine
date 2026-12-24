@@ -4563,6 +4563,14 @@ impl Driver<'_> {
                     ),
                 );
             }
+            // "bob blights [Goblin Matron] 1.": the creature chosen as
+            // a blight resolves (CR 701.68a), answered there (`blight`).
+            Blights { card, .. } => {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(Some(card.name())));
+                }
+                return Ok(Next::Line(i + 1));
+            }
             // A source chosen as an instruction resolves (CR 609.7a),
             // answered there (`choose_damage_source`) once what is on the
             // stack has resolved down to it.
@@ -5177,6 +5185,12 @@ impl Driver<'_> {
             Decision::CastFromHand { player, source, .. } => self.cast_from_hand(player, source),
             Decision::ExileFromHand { hand, .. } => self.exile_from_hand(hand),
             Decision::UntapUpTo { player, n, legal } => self.untap_up_to(player, n, legal),
+            Decision::Blight {
+                player,
+                card,
+                n,
+                legal,
+            } => self.blight(player, card, n, legal),
             // No line this turn shows an attack: none is declared.
             Decision::Attackers { must, .. } => {
                 if self.attack_ahead() {
@@ -8798,6 +8812,72 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The creature `p` blights `n` for `card`'s instruction (CR
+    /// 701.68a): the one the line "bob blights [Goblin Matron] 1." names
+    /// this turn. Of several of that name, the first, the others a way
+    /// back. No such line, another count, or a name none of `legal` is
+    /// called diverges, which a "may" declined may explain.
+    fn blight(&mut self, p: PlayerId, card: CardId, n: u32, legal: Vec<ObjectId>) -> Followed {
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .find_map(|(k, e)| match &e.event {
+                Event::Blights {
+                    player: q,
+                    card,
+                    count,
+                } if self.seat(*q) == p && !self.consumed.contains(&k) => {
+                    Some((k, card.name().to_string(), *count))
+                }
+                _ => None,
+            });
+        let source = self.name_of(card);
+        let Some((k, name, count)) = said else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("{source}'s blight {n}, which no line shows"),
+            }));
+        };
+        if count != n {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("{source}'s blight {n}, where the line blights {count}"),
+            }));
+        }
+        let called = Called::Name(name.clone());
+        let game = self.game();
+        let answers: Vec<ObjectId> = legal
+            .into_iter()
+            .filter(|o| is_called(game, o, &called))
+            .collect();
+        let Some((first, rest)) = answers.split_first() else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("{source}'s blight of {name}, which no creature of theirs is called"),
+            }));
+        };
+        self.consumed.insert(k);
+        if !rest.is_empty() {
+            let game = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: rest
+                    .iter()
+                    .map(|o| Retry::Answer(Answer::Blight(*o), format!("blighted another {name}")))
+                    .collect(),
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        self.act(Answer::Blight(*first))?;
+        let at = self.at;
+        self.did(at, format!("blighted {name} {n} (CR 701.68a)"));
+        Ok(())
+    }
+
     /// The source of damage `p` chose (CR 609.7a): the one the line
     /// "bob chooses [Jackal Pup] as a damage source." names, which every
     /// log seen prints. Of several legal choices of that name, a permanent
@@ -9783,6 +9863,7 @@ impl Driver<'_> {
                 | Decision::ExileFromHand { .. }
                 | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
+                | Decision::Blight { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
                 // An instruction's return (Wayward Guide-Beast's), answered
@@ -9852,6 +9933,7 @@ impl Driver<'_> {
                 | Decision::ExileFromHand { .. }
                 | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
+                | Decision::Blight { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
                 _ => break,
@@ -9935,6 +10017,7 @@ impl Driver<'_> {
                         | Decision::ExileFromHand { .. }
                         | Decision::CastFromHand { .. }
                         | Decision::UntapUpTo { .. }
+                        | Decision::Blight { .. }
                         | Decision::Arrange { .. }
                         | Decision::PayOrEnterTapped { .. }
                         | Decision::RevealOrEnterTapped { .. }
@@ -10026,6 +10109,7 @@ impl Driver<'_> {
                         | Decision::ExileFromHand { .. }
                         | Decision::CastFromHand { .. }
                         | Decision::UntapUpTo { .. }
+                        | Decision::Blight { .. }
                         | Decision::Arrange { .. }
                         | Decision::PayOrEnterTapped { .. }
                         | Decision::RevealOrEnterTapped { .. }
@@ -10137,6 +10221,7 @@ impl Driver<'_> {
                 | Decision::ExileFromHand { .. }
                 | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
+                | Decision::Blight { .. }
                 | Decision::Arrange { .. }
                 | Decision::PayOrEnterTapped { .. }
                 | Decision::RevealOrEnterTapped { .. }
@@ -13374,6 +13459,7 @@ impl Driver<'_> {
                     | Decision::ExileFromHand { .. }
                     | Decision::CastFromHand { .. }
                     | Decision::UntapUpTo { .. }
+                    | Decision::Blight { .. }
                     | Decision::Arrange { .. }
                     | Decision::Targets { .. }
                     | Decision::Order { .. }

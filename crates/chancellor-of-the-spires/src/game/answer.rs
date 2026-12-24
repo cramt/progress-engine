@@ -473,6 +473,18 @@ impl Game {
                 }
             }
             (
+                Waiting::Blight {
+                    player, n, resume, ..
+                },
+                Answer::Blight(chosen),
+            ) => {
+                if !self.blightable(player).contains(chosen) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                self.put_counters(*chosen, Counter::MinusOne, n);
+                self.follow(resume);
+            }
+            (
                 Waiting::UntapUpTo {
                     n, ref on, resume, ..
                 },

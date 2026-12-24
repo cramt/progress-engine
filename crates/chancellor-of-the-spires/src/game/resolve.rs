@@ -1103,6 +1103,19 @@ impl Game {
                         return;
                     }
                 }
+                // CR 701.68a, 608.2d: its controller chooses as it
+                // resolves; with no creature, nothing is done (CR 609.3).
+                Effect::Blight(n) => {
+                    if !self.blightable(p).is_empty() {
+                        self.waiting = Waiting::Blight {
+                            player: p,
+                            spell: at.what.card(),
+                            n,
+                            resume,
+                        };
+                        return;
+                    }
+                }
                 // CR 608.2d, 609.3: with nothing tapped to untap, no choice.
                 Effect::UntapUpTo { n, on } => {
                     if n > 0 && !self.untappable(&at, &on).is_empty() {
@@ -2558,6 +2571,13 @@ impl Game {
                         {
                             continue;
                         }
+                    }
+                    // CR 701.68b: one who can't put the counters on a
+                    // creature they control can't choose to blight.
+                    if matches!(then.first(), Some(Effect::Blight(_)))
+                        && self.blightable(q).is_empty()
+                    {
+                        continue;
                     }
                     // CR 608.2d: "you may discard two cards" is no option
                     // with fewer than two in hand.

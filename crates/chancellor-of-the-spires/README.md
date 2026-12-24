@@ -3635,6 +3635,18 @@ Beetle-Headed Merchants; Comet Crawler; High-Society Hunter; Namazu
 Trader; Swarm Culler; and Vampire Gourmand, all whole; and Sephiroth,
 Fabled SOLDIER, its back face carried.
 
+Insight's own batches then took the count to 1,755, 1,451 of them whole.
+Then blight: "blight 2" puts that many -1/-1 counters on a creature its
+controller controls (CR 701.68a), chosen as it resolves, none with no
+creature (CR 609.3), and a "may" that begins with it isn't offered to a
+player who controls none (CR 701.68b); one that blights after something
+else, "the blighted creature" (CR 701.68c), "blight X" and an
+opponent's blight stay refused by name. Magic Online prints the choice,
+"blights [Goblin Matron] 1.", which the replay reads it from, and a
+"may" no such line shows is declined. **That ran 4 more cards, 1,759 of
+3,825 (46.0%), 1,455 of them whole (38.0%)**: Blighted Blackthorn;
+Boggart Mischief; Scuzzback Scrounger; and Sourbread Auntie, all whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
