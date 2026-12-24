@@ -3688,6 +3688,21 @@ trigger is put on the stack (CR 603.3d). **That ran 2 more cards, 1,777
 of 3,825 (46.5%), 1,472 of them whole (38.5%)**: Awaken the Honored Dead
 and Tether Technician, both whole.
 
+Then an owner's choice of an end of their library: Trip Up's "Target
+nonland permanent's owner puts it on their choice of the top or bottom
+of their library" asks the permanent's owner, not the spell's
+controller, as it resolves (CR 608.2d), and puts it in their own
+library (CR 400.3); one no longer there is left alone (CR 608.2b), and a
+commander, which its owner may send to the command zone instead (CR
+903.9b), stays refused. Magic Online prints the choice, "puts [X] on top
+of their library with [Trip Up].", which the replay answers it from as
+that line is followed. A target other than a permanent, and a player
+other than the owner choosing, stay refused by name. With Insight's
+batches since, at 1,778 and 1,472 whole, **that ran 4 more cards, 1,782
+of 3,825 (46.6%), 1,476 of them whole (38.6%)**: Lost in
+Space; Return to the Sewers; Trip Up; and Uncharted Voyage, all whole.
+Plan for All Outcomes now stops at its "up to one other target" instead.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -3813,9 +3813,13 @@ impl Driver<'_> {
                     }) {
                         break;
                     }
-                    let there = game.stack().iter().any(
-                        |o| matches!(o, StackObject::Spell { card, .. } if called(card, by.name())),
-                    );
+                    // Or its owner's choice still asked, the spell
+                    // resolving.
+                    let there = matches!(game.decision(),
+                        Decision::TopOrBottom { card, .. } if called(&card, by.name()))
+                        || game.stack().iter().any(|o| {
+                            matches!(o, StackObject::Spell { card, .. } if called(card, by.name()))
+                        });
                     if !there {
                         return Err(Stop::Diverged(Divergence::PutInLibrary { card: name }));
                     }
@@ -5191,6 +5195,11 @@ impl Driver<'_> {
                 n,
                 legal,
             } => self.blight(player, card, n, legal),
+            Decision::TopOrBottom {
+                player,
+                card,
+                object,
+            } => self.top_or_bottom(player, card, object),
             // No line this turn shows an attack: none is declared.
             Decision::Attackers { must, .. } => {
                 if self.attack_ahead() {
@@ -8878,6 +8887,60 @@ impl Driver<'_> {
         Ok(())
     }
 
+    /// The end of their library `p` put `object` on for `card`'s
+    /// instruction (CR 608.2d): the one the line being followed, "bob puts
+    /// [Ornithopter] on top of their library with [Trip Up].", says of
+    /// that permanent's name. Asked as any other line is followed, or that
+    /// line another end or another card's, it diverges: a later line may
+    /// be another instruction's.
+    fn top_or_bottom(&mut self, p: PlayerId, card: CardId, object: ObjectId) -> Followed {
+        let source = self.name_of(card);
+        let Some(moved) = self.game().permanents().get(&object).map(|perm| perm.card) else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("where {source} put a permanent no longer there"),
+            }));
+        };
+        let name = self.name_of(moved);
+        let game = self.game.as_ref().expect("set up");
+        let called = |c: CardId, n: &str| game.card(c).is_some_and(|t| t.is_called(n));
+        let said = match self.entries.get(self.at).map(|e| &e.event) {
+            Some(Event::PutsInLibrary {
+                player,
+                cards: log::Moved::Seen(cards),
+                owner,
+                end,
+                by: Some(log::Source::Card(by)),
+            }) if self.seat(*player) == p
+                && self.seat(*owner) == p
+                && called(card, by.name())
+                && matches!(cards.as_slice(), [c] if called(moved, c.name())) =>
+            {
+                match end {
+                    log::End::Top => Some(lower::End::Top),
+                    log::End::Bottom => Some(lower::End::Bottom),
+                    log::End::Beneath(_) => None,
+                }
+            }
+            _ => None,
+        };
+        let Some(end) = said else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("which end of a library {source} put {name} on, which no line shows"),
+            }));
+        };
+        self.act(Answer::LibraryEnd(end))?;
+        let at = self.at;
+        let on = match end {
+            lower::End::Top => "on top of",
+            lower::End::Bottom => "on the bottom of",
+        };
+        self.did(
+            at,
+            format!("{name} put {on} its owner's library by their choice (CR 608.2d)"),
+        );
+        Ok(())
+    }
+
     /// The source of damage `p` chose (CR 609.7a): the one the line
     /// "bob chooses [Jackal Pup] as a damage source." names, which every
     /// log seen prints. Of several legal choices of that name, a permanent
@@ -9864,6 +9927,7 @@ impl Driver<'_> {
                 | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
                 | Decision::Blight { .. }
+                | Decision::TopOrBottom { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
                 // An instruction's return (Wayward Guide-Beast's), answered
@@ -9934,6 +9998,7 @@ impl Driver<'_> {
                 | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
                 | Decision::Blight { .. }
+                | Decision::TopOrBottom { .. }
                 | Decision::Arrange { .. }
                 | Decision::PutFromHand { .. } => self.pass()?,
                 _ => break,
@@ -10018,6 +10083,7 @@ impl Driver<'_> {
                         | Decision::CastFromHand { .. }
                         | Decision::UntapUpTo { .. }
                         | Decision::Blight { .. }
+                        | Decision::TopOrBottom { .. }
                         | Decision::Arrange { .. }
                         | Decision::PayOrEnterTapped { .. }
                         | Decision::RevealOrEnterTapped { .. }
@@ -10110,6 +10176,7 @@ impl Driver<'_> {
                         | Decision::CastFromHand { .. }
                         | Decision::UntapUpTo { .. }
                         | Decision::Blight { .. }
+                        | Decision::TopOrBottom { .. }
                         | Decision::Arrange { .. }
                         | Decision::PayOrEnterTapped { .. }
                         | Decision::RevealOrEnterTapped { .. }
@@ -10222,6 +10289,7 @@ impl Driver<'_> {
                 | Decision::CastFromHand { .. }
                 | Decision::UntapUpTo { .. }
                 | Decision::Blight { .. }
+                | Decision::TopOrBottom { .. }
                 | Decision::Arrange { .. }
                 | Decision::PayOrEnterTapped { .. }
                 | Decision::RevealOrEnterTapped { .. }
@@ -13460,6 +13528,7 @@ impl Driver<'_> {
                     | Decision::CastFromHand { .. }
                     | Decision::UntapUpTo { .. }
                     | Decision::Blight { .. }
+                    | Decision::TopOrBottom { .. }
                     | Decision::Arrange { .. }
                     | Decision::Targets { .. }
                     | Decision::Order { .. }

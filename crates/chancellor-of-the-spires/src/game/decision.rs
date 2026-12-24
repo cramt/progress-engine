@@ -122,6 +122,16 @@ impl Game {
                 n: *n,
                 legal: self.blightable(*player),
             },
+            Waiting::TopOrBottom {
+                player,
+                spell,
+                object,
+                ..
+            } => Decision::TopOrBottom {
+                player: *player,
+                card: *spell,
+                object: *object,
+            },
             Waiting::CastFromHand {
                 player,
                 max,

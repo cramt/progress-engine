@@ -546,6 +546,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Trip Up's owner's choice of an end, for {0}.
+        "Test Trip Up" => (
+            "Instant",
+            "{0}",
+            "Target nonland permanent's owner puts it on their choice of the top or bottom of their library.",
+            vec![Color::Blue],
+            None,
+        ),
+        // The owner's choice of an end, of a spell.
+        "Test Spell Trip" => (
+            "Instant",
+            "{0}",
+            "Target spell's owner puts it on their choice of the top or bottom of their library.",
+            vec![Color::Blue],
+            None,
+        ),
         // A blight after a draw in one "may".
         "Test Draw Then Blight" => (
             "Sorcery",
@@ -36957,4 +36973,82 @@ fn a_creature_that_cant_block_this_turn_can_block_the_next() {
     assert!(blockers(&mut game).is_empty(), "it can't block this turn");
     my_next_main(&mut game);
     assert_eq!(blockers(&mut game), vec![theirs], "and can the next");
+}
+
+/// CR 608.2d, 400.3: Trip Up's "Target nonland permanent's owner puts it
+/// on their choice of the top or bottom of their library": cast by me on
+/// their Ornithopter, they choose, not I, and it goes to their library at
+/// the end they chose. Their land is no target.
+#[test]
+fn trip_up_puts_a_permanent_where_its_owner_chooses() {
+    let mut game = deal_both(
+        &[("Island", 40), ("Test Trip Up", 20)],
+        &[("Island", 40), ("Ornithopter", 20)],
+        &[("Test Trip Up", 2)],
+        &[("Island", 1), ("Ornithopter", 1)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("theirs");
+    let card = game.permanents()[&thopter].card;
+    let island = *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Island"))
+        .expect("their Island")
+        .0;
+    my_next_main(&mut game);
+    let trip = in_hand(&game, ME, "Test Trip Up").unwrap();
+    let mut probe = game.clone();
+    let d = step(&mut probe, Answer::Act(Action::Cast(trip)));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    assert!(
+        probe
+            .step(Answer::Targets(vec![Target::Object(island)]))
+            .is_err(),
+        "a land is no target"
+    );
+    cast(
+        &mut game,
+        "Test Trip Up",
+        Some(vec![Target::Object(thopter)]),
+    );
+    let d = resolve(&mut game);
+    let Decision::TopOrBottom { player, object, .. } = d else {
+        panic!("the owner's choice: {d:?}")
+    };
+    assert_eq!((player, object), (THEM, thopter), "its owner chooses");
+    let mut top = game.clone();
+    step(
+        &mut top,
+        Answer::LibraryEnd(chancellor_of_the_spires::lower::End::Top),
+    );
+    assert!(creature(&top, "Ornithopter").is_none());
+    assert_eq!(top.player(THEM).library().front(), Some(&card));
+    step(
+        &mut game,
+        Answer::LibraryEnd(chancellor_of_the_spires::lower::End::Bottom),
+    );
+    assert!(creature(&game, "Ornithopter").is_none());
+    assert_eq!(game.player(THEM).library().back(), Some(&card));
+    assert!(!game.player(ME).library().contains(&card));
+}
+
+/// The owner's choice of an end is only lowered for a target permanent: a
+/// target spell is refused by name, not left where it is.
+#[test]
+fn an_owners_choice_of_an_end_for_a_spell_is_refused() {
+    let game = deal(
+        &[("Island", 30), ("Test Spell Trip", 30)],
+        &[("Island", 60)],
+        &[("Test Spell Trip", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Spell Trip").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(
+        refusal.node.contains("for a target other than a permanent"),
+        "{refusal:?}"
+    );
 }

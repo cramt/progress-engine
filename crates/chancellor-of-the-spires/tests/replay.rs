@@ -15996,3 +15996,89 @@ fn a_block_by_a_creature_that_cant_block_diverges() {
         r.end
     );
 }
+
+/// Trip Up's text, for {0}.
+fn trip_up(n: &str) -> Option<CardText> {
+    if n == "Test Trip Up" {
+        Some(face(
+            "Test Trip Up",
+            "Instant",
+            "{0}",
+            "Target nonland permanent's owner puts it on their choice of the top or bottom of their library.",
+            &[],
+        ))
+    } else {
+        cards(n)
+    }
+}
+
+fn tripped(end: &str) -> (log::Game, Replay) {
+    run_with(
+        &format!(
+            "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Island].
+        alice casts [Test Gizmo].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        bob casts [Test Trip Up] targeting [Test Gizmo].
+        {end}
+        Turn 2: alice
+        alice draws a card.
+        alice has conceded from the game.
+    "
+        ),
+        &mut trip_up,
+        &[],
+    )
+}
+
+/// CR 608.2d: the owner's choice of an end, which the log's "puts
+/// [Test Gizmo] on the bottom of their library with [Test Trip Up]."
+/// says: alice's, not bob's who cast it, and the bottom of her library.
+#[test]
+fn an_owners_choice_of_an_end_is_the_one_the_line_says() {
+    for (line, top) in [
+        (
+            "alice puts [Test Gizmo] on the bottom of their library with [Test Trip Up].",
+            false,
+        ),
+        (
+            "alice puts [Test Gizmo] on top of their library with [Test Trip Up].",
+            true,
+        ),
+    ] {
+        let (_, r) = tripped(line);
+        assert_eq!(r.end, End::Finished, "{line}: {:#?}", r.trace);
+        let game = r.game.unwrap();
+        assert!(game
+            .permanents()
+            .values()
+            .all(|p| game.card(p.card).is_some_and(|t| t.name != "Test Gizmo")));
+        let library = game.player(ALICE).library();
+        let thopter = |c: &CardId| game.card(*c).is_some_and(|t| t.name == "Test Gizmo");
+        if top {
+            // Drawn in her turn 2's draw step.
+            assert!(game.player(ALICE).hand().iter().any(thopter), "{line}");
+        } else {
+            assert!(library.back().is_some_and(thopter), "{line}");
+        }
+    }
+}
+
+/// With no line saying where it went, the owner's choice diverges.
+#[test]
+fn an_owners_choice_no_line_shows_diverges() {
+    let (_, r) = tripped("");
+    assert!(
+        matches!(r.end.stop(), Some(Stop::Diverged(Divergence::Unlogged { what }))
+            if what.contains("which end of a library")),
+        "{:#?}",
+        r.end
+    );
+}

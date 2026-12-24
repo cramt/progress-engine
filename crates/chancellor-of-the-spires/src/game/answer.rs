@@ -484,6 +484,10 @@ impl Game {
                 self.put_counters(*chosen, Counter::MinusOne, n);
                 self.follow(resume);
             }
+            (Waiting::TopOrBottom { object, resume, .. }, Answer::LibraryEnd(end)) => {
+                self.leave_battlefield(object, Zone::Library(*end));
+                self.follow(resume);
+            }
             (
                 Waiting::UntapUpTo {
                     n, ref on, resume, ..

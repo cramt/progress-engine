@@ -469,6 +469,7 @@ fn simplest(game: &mut Game) -> bool {
         Decision::Blockers { .. } => Answer::Block(vec![]),
         Decision::UntapUpTo { .. } => Answer::Untap(vec![]),
         Decision::Blight { legal, .. } => Answer::Blight(legal[0]),
+        Decision::TopOrBottom { .. } => Answer::LibraryEnd(lower::End::Top),
         // Malevolent Rumble's "You may put a permanent card from among
         // them into your hand": none, as a search finds nothing above.
         Decision::ChooseMatching { .. } => Answer::Finds(vec![]),

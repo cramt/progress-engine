@@ -1656,6 +1656,39 @@ impl Game {
                         self.leave_battlefield(o, Zone::Library(end));
                     }
                 }
+                // CR 608.2d, 400.3: the permanent's owner chooses the end
+                // of their library as it resolves; one no longer there is
+                // an illegal target, left alone (CR 608.2b).
+                Effect::ToOwnersLibraryOwnersChoice(on) => {
+                    if let Some((o, perm)) = self
+                        .objects_on(&at, &on)
+                        .into_iter()
+                        .find_map(|o| self.permanents.get(&o).map(|p| (o, p.card)))
+                    {
+                        if self.cards[perm.0 as usize].commander {
+                            self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a commander put into a library",
+                                        "puts a commander into a library, which its owner may replace",
+                                    ),
+                                }
+                            });
+                        } else {
+                            self.waiting = Waiting::TopOrBottom {
+                                player: self.owner(perm),
+                                spell: at.what.card(),
+                                object: o,
+                                resume,
+                            };
+                            return;
+                        }
+                    }
+                }
                 // CR 701.21a: only a permanent its controller controls.
                 // One instruction's sacrifices are one event (CR 603.2c):
                 // "sacrifice them" of the tokens one instruction made.

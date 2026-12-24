@@ -2026,6 +2026,15 @@ enum Waiting {
         n: u32,
         resume: Resuming,
     },
+    /// `player`, the owner of `object`, chooses the top or the bottom of
+    /// their library to put it on (CR 608.2d, 400.3), for `spell`'s
+    /// instruction.
+    TopOrBottom {
+        player: PlayerId,
+        spell: CardId,
+        object: ObjectId,
+        resume: Resuming,
+    },
     /// CR 508.1: the active player declares attackers.
     Attackers {
         player: PlayerId,
@@ -2584,6 +2593,15 @@ pub enum Decision {
         card: CardId,
         n: u32,
         legal: Vec<ObjectId>,
+    },
+    /// Trip Up's "Target nonland permanent's owner puts it on their
+    /// choice of the top or bottom of their library": `player`, the owner
+    /// of `object`, chooses the end for `card`'s instruction (CR 608.2d),
+    /// answered with `Answer::LibraryEnd`.
+    TopOrBottom {
+        player: PlayerId,
+        card: CardId,
+        object: ObjectId,
     },
     /// CR 608.2d, 603.5: follow an instruction of `card`'s that says "you
     /// may", or not, answered with `Answer::May`.
@@ -3237,6 +3255,9 @@ pub enum Answer {
     Untap(Vec<ObjectId>),
     /// The creature chosen to blight (CR 701.68a).
     Blight(ObjectId),
+    /// The end of their library an owner chose to put their permanent on
+    /// (CR 608.2d).
+    LibraryEnd(End),
     /// A creature type, as the Oracle text names it: "Beast" (CR 205.3m).
     CreatureType(String),
     /// Which permanent a card entering as a copy copies, if any.

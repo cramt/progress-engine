@@ -3345,6 +3345,11 @@ pub enum Effect {
     /// owner's library" and Azorius Charm's "on top of its owner's
     /// library" (CR 400.3): one target permanent.
     ToOwnersLibrary(On, End),
+    /// Trip Up's "Target nonland permanent's owner puts it on their
+    /// choice of the top or bottom of their library": one target
+    /// permanent, the end its owner chooses as it resolves (CR 608.2d,
+    /// 400.3).
+    ToOwnersLibraryOwnersChoice(On),
     /// "Return this card from your graveyard to your hand": the
     /// ability's source, if it is still in its owner's graveyard. Such an
     /// ability functions only there (CR 113.6m, `Triggered::from_graveyard`).
@@ -9730,6 +9735,48 @@ impl<'a> Scope<'a> {
                         },
                         other => unreachable!("investigate lowers to a Clue: {other:?}"),
                     }
+                }
+                // Trip Up's "Target nonland permanent's owner puts it on
+                // their choice of the top or bottom of their library": the
+                // owner of the very permanent moved, who chooses the end
+                // as it resolves (CR 608.2d) of their own library, where
+                // it goes (CR 400.3).
+                i::Effect::Move {
+                    what,
+                    from: None,
+                    to: i::Zone::TopOrBottomOfLibrary(i::Player::That),
+                    tapped: false,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                } => {
+                    let i::Player::OwnerOf(owner) = by else {
+                        return Err(format!(
+                            "a choice of the top or bottom of a library by Player::{}",
+                            short(by)
+                        ));
+                    };
+                    let on = self.on(what)?;
+                    let On::One(Obj::Target(t)) = on else {
+                        return Err(
+                            "a choice of the top or bottom of a library of other than one target"
+                                .into(),
+                        );
+                    };
+                    if self.on(owner)? != on {
+                        return Err("a choice of the top or bottom of a library by the owner of another object".into());
+                    }
+                    let mut spec = &self.program.targets[t];
+                    while let TargetSpec::UpToOne(s) | TargetSpec::OfWord { spec: s, .. } = spec {
+                        spec = s;
+                    }
+                    if !matches!(
+                        spec,
+                        TargetSpec::Permanent(_) | TargetSpec::PermanentManaValueX { .. }
+                    ) {
+                        return Err("a choice of the top or bottom of a library for a target other than a permanent".into());
+                    }
+                    Effect::ToOwnersLibraryOwnersChoice(on)
                 }
                 // A keyword action lowers as its controller's: another
                 // player's Clue (CR 701.16a) would be made for the wrong
