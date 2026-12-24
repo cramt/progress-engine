@@ -16974,9 +16974,11 @@ fn static_full(o: &mut Out, s: &Static) {
         // "its activated abilities can't be activated": the subject is a
         // possessive inside the rule.
         Static::Restrict {
-            rule: Restriction::NoActivatedAbilities,
+            rule:
+                rule @ (Restriction::NoActivatedAbilities | Restriction::NoNonManaActivatedAbilities),
             what,
         } if is_bare_antecedent(what) || is_bare_self(what) => {
+            let unless = *rule == Restriction::NoNonManaActivatedAbilities;
             pronoun_or(
                 o,
                 what,
@@ -16987,6 +16989,9 @@ fn static_full(o: &mut Out, s: &Static) {
                     o.w("can't be activated");
                 },
             );
+            if unless {
+                o.w("unless they're mana abilities");
+            }
             return;
         }
         // "All creatures able to block this creature do so"

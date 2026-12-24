@@ -14404,4 +14404,20 @@ mod round_b126 {
         );
         assert!(!c.contains("zone: Exile"), "{c}");
     }
+
+    #[test]
+    fn its_activated_abilities_unless_mana_keep_mana_abilities() {
+        // Faith's Fetters ([non-mana-abilities-cant]).
+        let a = trees(
+            "Enchantment — Aura",
+            "Enchant permanent\nEnchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.",
+        );
+        assert!(a.contains("rule: NoNonManaActivatedAbilities"), "{a}");
+        // Near miss: another "unless" is no mana-ability exception.
+        let b = trees(
+            "Enchantment — Aura",
+            "Enchant permanent\nEnchanted permanent can't attack or block, and its activated abilities can't be activated unless you pay {1}.",
+        );
+        assert!(!b.contains("NoNonManaActivatedAbilities"), "{b}");
+    }
 }

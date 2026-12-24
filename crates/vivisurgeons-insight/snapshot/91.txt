@@ -806,7 +806,7 @@ cost: {1}{W}
 > Enchant artifact or creature
 > Enchanted permanent can't attack or block, and its activated abilities can't be activated unless they're mana abilities.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "unless" after: enchanted permanent can't attack or block , and its activated abilities can't be activated
+= Let { bind: [/* enchanted */ Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlock }, Restrict { what: Objects { quant: Bound(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: NoNonManaActivatedAbilities }]) }
 
 ## Relm's Sketching
 face: Relm's Sketching

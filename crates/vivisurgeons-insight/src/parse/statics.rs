@@ -1468,9 +1468,18 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             p.words("during your untap step")?;
             Some(vec![Static::Restrict { what, rule: Restriction::MayNotUntap }])
         },
+        // "Enchanted permanent can't attack or block, and its activated
+        // abilities can't be activated unless they're mana abilities"
+        // (Faith's Fetters): its mana abilities still can be, as for
+        // "Activated abilities of … can't be activated unless they're mana
+        // abilities" above ([non-mana-abilities-cant]).
         |p| {
-            p.words("its activated abilities can't be activated")
-                .map(|_| vec![Static::Restrict { what: antecedent(), rule: Restriction::NoActivatedAbilities }])
+            p.words("its activated abilities can't be activated")?;
+            let rule = match p.attempt(|p| p.words("unless they're mana abilities")) {
+                Some(_) => Restriction::NoNonManaActivatedAbilities,
+                None => Restriction::NoActivatedAbilities,
+            };
+            Some(vec![Static::Restrict { what: antecedent(), rule }])
         },
         |p| {
             let what = objects(p)?;
