@@ -80,7 +80,7 @@ cost: {1}{W}{W}
 > As long as Captain America has a shield counter on him, you and other Heroes you control have hexproof.
 = Keywords([Keyword { name: "first strike", param: None }])
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "shield" }])
-= BROKE at "him" after: as long as ~ has a shield counter on
+= Static([AsLongAs { order: Leading, cond: HasCounter { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: Some("shield") }, then: [YouHave([Keyword { name: "hexproof", param: None }]), Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("hero")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
 
 ## Chaotic Goo
 face: Chaotic Goo

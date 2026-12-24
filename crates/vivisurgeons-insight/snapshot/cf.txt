@@ -1075,5 +1075,5 @@ cost: {1}{R}
 = Keywords([Keyword { name: "menace", param: None }])
 = Static([EntersTapped(Objects { quant: Plural, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } })])
 = Activated { cost: [Mana(Mana(["7"]))], effect: [PutCounters { n: N(1), kind: "conqueror", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "him" after: as long as ~ has a conqueror counter on
+= Static([AsLongAs { order: Leading, cond: HasCounter { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: Some("conqueror") }, then: [Is { what: Objects { quant: Plural, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } }, types: Subtypes([Subtype("mountain")]) }] }])
 

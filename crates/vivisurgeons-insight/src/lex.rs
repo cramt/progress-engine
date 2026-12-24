@@ -311,7 +311,40 @@ pub fn gendered(toks: Vec<Tok>) -> Vec<Tok> {
             out.push(t);
             continue;
         };
+        // "enters with a +1/+1 counter on him", "has a shield counter on
+        // him": the rules for counters on the subject say "on it" of the
+        // subject itself, which is the card. Not "put a +1/+1 counter on
+        // her" (Irma): there "it" would be the object said last, so the
+        // card is said by name.
+        let counters_on = matches!(
+            &out[out.len().saturating_sub(2)..],
+            [Tok::Word(c), Tok::Word(on)] if (c == "counter" || c == "counters") && on == "on"
+        ) && !out[out.len().saturating_sub(6)..]
+            .iter()
+            .any(|t| matches!(t, Tok::Word(p) if p == "put"));
+        let object_next =
+            !matches!(it.peek(), Some(Tok::Word(n)) if !AFTER_OBJECT.contains(&n.as_str()));
+        // "becomes a copy of …, except her name is ~ and she has this
+        // ability" (Irma), "under her owner's control" (Hellcat): a copy's
+        // exceptions and a control or ownership are said of "it", the
+        // object the sentence is about, which is the card.
+        let excepting = out
+            .iter()
+            .rev()
+            .take_while(|t| **t != Tok::Period)
+            .any(|t| matches!(t, Tok::Word(e) if e == "except"));
+        let owner_next =
+            matches!(it.peek(), Some(Tok::Word(n)) if n == "owner" || n == "controller");
         match w.as_str() {
+            "him" | "her" if counters_on && object_next => out.push(Tok::Word("it".into())),
+            "he" | "she" if excepting && it.peek() == Some(&Tok::Possessive) => {
+                it.next();
+                out.push(Tok::Word("it's".into()));
+            }
+            "he" | "she" if excepting => out.push(Tok::Word("it".into())),
+            "his" | "her" if (excepting && !object_next) || owner_next => {
+                out.push(Tok::Word("its".into()))
+            }
             "he" | "she" if it.peek() == Some(&Tok::Possessive) => {
                 it.next();
                 out.push(Tok::Word("it's".into()));

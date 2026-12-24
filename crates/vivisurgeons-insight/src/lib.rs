@@ -12841,6 +12841,33 @@ mod round_b116 {
             !defeat.contains("ControllerOf(Objects { quant: SelfRef"),
             "{defeat}"
         );
+        // Counters on the subject and a copy's exceptions are said of "it".
+        let cap = trees(
+            "Legendary Creature — Human Soldier Hero",
+            "As long as Some Card has a shield counter on him, you and other Heroes you control have hexproof.",
+        );
+        assert!(
+            cap.contains("HasCounter { what: Objects { quant: SelfRef"),
+            "{cap}"
+        );
+        let oko = trees(
+            "Legendary Creature — Elf Druid",
+            "At the beginning of combat on your turn, Some Card becomes a copy of up to one target creature you control until end of turn, except he has hexproof.",
+        );
+        assert!(
+            oko.contains("except: [Has { keywords: [Keyword { name: \"hexproof\""),
+            "{oko}"
+        );
+        // Near miss: "put a +1/+1 counter on her" after a target is the
+        // card, never "it", the target said last (Irma).
+        let irma = trees(
+            "Legendary Creature — Human Mutant Hero",
+            "At the beginning of combat on your turn, Some Card becomes a copy of up to one other target creature you control, except her name is Some Card and she has this ability. Then put a +1/+1 counter on her.",
+        );
+        assert!(
+            irma.contains("PutCounters { n: N(1), kind: \"+1/+1\", on: Objects { quant: SelfRef"),
+            "{irma}"
+        );
     }
 
     #[test]
