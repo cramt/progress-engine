@@ -48,7 +48,7 @@ cost: {6}
 > As this creature enters, choose a color.
 > This creature is the chosen color. (It's still an artifact.)
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
-= BROKE at "." after: this creature is the chosen color
+= Static([Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: ChosenColor }])
 
 ## Ancient Bronze Dragon
 face: Ancient Bronze Dragon

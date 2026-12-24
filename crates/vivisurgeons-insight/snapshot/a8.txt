@@ -837,7 +837,7 @@ cost: {2}{U}
 > As this enchantment enters, choose a color.
 > All nonland permanents are the chosen color.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
-= BROKE at "." after: all nonland permanents are the chosen color
+= Static([Is { what: Objects { quant: All, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, types: ChosenColor }])
 
 ## Shore Keeper
 face: Shore Keeper

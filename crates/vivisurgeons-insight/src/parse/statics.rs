@@ -991,6 +991,10 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
                 // a subtype chosen as it entered, replacing the subtypes of
                 // its set as a named one does ([nth-chosen-type]).
                 |p| p.one_of(&["the chosen type", "the chosen creature type"]).map(|_| TypeSet::Chosen),
+                // "This creature is the chosen color" (Alloy Golem): its color
+                // is the one chosen, replacing its others (CR 105.3)
+                // ([is-chosen-color]).
+                |p| p.words("the chosen color").map(|_| TypeSet::ChosenColor),
                 |p| { p.word("the")?; let n = first_or_second(p)?; p.words("chosen type").map(|_| TypeSet::NthChosen(n)) },
                 |p| p.words("every basic land type").map(|_| TypeSet::EveryBasicLandType),
                 |p| p.words("every nonbasic land type").map(|_| TypeSet::EveryNonbasicLandType),

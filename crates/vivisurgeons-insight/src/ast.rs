@@ -5992,6 +5992,10 @@ pub enum TypeSet {
     Subtypes(Vec<Adj>),
     /// "the chosen type".
     Chosen,
+    /// "This creature is the chosen color" (Alloy Golem): the color an "as
+    /// ~ enters, choose a color" named, replacing its colors (CR 105.3)
+    /// ([is-chosen-color]).
+    ChosenColor,
     /// "the second chosen type": one of a `Choice::Two`'s ([nth-chosen-type]).
     NthChosen(Ordinal),
     EveryBasicLandType,

@@ -17175,6 +17175,7 @@ fn type_set(o: &mut Out, t: &TypeSet, n: Num) {
     match t {
         TypeSet::Listed(v) | TypeSet::Subtypes(v) => type_words(o, v, n),
         TypeSet::Chosen => syn::chosen_type(o),
+        TypeSet::ChosenColor => o.w("the chosen color"),
         TypeSet::NthChosen(n) => syn::nth_chosen_type(o, Some(*n)),
         TypeSet::EveryBasicLandType => o.w("every basic land type"),
         TypeSet::EveryCreatureType => syn::every_creature_type(o),

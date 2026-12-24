@@ -13388,4 +13388,21 @@ mod round_b121 {
         );
         assert!(!power.contains("DifferentValuesAmong"), "{power}");
     }
+
+    #[test]
+    fn is_the_chosen_color() {
+        // Alloy Golem ([is-chosen-color]).
+        let golem = trees(
+            "Artifact Creature — Golem",
+            "This creature is the chosen color.",
+        );
+        assert!(golem.contains("types: ChosenColor"), "{golem}");
+        // Near miss: a color added to the others is not the replacing
+        // rule.
+        let added = trees(
+            "Artifact Creature — Golem",
+            "This creature is the chosen color in addition to its other colors.",
+        );
+        assert!(!added.contains("ChosenColor"), "{added}");
+    }
 }
