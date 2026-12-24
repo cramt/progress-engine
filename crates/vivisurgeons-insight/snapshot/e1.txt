@@ -267,7 +267,7 @@ face: Gogo, Mysterious Mime
 type: Legendary Creature — Wizard
 cost: {3}{R}
 > At the beginning of combat on your turn, you may have Gogo become a copy of another target creature you control until end of turn, except its name is Gogo, Mysterious Mime. If you do, Gogo and that creature each get +2/+0 and gain haste until end of turn and attack this turn if able.
-= BROKE at "that" after: at the beginning of combat on your turn , you may have ~ become a copy of another target creature you control until end of turn , except its name is ~ . if you do , ~ and
+= BROKE at "creature" after: at the beginning of combat on your turn , you may have ~ become a copy of another target creature you control until end of turn , except its name is ~ . if you do , ~ and that
 
 ## Gorilla Shaman
 face: Gorilla Shaman

@@ -2587,20 +2587,32 @@ fn in_mana_cost(p: &mut P) -> Option<Objects> {
 }
 
 fn self_and_more(p: &mut P) -> Option<Objects> {
-    p.word("this")?;
+    // "~ and enchantment creatures you control have trample" (Yuna, Hope
+    // of Spira): the card by name, as "this creature and …" ([self-and]).
+    let named = p.attempt(|p| p.tok(&Tok::SelfRef)).is_some();
+    if !named {
+        p.word("this")?;
+    }
     // "this token and at least one other creature token" (Valor's Reach
     // Tag Team): "token" is a noun, not a group word.
-    let me = match p.attempt(|p| p.word("token")) {
-        Some(_) => this_noun(&Filter {
-            kind: Some(Noun::Token),
-            ..Filter::default()
-        })?,
-        None => this_noun(&Filter {
-            alts: vec![group(p)?],
-            ..Filter::default()
-        })?,
+    let me = if named {
+        self_ref()
+    } else {
+        match p.attempt(|p| p.word("token")) {
+            Some(_) => this_noun(&Filter {
+                kind: Some(Noun::Token),
+                ..Filter::default()
+            })?,
+            None => this_noun(&Filter {
+                alts: vec![group(p)?],
+                ..Filter::default()
+            })?,
+        }
     };
     let or = p.one_of(&["or a", "or an", "and"])?;
+    if named && or != "and" {
+        return None;
+    }
     if or == "and" {
         if let Some((n, filter)) = p.attempt(at_least_other) {
             return Some(Objects {

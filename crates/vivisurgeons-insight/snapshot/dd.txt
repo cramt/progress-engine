@@ -511,7 +511,7 @@ type: Legendary Creature — Klingon Warrior Officer
 cost: {3}{R}
 > When Kang enters, choose target creature an opponent controls. Kang and that creature are goaded for as long as you control Kang. (They attack each combat if able and attack a player other than you if able.)
 > Whenever one or more goaded creatures attack, put a +1/+1 counter on target creature you control.
-= BROKE at "that" after: when ~ enters , choose target creature an opponent controls . ~ and
+= BROKE at "creature" after: when ~ enters , choose target creature an opponent controls . ~ and that
 = BROKE at "," after: whenever one or more goaded creatures attack
 
 ## Kjeldoran Dead

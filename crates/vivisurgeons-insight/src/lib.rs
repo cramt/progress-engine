@@ -13580,4 +13580,23 @@ mod round_b122 {
         );
         assert!(vizier.contains("Static([SpendAsAnyType([Cast("), "{vizier}");
     }
+
+    #[test]
+    fn named_card_and_a_group() {
+        // Yuna, Hope of Spira ([self-and]).
+        let yuna = trees(
+            "Legendary Enchantment Creature — Human Cleric",
+            "During your turn, Some Card and enchantment creatures you control have trample, lifelink, and ward {2}.",
+        );
+        assert!(
+            yuna.contains("quant: SelfAnd(Objects { quant: SelfRef"),
+            "{yuna}"
+        );
+        // Near miss: "or" is not this arm's.
+        let or = trees(
+            "Creature — Human",
+            "Whenever Some Card or a creature you control dies, draw a card.",
+        );
+        assert!(!or.contains("SelfOrA(Objects { quant: SelfRef"), "{or}");
+    }
 }
