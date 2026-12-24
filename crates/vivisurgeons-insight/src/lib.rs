@@ -12985,6 +12985,29 @@ mod round_b116 {
     }
 
     #[test]
+    fn this_combat_is_a_duration() {
+        // Ma Chao, Western Warrior, Forgestoker Dragon ([this-combat-duration]).
+        let chao = trees(
+            "Legendary Creature — Human Soldier",
+            "Whenever Some Card attacks alone, it can't be blocked this combat.",
+        );
+        assert!(
+            chao.contains("rule: CantBeBlocked, dur: ThisCombat"),
+            "{chao}"
+        );
+        // Near miss: "attacks this combat if able" is the requirement's own
+        // span, read by its rule before any duration.
+        let heavy = trees(
+            "Creature — Goblin",
+            "At the beginning of combat on your turn, create a 1/1 red Goblin creature token. That token attacks this combat if able.",
+        );
+        assert!(
+            heavy.contains("rule: AttacksThisCombat(None), dur: Permanent"),
+            "{heavy}"
+        );
+    }
+
+    #[test]
     fn attacks_or_blocks_this_combat_if_able() {
         // Howlsquad Heavy, Fighter Class ([this-combat-if-able]).
         let heavy = trees(

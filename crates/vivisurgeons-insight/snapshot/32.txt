@@ -1083,7 +1083,7 @@ face: Yuan Shao's Infantry
 type: Creature — Human Soldier
 cost: {3}{R}
 > Whenever this creature attacks alone, this creature can't be blocked this combat.
-= BROKE at "combat" after: whenever this creature attacks alone , this creature can't be blocked this
+= Triggered { trigger: When(AttacksAlone(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisCombat }], limits: [] }
 
 ## Zimone and Dina
 face: Zimone and Dina

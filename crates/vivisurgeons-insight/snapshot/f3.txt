@@ -444,7 +444,7 @@ cost: {3}{R}
 > Reach
 > Whenever two or more creatures your opponents control attack, this creature can't block this combat.
 = Keywords([Keyword { name: "reach", param: None }])
-= BROKE at "." after: whenever two or more creatures your opponents control attack , this creature can't block this combat
+= Triggered { trigger: When(Attacks(Objects { quant: AtLeast(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } })), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock, dur: ThisCombat }], limits: [] }
 
 ## Forced March
 face: Forced March

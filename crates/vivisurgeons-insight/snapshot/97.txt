@@ -879,7 +879,7 @@ cost: {2}{G}{W}
 > Whenever one or more creatures you control deal combat damage to a player, draw a card.
 = Keywords([Keyword { name: "reach", param: None }])
 = BROKE at "." after: ~ has hexproof unless it's attacking
-= BROKE at "combat" after: whenever a creature you control with reach attacks , untap it and it can't be blocked by creatures with greater power this
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("reach")], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Untap(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Gt, value: PowerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) })], or: None }), dur: ThisCombat }], limits: [] } }
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Tales of Master Seshiro // Seshiro's Living Legacy

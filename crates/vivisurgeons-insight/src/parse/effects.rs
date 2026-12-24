@@ -8,6 +8,9 @@ pub(super) fn duration(p: &mut P) -> Option<Duration> {
         |p| p.words("until end of turn").map(|_| Duration::UntilEndOfTurn),
         |p| p.words("until end of combat").map(|_| Duration::UntilEndOfCombat),
         |p| p.words("this turn").map(|_| Duration::ThisTurn),
+        // "it can't be blocked this combat" (Ma Chao, Western Warrior)
+        // ([this-combat-duration]).
+        |p| p.words("this combat").map(|_| Duration::ThisCombat),
         |p| p.words("until your next turn").map(|_| Duration::UntilYourNextTurn),
         |p| p.words("until the end of your next turn").map(|_| Duration::UntilEndOfYourNextTurn),
         |p| p.words("until your next end step").map(|_| Duration::UntilYourNextEndStep),
