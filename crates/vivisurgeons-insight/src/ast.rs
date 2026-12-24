@@ -2914,7 +2914,10 @@ pub enum Effect {
         dur: Duration,
     },
     /// "Shuffle this artifact and your graveyard into their owner's library":
-    /// objects and whole zones, one shuffle.
+    /// objects and whole zones, one shuffle. `who` is the player who
+    /// shuffles; each card goes to its own owner's library, whatever the
+    /// text names, because nothing can go to another player's library
+    /// (CR 400.3), so the tree holds no destination ([shuffle-all-owners]).
     ShuffleAllInto {
         who: Player,
         what: Vec<Objects>,
