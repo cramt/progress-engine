@@ -1045,7 +1045,7 @@ cost: {5}{B}
 > Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
 > {2}{B}, {T}: Put a petrification counter on target creature. It gains defender and becomes a colorless artifact in addition to its other types. Its activated abilities can't be activated. (A creature with defender can't attack.)
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "a" after: {2} {B} , {T} : put a petrification counter on target creature . it gains defender and becomes
+= BROKE at "." after: {2} {B} , {T} : put a petrification counter on target creature . it gains defender and becomes a colorless artifact in addition to its other types
 
 ## Young Wei Recruits
 face: Young Wei Recruits

@@ -2818,8 +2818,9 @@ pub enum Effect {
         who: Player,
         what: Skipped,
     },
-    /// "creatures you control … gain all creature types": types added to
-    /// the ones they have.
+    /// "creatures you control … gain all creature types", "lands you control
+    /// gain all basic land types" (Energybending): types added to the ones
+    /// they have.
     AlsoIs {
         what: Objects,
         types: TypeSet,

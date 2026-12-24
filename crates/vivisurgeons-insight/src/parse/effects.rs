@@ -1730,12 +1730,36 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             if those.quant != Quant::Unresolved(Hint::Antecedent) { return None; }
             Some(Effect::CreateThose { by: Actor::Player(who), n, those })
         },
+        // "He gains hexproof and becomes colorless until end of turn"
+        // (Miles Morales): one `Becomes` whose keywords are said first,
+        // only before colors ([gains-and-becomes]).
         |p| {
             let what = objects(p)?;
             p.verb("gain")?;
-            p.words("all creature types")?;
+            let k = keyword_list(p)?;
+            p.word("and")?;
+            match becomes(p, what)? {
+                Effect::Becomes { what, pt: None, types, gains, keeps, dur }
+                    if gains.is_empty() && !types.is_empty() && types.iter().all(|a| matches!(a, Adj::Color(_))) =>
+                {
+                    Some(Effect::Becomes { what, pt: None, types, gains: k, keeps, dur })
+                }
+                _ => None,
+            }
+        },
+        |p| {
+            let what = objects(p)?;
+            p.verb("gain")?;
+            // "Lands you control gain all basic land types until end of
+            // turn" (Energybending): added to their types, as "are every
+            // basic land type in addition to their other types" is
+            // ([all-creature-types]).
+            let types = alt!(p;
+                |p| p.words("all creature types").map(|_| TypeSet::EveryCreatureType),
+                |p| p.words("all basic land types").map(|_| TypeSet::EveryBasicLandType),
+            )?;
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
-            Some(Effect::AlsoIs { what, types: TypeSet::EveryCreatureType, dur })
+            Some(Effect::AlsoIs { what, types, dur })
         },
         |p| {
             let (mana, uses) = spend_as_any_color(p)?;

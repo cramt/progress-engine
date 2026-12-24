@@ -933,6 +933,14 @@ pub fn times(o: &mut Out, n: u32) {
     }
 }
 
+/// Named rewrite [gains-and-becomes]: "gains hexproof and becomes
+/// colorless" is "becomes colorless and gains hexproof", one effect whose
+/// two parts apply in their own layers (CR 613.1e, 613.1f) whatever order
+/// they are said in.
+pub fn gains_and_becomes(o: &mut Out, becomes: Out, gains_first: Out) {
+    alt(o, vec![becomes, gains_first]);
+}
+
 pub fn distributed(o: &mut Out, once: Out, again: Out) {
     alt(o, vec![once, again]);
 }

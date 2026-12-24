@@ -776,7 +776,7 @@ cost: {1}{W}
 > Bushido 1 (Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.)
 > {1}{W}, {T}: Put a training counter on target creature. That creature gains bushido 1 and becomes a Samurai in addition to its other creature types. Activate only as a sorcery.
 = Keywords([Keyword { name: "bushido", param: Some(N(N(1))) }])
-= BROKE at "a" after: {1} {W} , {T} : put a training counter on target creature . that creature gains bushido 1 and becomes
+= BROKE at "." after: {1} {W} , {T} : put a training counter on target creature . that creature gains bushido 1 and becomes a samurai in addition to its other creature types
 
 ## Sequestered Stash
 face: Sequestered Stash

@@ -13748,4 +13748,36 @@ mod round_b123 {
         let c = trees("Legendary Creature — Avatar", "This creature can't attack or block unless it has an even number of +1/+1 counters on it.");
         assert!(!c.contains("Counter(None)"), "{c}");
     }
+
+    #[test]
+    fn lands_gain_all_basic_land_types() {
+        // Energybending ([all-creature-types]).
+        let a = trees(
+            "Instant — Lesson",
+            "Lands you control gain all basic land types until end of turn.",
+        );
+        assert!(a.contains("AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [[Type(\"land\")]], kind: None, posts: [Controller(You)], or: None } }, types: EveryBasicLandType, dur: UntilEndOfTurn }"), "{a}");
+        // Near miss: "all land types" is not the basic ones.
+        let b = trees(
+            "Instant",
+            "Lands you control gain all land types until end of turn.",
+        );
+        assert!(!b.contains("EveryBasicLandType"), "{b}");
+    }
+
+    #[test]
+    fn gains_a_keyword_and_becomes_a_color() {
+        // Miles Morales, Disciple of Kangee ([gains-and-becomes]).
+        let a = trees(
+            "Creature",
+            "{U}, {T}: Target creature gains flying and becomes blue until end of turn.",
+        );
+        assert!(a.contains("types: [Color(Blue)], gains: [Keyword { name: \"flying\", param: None }], keeps: OtherTypes, dur: UntilEndOfTurn"), "{a}");
+        // Near miss: a creature type after "and becomes" is not this arm's.
+        let b = trees(
+            "Creature",
+            "{U}, {T}: Target creature gains flying and becomes a Spirit until end of turn.",
+        );
+        assert!(!b.contains("Subtype(\"spirit\")], gains: [Keyword"), "{b}");
+    }
 }

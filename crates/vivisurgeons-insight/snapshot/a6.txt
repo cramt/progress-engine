@@ -246,7 +246,7 @@ type: Instant — Lesson
 cost: {2}
 > Lands you control gain all basic land types until end of turn.
 > Draw a card.
-= BROKE at "types" after: lands you control gain all basic land
+= Spell([AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, types: EveryBasicLandType, dur: UntilEndOfTurn }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Eternal Scourge

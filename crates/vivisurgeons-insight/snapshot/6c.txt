@@ -325,7 +325,7 @@ face: Disciple of Kangee
 type: Creature — Human Wizard
 cost: {2}{W}
 > {U}, {T}: Target creature gains flying and becomes blue until end of turn.
-= BROKE at "blue" after: {U} , {T} : target creature gains flying and becomes
+= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, types: [Color(Blue)], gains: [Keyword { name: "flying", param: None }], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Drana's Emissary
 face: Drana's Emissary

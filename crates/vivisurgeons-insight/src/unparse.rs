@@ -9865,6 +9865,22 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     });
                     syn::base_pt(o, becomes, base);
                 }
+                // "He gains hexproof and becomes colorless until end of
+                // turn" (Miles Morales): the keywords said first
+                // ([gains-and-becomes]).
+                None if !gains.is_empty()
+                    && !cx.modal
+                    && types.iter().all(|a| matches!(a, Adj::Color(_))) =>
+                {
+                    let first = out(|o| {
+                        obj_subj(o, what, "gain");
+                        keyword_list(o, gains);
+                        o.w("and");
+                        o.verb("become", obj_num(what));
+                        becomes_rest(o, obj_num(what), pt, types, &[], k, d);
+                    });
+                    syn::gains_and_becomes(o, becomes, first);
+                }
                 _ => o.add(becomes),
             }
         }
@@ -11462,9 +11478,16 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 }
             }
         }
-        Effect::AlsoIs { what, dur: d, .. } => {
+        Effect::AlsoIs {
+            what,
+            types,
+            dur: d,
+        } => {
             obj_subj(o, what, "gain");
-            o.w("all creature types");
+            o.w(match types {
+                TypeSet::EveryBasicLandType => "all basic land types",
+                _ => "all creature types",
+            });
             dur(o, d);
         }
         // Its duration is the play permission's, said with it.
