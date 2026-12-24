@@ -13847,4 +13847,20 @@ mod round_b124 {
         );
         assert!(c.contains("[None]"), "{c}");
     }
+
+    #[test]
+    fn counters_among_a_group_are_the_counters_on_it() {
+        // Maester Seymour, Tom Bombadil ([counters-on-group]).
+        let a = trees(
+            "Legendary Creature — Human",
+            "As long as there are four or more lore counters among Sagas you control, this creature has hexproof.",
+        );
+        assert!(a.contains("kind: Some(Counter(Some(\"lore\"))), posts: [On(Objects { quant: Plural, filter: Filter { alts: [[Subtype(\"saga\")]]"), "{a}");
+        // Near miss: "among" one object at a time is no group.
+        let b = trees(
+            "Creature",
+            "This creature gets +1/+1 for each counter among each creature you control.",
+        );
+        assert!(!b.contains("On(Objects { quant: Each"), "{b}");
+    }
 }

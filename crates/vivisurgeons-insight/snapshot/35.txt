@@ -1089,7 +1089,7 @@ type: Legendary Creature — God Bard
 cost: {W}{U}{B}{R}{G}
 > As long as there are four or more lore counters among Sagas you control, Tom Bombadil has hexproof and indestructible.
 > Whenever the final chapter ability of a Saga you control resolves, reveal cards from the top of your library until you reveal a Saga card. Put that card onto the battlefield and the rest on the bottom of your library in a random order. This ability triggers only once each turn.
-= BROKE at "sagas" after: as long as there are four or more lore counters among
+= Static([AsLongAs { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("lore"))), posts: [On(Objects { quant: Plural, filter: Filter { alts: [[Subtype("saga")]], kind: None, posts: [Controller(You)], or: None } })], or: None } }), op: Ge, value: N(4) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }, Keyword { name: "indestructible", param: None }], per: None }] }])
 = BROKE at "saga" after: whenever the final chapter ability of a
 
 ## Tormentor's Trident

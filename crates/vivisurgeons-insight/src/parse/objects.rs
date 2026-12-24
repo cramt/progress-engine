@@ -1468,6 +1468,16 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             let o = objects(p)?;
             matches!(o.quant, Quant::Plural).then(|| Post::On(Box::new(o)))
         },
+        // "the number of counters among creatures you control" (Maester
+        // Seymour), "four or more lore counters among Sagas you control"
+        // (Tom Bombadil): the same sum, said with "among". Only a plural
+        // group: "distribute … counters among one or two target creatures"
+        // is a distribution's targets ([counters-on-group]).
+        |p| {
+            p.word("among")?;
+            let o = objects(p)?;
+            matches!(o.quant, Quant::Plural).then(|| Post::On(Box::new(o)))
+        },
         |p| { p.words("put onto the battlefield with")?; objects(p).map(|o| Post::PutOntoBattlefieldWith(Box::new(o))) },
         |p| {
             p.one_of(&["from among them", "from among those cards", "among them"])?;

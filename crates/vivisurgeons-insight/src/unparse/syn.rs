@@ -1490,6 +1490,13 @@ pub fn regen_join(o: &mut Out) {
     alt(o, vec![stop, of("and")]);
 }
 
+/// Named rewrite [counters-on-group]: "the number of counters among
+/// creatures you control" (Maester Seymour) is the counters on each of
+/// them, summed, "the number of counters on creatures you control".
+pub fn counters_among(o: &mut Out) {
+    any_of(o, &["on", "among"]);
+}
+
 /// "~ deals 5 damage to target creature. The damage can't be prevented.",
 /// "instead ~ deals 5 damage to that permanent or player and the damage
 /// can't be prevented": a second sentence or a second clause, the same

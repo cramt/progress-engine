@@ -48,7 +48,7 @@ cost: {1}{U}
 > Defender
 > As long as there are two or more counters among creatures you control, this creature can attack as though it didn't have defender.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "creatures" after: as long as there are two or more counters among
+= Static([AsLongAs { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], or: None } }), op: Ge, value: N(2) }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }] }])
 
 ## Barishi
 face: Barishi

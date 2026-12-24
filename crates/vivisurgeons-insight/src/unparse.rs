@@ -5412,6 +5412,10 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             objects(&mut short, x);
             syn::that_is_blocking(o, long, short);
         }
+        Post::On(x) if x.quant == Quant::Plural => {
+            syn::counters_among(o);
+            objects(o, x);
+        }
         Post::On(x) => {
             o.w("on");
             objects(o, x);
