@@ -12791,5 +12791,12 @@ mod round_b116 {
             "When this creature enters, if its sneak cost was paid this turn, draw a card.",
         );
         assert!(!turn.contains("KeywordCostPaid"), "{turn}");
+        // Near miss: kicker is a keyword whose cost is an additional one,
+        // said "was kicked" (`WasKicked`).
+        let kicker = trees(
+            "Creature — Faerie Rogue",
+            "When this creature enters, if its kicker cost was paid, draw a card.",
+        );
+        assert!(!kicker.contains("KeywordCostPaid"), "{kicker}");
     }
 }

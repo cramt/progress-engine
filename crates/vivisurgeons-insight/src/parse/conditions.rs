@@ -230,15 +230,18 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| p.words("this spell 's additional cost was paid").map(|_| Condition::AdditionalCostPaid),
         // "if its prowl cost was paid", "If this spell's surge cost was
         // paid", "if his sneak cost was paid" ([keyword-cost-paid]): a
-        // keyword ability's word, and not "… was paid this turn" (Karai).
+        // keyword whose cost is an alternative cost, and not "… was paid
+        // this turn" (Karai). Kicker and bargain have conditions of their
+        // own (`WasKicked`, `WasBargained`), so no other keyword is read.
+        // Emerge's cost sacrifices a creature that "the sacrificed
+        // creature" names after it (Adipose Offspring), which no binder
+        // reaches yet: not read.
         |p| {
             p.one_of(&["its", "her", "his", "this spell 's", "this creature 's"])?;
             let k = p.peek_word()?.to_string();
-            vocab().keyword_abilities.get(&k)?.contains(&k).then_some(())?;
-            // Emerge's cost sacrifices a creature that "the sacrificed
-            // creature" names after it (Adipose Offspring), which no binder
-            // reaches yet: not read.
-            (k != "emerge").then_some(())?;
+            const ALTERNATIVE: [&str; 7] =
+                ["prowl", "surge", "spectacle", "freerunning", "madness", "mayhem", "sneak"];
+            ALTERNATIVE.contains(&k.as_str()).then_some(())?;
             p.bump();
             p.words("cost was paid")?;
             (p.peek_word() != Some("this")).then_some(Condition::KeywordCostPaid(k))
