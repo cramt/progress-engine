@@ -13192,3 +13192,59 @@ mod round_b116 {
         );
     }
 }
+
+#[cfg(test)]
+mod round_b121 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn a_next_time_shields_that_many_is_the_shields_own() {
+        // Ria Ivor, Bane of Bladehold ([shield-rest]).
+        let ria = trees(
+            "Legendary Creature — Phyrexian Knight",
+            "At the beginning of combat on your turn, the next time target creature would deal combat damage to one or more players this combat, prevent that damage. If damage is prevented this way, create that many 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"This token can't block.\"",
+        );
+        assert!(
+            ria.contains(
+                "then: [PreventThatDamage, If { order: Leading, cond: DamagePreventedThisWay"
+            ),
+            "{ria}"
+        );
+        // Near miss: a rest that counts nothing prevented stays the
+        // ability's own If.
+        let one = trees(
+            "Legendary Creature — Phyrexian Knight",
+            "At the beginning of combat on your turn, the next time target creature would deal combat damage to one or more players this combat, prevent that damage. If damage is prevented this way, create a 1/1 colorless Phyrexian Mite artifact creature token.",
+        );
+        assert!(
+            one.contains(
+                "then: [PreventThatDamage] }, If { order: Leading, cond: DamagePreventedThisWay"
+            ),
+            "{one}"
+        );
+        // Near miss: another condition stays the ability's too.
+        let other = trees(
+            "Legendary Creature — Phyrexian Knight",
+            "At the beginning of combat on your turn, the next time target creature would deal combat damage to one or more players this combat, prevent that damage. If you control an artifact, create that many 1/1 colorless Phyrexian Mite artifact creature tokens.",
+        );
+        assert!(
+            other.contains("then: [PreventThatDamage] }, If { order: Leading, cond: "),
+            "{other}"
+        );
+    }
+}

@@ -2566,6 +2566,26 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 continue;
             }
         }
+        // "the next time target creature would deal combat damage to one or
+        // more players this combat, prevent that damage. If damage is
+        // prevented this way, create that many … Mite … tokens" (Ria Ivor):
+        // the tokens come each time the shield prevents (CR 615.5); as the
+        // shield's sibling the If would be asked at resolution, before any
+        // damage was prevented ([prevention-rest]). Only an If that counts
+        // "that many": "… deals 2 damage" stays the spell's ([shield-rest]).
+        if let [Effect::If {
+            order: ClauseOrder::Leading,
+            cond: Condition::DamagePreventedThisWay,
+            then: counted,
+        }] = &s[..]
+        {
+            if reads_that_many(counted) {
+                if let Some(then) = v.last_mut().and_then(shield_rest) {
+                    then.extend(s);
+                    continue;
+                }
+            }
+        }
         // "For each opponent, tap up to one untapped creature you control.
         // When you do, gain control of target creature that player controls
         // …" (Nihiloor): "that player" is the pass's, and each tap triggers
@@ -3041,6 +3061,24 @@ fn reads_prevented(es: &[Effect]) -> bool {
         e.clone().walk(&mut d);
     }
     d.reads && !d.delayed
+}
+
+/// Whether effects count "that many" anywhere.
+fn reads_that_many(es: &[Effect]) -> bool {
+    struct T(bool);
+    impl Visitor for T {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn amount(&mut self, a: &mut Amount) {
+            self.0 |= *a == Amount::ThatMany;
+        }
+    }
+    let mut t = T(false);
+    for e in es {
+        e.clone().walk(&mut t);
+    }
+    t.0
 }
 
 /// "If damage is prevented this way, ~ deals that much damage to …": the
