@@ -87,11 +87,11 @@ pub fn read_face_bound(face: &Face, card_name: &str) -> Vec<Line> {
 /// or a trigger whose X is fixed as it triggers (Aurelia's Vindicator).
 /// The referring line may be any but a die row, which is one resolution of
 /// the ability that rolled. A line that says "the exiled card's owner"
-/// (Skyclave Apparition) runs once per owner (`per_owner`). Left for
-/// later: a line that says "it" of the exiled card too (Summoner's Egg's
-/// "If it's a creature card, put it onto the battlefield"), which is each
-/// card in turn: such a line keeps every reference as it was rather than
-/// say two different things.
+/// (Skyclave Apparition) runs once per owner (`per_owner`). A line that
+/// says "it" of the exiled card too (Summoner's Egg's "If it's a creature
+/// card, put it onto the battlefield") says it of the same cards, and its
+/// "if it's a creature card" is if at least one is (The Creation of
+/// Avacyn's rulings; b127).
 fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
     use ast::{Effect, Filter, Marked, Noun, Objects, Player, Post, Quant};
     use walk::{Visitor, Walk};
@@ -135,12 +135,15 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
         reps: &'a [bool],
         here: usize,
         changed: bool,
-        /// Another reference into the same link: the line is left as it is
-        /// (see above).
-        keep: bool,
         /// "the exiled card's owner" outside a Move's "under its owner's
         /// control": the line runs once per owner (`per_owner`).
         owner: bool,
+        /// The repeatable line this line says "the exiled card" of, found
+        /// by a first walk: only then is its "it" into that line the
+        /// exiled cards too, and not a token or a returned creature the
+        /// same line made (Dance of Many, Diabolic Servitude).
+        said: Option<u8>,
+        seen: Option<u8>,
     }
     impl Exiled<'_> {
         /// The repeatable line "the exiled card(s)" links to.
@@ -154,23 +157,44 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
             (exiled && at != self.here && self.reps.get(at).copied().unwrap_or(false))
                 .then_some(line)
         }
+        /// Any reference into a repeatable line other than this one, "it"
+        /// of the exiled card too; or one the resolver could not bind,
+        /// "the exiled card" whose exiling line did not parse (Wormfang
+        /// Drake), which is every card exiled with it all the same.
+        fn refers_into(&self, o: &Objects) -> bool {
+            let linked = linked_line(&o.quant).is_some_and(|l| Some(l) == self.said);
+            let unbound = matches!(o.quant, Quant::Unresolved(ast::Hint::Linked))
+                && o.filter.kind == Some(Noun::Card)
+                && o.filter.alts.is_empty()
+                && o.filter.or.is_none()
+                && o.filter.posts == [Post::ExiledWith(Box::new(ast::self_ref()))];
+            linked || unbound
+        }
     }
     impl Visitor for Exiled<'_> {
         fn enter(&mut self, o: &mut Objects) -> bool {
-            if self.link(o).is_none() {
-                // "If it's a creature card, put it onto the battlefield"
-                // after "turn the exiled card face up": the "it" is each
-                // exiled card in turn, which no rewrite here says.
-                if linked_line(&o.quant).is_some_and(|l| {
-                    l as usize != self.here && self.reps.get(l as usize).copied().unwrap_or(false)
-                }) {
-                    self.keep = true;
-                }
+            // "If it's a creature card, put it onto the battlefield" after
+            // "turn the exiled card face up": the "it" is the same cards,
+            // every card exiled with this object.
+            let link = self.link(o);
+            if link.is_none() && !self.refers_into(o) {
                 return true;
             }
+            self.seen = self.seen.or(link);
             *o = exiled_with_it(vec![]);
             self.changed = true;
             false
+        }
+        fn condition(&mut self, c: &mut ast::Condition) {
+            // "If it's a creature card" of every card exiled with it: if at
+            // least one of them is (The Creation of Avacyn's ruling).
+            if let ast::Condition::Is { what, .. } = c {
+                if self.refers_into(what) {
+                    *what = exiled_with_it(vec![]);
+                    what.quant = Quant::AtLeast(ast::Amount::N(1));
+                    self.changed = true;
+                }
+            }
         }
         fn ability(&mut self, _: &mut Ability) -> bool {
             true
@@ -198,6 +222,15 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
                     o.quant = Quant::Itself;
                 }
             }
+            // "return the exiled card to the battlefield under its owner's
+            // control" (Wormfang Drake) whose exiling line did not parse:
+            // the "its" read as this card, but is each exiled card's.
+            if matches!(what.quant, Quant::Unresolved(_))
+                && self.refers_into(what)
+                && **o == ast::self_ref()
+            {
+                o.quant = Quant::Itself;
+            }
         }
     }
     for (i, l) in lines.iter_mut().enumerate() {
@@ -205,22 +238,26 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
         if matches!(a, Ability::DieRow { .. }) {
             continue;
         }
-        let mut v = Exiled {
+        let new = |said| Exiled {
             reps: &reps,
             here: i,
             changed: false,
-            keep: false,
             owner: false,
+            said,
+            seen: None,
         };
         let before = a.clone();
+        let mut probe = new(None);
+        a.clone().walk(&mut probe);
+        let mut v = new(probe.seen);
         a.walk(&mut v);
-        if v.keep || v.owner {
+        if v.owner {
             *a = before.clone();
         } else if v.changed {
             l.said.get_or_insert(before);
             continue;
         }
-        if v.owner && per_owner(a, &reps, i) {
+        if v.owner && per_owner(a, &reps, i, probe.seen) {
             l.said.get_or_insert(before);
         }
     }
@@ -233,23 +270,36 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
     /// player creates a token with power and toughness equal to the sum of
     /// those cards' mana values"; Unidentified Hovership's: "each player
     /// who owns one or more of the exiled cards manifests dread". So the
-    /// ability's effects run in a `ForEach` over those players, the owner
-    /// is `That`, and the exiled cards are that player's own.
-    fn per_owner(a: &mut Ability, reps: &[bool], here: usize) -> bool {
-        struct Owner<'a>(Exiled<'a>);
+    /// ability's effects run in a `ForEach` over those players, and the
+    /// owner is `That`. What that player acts on is that player's own
+    /// exiled cards (Spell Queller's cast), but an amount is all of them:
+    /// the ruling's second sentence, "If the first ability exiled cards
+    /// owned by more than one player, each of those players creates a
+    /// token with power and toughness equal to the sum of the mana values
+    /// of all cards exiled by the first ability."
+    fn per_owner(a: &mut Ability, reps: &[bool], here: usize, said: Option<u8>) -> bool {
+        /// The rewrite, and how many amounts the walk is inside.
+        struct Owner<'a>(Exiled<'a>, usize);
         impl Visitor for Owner<'_> {
             fn enter(&mut self, o: &mut Objects) -> bool {
                 // "the exiled card's owner may cast it" (Spell Queller):
                 // the "it" is that player's exiled cards too.
-                let into = linked_line(&o.quant).is_some_and(|l| {
-                    l as usize != self.0.here
-                        && self.0.reps.get(l as usize).copied().unwrap_or(false)
-                });
-                if self.0.link(o).is_none() && !into {
+                if self.0.link(o).is_none() && !self.0.refers_into(o) {
                     return true;
                 }
-                *o = exiled_with_it(vec![Post::Owner(Player::That)]);
+                let mine = if self.1 == 0 {
+                    vec![Post::Owner(Player::That)]
+                } else {
+                    vec![]
+                };
+                *o = exiled_with_it(mine);
                 false
+            }
+            fn amount(&mut self, _: &mut ast::Amount) {
+                self.1 += 1;
+            }
+            fn amount_done(&mut self, _: &mut ast::Amount) {
+                self.1 -= 1;
             }
             fn ability(&mut self, _: &mut Ability) -> bool {
                 true
@@ -266,13 +316,17 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
             return false;
         };
         let mut then = std::mem::take(es);
-        let mut v = Owner(Exiled {
-            reps,
-            here,
-            changed: false,
-            keep: false,
-            owner: false,
-        });
+        let mut v = Owner(
+            Exiled {
+                reps,
+                here,
+                changed: false,
+                owner: false,
+                said,
+                seen: None,
+            },
+            0,
+        );
         for e in &mut then {
             e.walk(&mut v);
         }
@@ -10008,9 +10062,16 @@ mod round_nine_d {
         // The Creation of Avacyn, Wormfang Crab ([linked-it]).
         let saga = "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Search your library for a card, exile it face down, then shuffle.\nII — Turn the exiled card face up. If it's a creature card, you lose life equal to its mana value.\nIII — You may put the exiled card onto the battlefield if it's a creature card. If you don't put it onto the battlefield, put it into its owner's hand.";
         let a = read_bound("Enchantment — Saga", saga);
-        assert!(!a.contains("quant: SelfRef"), "{a}");
+        // No "it" is this Saga (the SelfRef inside `ExiledWith` is).
         assert!(
-            a.contains("cond: Is { what: Objects { quant: LinkedBound { line: 0, binder: 0 }"),
+            !a.replace("ExiledWith(Objects { quant: SelfRef", "")
+                .contains("quant: SelfRef"),
+            "{a}"
+        );
+        // Every card exiled with it, at least one of them a creature card
+        // (its ruling; [exiled-with-it], b127).
+        assert!(
+            a.contains("cond: Is { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith("),
             "{a}"
         );
         // Near miss: the card said between them is what "it" names.
@@ -14237,17 +14298,100 @@ mod round_b124 {
             g.contains("OwnerOf(Objects { quant: LinkedBound") && !g.contains("WhoOwns"),
             "{g}"
         );
-        // Near miss: "it" of the exiled card in the same line (Summoner's
-        // Egg) is each card in turn, so the line keeps its references
-        // (fails when another reference into the link is not checked).
+        // "it" of the exiled card in the same line (Summoner's Egg, b127)
+        // is the same cards: "if it's a creature card" is if at least one
+        // is, and "put it" puts all of them (The Creation of Avacyn's
+        // rulings).
         let f = trees(
             "Artifact Creature — Construct",
             "When this creature enters, you may exile a card from your hand face down.\nWhen this creature dies, turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control.",
         );
         assert!(
-            f.contains("TurnFaceUp(Objects { quant: LinkedBound") && !f.contains("ExiledWith"),
+            f.contains(&format!("TurnFaceUp({exiled_with}"))
+                && f.contains("cond: Is { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(")
+                && f.contains(&format!("Move {{ what: {exiled_with}"))
+                && !f.contains("LinkedBound"),
             "{f}"
         );
+        // Near miss: an "it" into a repeatable line on a line that never
+        // says "the exiled card" is what that line made or returned
+        // (Diabolic Servitude), and stays bound to it (fails when any
+        // reference into a repeatable line is rewritten).
+        let h = trees(
+            "Enchantment",
+            "When this enchantment enters, return target creature card from your graveyard to the battlefield.\nWhen the creature put onto the battlefield with this enchantment dies, exile it.",
+        );
+        assert!(
+            h.contains("LinkedBound") && !h.contains("ExiledWith"),
+            "{h}"
+        );
+        // "where X is the mana value of the exiled card" after "the exiled
+        // card's owner" is every card exiled with it, not that owner's:
+        // Skyclave Apparition's ruling, "each of those players creates a
+        // token with power and toughness equal to the sum of the mana
+        // values of all cards exiled by the first ability" (b127).
+        let k = trees(
+            "Creature — Illusion",
+            "When this creature enters, exile up to one target nonland, nontoken permanent you don't control with mana value 4 or less.\nWhen this creature leaves the battlefield, the exiled card's owner creates an X/X blue Illusion creature token, where X is the mana value of the exiled card.",
+        );
+        assert!(
+            k.contains("WhoOwns(")
+                && k.contains(&format!("x: ManaValueOf({exiled_with}"))
+                && !k.contains("Owner(That)"),
+            "{k}"
+        );
+    }
+
+    #[test]
+    fn an_exiled_card_whose_exiling_line_did_not_parse_is_every_card_exiled_with_it() {
+        // Wormfang Drake, Savior of Ollenbock (b127): the exiling line does
+        // not parse, so the resolver left "the exiled card" unbound, and
+        // "its owner" read as this card's. It is every card exiled with it
+        // (CR 607.2a), each under its own owner's control.
+        let a = trees(
+            "Creature — Nightmare Insect",
+            "When this creature enters, sacrifice it unless you exile a creature you control other than this creature.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+        );
+        assert!(
+            a.contains("Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(")
+                && a.contains("under: Some(OwnerOf(Objects { quant: Itself")
+                && !a.contains("Unresolved"),
+            "{a}"
+        );
+        // Near miss: "its owner" when the line returns this card stays
+        // this card's owner (fails when the owner is rewritten for any
+        // Move).
+        let b = trees(
+            "Creature — Nightmare Insect",
+            "When this creature dies, return it to the battlefield under its owner's control.",
+        );
+        assert!(
+            b.contains("under: Some(OwnerOf(Objects { quant: SelfRef")
+                && !b.contains("quant: Itself"),
+            "{b}"
+        );
+    }
+
+    #[test]
+    fn exile_one_face_down_after_a_look_is_one_of_them() {
+        // Clone Shell ([one-of-them], b127).
+        let a = trees(
+            "Artifact Creature — Shapeshifter",
+            "Imprint — When this creature enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom of your library in any order.",
+        );
+        assert!(
+            a.contains("quant: N(N(1)), filter: Filter { alts: [], kind: None, posts: [FromAmong(")
+                && a.contains("ExileFaceDown("),
+            "{a}"
+        );
+        // Near miss: a sentence of its own (Vivien, Champion of the Wilds)
+        // is refused, whose later "it" the resolver binds to the rest
+        // (fails when the comma before the verb is not checked).
+        let b = trees(
+            "Legendary Planeswalker — Vivien",
+            "−2: Look at the top three cards of your library. Exile one face down and put the rest on the bottom of your library in any order.",
+        );
+        assert!(!b.contains("ExileFaceDown("), "{b}");
     }
 
     #[test]

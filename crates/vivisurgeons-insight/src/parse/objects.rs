@@ -2288,7 +2288,17 @@ pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
             let chooses = p.i >= 2
                 && matches!(&p.t[p.i - 2], Tok::Word(w) if w == "chooses" || w == "choose")
                 && matches!(p.peek(), Some(Tok::Period));
-            if !of_them && !chooses && !matches!(p.peek_word(), Some("onto" | "into" | "on")) { return None; }
+            // "look at the top four cards of your library, exile one face
+            // down" (Clone Shell): one of them, exiled face down. Only in
+            // the look's own sentence: Vivien, Champion of the Wilds' "…
+            // of your library. Exile one face down and put the rest …. For
+            // as long as it remains exiled, you may cast it" would read,
+            // since the resolver's `as_rest` makes that "it" the rest.
+            let face_down = p.at("face")
+                && matches!(p.t.get(p.i + 1), Some(Tok::Word(w)) if w == "down")
+                && p.i >= 3
+                && matches!(p.t[p.i - 3], Tok::Comma);
+            if !of_them && !chooses && !face_down && !matches!(p.peek_word(), Some("onto" | "into" | "on")) { return None; }
             Some(Objects { quant: Quant::N(n), filter: Filter { posts: vec![Post::pool()], ..Filter::default() } })
         },
         // Spinerock Tyrant: "you may copy it. If you do, those spells gain
