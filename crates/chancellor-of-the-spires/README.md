@@ -3783,6 +3783,18 @@ other amount "was" is of an earlier moment and stays refused. **That ran
 2 more cards, 1,824 of 3,825 (47.7%), 1,524 of them whole (39.8%)**:
 Seedship Impact and Tainted Treats, both whole.
 
+Then each opponent's discard: Burglar Rat's "When this creature enters,
+each opponent discards a card" has its controller's one opponent still in
+the game discard as a targeted player would (CR 701.9a, 800.4a); among
+several opponents, who would choose in APNAP order and discard at once
+(CR 101.4), it is refused by name as it resolves. **That ran 11 more
+cards, 1,835 of 3,825 (48.0%), 1,536 of them whole (40.2%)**: Arbiter of
+Woe; Bloodtithe Collector; Burglar Rat; Dream Seizer; Fugitive Listener;
+Hecteyes; Rank Rat; Ripclaw Wrangler; Send in the Pest; Stony-Voiced
+Goblins; and Virus Beetle, all whole but Ripclaw Wrangler, which carries
+crew. Everything Pizza and Ninja of the Hand, which carried an activated
+ability with it, now run whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

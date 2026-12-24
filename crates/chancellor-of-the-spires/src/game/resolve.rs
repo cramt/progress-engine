@@ -1095,6 +1095,38 @@ impl Game {
                         return;
                     }
                 }
+                Effect::EachOpponentDiscards { n, into, random } => {
+                    let discarding = self.opponents_in_game(p);
+                    let q = match discarding.as_slice() {
+                        [] => continue,
+                        [q] => *q,
+                        _ => {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an ability")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "each of several opponents discarding",
+                                    "each of several opponents discards, choosing in APNAP \
+                                     order and discarding at once (CR 101.4), which the \
+                                     engine doesn't ask of several players yet",
+                                ),
+                            });
+                            return;
+                        }
+                    };
+                    let count = (n as usize).min(self.player(q).hand.len());
+                    if count > 0 {
+                        self.waiting = Waiting::Discard {
+                            player: q,
+                            count,
+                            random,
+                            then: Some((resume, into)),
+                        };
+                        return;
+                    }
+                }
                 // CR 701.9a: only a card still in that hand is discarded.
                 // Lowered only under `IfChosen`, so the slot holds the
                 // card chosen.

@@ -37924,3 +37924,92 @@ fn a_destroyed_target_s_mana_value_is_read_as_it_last_existed() {
     assert!(!game.permanents().contains_key(&bears), "destroyed");
     assert_eq!(tokens(&game), 1, "no second Food");
 }
+
+/// CR 701.9a, 800.4a: Burglar Rat's "When this creature enters, each
+/// opponent discards a card." has my one opponent choose a card of their
+/// own hand and discard it; my hand is untouched.
+#[test]
+fn burglar_rat_has_each_opponent_discard_a_card() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Burglar Rat", 20)],
+        &[("Forest", 60)],
+        &[("Swamp", 2), ("Burglar Rat", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Burglar Rat", None);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "its own entering");
+    let (mine, theirs, grave) = (
+        game.player(ME).hand().len(),
+        game.player(THEM).hand().len(),
+        game.player(THEM).graveyard().len(),
+    );
+    assert!(theirs > 0);
+    let Decision::Discard {
+        player,
+        count,
+        hand,
+        ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, count), (THEM, 1));
+    step(&mut game, Answer::Discard(hand[..1].to_vec()));
+    assert_eq!(game.player(THEM).hand().len(), theirs - 1);
+    assert_eq!(game.player(THEM).graveyard().len(), grave + 1);
+    assert_eq!(game.player(ME).hand().len(), mine);
+}
+
+/// Burglar Rat's "each opponent discards a card" with two opponents in
+/// the game: each would choose in APNAP order and all discard at once
+/// (CR 101.4), which the engine doesn't ask of several players yet, so it
+/// is refused by name as it resolves, and nobody discards.
+#[test]
+fn each_of_several_opponents_discarding_is_refused() {
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    deck(&[("Swamp", 40), ("Burglar Rat", 20)]),
+                    deck(&[("Forest", 60)]),
+                    deck(&[("Forest", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            named(g, g.player(ME).hand(), "Swamp") >= 2
+                && named(g, g.player(ME).hand(), "Burglar Rat") >= 1
+        })
+        .expect("a seed deals two Swamps and the Rat");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Burglar Rat", None);
+    let hands = |g: &Game| {
+        (
+            g.player(PlayerId(1)).hand().len(),
+            g.player(PlayerId(2)).hand().len(),
+        )
+    };
+    let before = hands(&game);
+    let mut refused = None;
+    for _ in 0..8 {
+        if let Err(r) = game.step(Answer::Act(Action::Pass)) {
+            refused = Some(r);
+            break;
+        }
+    }
+    let Some(Rejected::Refused { refusal, .. }) = refused else {
+        panic!("{refused:?}")
+    };
+    assert_eq!(refusal.node, "each of several opponents discarding");
+    assert_eq!(hands(&game), before);
+}

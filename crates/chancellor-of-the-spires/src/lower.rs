@@ -3202,6 +3202,17 @@ pub enum Effect {
         into: Slot,
         random: bool,
     },
+    /// Burglar Rat's "each opponent discards a card": the instruction's
+    /// controller's one opponent still in the game discards as `Discard`
+    /// does (CR 701.9a, 800.4a). Among several, refused by name as it
+    /// resolves: each would choose in APNAP order and all discard at once
+    /// (CR 101.4), which `Waiting::Discard` doesn't hold for several
+    /// players yet.
+    EachOpponentDiscards {
+        n: u32,
+        into: Slot,
+        random: bool,
+    },
     /// Revealing Eye's "that player discards that card": the card chosen
     /// from `who`'s hand and bound to `card`, discarded if it is still
     /// there (CR 701.9a).
@@ -7432,11 +7443,14 @@ impl<'a> Scope<'a> {
                 };
                 let into = self.new_slot();
                 self.discarded = Some(into);
-                Effect::Discard {
-                    who: self.who(who)?,
-                    n: k,
-                    into,
-                    random,
+                match who {
+                    i::Player::EachOpponent => Effect::EachOpponentDiscards { n: k, into, random },
+                    who => Effect::Discard {
+                        who: self.who(who)?,
+                        n: k,
+                        into,
+                        random,
+                    },
                 }
             }
             i::Effect::ExileZone(i::Zone::Graveyard(
