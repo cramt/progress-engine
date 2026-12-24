@@ -399,7 +399,7 @@ face: Horizon Stone
 type: Artifact
 cost: {5}
 > If you would lose unspent mana, that mana becomes colorless instead.
-= BROKE at "," after: if you would lose unspent mana
+= Static([Replacement { event: LosesUnspentMana(You), instead: [ManaBecomes(Colorless)] }])
 
 ## Immobilizer Eldrazi
 face: Immobilizer Eldrazi

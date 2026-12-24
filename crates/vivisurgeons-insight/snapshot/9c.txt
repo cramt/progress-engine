@@ -650,7 +650,7 @@ type: Legendary Creature — Phyrexian Elemental
 cost: {W}{U}{B/P}{R}{G}
 > If you would lose unspent mana, that mana becomes black instead.
 > At the beginning of your first main phase, look at the top card of your library. You may reveal that card if it has three or more colored mana symbols in its mana cost. If you do, add three mana in any combination of its colors and put it into your hand. If you don't reveal it, put it into your hand.
-= BROKE at "," after: if you would lose unspent mana
+= Static([Replacement { event: LosesUnspentMana(You), instead: [ManaBecomes(Color(Black))] }])
 = BROKE at "mana" after: at the beginning of your first main phase , look at the top card of your library . you may reveal that card if it has three or more colored
 
 ## Overgrown Battlement

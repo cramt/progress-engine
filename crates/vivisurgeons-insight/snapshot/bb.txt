@@ -577,7 +577,7 @@ cost: {3}{G}{U}
 = Keywords([Keyword { name: "indestructible", param: None }])
 = Static([AsLongAs { order: Leading, cond: AmountIs { n: Devotion { who: You, to: Listed([Green, Blue]) }, op: Lt, value: N(7) }, then: [IsNot { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Type("creature")] }] }])
 = Static([NoMaxHandSize(You)])
-= BROKE at "," after: if you would lose unspent mana
+= Static([Replacement { event: LosesUnspentMana(You), instead: [ManaBecomes(Colorless)] }])
 
 ## Lightshell Duo
 face: Lightshell Duo

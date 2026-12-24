@@ -460,6 +460,15 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let what = holding(p)?;
             Some(Condition::PlayerHas { who, op: Op::Eq, n, what })
         },
+        // "as long as you have six or more unspent mana" (Ozai, the Phoenix
+        // King): the amount in your pool ([unspent-mana-becomes]).
+        |p| {
+            p.words("you have")?;
+            let n = number(p)?;
+            p.words("or more")?;
+            let unspent = super::amounts::unspent_mana_noun(p)?;
+            Some(Condition::AmountIs { n: unspent, op: Op::Ge, value: Amount::N(n) })
+        },
         |p| {
             let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
             p.one_of(&["have", "has"])?;

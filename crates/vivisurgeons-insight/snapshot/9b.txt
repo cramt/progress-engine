@@ -378,7 +378,7 @@ cost: {2}{G}{G}
 > First strike
 > {T}: Destroy target artifact if its mana value is equal to the amount of unspent mana you have.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "unspent" after: {T} : destroy target artifact if its mana value is equal to the amount of
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Tap], effect: [If { order: Trailing, cond: AmountIs { n: ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Eq, value: UnspentMana { who: You, color: None } }, then: [Destroy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }] }], limits: [] } }
 
 ## Gyrus, Waker of Corpses
 face: Gyrus, Waker of Corpses

@@ -667,6 +667,14 @@ pub enum Amount {
     DamageDealtThisTurn(Player),
     /// "each 1 damage prevented this way".
     DamagePrevented,
+    /// "the amount of unspent mana you have" (Glissa Sunseeker), "for each
+    /// unspent green mana you have" (Omnath, Locus of Mana): the mana in
+    /// that player's pool (CR 106.4), of one color when `color` is set
+    /// ([unspent-mana-becomes]).
+    UnspentMana {
+        who: Player,
+        color: Option<Color>,
+    },
     /// "each odd result": the results of the dice just rolled that are odd
     /// (or even), one per die (CR 706.2: the result after modifiers).
     RolledResults(Parity),
@@ -2595,6 +2603,10 @@ pub enum Effect {
     /// "that player loses all unspent mana" (Power Sink, Mana Short): the
     /// player's mana pool empties (CR 106.4) ([loses-unspent-mana]).
     LosesUnspentMana(Player),
+    /// "that mana becomes colorless instead" (Horizon Stone), "… becomes
+    /// red instead" (Ozai, the Phoenix King): the mana a player would lose
+    /// stays as mana of that type, its riders kept ([unspent-mana-becomes]).
+    ManaBecomes(ManaType),
     /// "You may play an additional land this turn".
     ExtraLandPlays {
         n: Amount,
@@ -4849,6 +4861,10 @@ pub enum Event {
         each_die: bool,
     },
     LosesLife(Player),
+    /// "If you would lose unspent mana" (Kruphix, God of Horizons): the
+    /// player's mana pool emptying as a step or phase ends (CR 106.4)
+    /// ([unspent-mana-becomes]).
+    LosesUnspentMana(Player),
     Draws(Player),
     Discards {
         who: Player,

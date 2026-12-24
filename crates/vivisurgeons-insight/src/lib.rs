@@ -12903,6 +12903,56 @@ mod round_b116 {
     }
 
     #[test]
+    fn unspent_mana_becomes_and_counts() {
+        // Kruphix, Ozai, Omnath, Locus of Mana ([unspent-mana-becomes]).
+        let kruphix = trees(
+            "Legendary Enchantment Creature — God",
+            "If you would lose unspent mana, that mana becomes colorless instead.",
+        );
+        assert!(
+            kruphix.contains(
+                "Replacement { event: LosesUnspentMana(You), instead: [ManaBecomes(Colorless)] }"
+            ),
+            "{kruphix}"
+        );
+        let ozai = trees(
+            "Legendary Creature — Human Noble",
+            "If you would lose unspent mana, that mana becomes red instead.",
+        );
+        assert!(ozai.contains("ManaBecomes(Color(Red))"), "{ozai}");
+        let omnath = trees(
+            "Legendary Creature — Elemental",
+            "Some Card gets +1/+1 for each unspent green mana you have.",
+        );
+        assert!(
+            omnath.contains("per: Some(UnspentMana { who: You, color: Some(Green) })"),
+            "{omnath}"
+        );
+        let six = trees(
+            "Legendary Creature — Human Noble",
+            "Some Card has flying as long as you have six or more unspent mana.",
+        );
+        assert!(
+            six.contains(
+                "cond: AmountIs { n: UnspentMana { who: You, color: None }, op: Ge, value: N(6) }"
+            ),
+            "{six}"
+        );
+        // Near misses: mana becomes one type, never "multicolored"; and
+        // "colorless" mana is not a color of unspent mana counted here.
+        let multi = trees(
+            "Artifact",
+            "If you would lose unspent mana, that mana becomes multicolored instead.",
+        );
+        assert!(!multi.contains("ManaBecomes"), "{multi}");
+        let colorless = trees(
+            "Creature — Elemental",
+            "Some Card gets +1/+1 for each unspent colorless mana you have.",
+        );
+        assert!(!colorless.contains("UnspentMana"), "{colorless}");
+    }
+
+    #[test]
     fn attacks_or_blocks_this_combat_if_able() {
         // Howlsquad Heavy, Fighter Class ([this-combat-if-able]).
         let heavy = trees(

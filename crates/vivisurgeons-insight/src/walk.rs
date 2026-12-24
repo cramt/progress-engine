@@ -275,6 +275,9 @@ impl Walk for Amount {
             Amount::DamageDealtThisTurn(f0) => {
                 Walk::walk(f0, v);
             }
+            Amount::UnspentMana { who, .. } => {
+                Walk::walk(who, v);
+            }
             Amount::TimesAttackedThisTurn(f0) => {
                 Walk::walk(&mut **f0, v);
             }
@@ -1912,6 +1915,9 @@ impl Walk for Event {
                 Walk::walk(who, v);
             }
             Event::LosesLife(f0) => {
+                Walk::walk(f0, v);
+            }
+            Event::LosesUnspentMana(f0) => {
                 Walk::walk(f0, v);
             }
             Event::Draws(f0) => {

@@ -549,6 +549,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::LoseKeywords { .. }
         | Effect::LoseGame(_)
         | Effect::LosesUnspentMana(_)
+        | Effect::ManaBecomes(_)
         | Effect::ExtraLandPlays { .. }
         | Effect::InsteadOf { .. }
         | Effect::ActionOn { .. }
@@ -675,6 +676,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::GainsLife(_)
         | Event::RollsDice { .. }
         | Event::LosesLife(_)
+        | Event::LosesUnspentMana(_)
         | Event::Draws(_)
         | Event::YouAttack
         | Event::DayNightChanges

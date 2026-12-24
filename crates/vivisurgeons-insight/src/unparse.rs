@@ -2102,6 +2102,17 @@ fn mana_symbols_name(c: Color) -> &'static str {
 /// What follows "equal to".
 /// An amount said as a measure names its objects where they are, as
 /// `amount` does.
+/// "unspent green mana you have": the mana in a player's pool.
+fn unspent_mana(o: &mut Out, who: &Player, color: &Option<Color>) {
+    o.w("unspent");
+    if let Some(c) = color {
+        o.w(color_name(*c));
+    }
+    o.w("mana");
+    player(o, who);
+    o.verb("have", player_num(who));
+}
+
 fn measure(o: &mut Out, a: &Amount) {
     zone_from(false, || measure_said(o, a))
 }
@@ -2314,6 +2325,11 @@ fn measure_said(o: &mut Out, a: &Amount) {
         Amount::Votes(w) => {
             o.w(w);
             o.w("vote");
+        }
+        // "the amount of unspent mana you have" ([unspent-mana-becomes]).
+        Amount::UnspentMana { who, color } => {
+            o.w("the amount of");
+            unspent_mana(o, who, color);
         }
         Amount::TimesAttackedThisTurn(x) => {
             o.w("time");
@@ -10668,6 +10684,15 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             subj(o, who, "lose", cx);
             o.w("all unspent mana");
         }
+        // [unspent-mana-becomes].
+        Effect::ManaBecomes(to) => {
+            o.w("that mana becomes");
+            match to {
+                ManaType::Colorless => o.w("colorless"),
+                ManaType::Color(c) => o.w(color_name(*c)),
+                ManaType::ColorOfChoice => o.w("a color of your choice"),
+            }
+        }
         Effect::WinGame(who) => {
             subj(o, who, "win", cx);
             o.w("the game");
@@ -13694,6 +13719,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("lose", player_num(p));
             o.w("life");
         }
+        Event::LosesUnspentMana(p) => {
+            player(o, p);
+            o.verb("lose", player_num(p));
+            o.w("unspent mana");
+        }
         Event::Draws(p) => {
             player(o, p);
             o.verb("draw", player_num(p));
@@ -14168,6 +14198,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::PlayerDealtDamage { who: p, .. }
         | Event::RollsDice { who: p, .. }
         | Event::LosesLife(p)
+        | Event::LosesUnspentMana(p)
         | Event::Draws(p)
         | Event::PlaysLand { who: p, .. }
         | Event::Unlocks { who: p, .. }
@@ -14386,6 +14417,10 @@ fn would(o: &mut Out, e: &Event) {
         Event::LosesLife(p) => {
             player(o, p);
             o.w("would lose life");
+        }
+        Event::LosesUnspentMana(p) => {
+            player(o, p);
+            o.w("would lose unspent mana");
         }
         Event::BeginsExtraTurn(p) => {
             player(o, p);
@@ -15187,6 +15222,21 @@ fn condition_said(o: &mut Out, c: &Condition) {
             let spelled =
                 out(|o| amount_is(o, &Amount::PartySize(Player::You), Op::Eq, &Amount::N(4)));
             syn::full_party(o, spelled);
+        }
+        // "you have six or more unspent mana" ([unspent-mana-becomes]).
+        Condition::AmountIs {
+            n: Amount::UnspentMana { who, color },
+            op: Op::Ge,
+            value: Amount::N(k),
+        } => {
+            player(o, who);
+            o.verb("have", player_num(who));
+            syn::number(o, *k);
+            o.w("or more unspent");
+            if let Some(c) = color {
+                o.w(color_name(*c));
+            }
+            o.w("mana");
         }
         Condition::AmountIs { n, op, value } => amount_is(o, n, *op, value),
         Condition::SameName { what, as_any_of } => {
@@ -16756,6 +16806,9 @@ fn static_predicate(o: &mut Out, s: &Static) {
                             objects(o, x);
                         }
                         Amount::TimesAttackedThisTurn(_) => measure(o, per),
+                        // "for each unspent green mana you have"
+                        // ([unspent-mana-becomes]).
+                        Amount::UnspentMana { who, color } => unspent_mana(o, who, color),
                         Amount::CountOf(x) => each_objects(o, x),
                         a => measure(o, a),
                     }

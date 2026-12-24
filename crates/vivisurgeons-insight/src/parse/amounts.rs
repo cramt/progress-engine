@@ -2,6 +2,33 @@
 
 use super::*;
 
+/// "unspent mana you have", "unspent green mana you have": the mana in your
+/// pool, of one color or any ([unspent-mana-becomes]).
+pub(super) fn unspent_mana(p: &mut P) -> Option<Amount> {
+    let n = unspent_mana_noun(p)?;
+    p.words("you have")?;
+    Some(n)
+}
+
+/// "unspent mana", "unspent green mana": your pool's mana, one color of it
+/// or all.
+pub(super) fn unspent_mana_noun(p: &mut P) -> Option<Amount> {
+    p.word("unspent")?;
+    let color = match p.peek_word().and_then(super::objects::color_word) {
+        Some(Color::Colorless | Color::Multicolored | Color::Monocolored) => return None,
+        Some(c) => {
+            p.bump();
+            Some(c)
+        }
+        None => None,
+    };
+    p.word("mana")?;
+    Some(Amount::UnspentMana {
+        who: Player::You,
+        color,
+    })
+}
+
 pub(super) fn number(p: &mut P) -> Option<u32> {
     match p.peek()? {
         Tok::Num(n) => {
@@ -244,6 +271,8 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
         |p| p.words("that damage").map(|_| Amount::ThatDamage),
         |p| { p.words("the amount of")?; sym(p, "S")?; p.words("spent to cast")?; objects(p).map(|o| Amount::SnowManaSpentToCast(Box::new(o))) },
         |p| { p.words("the amount of mana spent to cast")?; objects(p).map(|o| Amount::ManaSpentToCast(Box::new(o))) },
+        // "the amount of unspent mana you have" (Glissa Sunseeker).
+        |p| { p.words("the amount of")?; unspent_mana(p) },
         |p| {
             p.words("the number of times")?;
             let what = alt!(p;

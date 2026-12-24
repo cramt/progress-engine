@@ -695,7 +695,7 @@ cost: {2}{G}
 > You don't lose unspent green mana as steps and phases end.
 > Omnath gets +1/+1 for each unspent green mana you have.
 = Static([KeepsMana { who: You, color: Some(Green) }])
-= BROKE at "green" after: ~ gets <pt> for each unspent
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(UnspentMana { who: You, color: Some(Green) }) }])
 
 ## Owen Grady, Raptor Trainer
 face: Owen Grady, Raptor Trainer

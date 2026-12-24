@@ -596,8 +596,8 @@ cost: {2}{B}{B}{R}{R}
 > If you would lose unspent mana, that mana becomes red instead.
 > Ozai has flying and indestructible as long as you have six or more unspent mana.
 = Keywords([Keyword { name: "trample", param: None }, Keyword { name: "firebending", param: Some(N(N(4))) }, Keyword { name: "haste", param: None }])
-= BROKE at "," after: if you would lose unspent mana
-= BROKE at "mana" after: ~ has flying and indestructible as long as you have six or more unspent
+= Static([Replacement { event: LosesUnspentMana(You), instead: [ManaBecomes(Color(Red))] }])
+= Static([AsLongAs { order: Trailing, cond: AmountIs { n: UnspentMana { who: You, color: None }, op: Ge, value: N(6) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }, Keyword { name: "indestructible", param: None }], per: None }] }])
 
 ## Parhelion Patrol
 face: Parhelion Patrol

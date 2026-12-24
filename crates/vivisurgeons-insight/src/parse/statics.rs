@@ -754,6 +754,8 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
                 |p| p.words("draw a card").map(|_| Event::Draws(who.clone())),
                 |p| p.words("gain life").map(|_| Event::GainsLife(who.clone())),
                 |p| p.words("lose life").map(|_| Event::LosesLife(who.clone())),
+                // [unspent-mana-becomes].
+                |p| p.words("lose unspent mana").map(|_| Event::LosesUnspentMana(who.clone())),
                 |p| p.words("begin an extra turn").map(|_| Event::BeginsExtraTurn(who.clone())),
                 // "If an opponent would search a library" (Aven
                 // Mindcensor) ([search-portion]).
@@ -836,6 +838,26 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             return Some(vec![Static::Replacement {
                 event: Box::new(event),
                 instead: vec![Effect::SearchesTopCards(n)],
+            }]);
+        }
+    }
+    // "that mana becomes colorless instead" (Horizon Stone), "… becomes red
+    // instead" (Ozai): the mana stays, of that type ([unspent-mana-becomes]).
+    if matches!(event, Event::LosesUnspentMana(_)) {
+        if let Some(to) = p.attempt(|p| {
+            p.words("that mana becomes")?;
+            let to = match super::objects::color_word(p.peek_word()?)? {
+                Color::Colorless => ManaType::Colorless,
+                Color::Multicolored | Color::Monocolored => return None,
+                c => ManaType::Color(c),
+            };
+            p.bump();
+            p.word("instead")?;
+            Some(to)
+        }) {
+            return Some(vec![Static::Replacement {
+                event: Box::new(event),
+                instead: vec![Effect::ManaBecomes(to)],
             }]);
         }
     }
@@ -1945,6 +1967,9 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                     // Domain: "gets +1/+1 for each basic land type among lands
                     // you control".
                     |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
+                    // "for each unspent green mana you have" (Omnath, Locus
+                    // of Mana) ([unspent-mana-becomes]).
+                    super::amounts::unspent_mana,
                     |p| {
                         p.word("time")?;
                         let o = alt!(p;

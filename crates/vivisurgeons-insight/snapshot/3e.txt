@@ -731,8 +731,8 @@ cost: {7}
 > Omnath gets +1/+1 for each unspent mana you have.
 > If you would lose unspent mana, that mana becomes colorless instead.
 > Landfall — Whenever a land you control enters, add {C}{C}.
-= BROKE at "mana" after: ~ gets <pt> for each unspent
-= BROKE at "," after: if you would lose unspent mana
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(UnspentMana { who: You, color: None }) }])
+= Static([Replacement { event: LosesUnspentMana(You), instead: [ManaBecomes(Colorless)] }])
 = Labelled { label: "landfall", ability: Triggered { trigger: When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [AddMana(Symbols(Mana(["C", "C"])))], limits: [] } }
 
 ## Omniscience
