@@ -11167,7 +11167,9 @@ impl<'a> Scope<'a> {
             // Ill-Timed Explosion's "Then you may discard two cards. When
             // you do, …": a reflexive triggered ability (CR 603.12),
             // created by the discard the "may" makes and so only if it is
-            // taken.
+            // taken. Tether Technician's "this creature deals 2 damage to
+            // any target": its targets are its own, chosen as it is put
+            // on the stack (CR 603.3d).
             if let (i::Effect::May { then, .. }, Some(i::Effect::WhenYouDo(body))) =
                 (&effects[k], effects.get(k + 1))
             {
@@ -11189,11 +11191,8 @@ impl<'a> Scope<'a> {
                 reflexive.discarded = self.discarded;
                 let body = reflexive.effects(body)?;
                 self.slots = reflexive.slots;
-                if !reflexive.program.targets.is_empty() {
-                    return Err("a reflexive trigger with a target".into());
-                }
                 inner.push(Effect::Reflexive(Program {
-                    targets: Vec::new(),
+                    targets: reflexive.program.targets,
                     effects: body,
                 }));
                 out.extend(lowered);

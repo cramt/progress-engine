@@ -3681,6 +3681,13 @@ of them whole (38.4%)**: Duel Tactics; Frenzied Goblin; Summit
 Intimidator; Ty Lee, Artful Acrobat; and Zog, Triceraton Castaway, all
 whole; and Sower of Chaos's activated ability is now offered.
 
+Then a discard's reflexive trigger with a target, as the sacrifice's
+already had: Tether Technician's "you may discard a card. When you do,
+this creature deals 2 damage to any target" chooses its target as the
+trigger is put on the stack (CR 603.3d). **That ran 2 more cards, 1,777
+of 3,825 (46.5%), 1,472 of them whole (38.5%)**: Awaken the Honored Dead
+and Tether Technician, both whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

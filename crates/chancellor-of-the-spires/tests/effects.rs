@@ -33051,15 +33051,34 @@ fn a_discard_too_big_for_the_hand_is_not_offered() {
     }
 }
 
-/// A discard's reflexive trigger with a target is refused by name; a
-/// sacrifice's or a blight's is read (Warren Torchmaster's).
+/// CR 603.12, 603.3d: "You may discard a card. When you do, this spell
+/// deals 2 damage to any target.": the card discarded, the reflexive
+/// trigger is put on the stack with the target chosen then, and deals
+/// its damage there.
 #[test]
-fn a_reflexive_trigger_with_a_target_is_refused() {
-    let (refused, _) = Game::reads(&card("Test Aimed Discard"));
-    assert_eq!(
-        refused.expect("refused").node,
-        "a reflexive trigger with a target"
+fn a_discard_s_reflexive_trigger_chooses_its_target() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Test Aimed Discard", 20)],
+        &[("Island", 60)],
+        &[("Mountain", 1), ("Test Aimed Discard", 1)],
     );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Aimed Discard", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let Decision::Discard { hand, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("the card to discard")
+    };
+    let d = step(&mut game, Answer::Discard(vec![hand[0]]));
+    assert!(game.player(ME).graveyard().contains(&hand[0]));
+    assert!(
+        matches!(d, Decision::Targets { .. }),
+        "the trigger's target: {d:?}"
+    );
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    assert_eq!(game.stack().len(), 1, "the reflexive trigger");
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
 }
 
 /// "When you do" after a sacrifice is read: the reflexive trigger the
