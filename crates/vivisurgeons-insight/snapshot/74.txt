@@ -210,7 +210,7 @@ face: Bramble Sovereign
 type: Creature — Dryad
 cost: {2}{G}{G}
 > Whenever another nontoken creature enters, you may pay {1}{G}. If you do, that creature's controller creates a token that's a copy of that creature.
-= BROKE at "that's" after: whenever another nontoken creature enters , you may pay {1} {G} . if you do , that creature 's controller creates a token
+= Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["1", "G"]))] }] }, IfYouDo([Performed { by: ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), effect: CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, except: [] } }])], limits: [] } }
 
 ## Brazen Bluff
 face: Brazen Bluff

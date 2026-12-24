@@ -317,7 +317,7 @@ type: Sorcery — Lesson
 cost: {4}{U}{U}
 > Target player creates a token that's a copy of target creature you control.
 > Paradigm (Then exile this spell. After you first resolve a spell with this name, you may cast a copy of it from exile without paying its mana cost at the beginning of each of your first main phases.)
-= BROKE at "copy" after: target player creates a token that's a
+= Spell([Performed { by: Target, effect: CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, except: [] } }])
 = Keywords([Keyword { name: "paradigm", param: None }])
 
 ## Enduring Victory

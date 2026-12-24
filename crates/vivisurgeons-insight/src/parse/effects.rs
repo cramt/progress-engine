@@ -560,6 +560,38 @@ pub(super) fn pt_signed(p: &mut P) -> Option<Pt> {
     }
 }
 
+/// What follows "create" or "creates" in "create a token that's a copy of
+/// …": "two tapped tokens that are copies of", "a tapped and attacking
+/// token that's a copy of", attacking whom its controller chooses (CR
+/// 508.4).
+fn create_copy(p: &mut P) -> Option<Effect> {
+    let n = amount_a(p)?;
+    let tapped = p.attempt(|p| p.word("tapped")).is_some();
+    let attacking = p
+        .attempt(|p| {
+            if tapped {
+                p.words("and attacking")
+            } else {
+                p.word("attacking")
+            }
+        })
+        .map(|_| Recipient::ControllerChooses);
+    if n == Amount::N(1) {
+        p.words("token that's a copy of")?;
+    } else {
+        p.words("tokens that are copies of")?;
+    }
+    let of = objects(p)?;
+    let except = p.attempt(exceptions).unwrap_or_default();
+    Some(Effect::CreateCopy {
+        n,
+        tapped,
+        attacking,
+        of,
+        except,
+    })
+}
+
 pub(super) fn restriction(p: &mut P) -> Option<Restriction> {
     let r = restriction_bare(p)?;
     if let Some((who, cost, per)) = p.attempt(|p| {
@@ -1926,26 +1958,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("face up")?;
             Some(Effect::TurnFaceUp(what))
         },
-        // tokens
-        |p| {
-            p.word("create")?;
-            // "two tapped tokens that are copies of", "a tapped and
-            // attacking token that's a copy of": attacking whom its
-            // controller chooses (CR 508.4).
-            let n = amount_a(p)?;
-            let tapped = p.attempt(|p| p.word("tapped")).is_some();
-            let attacking = p
-                .attempt(|p| if tapped { p.words("and attacking") } else { p.word("attacking") })
-                .map(|_| Recipient::ControllerChooses);
-            if n == Amount::N(1) {
-                p.words("token that's a copy of")?;
-            } else {
-                p.words("tokens that are copies of")?;
-            }
-            let of = objects(p)?;
-            let except = p.attempt(exceptions).unwrap_or_default();
-            Some(Effect::CreateCopy { n, tapped, attacking, of, except })
-        },
+        // tokens. "You create a token that's a copy of that creature"
+        // (Supplant Form) says the creator a bare "create" leaves to you.
+        |p| { p.attempt(|p| p.word("you")); p.word("create")?; create_copy(p) },
         // "create Primo, the Indivisible, a legendary 0/0 green and blue
         // Fractal creature token": the name first, then the one legendary
         // token it names ([legendary-token-name]).
@@ -2395,6 +2410,10 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                     Some(Effect::Or(vec![to(Zone::OwnersLibraryNthFromTop(n)), to(Zone::OwnersLibraryBottom)]))
                 },
                 |p| { p.verb("put")?; put_rest(p) },
+                // "target opponent creates a token that's a copy of it"
+                // (Wedding Ring): that player creates it, so owns and
+                // controls it (CR 111.2) ([player-creates-copy]).
+                |p| { p.verb("create")?; create_copy(p) },
                 // "votes for death or taxes" (CR 701.38).
                 |p| {
                     p.verb("vote")?;

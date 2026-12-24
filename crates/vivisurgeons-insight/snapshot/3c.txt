@@ -264,7 +264,7 @@ face: Elminster's Simulacrum
 type: Instant
 cost: {4}{U}{U}
 > For each opponent, you create a token that's a copy of up to one target creature that player controls.
-= BROKE at "that's" after: for each opponent , you create a token
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }, except: [] }] }])
 
 ## Enchantress's Presence
 face: Enchantress's Presence

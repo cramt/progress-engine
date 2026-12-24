@@ -12871,6 +12871,38 @@ mod round_b116 {
     }
 
     #[test]
+    fn another_player_creates_a_copy() {
+        // Echocasting Symposium, Dual Nature ([player-creates-copy]).
+        let echo = trees(
+            "Instant",
+            "Target player creates a token that's a copy of target creature you control.",
+        );
+        assert!(
+            echo.contains("Performed { by: Target, effect: CreateCopy { n: N(1)"),
+            "{echo}"
+        );
+        let dual = trees(
+            "Enchantment",
+            "Whenever a nontoken creature enters, its controller creates a token that's a copy of that creature.",
+        );
+        assert!(
+            dual.contains("Performed { by: ControllerOf(Objects { quant: Bound(0)")
+                && dual.contains("effect: CreateCopy"),
+            "{dual}"
+        );
+        // Near miss: "you create" is the plain CreateCopy, whose creator is
+        // the controller already; no Performed by you.
+        let you = trees(
+            "Sorcery",
+            "You create a token that's a copy of target creature you control.",
+        );
+        assert!(
+            you.contains("CreateCopy") && !you.contains("Performed"),
+            "{you}"
+        );
+    }
+
+    #[test]
     fn attacks_or_blocks_this_combat_if_able() {
         // Howlsquad Heavy, Fighter Class ([this-combat-if-able]).
         let heavy = trees(

@@ -636,7 +636,7 @@ type: Sorcery
 cost: {3}{G}{G}
 > For each creature token on the battlefield, its controller creates a token that's a copy of that creature.
 > Flashback {4}{G}{G}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= BROKE at "that's" after: for each creature token on the battlefield , its controller creates a token
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [In(Battlefield)], or: None } }, then: [Performed { by: ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), effect: CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Bound(0), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, except: [] } }] }])
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["4", "G", "G", "G"]))])) }])
 
 ## Patrolling Peacemaker

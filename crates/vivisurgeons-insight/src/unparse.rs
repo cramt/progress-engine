@@ -9393,31 +9393,16 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             subj(o, who, "reveal", cx);
             top_of(o, n, w);
         }
-        Effect::CreateCopy {
-            n,
-            tapped,
-            attacking,
-            of,
-            except,
-        } => {
+        // A bare copy is the implied player's: "Each opponent may create a
+        // token that's a copy" (Tempt with Reflections) is theirs, never
+        // "you" said again.
+        Effect::CreateCopy { .. } if cx.implied.as_ref().is_some_and(|p| *p != Player::You) => {
             o.w("create");
-            amount_a(o, n);
-            if *tapped {
-                o.w("tapped");
-            }
-            if attacking.is_some() {
-                if *tapped {
-                    o.w("and");
-                }
-                o.w("attacking");
-            }
-            if amount_num(n) == Num::Sg {
-                o.w("token that's a copy of");
-            } else {
-                o.w("tokens that are copies of");
-            }
-            objects(o, of);
-            exceptions(o, except);
+            create_copy(o, e);
+        }
+        Effect::CreateCopy { .. } => {
+            subj(o, &Player::You, "create", cx);
+            create_copy(o, e);
         }
         Effect::TurnFaceUp(x) => {
             o.w("turn");
@@ -12176,6 +12161,37 @@ fn replacement(o: &mut Out, would_words: Out, instead: &[Effect], cx: &Cx) {
 }
 
 /// The verbs a player is said to do for an effect that takes none.
+/// A `CreateCopy` after its verb: "a tapped token that's a copy of …".
+fn create_copy(o: &mut Out, e: &Effect) {
+    let Effect::CreateCopy {
+        n,
+        tapped,
+        attacking,
+        of,
+        except,
+    } = e
+    else {
+        return;
+    };
+    amount_a(o, n);
+    if *tapped {
+        o.w("tapped");
+    }
+    if attacking.is_some() {
+        if *tapped {
+            o.w("and");
+        }
+        o.w("attacking");
+    }
+    if amount_num(n) == Num::Sg {
+        o.w("token that's a copy of");
+    } else {
+        o.w("tokens that are copies of");
+    }
+    objects(o, of);
+    exceptions(o, except);
+}
+
 fn performed(o: &mut Out, e: &Effect, n: Num) {
     zone_from(moves_from_a_zone(e), || performed_said(o, e, n))
 }
@@ -12191,6 +12207,11 @@ fn performed_said(o: &mut Out, e: &Effect, n: Num) {
             }
         }
         Effect::Move { .. } => move_effect(o, e, n),
+        // [player-creates-copy].
+        Effect::CreateCopy { .. } => {
+            o.verb("create", n);
+            create_copy(o, e);
+        }
         // "puts it into their library second from the top or on the bottom"
         // ([nth-from-top-or-bottom]).
         Effect::Or(es)

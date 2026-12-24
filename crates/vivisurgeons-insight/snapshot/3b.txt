@@ -993,7 +993,7 @@ cost: {2}{W}{W}
 > When this artifact enters, if it was cast, target opponent creates a token that's a copy of it.
 > Whenever an opponent who controls an artifact named Wedding Ring draws a card during their turn, you draw a card.
 > Whenever an opponent who controls an artifact named Wedding Ring gains life during their turn, you gain that much life.
-= BROKE at "that's" after: when this artifact enters , if it was cast , target opponent creates a token
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasCast(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Performed { by: TargetOpponent, effect: CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [] } }], limits: [] }
 = BROKE at "draws" after: whenever an opponent who controls an artifact named ~
 = BROKE at "gains" after: whenever an opponent who controls an artifact named ~
 

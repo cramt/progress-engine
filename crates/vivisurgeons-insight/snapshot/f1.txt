@@ -36,7 +36,7 @@ type: Creature — Human Wizard
 cost: {2}{U}
 > {2}{U}, {T}: Target player draws a card, then exiles a card from their hand. If a creature card is exiled this way, that player creates a token that's a copy of that card.
 > When this creature leaves the battlefield, exile all tokens created with it at the beginning of the next end step.
-= BROKE at "that's" after: {2} {U} , {T} : target player draws a card , then exiles a card from their hand . if a creature card is exiled this way , that player creates a token
+= Activated { cost: [Mana(Mana(["2", "U"])), Tap], effect: [Draw { who: Target, n: N(1) }, Performed { by: That, effect: Exile(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }) }, With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [If { order: Leading, cond: DoneThisWay { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, how: Exiled }, then: [Performed { by: That, effect: CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, except: [] } }] }] }], limits: [] }
 = BROKE at "created" after: when this creature leaves the battlefield , exile all tokens
 
 ## Ardent Electromancer
