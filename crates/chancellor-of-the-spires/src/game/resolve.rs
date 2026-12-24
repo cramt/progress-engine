@@ -199,6 +199,24 @@ impl Game {
                 Instructions::Triggered(_, TriggerOf::Reflexive(k)) => {
                     self.reflexive[k as usize].1.clone()
                 }
+                // CR 603.7c, 400.7: a card in exile as it was created is
+                // that card only if it is in exile with the same timestamp,
+                // and one that wasn't there then can only be a new object
+                // there now.
+                Instructions::Triggered(_, TriggerOf::Delayed(k)) => {
+                    let d = &self.delayed[k as usize];
+                    d.found
+                        .iter()
+                        .map(|(s, cards)| {
+                            let still = |c: &CardId| {
+                                d.exiled.get(c).is_some_and(|t| {
+                                    self.exile.contains(c) && self.exile_stamps.get(c) == Some(t)
+                                })
+                            };
+                            (*s, cards.iter().copied().filter(still).collect::<Vec<_>>())
+                        })
+                        .collect()
+                }
                 _ => OrdMap::new(),
             },
             objects: match what {
@@ -2345,6 +2363,15 @@ impl Game {
                         effects,
                     },
                     objects: at.objects.clone(),
+                    found: at.found.clone(),
+                    exiled: at
+                        .found
+                        .values()
+                        .flatten()
+                        .filter(|c| self.exile.contains(c))
+                        // Every card is stamped as it goes there (`put_in_exile`).
+                        .map(|c| (*c, self.exile_stamps[c]))
+                        .collect(),
                     object: at.object,
                     fired: false,
                 }),

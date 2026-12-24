@@ -602,6 +602,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Ennis, Debate Moderator's flicker, for {0}.
+        "Test Ennis" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, exile up to one other target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // Ennis's trigger naming the target, not the card it became.
+        "Test Ennis Creature" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, exile up to one other target creature you control. Return that creature to the battlefield under its owner's control at the beginning of the next end step.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // An exile that keeps the card there, for {0}.
+        "Test Banish" => (
+            "Instant",
+            "{0}",
+            "Exile target creature.",
+            vec![Color::White],
+            None,
+        ),
         // An up-to target card in a graveyard, bound.
         "Test Up To Recall" => (
             "Sorcery",
@@ -37561,4 +37585,187 @@ fn an_aura_returned_from_exile_is_refused() {
         panic!("{:?}", game.decision())
     };
     assert_eq!(refusal.node, "ExiledToBattlefield of an Aura");
+}
+
+/// Pass to this turn's end step and through it, attacking with nothing.
+fn through_end_step(game: &mut Game) {
+    let mut seen = false;
+    for _ in 0..200 {
+        let end = game.step_now() == Step::End;
+        if seen && !end {
+            return;
+        }
+        seen |= end;
+        match game.decision() {
+            Decision::Attackers { .. } => {
+                step(game, Answer::Attack(vec![]));
+            }
+            _ => {
+                step(game, Answer::Act(Action::Pass));
+            }
+        }
+    }
+    panic!("never left the end step")
+}
+
+/// Ennis, Debate Moderator's "exile up to one other target creature you
+/// control" on its enters trigger, targeting `what`.
+fn ennis_exiles(game: &mut Game, what: Target) {
+    cast(game, "Test Ennis", None);
+    let d = resolve(game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(game, Answer::Targets(vec![what]));
+    step(game, Answer::Act(Action::Pass));
+}
+
+/// CR 603.7c, 400.7: Ennis, Debate Moderator's "Return that card to the
+/// battlefield under its owner's control at the beginning of the next end
+/// step" names the card its target became in exile: it stays there until
+/// the end step, then comes back as a new object.
+#[test]
+fn ennis_returns_the_card_it_exiled_at_the_next_end_step() {
+    let mut game = deal(
+        &[("Plains", 30), ("Ornithopter", 15), ("Test Ennis", 15)],
+        &[("Island", 60)],
+        &[("Ornithopter", 1), ("Test Ennis", 1)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("mine");
+    let card = game.permanents()[&thopter].card;
+    ennis_exiles(&mut game, Target::Object(thopter));
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!game.permanents().contains_key(&thopter));
+    assert!(game.exile().contains(&card));
+    while game.step_now() != Step::End {
+        match game.decision() {
+            Decision::Attackers { .. } => step(&mut game, Answer::Attack(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    assert!(game.exile().contains(&card), "until the end step");
+    through_end_step(&mut game);
+    let back = creature(&game, "Ornithopter").expect("returned");
+    assert_ne!(back, thopter, "a new object");
+    assert_eq!(game.characteristics()[&back].controller, ME);
+    assert!(!game.exile().contains(&card));
+}
+
+/// CR 111.8: a token Ennis exiles ceases to exist, and its delayed
+/// trigger returns nothing.
+#[test]
+fn ennis_leaves_a_token_it_exiled_in_exile() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Ornithopter", 10),
+            ("Test Ennis", 10),
+            ("Test Personify", 10),
+        ],
+        &[("Island", 60)],
+        &[("Ornithopter", 1), ("Test Ennis", 1), ("Test Personify", 1)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("mine");
+    cast(
+        &mut game,
+        "Test Personify",
+        Some(vec![Target::Object(thopter)]),
+    );
+    resolve(&mut game);
+    let token = game
+        .permanents()
+        .keys()
+        .copied()
+        .find(|o| game.is_token(*o))
+        .expect("the Shapeshifter");
+    ennis_exiles(&mut game, Target::Object(token));
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(!game.permanents().contains_key(&token));
+    through_end_step(&mut game);
+    assert_eq!(tokens(&game), 0, "never returned");
+    assert!(creature(&game, "Ornithopter").is_some());
+    assert!(creature(&game, "Test Ennis").is_some());
+}
+
+/// CR 603.7c, 400.7: Ennis exiles my commander, which I put into the
+/// command zone (CR 903.9a), cast again and see exiled for good. The card
+/// in exile then is a new object, which Ennis's "that card" doesn't name:
+/// at the end step it stays in exile.
+#[test]
+fn ennis_doesn_t_return_a_card_that_left_exile_and_came_back() {
+    let mut game = (0..500)
+        .find_map(|seed| {
+            let game = Game::start(Setup {
+                format: Format::Commander,
+                decks: vec![
+                    DeckCards {
+                        commander: vec![card("Isamaru, Hound of Konda")],
+                        ..deck(&[("Plains", 40), ("Test Ennis", 10), ("Test Banish", 10)])
+                    },
+                    deck(&[("Island", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .ok()?;
+            let hand = game.player(ME).hand().clone();
+            (named(&game, &hand, "Plains") >= 4
+                && named(&game, &hand, "Test Ennis") >= 1
+                && named(&game, &hand, "Test Banish") >= 1)
+                .then_some(game)
+        })
+        .expect("a seed deals it");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    let isamaru = game.command()[0];
+    let d = step(&mut game, Answer::Act(Action::Cast(isamaru)));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let first = creature(&game, "Isamaru, Hound of Konda").expect("cast");
+    ennis_exiles(&mut game, Target::Object(first));
+    let d = step(&mut game, Answer::Act(Action::Pass));
+    assert_eq!(
+        d,
+        Decision::ReturnCommander {
+            player: ME,
+            card: isamaru
+        }
+    );
+    step(&mut game, Answer::CommandZone(true));
+    assert!(game.command().contains(&isamaru));
+    let d = step(&mut game, Answer::Act(Action::Cast(isamaru)));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let second = creature(&game, "Isamaru, Hound of Konda").expect("cast again");
+    cast(&mut game, "Test Banish", Some(vec![Target::Object(second)]));
+    let d = resolve(&mut game);
+    assert_eq!(
+        d,
+        Decision::ReturnCommander {
+            player: ME,
+            card: isamaru
+        }
+    );
+    step(&mut game, Answer::CommandZone(false));
+    assert!(game.exile().contains(&isamaru));
+    through_end_step(&mut game);
+    assert!(game.exile().contains(&isamaru), "not that card");
+    assert!(creature(&game, "Isamaru, Hound of Konda").is_none());
+}
+
+/// CR 603.7c, 400.7: "return that creature" names the target permanent,
+/// which left the battlefield and is no object the delayed trigger can
+/// find: refused, where Ennis's "that card" runs.
+#[test]
+fn a_delayed_return_of_the_exiled_target_itself_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Ennis"));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&card("Test Ennis Creature"));
+    assert_eq!(refused.expect("refused").node, "Effect::Move");
 }

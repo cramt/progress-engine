@@ -1316,6 +1316,12 @@ struct Delayed {
     /// The objects the instruction that created it had made, which its
     /// own name (CR 603.7c).
     objects: OrdMap<Slot, Vec<ObjectId>>,
+    /// The cards the instruction that created it had found, and of those
+    /// then in exile the timestamp each went there with: one that left
+    /// and came back is a new object, which its own "that card" doesn't
+    /// name (CR 603.7c, 400.7).
+    found: OrdMap<Slot, Vec<CardId>>,
+    exiled: OrdMap<CardId, Timestamp>,
     /// The permanent whose ability created it, "this creature": that
     /// object, which does nothing once it has left (CR 603.7c, 400.7).
     object: Option<ObjectId>,

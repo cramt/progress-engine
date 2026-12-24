@@ -3751,6 +3751,19 @@ ran 3 more cards, 1,808 of 3,825 (47.3%), 1,510 of them whole
 whole. The delayed return ("Return that card … at the beginning of
 the next end step") and one with counters (Daydream) stay refused.
 
+Then the delayed return: S.H.I.E.L.D. Flying Car's "exile up to one
+target creature you control. Return that card to the battlefield under
+its owner's control at the beginning of the next end step" carries the
+card the exile put there into the delayed trigger, which finds it only
+if it is still in exile with the timestamp it had then: a card that
+left and came back is a new object, which the trigger doesn't name (CR
+603.7c, 400.7). "Return that creature", the permanent that left, is
+still refused. **That ran 4 more cards, 1,812 of 3,825 (47.4%), 1,513
+of them whole (39.6%)**: Explosive Getaway; Ghost of Illyria; Kykar,
+Zephyr Awakener; and S.H.I.E.L.D. Flying Car, all whole but the Flying
+Car, which carries crew. Ennis, Debate Moderator now stops at its
+intervening if, "if one or more cards were put into exile this turn".
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

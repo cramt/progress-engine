@@ -80,6 +80,8 @@ impl Game {
                             next: false,
                             program,
                             objects: OrdMap::new(),
+                            found: OrdMap::new(),
+                            exiled: OrdMap::new(),
                             object: None,
                             fired: false,
                         }),

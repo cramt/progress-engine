@@ -6515,6 +6515,10 @@ struct Scope<'a> {
     /// target slot with the slot the card it became in exile is bound
     /// to, which "return that card" reads (CR 400.7j).
     flickered: Vec<(usize, Slot)>,
+    /// In a delayed trigger's scope, the binders of the ability that
+    /// created it whose target an exile there bound the card of, by
+    /// binder, which its "return that card" names (CR 603.7c).
+    flickered_binders: BTreeMap<usize, Slot>,
     /// How many instructions before exiled anything: past one, "exiled
     /// this way" could mean any of them, and only one is bound.
     exiles: u32,
@@ -6579,6 +6583,7 @@ impl<'a> Scope<'a> {
             discarded: None,
             exiled: None,
             flickered: Vec::new(),
+            flickered_binders: BTreeMap::new(),
             exiles: 0,
             piles: None,
             cost_x: false,
@@ -6795,6 +6800,9 @@ impl<'a> Scope<'a> {
         }
         let i = (i as usize).checked_sub(self.withs.len())?;
         let b = self.bind.len().checked_sub(1 + i)?;
+        if let Some(into) = self.flickered_binders.get(&b) {
+            return Some(*into);
+        }
         let s = self.bound[b]?;
         self.flickered
             .iter()
@@ -8651,8 +8659,21 @@ impl<'a> Scope<'a> {
                 // Read apart from the spell's targets, event and X, which
                 // it doesn't keep: only the permanents made before it,
                 // which it follows as those objects (CR 603.7c). A card
-                // found before is no such object (CR 400.7), and refused.
-                let mut inner = Scope::new(&[]);
+                // found before is no such object (CR 400.7), and refused,
+                // but the card a target became as this exiled it is
+                // followed in exile, Ennis's "Return that card to the
+                // battlefield … at the beginning of the next end step":
+                // only as that card, never its target slot, which the
+                // delayed trigger has none of.
+                let flickered: BTreeMap<usize, Slot> = (0..self.bind.len())
+                    .filter_map(|b| {
+                        let s = self.bound[b]?;
+                        let (_, into) = self.flickered.iter().find(|(t, _)| *t == s)?;
+                        Some((b, *into))
+                    })
+                    .collect();
+                let mut inner = Scope::new(if flickered.is_empty() { &[] } else { self.bind });
+                inner.flickered_binders = flickered;
                 inner.slots = self.slots;
                 inner.made_objects = self.made_objects.clone();
                 inner.withs = self
