@@ -1219,7 +1219,7 @@ cost: {3}{G}
 > You can spend mana of any type to cast creature spells.
 = Static([LookAtTopAnyTime])
 = Static([PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }])
-= BROKE at "to" after: you can spend mana of any type
+= Static([SpendAsAnyType([Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })])])
 
 ## Wall of Tanglecord
 face: Wall of Tanglecord

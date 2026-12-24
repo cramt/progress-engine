@@ -13570,4 +13570,14 @@ mod round_b122 {
             "{one}"
         );
     }
+
+    #[test]
+    fn you_can_spend_mana_of_any_type() {
+        // Vizier of the Menagerie ([any-type-spent]).
+        let vizier = trees(
+            "Creature — Naga Cleric",
+            "You can spend mana of any type to cast creature spells.",
+        );
+        assert!(vizier.contains("Static([SpendAsAnyType([Cast("), "{vizier}");
+    }
 }

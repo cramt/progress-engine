@@ -18204,7 +18204,8 @@ fn static_other(o: &mut Out, s: &Static) {
                 syn::any_type_spent(o);
             });
             let passive = out(syn::any_type_spent);
-            syn::may_or_passive(o, you_may, passive);
+            let you_can = out(|o| o.w("you can spend mana of any type"));
+            syn::any_type_permission(o, you_may, passive, you_can);
             spend_uses(o, uses);
         }
         Static::PreventNoncombat(to) => {

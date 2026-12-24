@@ -1748,6 +1748,9 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
             alt!(p;
                 |p| p.words("you may spend mana as though it were mana of any type"),
                 |p| p.words("mana of any type can be spent"),
+                // "You can spend mana of any type to cast creature spells"
+                // (Vizier of the Menagerie) ([any-type-spent]).
+                |p| p.words("you can spend mana of any type"),
             )?;
             spend_uses(p).map(|u| vec![Static::SpendAsAnyType(u)])
         },

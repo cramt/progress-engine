@@ -769,11 +769,13 @@ pub fn where_x_after(o: &mut Out, forms: Vec<Out>) {
     alt(o, forms);
 }
 
-/// "You may spend mana as though it were mana of any type" and "mana
-/// of any type can be spent": a permission said to the player who has
-/// it, or in the passive; CR 609.4b makes them one.
-pub fn may_or_passive(o: &mut Out, you_may: Out, passive: Out) {
-    alt(o, vec![you_may, passive]);
+/// "You may spend mana as though it were mana of any type", "mana of any
+/// type can be spent" and (named rewrite [any-type-spent], 2nd entry)
+/// "you can spend mana of any type" (Vizier of the Menagerie): a
+/// permission said to the player who has it, in the passive, or with
+/// "can"; CR 609.4b makes them one.
+pub fn any_type_permission(o: &mut Out, you_may: Out, passive: Out, you_can: Out) {
+    alt(o, vec![you_may, passive, you_can]);
 }
 
 /// The separator before item `i` of a list after a quoted ability,
