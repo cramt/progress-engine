@@ -8076,6 +8076,30 @@ mod round_nine_d {
     }
 
     #[test]
+    fn a_spell_returned_after_its_copy_is_the_spell_copied() {
+        let s = trees_of(
+            "Instant",
+            "Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.",
+        );
+        assert!(
+            s.contains("Copy { what: Objects { quant: Introduced(0)")
+                && s.contains("Move { what: Objects { quant: Bound(0)")
+                && !s.contains("quant: Made"),
+            "{s}"
+        );
+        // Near miss: countering is no move off the stack, and a copy can be
+        // countered, so "it" stays the copy.
+        let s = trees_of(
+            "Instant",
+            "Copy target instant or sorcery spell, then counter it. You may choose new targets for the copy.",
+        );
+        assert!(
+            s.contains("Counter { what: Objects { quant: Bound(0)"),
+            "{s}"
+        );
+    }
+
+    #[test]
     fn spectacle_discards_the_hand_instead_of_the_rummage() {
         let s = trees_of(
             "Creature — Human Shaman",

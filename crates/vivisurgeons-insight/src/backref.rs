@@ -3550,6 +3550,25 @@ fn resolve_one(
             note = "what the spell targets: counters never go on a spell".into();
         }
     }
+    // "Copy target instant or sorcery spell, then return it to its owner's
+    // hand" (Narset's Reversal): a copy of a spell that leaves the stack
+    // ceases to exist (CR 707.10a), so a bare "it" that a move takes out
+    // of the stack is the spell copied, never the copy ([move-not-copy]).
+    if k == Kind::Text(Hint::Antecedent)
+        && r.filter == Filter::default()
+        && e.verb.starts_with("Move>")
+    {
+        let copy = |t: &Target| {
+            matches!(t, Target::Intro(l, i) if {
+                let x = get((*l, *i));
+                x.role == Role::Made && x.verb == "Copy"
+            })
+        };
+        if cands.iter().any(copy) && cands.iter().any(|t| !copy(t)) {
+            cands.retain(|t| !copy(t));
+            note = "the spell copied: a copy off the stack ceases to exist".into();
+        }
+    }
     let class = match cands.len() {
         0 => Class::None,
         1 => Class::Determined,
