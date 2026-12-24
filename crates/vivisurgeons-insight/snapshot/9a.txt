@@ -821,7 +821,7 @@ cost: {W}
 > Changeling (This card is every creature type.)
 > Creatures target player controls get +0/+1 and gain all creature types until end of turn.
 = Keywords([Keyword { name: "changeling", param: None }])
-= BROKE at "all" after: creatures target player controls get <pt> and gain
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Target)], or: None } }, pt: Some(Pt { power: N(0), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }, AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }, types: EveryCreatureType, dur: UntilEndOfTurn }])
 
 ## Shifty Doppelganger
 face: Shifty Doppelganger

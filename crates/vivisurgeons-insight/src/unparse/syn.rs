@@ -2723,3 +2723,15 @@ pub fn other_land_types(o: &mut Out) {
         ],
     );
 }
+
+/// Named rewrite [all-creature-types]: "is all creature types" (Stalactite
+/// Dagger) is "is every creature type", what changeling means (CR 702.73a).
+pub fn every_creature_type(o: &mut Out) {
+    alt(
+        o,
+        vec![
+            out(|o| o.w("every creature type")),
+            out(|o| o.w("all creature types")),
+        ],
+    );
+}

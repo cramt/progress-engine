@@ -294,7 +294,7 @@ type: Snow Land
 > {T}: Add {C}.
 > {S}{S}{S}: This land becomes a 4/3 creature with vigilance and all creature types until end of turn. It's still a land. ({S} can be paid with one mana from a snow source.)
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "until" after: {S} {S} {S} : this land becomes a <pt> creature with vigilance and all creature types
+= Activated { cost: [Mana(Mana(["S", "S", "S"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(3), signed: false }), types: [Type("creature")], gains: [Keyword { name: "vigilance", param: None }], keeps: Listed([Type("land")]), dur: UntilEndOfTurn }, AlsoIs { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: EveryCreatureType, dur: UntilEndOfTurn }], limits: [] }
 
 ## False Mourning
 face: False Mourning
@@ -1068,7 +1068,7 @@ face: Volatile Claws
 type: Instant
 cost: {2}{R}
 > Until end of turn, creatures you control get +2/+0 and gain all creature types.
-= BROKE at "all" after: until end of turn , creatures you control get <pt> and gain
+= Spell([During { dur: UntilEndOfTurn, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: Permanent }, AlsoIs { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, types: EveryCreatureType, dur: Permanent }] }])
 
 ## Vorinclex // The Grand Evolution
 face: Vorinclex

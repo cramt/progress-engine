@@ -875,7 +875,7 @@ type: Land
 > {T}: Add {C}.
 > {4}: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= BROKE at "." after: {4} : this land becomes a <pt> creature with vigilance and all creature types
+= Activated { cost: [Mana(Mana(["4"]))], effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), types: [Type("creature")], gains: [Keyword { name: "vigilance", param: None }], keeps: Listed([Type("land")]), dur: Permanent }, AlsoIs { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: EveryCreatureType, dur: Permanent }], limits: [] }
 
 ## Spearpoint Oread
 face: Spearpoint Oread

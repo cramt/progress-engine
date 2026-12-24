@@ -12985,6 +12985,42 @@ mod round_b116 {
     }
 
     #[test]
+    fn all_creature_types_is_every_creature_type() {
+        // Stalactite Dagger, Blades of Velis Vel, Faceless Haven
+        // ([all-creature-types]).
+        let dagger = trees(
+            "Artifact — Equipment",
+            "Equipped creature gets +1/+1 and is all creature types.",
+        );
+        assert!(dagger.contains("types: EveryCreatureType"), "{dagger}");
+        let blades = trees(
+            "Kindred Instant — Shapeshifter",
+            "Up to two target creatures each get +2/+0 and gain all creature types until end of turn.",
+        );
+        assert!(
+            blades.contains("AlsoIs { what: Objects { quant: Bound(0)")
+                && blades.contains("types: EveryCreatureType, dur: UntilEndOfTurn"),
+            "{blades}"
+        );
+        let haven = trees(
+            "Snow Land",
+            "{S}{S}{S}: This land becomes a 4/3 creature with vigilance and all creature types until end of turn. It's still a land.",
+        );
+        assert!(
+            haven.contains("gains: [Keyword { name: \"vigilance\", param: None }]")
+                && haven.contains("types: EveryCreatureType"),
+            "{haven}"
+        );
+        // Near miss: the pump and the types share one duration, so with
+        // none said the pair is not read.
+        let none = trees(
+            "Instant",
+            "Target creature gets +1/+1 and gains all creature types.",
+        );
+        assert!(!none.contains("EveryCreatureType"), "{none}");
+    }
+
+    #[test]
     fn this_combat_is_a_duration() {
         // Ma Chao, Western Warrior, Forgestoker Dragon ([this-combat-duration]).
         let chao = trees(

@@ -639,6 +639,29 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::Loses { what, lost, dur },
             ])
         },
+        // "Up to two target creatures each get +2/+0 and gain all creature
+        // types until end of turn" (Blades of Velis Vel): a bonus and every
+        // creature type, one subject, one duration ([all-creature-types]).
+        |p| {
+            let what = objects(p)?;
+            p.attempt(|p| p.word("each"));
+            p.verb("get")?;
+            let pt = pt_signed(p)?;
+            p.word("and")?;
+            p.verb("gain")?;
+            p.words("all creature types")?;
+            // "Until end of turn, creatures you control get +2/+0 and gain
+            // all creature types" (Volatile Claws): the duration said first.
+            let dur = match p.attempt(duration) {
+                Some(d) => d,
+                None if p.during => Duration::Permanent,
+                None => return None,
+            };
+            Some(vec![
+                Effect::Modify { what: what.clone(), pt: Some(pt), gains: vec![], dur: dur.clone() },
+                Effect::AlsoIs { what, types: TypeSet::EveryCreatureType, dur },
+            ])
+        },
         // "This creature gets +1/+1 and becomes the color of your choice
         // until end of turn" (Wild Mongrel), "gets +3/+3 and becomes a Bear
         // Berserker until end of turn" (Ursine Champion): a bonus (layer 7c)
@@ -668,19 +691,28 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         // "This land becomes a 2/2 creature with all creature types until end
         // of turn. It's still a land.": the new types, and all creature types
         // on top of them.
+        // "becomes a 4/3 creature with vigilance and all creature types"
+        // (Faceless Haven): its keywords first ([all-creature-types]).
         |p| {
-            if !p.ahead("with all creature types") { return None; }
+            if !p.ahead("all creature types") { return None; }
             let what = objects(p)?;
             p.verb("become")?;
             p.one_of(&["a", "an"])?;
             let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
             p.bump();
             let types = group(p)?;
-            p.words("with all creature types")?;
+            p.word("with")?;
+            let gains = p.attempt(|p| {
+                let k = super::keyword_list(p)?;
+                p.attempt(|p| p.tok(&Tok::Comma));
+                p.word("and")?;
+                Some(k)
+            }).unwrap_or_default();
+            p.words("all creature types")?;
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
             let keeps = still(p).unwrap_or_else(|| Keeps::implied_by(&types));
             Some(vec![
-                Effect::Becomes { what: what.clone(), pt: Some(pt), types, gains: vec![], keeps, dur: dur.clone() },
+                Effect::Becomes { what: what.clone(), pt: Some(pt), types, gains, keeps, dur: dur.clone() },
                 Effect::AlsoIs { what, types: TypeSet::EveryCreatureType, dur },
             ])
         },

@@ -6894,6 +6894,39 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 continue;
             }
         }
+        // "Up to two target creatures each get +2/+0 and gain all creature
+        // types until end of turn" (Blades of Velis Vel) ([all-creature-types]).
+        if let (
+            Effect::Modify {
+                what,
+                pt: Some(pt),
+                gains,
+                dur: d,
+            },
+            Some(Effect::AlsoIs {
+                what: w2,
+                types: TypeSet::EveryCreatureType,
+                dur: d2,
+            }),
+        ) = (e, es.get(i + 1))
+        {
+            if same_subject(what, w2) && d == d2 && gains.is_empty() {
+                let n = obj_num(what);
+                objects(o, what);
+                if n != Num::Sg {
+                    syn::each_after(o);
+                }
+                o.verb("get", n);
+                o.tok(Tok::Pt(*pt));
+                o.w("and");
+                o.verb("gain", n);
+                o.w("all creature types");
+                dur(o, d);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
         // "This creature gets +1/+1 and becomes the color of your choice
         // until end of turn" (Wild Mongrel): one subject, one duration
         // ([gets-and-becomes]).
@@ -7246,7 +7279,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             }),
         ) = (e, es.get(i + 1))
         {
-            if same_subject(what, w2) && d == d2 && !types.is_empty() && gains.is_empty() {
+            if same_subject(what, w2) && d == d2 && !types.is_empty() {
                 obj_subj(o, what, "become");
                 o.w("a");
                 if let Some(pt) = pt {
@@ -7255,7 +7288,13 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 for a in types {
                     adj(o, a, None);
                 }
-                o.w("with all creature types");
+                o.w("with");
+                // "with vigilance and all creature types" (Faceless Haven).
+                if !gains.is_empty() {
+                    keyword_list(o, gains);
+                    o.w("and");
+                }
+                o.w("all creature types");
                 keeps_then_dur(o, k, types, d, Num::Sg);
                 last = Out(o.0[start..].to_vec());
                 i += 2;
@@ -17025,7 +17064,7 @@ fn type_set(o: &mut Out, t: &TypeSet, n: Num) {
         TypeSet::Chosen => syn::chosen_type(o),
         TypeSet::NthChosen(n) => syn::nth_chosen_type(o, Some(*n)),
         TypeSet::EveryBasicLandType => o.w("every basic land type"),
-        TypeSet::EveryCreatureType => o.w("every creature type"),
+        TypeSet::EveryCreatureType => syn::every_creature_type(o),
         TypeSet::EveryNonbasicLandType => o.w("every nonbasic land type"),
     }
 }

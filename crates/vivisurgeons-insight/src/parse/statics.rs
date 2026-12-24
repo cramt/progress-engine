@@ -986,7 +986,7 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
                 |p| { let w = objects(p)?; p.one_of(&["is", "are"])?; Some(w) },
             )?;
             let types = alt!(p;
-                |p| p.words("every creature type").map(|_| TypeSet::EveryCreatureType),
+                |p| p.one_of(&["every creature type", "all creature types"]).map(|_| TypeSet::EveryCreatureType),
                 // "Enchanted land is the chosen type" (Phantasmal Terrain):
                 // a subtype chosen as it entered, replacing the subtypes of
                 // its set as a named one does ([nth-chosen-type]).
@@ -1924,7 +1924,7 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
         // creature types are all of them).
         |p| {
             p.one_of(&["is", "are"])?;
-            p.words("every creature type")?;
+            p.one_of(&["every creature type", "all creature types"])?;
             Some(vec![Static::Is { what: what.clone(), types: TypeSet::EveryCreatureType }])
         },
         // "he's a 3/4 Ninja creature": a size and types, the size its base

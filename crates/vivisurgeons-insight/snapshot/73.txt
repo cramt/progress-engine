@@ -920,7 +920,7 @@ type: Creature — Skrull Shapeshifter Villain
 cost: {1}{G}
 > As long as there are two or more creature cards in your graveyard, this creature gets +2/+2 and is all creature types.
 > {T}: Add one mana of any color.
-= BROKE at "creature" after: as long as there are two or more creature cards in your graveyard , this creature gets <pt> and is all
+= Static([AsLongAs { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(2) }, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }, Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: EveryCreatureType }] }])
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Urianger Augurelt
