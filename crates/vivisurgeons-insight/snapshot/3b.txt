@@ -65,7 +65,7 @@ type: Legendary Creature — Symbiote Hero
 cost: {W}{W}{W}{W}{W}
 > When Anti-Venom enters, if he was cast, return target creature card from your graveyard to the battlefield.
 > If damage would be dealt to Anti-Venom, prevent that damage and put that many +1/+1 counters on him.
-= BROKE at "," after: when ~ enters , if he was cast
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), WasCast(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 = Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, instead: [PreventThatDamage, PutCounters { n: ThatMany, kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }])
 
 ## Anurid Swarmsnapper
@@ -993,7 +993,7 @@ cost: {2}{W}{W}
 > When this artifact enters, if it was cast, target opponent creates a token that's a copy of it.
 > Whenever an opponent who controls an artifact named Wedding Ring draws a card during their turn, you draw a card.
 > Whenever an opponent who controls an artifact named Wedding Ring gains life during their turn, you gain that much life.
-= BROKE at "," after: when this artifact enters , if it was cast
+= BROKE at "that's" after: when this artifact enters , if it was cast , target opponent creates a token
 = BROKE at "draws" after: whenever an opponent who controls an artifact named ~
 = BROKE at "gains" after: whenever an opponent who controls an artifact named ~
 

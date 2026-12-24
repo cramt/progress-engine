@@ -12871,6 +12871,31 @@ mod round_b116 {
     }
 
     #[test]
+    fn if_it_was_cast_is_a_condition_of_the_object() {
+        // Mirror of Life Trapping ([was-cast]): the entering creature was
+        // cast, and "all other" cards exiled with it are other than it.
+        let mirror = trees(
+            "Artifact",
+            "Whenever a creature enters, if it was cast, exile it, then return all other permanent cards exiled with Some Card to the battlefield under their owners' control.",
+        );
+        assert!(
+            mirror.contains("WasCast(Objects { quant: Bound(0)")
+                && mirror.contains("OtherThan(Objects { quant: Bound(0)"),
+            "{mirror}"
+        );
+        // Near miss: "was cast" that goes on says more, and is no bare
+        // `WasCast`.
+        let using = trees(
+            "Creature — Spider Hero",
+            "When this creature enters, if it was cast using web-slinging, draw a card.",
+        );
+        assert!(
+            using.contains("CastUsing {") && !using.contains("WasCast("),
+            "{using}"
+        );
+    }
+
+    #[test]
     fn the_exiled_cards_of_a_linked_line_are_every_card_it_exiled() {
         // The Spot, Living Portal ([linked-exiled-all]).
         let spot = trees(

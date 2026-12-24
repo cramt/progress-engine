@@ -3759,7 +3759,9 @@ impl Visitor for OtherMarkedCards {
         // exiled with itself, so "other" excludes the card named before.
         let exiled_with_self =
             |q: &Post| matches!(q, Post::ExiledWith(w) if w.quant == Quant::SelfRef);
-        let marked = o.filter.kind == Some(Noun::Card)
+        // "return all other permanent cards exiled with this artifact"
+        // (Mirror of Life Trapping) is the same.
+        let marked = matches!(o.filter.kind, Some(Noun::Card | Noun::PermanentCard))
             && o.filter
                 .posts
                 .iter()

@@ -185,7 +185,7 @@ cost: {B}{B}{B}{B}{B}{B}
 > When this creature enters, if it was cast, each player exiles all but the bottom six cards of their library face down.
 > At the beginning of your upkeep, draw a card.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: when this creature enters , if it was cast
+= BROKE at "the" after: when this creature enters , if it was cast , each player exiles all but
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Dragon Arch

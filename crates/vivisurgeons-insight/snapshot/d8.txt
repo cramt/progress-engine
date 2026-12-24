@@ -1097,7 +1097,7 @@ type: Legendary Creature — Dinosaur
 cost: {6}{G}{G}{G}
 > The Tarrasque has haste and ward {10} as long as it was cast.
 > Whenever The Tarrasque attacks, it fights target creature defending player controls.
-= BROKE at "." after: ~ has haste and ward {10} as long as it was cast
+= Static([AsLongAs { order: Trailing, cond: WasCast(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "haste", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["10"]))])) }], per: None }] }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Fight { a: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, b: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(DefendingPlayer)], or: None } } }], limits: [] }
 
 ## Thraximundar

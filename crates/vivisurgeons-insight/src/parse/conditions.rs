@@ -1085,6 +1085,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| { p.words("was cast from")?; let zone = zone(p)?; Some(Condition::CastFrom { what: what.clone(), zone }) },
                 |p| { p.words("wasn't cast from")?; let zone = zone(p)?; Some(Condition::Not(Box::new(Condition::CastFrom { what: what.clone(), zone }))) },
                 |p| p.words("wasn't cast").map(|_| Condition::Not(Box::new(Condition::WasCast(what.clone())))),
+                // "When this creature enters, if it was cast, …" (Doomsday
+                // Excruciator) ([was-cast]): the clause ends there; "was cast
+                // from", "using", "this turn" say more and are their own.
+                |p| {
+                    p.words("was cast")?;
+                    matches!(p.peek(), None | Some(Tok::Comma | Tok::Period)).then(|| Condition::WasCast(what.clone()))
+                },
                 |p| p.word("escaped").map(|_| Condition::Escaped(what.clone())),
                 |p| p.words("wasn't cycled").map(|_| Condition::Not(Box::new(Condition::WasCycled(what.clone())))),
                 // "if a Pirate and a Vehicle attacked this combat" (Fearless
