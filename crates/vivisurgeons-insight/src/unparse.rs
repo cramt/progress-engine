@@ -8105,6 +8105,7 @@ fn restriction(o: &mut Out, r: &Restriction, n: Num) {
         }
         Restriction::CantBeCountered => o.w("can't be countered"),
         Restriction::CantBeSacrificed => o.w("can't be sacrificed"),
+        Restriction::CantBeCopied => o.w("can't be copied"),
         Restriction::CantBeTargetOf(by) => {
             o.w("can't be the");
             o.noun("target", n);

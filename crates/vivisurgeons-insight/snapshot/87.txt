@@ -256,7 +256,7 @@ type: Instant
 cost: {1}{R}{R}
 > This spell can't be copied.
 > Copy any number of target instant and/or sorcery spells. You may choose new targets for the copies.
-= BROKE at "." after: this spell can't be copied
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCopied }])
 = Spell([Copy { what: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }, may_choose_new_targets: true, except: [] }])
 
 ## Divine Presence

@@ -4651,6 +4651,9 @@ pub enum Restriction {
     /// it is a planeswalker (CR 508.1b).
     CantBeAttacked,
     CantBeCountered,
+    /// "This spell can't be copied" (Choreographed Sparks): no effect may
+    /// put a copy of it onto the stack (CR 707.10) ([cant-be-copied]).
+    CantBeCopied,
     /// "can't be sacrificed": no effect or cost may sacrifice it.
     CantBeSacrificed,
     /// "doesn't untap during your untap step", "… its controller's untap

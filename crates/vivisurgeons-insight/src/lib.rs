@@ -13325,4 +13325,18 @@ mod round_b121 {
         let team = trees("Sorcery", "Each of your teammates discards a card.");
         assert!(!team.contains("EachOpponent"), "{team}");
     }
+
+    #[test]
+    fn this_spell_cant_be_copied() {
+        // Choreographed Sparks ([cant-be-copied]).
+        let sparks = trees("Instant", "This spell can't be copied.");
+        assert!(sparks.contains("rule: CantBeCopied"), "{sparks}");
+        // Near miss: a copy restricted to some copiers says more than the
+        // rule holds.
+        let by = trees(
+            "Instant",
+            "This spell can't be copied by spells your opponents control.",
+        );
+        assert!(!by.contains("CantBeCopied"), "{by}");
+    }
 }
