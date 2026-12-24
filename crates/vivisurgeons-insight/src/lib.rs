@@ -13504,4 +13504,14 @@ mod round_b122 {
             "{life}"
         );
     }
+
+    #[test]
+    fn their_owners_graveyard() {
+        // Duplicity, Knowledge Vault ([owners-zone-their]).
+        let vault = trees(
+            "Artifact",
+            "When this artifact leaves the battlefield, put all cards exiled with it into their owner's graveyard.",
+        );
+        assert!(vault.contains("to: OwnersGraveyard"), "{vault}");
+    }
 }

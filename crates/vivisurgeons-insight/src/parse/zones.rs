@@ -130,6 +130,10 @@ pub(super) fn destination(p: &mut P) -> Option<Dest> {
             Some(Dest::to(Zone::OwnersLibraryNthFromTop(n)))
         },
         |p| p.words("their owners ' graveyards").map(|_| Dest::to(Zone::OwnersGraveyard)),
+        // "put all cards exiled with this enchantment into their owner's
+        // graveyard" (Duplicity): each card's own owner, as "their owner's
+        // hand" is ([owners-zone-their]).
+        |p| p.words("their owner 's graveyard").map(|_| Dest::to(Zone::OwnersGraveyard)),
         |p| p.words("the top of its owner 's library").map(|_| Dest::to(Zone::OwnersLibraryTop)),
         |p| p.words("the bottom of its owner 's library").map(|_| Dest::to(Zone::OwnersLibraryBottom)),
         |p| p.words("its owner 's library").map(|_| Dest::to(Zone::OwnersLibraryTop)),
