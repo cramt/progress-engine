@@ -312,9 +312,14 @@ pub(super) fn counter_kind(p: &mut P) -> Option<CounterKind> {
             Some(k)
         }
         Tok::Word(w) if !matches!(w.as_str(), "on" | "from" | "counter" | "counters") => {
-            let k = CounterKind::Named(w.clone());
+            let w = w.clone();
             p.bump();
-            Some(k)
+            // "first strike", "double strike": a kind of two words
+            // ([keyword-counter-two-words]).
+            if (w == "first" || w == "double") && p.attempt(|p| p.word("strike")).is_some() {
+                return Some(CounterKind::Named(format!("{w} strike")));
+            }
+            Some(CounterKind::Named(w))
         }
         _ => None,
     }
@@ -324,18 +329,7 @@ pub(super) fn counter_kind(p: &mut P) -> Option<CounterKind> {
 /// counter or a menace counter", up to the last "counter": one counter of
 /// a kind picked from these ([counter-choice]).
 pub(super) fn counter_choice(p: &mut P) -> Option<CounterKind> {
-    // "first strike", "double strike": a kind of two words.
-    fn kind(p: &mut P) -> Option<CounterKind> {
-        let k = counter_kind(p)?;
-        if matches!(&k, CounterKind::Named(w) if w == "first" || w == "double")
-            && p.attempt(|p| p.word("strike")).is_some()
-        {
-            if let CounterKind::Named(w) = k {
-                return Some(CounterKind::Named(format!("{w} strike")));
-            }
-        }
-        Some(k)
-    }
+    let kind = counter_kind;
     p.attempt(|p| p.words("your choice of"));
     p.one_of(&["a", "an"])?;
     let first = kind(p)?;

@@ -770,7 +770,7 @@ cost: {4}{R}{R}
 > When you cycle this card, put a first strike counter on target creature you control.
 = Keywords([Keyword { name: "first strike", param: None }])
 = Keywords([Keyword { name: "cycling", param: Some(Cost([Mana(Mana(["2", "R"]))])) }])
-= BROKE at "on" after: when you cycle this card , put a first strike counter
+= Triggered { trigger: When(Cycles { who: You, what: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }), effect: [PutCounters { n: N(1), kind: "first strike", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Scavenged Brawler
 face: Scavenged Brawler

@@ -48,7 +48,7 @@ cost: {4}{W}{W}
 > Flying
 > At the beginning of each combat, choose first strike, vigilance, or lifelink. Creatures you control gain that ability until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "strike" after: at the beginning of each combat , choose first
+= BROKE at "," after: at the beginning of each combat , choose first strike
 
 ## April O'Neil, Live on the Scene
 face: April O'Neil, Live on the Scene

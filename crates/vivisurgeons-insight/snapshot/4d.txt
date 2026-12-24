@@ -101,7 +101,7 @@ cost: {3}{W}{W}
 > Double strike
 > Whenever this creature attacks, put a double strike counter on another target attacking creature.
 = Keywords([Keyword { name: "double strike", param: None }])
-= BROKE at "on" after: whenever this creature attacks , put a double strike counter
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "double strike", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Azorius Aethermage
 face: Azorius Aethermage

@@ -526,7 +526,7 @@ face: Heightened Reflexes
 type: Instant
 cost: {R}
 > Target creature gets +1/+0 until end of turn. Put a first strike counter on it.
-= BROKE at "on" after: target creature gets <pt> until end of turn . put a first strike counter
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, PutCounters { n: N(1), kind: "first strike", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }]) }
 
 ## Hierophant Bio-Titan
 face: Hierophant Bio-Titan

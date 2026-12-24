@@ -386,7 +386,7 @@ cost: {1}{R}
 > Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 > Exhaust — {3}: Put a double strike counter on Mai. (Activate each exhaust ability only once.)
 = Keywords([Keyword { name: "prowess", param: None }])
-= BROKE at "on" after: exhaust — {3} : put a double strike counter
+= KeywordOn { keyword: Exhaust, ability: Activated { cost: [Mana(Mana(["3"]))], effect: [PutCounters { n: N(1), kind: "double strike", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Malfunction
 face: Malfunction

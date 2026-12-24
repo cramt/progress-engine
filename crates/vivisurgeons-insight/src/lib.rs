@@ -13021,6 +13021,28 @@ mod round_b116 {
     }
 
     #[test]
+    fn strike_counters_are_one_kind() {
+        // Heightened Reflexes, Avenging Huntbonder ([keyword-counter-two-words]).
+        let reflexes = trees(
+            "Instant",
+            "Target creature gets +1/+0 until end of turn. Put a first strike counter on it.",
+        );
+        assert!(
+            reflexes.contains("PutCounters { n: N(1), kind: \"first strike\""),
+            "{reflexes}"
+        );
+        let mai = trees(
+            "Legendary Creature — Human Ninja",
+            "{3}: Put a double strike counter on Some Card.",
+        );
+        assert!(mai.contains("kind: \"double strike\""), "{mai}");
+        // Near miss: no other word before "strike" names a keyword counter
+        // (CR 122.1b).
+        let triple = trees("Instant", "Put a triple strike counter on target creature.");
+        assert!(!triple.contains("triple strike"), "{triple}");
+    }
+
+    #[test]
     fn this_combat_is_a_duration() {
         // Ma Chao, Western Warrior, Forgestoker Dragon ([this-combat-duration]).
         let chao = trees(
