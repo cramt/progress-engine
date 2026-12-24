@@ -485,6 +485,8 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
             p.verb("attack")?;
             let mut to = vec![recipient(p)?];
             while let Some(r) = p.attempt(|p| { p.one_of(&["or", "and/or"])?; recipient(p) }) { to.push(r); }
+            // "attacks a player alone" is `AttacksAlone`'s ([attacks-alone]).
+            if p.peek_word() == Some("alone") { return None; }
             Some(Event::AttacksAnyOf { what: what.clone(), to })
         },
         |p| {
@@ -515,7 +517,14 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
             Some(Event::Enters { what: what.clone(), under, state })
         },
         |p| p.verb("die").map(|_| Event::Dies(what.clone())),
-        |p| { p.verb("attack")?; p.word("alone")?; Some(Event::AttacksAlone { what: what.clone(), at: None }) },
+        // "Whenever a creature you control attacks a player alone" (Yuriko,
+        // Blade of the Mighty) ([attacks-alone]).
+        |p| {
+            p.verb("attack")?;
+            let at = p.attempt(|p| { let r = recipient(p)?; (p.peek_word() == Some("alone")).then_some(r) });
+            p.word("alone")?;
+            Some(Event::AttacksAlone { what: what.clone(), at })
+        },
         |p| {
             p.verb("attack")?;
             let at = p.attempt(recipient);

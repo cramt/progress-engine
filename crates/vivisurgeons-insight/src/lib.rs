@@ -13295,4 +13295,28 @@ mod round_b121 {
         );
         assert!(barrage.starts_with("[None"), "{barrage}");
     }
+
+    #[test]
+    fn attacks_a_player_alone() {
+        // Yuriko, Blade of the Mighty ([attacks-alone]).
+        let yuriko = trees(
+            "Legendary Creature — Human Ninja",
+            "Whenever a creature you control attacks a player alone, it gains double strike until end of turn.",
+        );
+        assert!(
+            yuriko.contains("When(AttacksAlone { what: Objects { quant: Introduced(0)")
+                && yuriko.contains("at: Some(Player(APlayer)) })"),
+            "{yuriko}"
+        );
+        // Near miss: an attack on a player with no "alone" is no attack
+        // alone.
+        let any = trees(
+            "Legendary Creature — Human Ninja",
+            "Whenever a creature you control attacks a player, it gains double strike until end of turn.",
+        );
+        assert!(
+            any.starts_with("[Some(") && !any.contains("AttacksAlone"),
+            "{any}"
+        );
+    }
 }
