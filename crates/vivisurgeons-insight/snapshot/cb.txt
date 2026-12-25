@@ -360,7 +360,7 @@ face: Gandalf's Sanction
 type: Sorcery
 cost: {1}{U}{R}
 > Gandalf's Sanction deals X damage to target creature, where X is the number of instant and sorcery cards in your graveyard. Excess damage is dealt to that creature's controller instead.
-= BROKE at "damage" after: ~ deals x damage to target creature , where x is the number of instant and sorcery cards in your graveyard . excess
+= BROKE at "<end>" after: ~ deals x damage to target creature , where x is the number of instant and sorcery cards in your graveyard . excess damage is dealt to that creature 's controller instead .
 
 ## Getaway Car
 face: Getaway Car

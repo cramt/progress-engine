@@ -1149,6 +1149,17 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // rule: a bare "Damage can't be prevented" with no duration is a
         // static's.
         |p| { p.words("the damage can't be prevented")?; Some(Effect::DamageCantBePrevented(Duration::Permanent)) },
+        // "Excess damage is dealt to that creature's controller instead."
+        // (Flame Spill): said of the damage before it, which
+        // `sentences::excess_after` folds it into as that Damage's
+        // `excess_to`; the line is refused where no damage takes it
+        // ([excess-dealt-instead]).
+        |p| {
+            p.words("excess damage is dealt to")?;
+            let to = recipients(p)?;
+            p.word("instead")?;
+            Some(Effect::RedirectDamage(to))
+        },
         |p| {
             let (who, floor) = damage_life_floor(p)?;
             let dur = p.attempt(duration).unwrap_or(Duration::Permanent);

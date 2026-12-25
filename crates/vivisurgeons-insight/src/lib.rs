@@ -16221,4 +16221,24 @@ mod round_b136 {
         );
         assert!(!d.contains("During"), "{d}");
     }
+
+    #[test]
+    fn excess_damage_is_the_damages_own() {
+        // Flame Spill ([excess-dealt-instead]).
+        let a = trees(
+            "Sorcery",
+            "This spell deals 4 damage to target creature. Excess damage is dealt to that creature's controller instead.",
+        );
+        assert!(
+            a.contains("excess_to: Some([Player(ControllerOf(Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        // Near miss: with no damage before it, the sentence modifies
+        // nothing and the line is refused.
+        let b = trees(
+            "Sorcery",
+            "Destroy target creature. Excess damage is dealt to that creature's controller instead.",
+        );
+        assert!(!b.contains("RedirectDamage"), "{b}");
+    }
 }

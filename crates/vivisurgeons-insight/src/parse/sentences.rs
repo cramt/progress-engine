@@ -3064,6 +3064,9 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
     if !unpreventable_after(&mut v) {
         return None;
     }
+    if !excess_after(&mut v) {
+        return None;
+    }
     new_targets_after(&mut v);
     enters_with_after(&mut v);
     source_of_ability(&mut v);
@@ -3202,6 +3205,62 @@ fn no_regen_after(v: &mut Vec<Effect>) {
 /// prevented (CR 615.12, [damage-cant-be-prevented]). False where a
 /// sentence finds no damage to take it, so the line is refused rather than
 /// read as a lasting rule.
+/// "~ deals 4 damage to target creature. Excess damage is dealt to that
+/// creature's controller instead." (Flame Spill): the second sentence is
+/// read as a bare `RedirectDamage` and modifies the damage event right
+/// before it (CR 120.4a), so it folds into that Damage's `excess_to`. A
+/// bare redirect anywhere else at the top of a line says no damage, and
+/// the line is refused ([excess-dealt-instead]).
+fn excess_after(v: &mut Vec<Effect>) -> bool {
+    // "If the creature you control has trample, excess damage is dealt to
+    // that creature's controller instead." (Ram Through): a condition on
+    // the excess, which a field of the damage can't hold; left unread.
+    fn in_branch(es: &[Effect]) -> bool {
+        es.iter().any(|e| match e {
+            Effect::If { then, .. }
+            | Effect::May { then, .. }
+            | Effect::IfYouDo(then)
+            | Effect::IfYouDont(then)
+            | Effect::Otherwise(then) => {
+                then.iter().any(|e| matches!(e, Effect::RedirectDamage(_))) || in_branch(then)
+            }
+            _ => false,
+        })
+    }
+    if in_branch(v) {
+        return false;
+    }
+    let mut i = 0;
+    while i < v.len() {
+        if let Effect::RedirectDamage(to) = &v[i] {
+            // Only a damage said bare: after "where X is …" (Gandalf's
+            // Sanction) the renderer would say the excess before the "where".
+            fn excess_of(e: &mut Effect) -> Option<&mut Option<Vec<Recipient>>> {
+                match e {
+                    Effect::Damage {
+                        excess_to: excess @ None,
+                        ..
+                    } => Some(excess),
+                    _ => None,
+                }
+            }
+            let to = to.clone();
+            let Some(excess) = i
+                .checked_sub(1)
+                .and_then(|j| v.get_mut(j))
+                .and_then(excess_of)
+            else {
+                return false;
+            };
+            *excess = Some(to);
+            v.remove(i);
+            continue;
+        }
+        i += 1;
+    }
+    true
+}
+
 fn unpreventable_after(v: &mut Vec<Effect>) -> bool {
     fn branch(e: &mut Effect) -> Option<&mut Vec<Effect>> {
         match e {
