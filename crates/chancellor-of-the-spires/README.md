@@ -1576,8 +1576,8 @@ whose 5 games go on, one to the end, the rest to Kor Spiritdancer,
 Student of Warfare's levels, Benevolent Bodyguard and Lurrus's
 companion line); a card a modal spell's mode finds, which Insight binds
 around all the modes, bound in the modes that read it and bound to
-nothing in the others, and "Otherwise, …" after an "if" of a card, the
-answer that "if" gave and not asked again, nothing found being no card
+nothing in the others, and "Otherwise, …" after an "if" of a card, or after
+several of one card, the answer they gave (none held) and not asked again, nothing found being no card
 that matches and a hidden card, an unread one or several refused
 (CR 700.2c, 608.2c, 701.23b: Archdruid's Charm, whose 5 games go on,
 one to Valakut's triggers off Hour of Promise, which gives up going back

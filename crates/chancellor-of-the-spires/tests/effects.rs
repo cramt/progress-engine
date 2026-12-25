@@ -261,6 +261,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Misfortune Teller's "If … If … Otherwise" on a card revealed,
+        // for nothing, so each reveal tests the whole run.
+        "Test Run Oracle" => (
+            "Creature — Snake Elf Wizard",
+            "{0}",
+            "When this creature enters, reveal the top card of your library. If it's a land card, you gain 1 life. If it's a creature card, you gain 2 life. Otherwise, you gain 4 life.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // Start your engines! alone on an enchantment for nothing, so a
         // test has a speed from its first turn.
         "Test Engine" => (
@@ -15853,6 +15862,50 @@ fn coiling_oracle_puts_a_land_onto_the_battlefield_and_otherwise_into_hand() {
         let held = game.player(ME).hand().contains(&top);
         assert_eq!((entered, held), (land, !land), "one place, by what it is");
     }
+}
+
+/// CR 608.2c: "If it's a land card, … If it's a creature card, …
+/// Otherwise, …" (Misfortune Teller, Bison Whistle): the "otherwise" is the
+/// case of neither, so a land gains 1 life and never the 4 of the
+/// "otherwise" after the second "if" fails.
+#[test]
+fn otherwise_after_two_ifs_is_neither() {
+    let mut game = deal(
+        &[("Forest", 20), ("Test Run Oracle", 20), ("Shock", 20)],
+        &[("Island", 60)],
+        &[("Test Run Oracle", 3)],
+    );
+    let mut land_seen = false;
+    for turn in 0..6 {
+        // Revealing leaves the card on top: the draw moves it on.
+        if turn > 0 {
+            my_next_main(&mut game);
+        }
+        if in_hand(&game, ME, "Test Run Oracle").is_none() {
+            continue;
+        }
+        let top = *game.player(ME).library().front().expect("a library");
+        let before = game.player(ME).life();
+        cast(&mut game, "Test Run Oracle", None);
+        resolve(&mut game);
+        resolve(&mut game);
+        let t = game.card(top).expect("revealed").type_line.clone();
+        let (land, creature) = (t.contains("Land"), t.contains("Creature"));
+        let gained = game.player(ME).life() - before;
+        let want = if land {
+            1
+        } else if creature {
+            2
+        } else {
+            4
+        };
+        assert_eq!(gained, want, "{t}: one branch, by what it is");
+        land_seen |= land;
+    }
+    assert!(
+        land_seen,
+        "the seed reveals a land, the case the run changes"
+    );
 }
 
 /// CR 118.9, 107.3a, 601.2h: Blazing Shoal cast by exiling a red card

@@ -11954,6 +11954,23 @@ impl<'a> Scope<'a> {
                     return Err("an \"Otherwise\" after an \"if\" not of a card found".into());
                 };
                 let (card, filter) = (*card, filter.clone());
+                // "If it's a Bison card, … If it's a creature card, …
+                // Otherwise, …" (Bison Whistle): the branch where none of
+                // the run's "if"s held (Insight's
+                // [otherwise-after-chained-ifs]), which resolving asks of
+                // each "if" of the same card right before it; one lowered
+                // otherwise would leave a false branch.
+                let run = effects[..k]
+                    .iter()
+                    .rev()
+                    .take_while(|e| matches!(e, i::Effect::If { .. }))
+                    .count();
+                let same = out[out.len() - run.min(out.len())..].iter().all(
+                    |e| matches!(e, Effect::IfCard { card: c, otherwise: false, .. } if *c == card),
+                );
+                if run > out.len() || !same {
+                    return Err("an \"Otherwise\" after \"if\"s not all of one card found".into());
+                }
                 out.extend(lowered);
                 out.push(Effect::IfCard {
                     card,

@@ -2273,8 +2273,12 @@ pub enum Effect {
         then: Vec<Effect>,
     },
     IfYouDont(Vec<Effect>),
-    /// "Otherwise, …": the effects when the "if" before it did not hold,
-    /// which "If you don't" (an option not taken) is not.
+    /// "Otherwise, …": the effects when none of the `If`s said one after
+    /// the other right before it held: the "if" before it, or
+    /// every one of a run ("If it was a creature card, … If it was a land
+    /// card, … Otherwise, you gain 3 life", Misfortune Teller,
+    /// [otherwise-after-chained-ifs]). "If you don't" (an option not
+    /// taken) is not one.
     Otherwise(Vec<Effect>),
     /// "that many plus one +1/+1 counters are put on it instead": said in
     /// the passive, so put by whoever was putting the counters a

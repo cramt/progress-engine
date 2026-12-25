@@ -4143,9 +4143,24 @@ impl Game {
                 Effect::IfCard {
                     otherwise: true, ..
                 } => {
+                    // After a run of them ("If it's a Bison card, … If
+                    // it's a creature card, … Otherwise", Bison Whistle),
+                    // the branch where none held: lowering put only "if"s
+                    // of the one card right before it.
                     let mut asked = here.next.clone();
-                    *asked.last_mut().expect("a cursor") -= 1;
-                    if at.held.get(&asked) == Some(&false) {
+                    let mut none = false;
+                    while *asked.last().expect("a cursor") > 0 {
+                        *asked.last_mut().expect("a cursor") -= 1;
+                        match at.held.get(&asked) {
+                            Some(false) => none = true,
+                            Some(true) => {
+                                none = false;
+                                break;
+                            }
+                            None => break,
+                        }
+                    }
+                    if none {
                         at = here;
                         at.next.push(0);
                     }
