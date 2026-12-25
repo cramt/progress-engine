@@ -664,9 +664,15 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
     if let Some(s) = p.attempt(damage_redirected) {
         return Some(s);
     }
-    p.word("if")?;
-    if let Some(s) = p.attempt(damage_removes_all_counters) {
-        return Some(s);
+    // "The first time you would create one or more tokens each turn, you may
+    // instead …" (Moonlit Meditation): the replacement applies to the first
+    // such event of each turn only ([first-time-would]).
+    let first = p.attempt(|p| p.words("the first time")).is_some();
+    if !first {
+        p.word("if")?;
+        if let Some(s) = p.attempt(damage_removes_all_counters) {
+            return Some(s);
+        }
     }
     let event = alt!(p;
         // "If damage would be dealt to this creature" (Phantom Centaur):
@@ -802,6 +808,12 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             cond: Box::new(cond),
         },
         None => event,
+    };
+    let event = if first {
+        p.words("each turn")?;
+        Event::FirstTimeEachTurn(Box::new(event))
+    } else {
+        event
     };
     p.tok(&Tok::Comma)?;
     // "instead create one of each" (Academy Manufactor): that many of each

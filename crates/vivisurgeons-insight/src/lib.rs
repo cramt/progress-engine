@@ -5784,6 +5784,29 @@ mod round_nine_d {
         assert!(!s.contains("DifferentNames"), "{s}");
     }
 
+    /// Moonlit Meditation: "The first time you would create one or more
+    /// tokens each turn, you may instead …" replaces the first creation of
+    /// each turn only ([first-time-would]).
+    #[test]
+    fn first_time_would_each_turn() {
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "The first time you would create one or more tokens each turn, you may instead create that many tokens that are copies of enchanted permanent.",
+        );
+        assert!(
+            s.contains("Replacement { event: FirstTimeEachTurn(Creates { by: Player(You)")
+                && s.contains("instead: [May { who: You, then: [CreateCopy { n: ThatMany"),
+            "{s}"
+        );
+        // Near miss: with no "each turn" the first time is no limit the
+        // tree can hold.
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "The first time you would create one or more tokens, you may instead create that many tokens that are copies of enchanted permanent.",
+        );
+        assert!(!s.contains("FirstTimeEachTurn"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]

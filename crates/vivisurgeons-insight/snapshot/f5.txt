@@ -581,7 +581,7 @@ type: Artifact — Equipment
 cost: {4}
 > As long as this Equipment is attached to a creature, the first time you would create one or more tokens each turn, you may instead create that many tokens that are copies of equipped creature.
 > Equip {2}
-= BROKE at "you" after: as long as this equipment is attached to a creature , the first time
+= Static([AsLongAs { order: Leading, cond: AttachedTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, then: [Replacement { event: FirstTimeEachTurn(Creates { by: Player(You), what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, under: None }), instead: [May { who: You, then: [CreateCopy { n: ThatMany, tapped: false, attacking: None, of: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, except: [] }] }] }] }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Nexus of Fate

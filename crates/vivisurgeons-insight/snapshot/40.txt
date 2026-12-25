@@ -896,7 +896,7 @@ face: Scion of Halaster
 type: Legendary Enchantment — Background
 cost: {1}{B}
 > Commander creatures you own have "The first time you would draw a card each turn, instead look at the top two cards of your library. Put one of them into your graveyard and the other back on top of your library. Then draw a card."
-= BROKE at "card" after: commander creatures you own have " the first time you would draw a
+= BROKE at "them" after: commander creatures you own have " the first time you would draw a card each turn , instead look at the top two cards of your library . put one of
 
 ## Scrounger of Souls
 face: Scrounger of Souls

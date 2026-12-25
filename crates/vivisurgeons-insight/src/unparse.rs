@@ -12434,6 +12434,17 @@ fn prevents(e: &Effect) -> bool {
 }
 
 fn replacement(o: &mut Out, would_words: Out, instead: &[Effect], cx: &Cx) {
+    let opening = out(|o| {
+        o.w("if");
+        o.add(would_words);
+        o.w(",");
+    });
+    replacement_opened(o, opening, instead, cx);
+}
+
+/// A replacement said after its own opening: "if … would …," or "the first
+/// time … would … each turn," ([first-time-would]).
+fn replacement_opened(o: &mut Out, opening: Out, instead: &[Effect], cx: &Cx) {
     let split = instead
         .iter()
         .enumerate()
@@ -12441,11 +12452,6 @@ fn replacement(o: &mut Out, would_words: Out, instead: &[Effect], cx: &Cx) {
         .find(|(_, e)| matches!(e, Effect::IfYouDo(_) | Effect::IfYouDont(_)))
         .map_or(instead.len(), |(i, _)| i);
     let (head, tail) = instead.split_at(split);
-    let opening = out(|o| {
-        o.w("if");
-        o.add(would_words);
-        o.w(",");
-    });
     let rest = |o: &mut Out| {
         if !tail.is_empty() {
             o.tok(Tok::Period);
@@ -18161,6 +18167,20 @@ fn static_other(o: &mut Out, s: &Static) {
                 o.w("is dealt to");
                 recipients(o, new);
                 o.w("instead");
+            }
+        }
+        // [first-time-would]: "the first time you would create one or more
+        // tokens each turn, …".
+        Static::Replacement { event, instead }
+            if matches!(&**event, Event::FirstTimeEachTurn(_)) =>
+        {
+            if let Event::FirstTimeEachTurn(inner) = &**event {
+                let opening = out(|o| {
+                    o.w("the first time");
+                    would(o, inner);
+                    o.w("each turn,");
+                });
+                replacement_opened(o, opening, instead, &Cx::default());
             }
         }
         Static::Replacement { event, instead } => {

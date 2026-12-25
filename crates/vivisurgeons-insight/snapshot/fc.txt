@@ -729,7 +729,7 @@ cost: {5}{U}
 > The first time you would draw a card each turn except the first card you draw during each of your draw steps, you draw four cards instead.
 = Keywords([Keyword { name: "reach", param: None }])
 = Static([NoMaxHandSize(You)])
-= BROKE at "card" after: the first time you would draw a
+= BROKE at "except" after: the first time you would draw a card each turn
 
 ## Revival // Revenge
 face: Revival

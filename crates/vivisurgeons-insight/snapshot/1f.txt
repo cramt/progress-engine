@@ -771,7 +771,7 @@ cost: {2}{U}
 > Enchant artifact or creature you control
 > The first time you would create one or more tokens each turn, you may instead create that many tokens that are copies of enchanted permanent.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
-= BROKE at "or" after: the first time you would create one
+= Static([Replacement { event: FirstTimeEachTurn(Creates { by: Player(You), what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, under: None }), instead: [May { who: You, then: [CreateCopy { n: ThatMany, tapped: false, attacking: None, of: Objects { quant: Enchanted, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, except: [] }] }] }])
 
 ## Natural Spring
 face: Natural Spring

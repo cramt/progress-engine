@@ -392,7 +392,7 @@ cost: {4}{G}{U}
 > Flying
 > The first time you would create one or more tokens during each of your turns, you may instead choose a creature other than Esix and create that many tokens that are copies of that creature.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "or" after: the first time you would create one
+= BROKE at "each" after: the first time you would create one or more tokens during
 
 ## Eternal Thirst
 face: Eternal Thirst
