@@ -15418,6 +15418,26 @@ mod round_b126 {
     }
 
     #[test]
+    fn next_time_damage_is_dealt_instead() {
+        // Beacon of Destiny ([next-time-redirect]).
+        let a = trees(
+            "Creature — Human Cleric",
+            "{T}: The next time a source of your choice would deal damage to you this turn, that damage is dealt to this creature instead.",
+        );
+        assert!(
+            a.contains("NextTime { event: DealsDamageTo {")
+                && a.contains("then: [RedirectDamage([Objects(Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near miss: no replaced event says which damage.
+        let b = trees(
+            "Instant",
+            "If you control a Knight, that damage is dealt to you instead.",
+        );
+        assert!(b == "[None]", "{b}");
+    }
+
+    #[test]
     fn the_creature_it_haunts() {
         // Orzhov Euthanist, Seize the Soul ([haunted]).
         let a = trees(

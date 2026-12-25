@@ -3124,12 +3124,27 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             // turn, it deals double that damage instead" (Impulsive
             // Maneuvers): a damage replaced says it too
             // ([combat-damage-would]).
-            if draw || matches!(then.first(), Some(Effect::ThatDamage { .. })) {
+            if draw || matches!(then.first(), Some(Effect::ThatDamage { .. } | Effect::RedirectDamage(_))) {
                 p.word("instead")?;
             }
             Some(Effect::NextTime { event: Box::new(event), dur, then })
         },
         |p| p.words("prevent that damage").map(|_| Effect::PreventThatDamage),
+        // "The next time a source of your choice would deal damage to you
+        // this turn, that damage is dealt to this creature instead" (Beacon
+        // of Destiny): the damage the replaced event would deal goes to
+        // another recipient (CR 614.1a), as a static's "all damage … is
+        // dealt to … instead" does ([next-time-redirect]). Only right after
+        // the "next time" event that names the damage: the clause comes
+        // first in its sentence's replacement.
+        |p| {
+            let after_next_time = p.t[..p.i].windows(3).any(|w| {
+                matches!(w, [Tok::Word(a), Tok::Word(b), Tok::Word(c)] if a == "the" && b == "next" && c == "time")
+            }) && p.t.get(p.i.wrapping_sub(1)) == Some(&Tok::Comma);
+            p.words("that damage is dealt to")?;
+            let new = recipients(p)?;
+            (after_next_time && p.peek_word() == Some("instead")).then_some(Effect::RedirectDamage(new))
+        },
         // [prevent-some-of-that-damage].
         |p| { p.word("prevent")?; let n = amount(p)?; p.words("of that damage")?; Some(Effect::PreventOfThatDamage(n)) },
         // "prevent half that damage, rounded up" (Gisela): half of the

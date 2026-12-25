@@ -12396,7 +12396,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             // [next-time-draw]: the replaced draw is said with "instead",
             // and a damage dealt instead ([combat-damage-would]).
             if matches!(**ev, Event::Draws(_))
-                || matches!(then.first(), Some(Effect::ThatDamage { .. }))
+                || matches!(
+                    then.first(),
+                    Some(Effect::ThatDamage { .. } | Effect::RedirectDamage(_))
+                )
             {
                 o.w("instead");
             }

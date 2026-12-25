@@ -612,7 +612,7 @@ face: Nova Pentacle
 type: Artifact
 cost: {4}
 > {3}, {T}: The next time a source of your choice would deal damage to you this turn, that damage is dealt to target creature of an opponent's choice instead.
-= BROKE at "is" after: {3} , {T} : the next time a source of your choice would deal damage to you this turn , that damage
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [NextTime { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }, to: [Player(You)] }, dur: ThisTurn, then: [RedirectDamage([Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(AnOpponent)], or: None } })])] }], limits: [] }
 
 ## Ohran Viper
 face: Ohran Viper

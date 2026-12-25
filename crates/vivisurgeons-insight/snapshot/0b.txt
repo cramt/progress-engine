@@ -715,7 +715,7 @@ face: Reflect Damage
 type: Instant
 cost: {3}{R}{W}
 > The next time a source of your choice would deal damage this turn, that damage is dealt to that source's controller instead.
-= BROKE at "is" after: the next time a source of your choice would deal damage this turn , that damage
+= Spell([With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }], then: [NextTime { event: DealsDamage(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [RedirectDamage([Player(ControllerOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }))])] }] }])
 
 ## Reign of Chaos
 face: Reign of Chaos

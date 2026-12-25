@@ -37,7 +37,7 @@ face: Beacon of Destiny
 type: Creature — Human Cleric
 cost: {1}{W}
 > {T}: The next time a source of your choice would deal damage to you this turn, that damage is dealt to this creature instead.
-= BROKE at "is" after: {T} : the next time a source of your choice would deal damage to you this turn , that damage
+= Activated { cost: [Tap], effect: [NextTime { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }, to: [Player(You)] }, dur: ThisTurn, then: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Belbe's Percher
 face: Belbe's Percher

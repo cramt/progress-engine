@@ -826,7 +826,7 @@ cost: {1}{W}
 > {0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control instead.
 > {1}{W}: The next time a source of your choice would deal damage to target creature this turn, that damage is dealt to this creature instead.
 = Activated { cost: [Mana(Mana(["0"]))], effect: [RedirectNext { n: N(1), from: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], dur: ThisTurn, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
-= BROKE at "is" after: {1} {W} : the next time a source of your choice would deal damage to target creature this turn , that damage
+= Activated { cost: [Mana(Mana(["1", "W"]))], effect: [NextTime { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, dur: ThisTurn, then: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Shaman of the Great Hunt
 face: Shaman of the Great Hunt
