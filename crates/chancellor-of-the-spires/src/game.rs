@@ -6011,6 +6011,11 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         }
                     } else if let Some(t) = lower::keyword_trigger(k) {
                         runs.triggered.insert(n, t);
+                    } else if let Some(t) = lower::job_select(k) {
+                        let t = t.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        })?;
+                        runs.triggered.insert(n, t);
                     } else if let Some(alt) = lower::overload(k) {
                         // One the engine can't pay for is carried and
                         // never offered: the card is still cast for its

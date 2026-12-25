@@ -3958,6 +3958,22 @@ Gideon's Memorial; Okoye, Dora Milaje Leader; Starry-Eyed Skyrider; and
 The Walls of Ba Sing Se, all whole but Gideon's Memorial. The full
 replay follows 180,758 lines, from 180,621.
 
+Then the tokens an instruction made, named after it: "Create a 2/2 red
+Dwarf creature token, then attach this Equipment to it" binds the
+tokens the creation made, and the instructions after it act on those
+objects (CR 608.2c, 400.7), the delayed "Sacrifice it at the beginning
+of the next end step" too (CR 603.7c). An Equipment attaching itself to "it" goes onto the
+one token made, and is refused as it resolves where several were made,
+since it equips one creature (CR 301.5c). Job select is read as what it
+means: "When this Equipment enters, create a 1/1 colorless Hero
+creature token, then attach this Equipment to it" (CR 702.182a).
+**That ran 16 more cards, 1,916 of 3,825 (50.1%), 1,615 of them whole
+(42.2%)**: Additive Evolution; Auxiliary Boosters; Bard's Bow; Dragoon's
+Lance; Dwarven Shortsword; Kyoshi Battle Fan; L'Rell, Fierce Visionary;
+Machinist's Arsenal; Monk's Fist; Old Hob, Alleycat Blues; Paladin's
+Arms; Retrieve the Esper; Salt Road Skirmish; Samurai's Katana; Warrior's
+Sword; and Wild Hypothesis, all whole but Old Hob.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

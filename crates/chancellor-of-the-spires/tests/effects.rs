@@ -2502,6 +2502,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Dwarven Shortsword's enters line, for nothing.
+        "Test Dwarf Forge" => (
+            "Artifact — Equipment",
+            "{0}",
+            "When this Equipment enters, create a 2/2 red Dwarf creature token, then attach this Equipment to it.\nEquipped creature gets +1/+2.",
+            vec![Color::Red],
+            None,
+        ),
+        // Warrior's Sword's job select, for nothing.
+        "Test Job Blade" => (
+            "Artifact — Equipment",
+            "{0}",
+            "Job select\nEquipped creature gets +3/+2.",
+            vec![Color::Red],
+            None,
+        ),
+        // Two tokens made, and "it": which one isn't asked.
+        "Test Twin Forge" => (
+            "Artifact — Equipment",
+            "{0}",
+            "When this Equipment enters, create two 1/1 colorless Servo artifact creature tokens, then attach this Equipment to it.",
+            vec![],
+            None,
+        ),
+        // Wild Hypothesis's token and counters, for nothing.
+        "Test Fractal Seed" => (
+            "Sorcery",
+            "{0}",
+            "Create a 0/0 green and blue Fractal creature token. Put three +1/+1 counters on it.",
+            vec![Color::Green],
+            None,
+        ),
         // Gideon's Memorial's anthem alone, for nothing.
         "Test Token Banner" => (
             "Enchantment",
@@ -10625,6 +10657,99 @@ fn other_permanents_you_control_are_every_kind_of_permanent() {
     assert!(has("Test Ambusher"));
     assert!(!has("Test Bastion"));
     assert!(!has("Forest"));
+}
+
+/// The tokens on the battlefield.
+fn tokens_made(game: &Game) -> Vec<ObjectId> {
+    game.permanents()
+        .keys()
+        .copied()
+        .filter(|id| game.is_token(*id))
+        .collect()
+}
+
+/// CR 701.3a, 608.2c: Test Dwarf Forge's "create a 2/2 red Dwarf creature
+/// token, then attach this Equipment to it": onto the token it made,
+/// which is then 3/4.
+#[test]
+fn an_equipment_attaches_itself_to_the_token_it_made() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Dwarf Forge", 30)],
+        &[("Forest", 60)],
+        &[("Test Dwarf Forge", 1)],
+    );
+    cast(&mut game, "Test Dwarf Forge", None);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "its trigger");
+    resolve(&mut game);
+    let [dwarf] = tokens_made(&game)[..] else {
+        panic!("{:?}", tokens_made(&game))
+    };
+    let forge = creature(&game, "Test Dwarf Forge").unwrap();
+    assert_eq!(game.attached_to(forge), Some(dwarf));
+    assert_eq!(pt_of(&game, dwarf), pt(3, 4));
+}
+
+/// CR 702.182a: job select is "When this Equipment enters, create a 1/1
+/// colorless Hero creature token, then attach this Equipment to it":
+/// Test Job Blade on its Hero, 4/3.
+#[test]
+fn job_select_makes_a_hero_and_equips_it() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Job Blade", 30)],
+        &[("Forest", 60)],
+        &[("Test Job Blade", 1)],
+    );
+    cast(&mut game, "Test Job Blade", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let [hero] = tokens_made(&game)[..] else {
+        panic!("{:?}", tokens_made(&game))
+    };
+    let blade = creature(&game, "Test Job Blade").unwrap();
+    assert_eq!(game.attached_to(blade), Some(hero));
+    assert_eq!(pt_of(&game, hero), pt(4, 3));
+    assert!(game.characteristics()[&hero]
+        .subtypes
+        .iter()
+        .any(|t| format!("{t:?}").contains("Hero")));
+}
+
+/// CR 301.5c: an Equipment equips one creature, so "attach this
+/// Equipment to it" of two tokens made is a choice the game doesn't ask:
+/// refused as it resolves.
+#[test]
+fn an_equipment_attaching_itself_to_one_of_two_tokens_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Twin Forge", 30)],
+        &[("Forest", 60)],
+        &[("Test Twin Forge", 1)],
+    );
+    cast(&mut game, "Test Twin Forge", None);
+    resolve(&mut game);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(refusal.node.contains("several tokens"), "{refusal:?}");
+}
+
+/// CR 608.2c, 704.3: Test Fractal Seed's 0/0 token gets its three
+/// counters as the spell resolves, before state-based actions are
+/// checked, and stays, 3/3.
+#[test]
+fn a_token_made_gets_the_counters_put_on_it() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Fractal Seed", 30)],
+        &[("Forest", 60)],
+        &[("Test Fractal Seed", 1)],
+    );
+    cast(&mut game, "Test Fractal Seed", None);
+    resolve(&mut game);
+    let [fractal] = tokens_made(&game)[..] else {
+        panic!("{:?}", tokens_made(&game))
+    };
+    assert_eq!(pt_of(&game, fractal), pt(3, 3));
 }
 
 /// CR 103.6b, 603.7, 702.10: Chancellor of the Forge revealed from the

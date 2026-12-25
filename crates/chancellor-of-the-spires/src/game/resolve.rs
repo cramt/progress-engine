@@ -1441,6 +1441,24 @@ impl Game {
                 // anything else it doesn't move. Anything else that isn't
                 // an Aura or a Fortification doesn't move either.
                 Effect::Attach { what, to } => {
+                    // CR 301.5c: an Equipment can't equip more than one
+                    // creature; which of several tokens made it goes on is
+                    // its controller's choice, which the game doesn't ask.
+                    if let Obj::Made(s) = to {
+                        if at.objects.get(&s).is_some_and(|made| made.len() > 1) {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "Attach to one of several tokens made",
+                                    "attaches to the token it made where it made several",
+                                ),
+                            });
+                            return;
+                        }
+                    }
                     let (Some(what), Some(to)) = (self.named(&at, what), self.named(&at, to))
                     else {
                         continue;
@@ -2022,6 +2040,7 @@ impl Game {
                     counters,
                     tapped,
                     attacking,
+                    into,
                 } => {
                     // CR 608.2b: a target player who is no longer a legal
                     // target creates nothing.
@@ -2030,6 +2049,7 @@ impl Game {
                     };
                     self.entering.get_or_insert_with(Vec::new);
                     let n = self.amount(&at, n);
+                    let mut made = Vec::new();
                     let mut token = token;
                     if let Some(size) = size {
                         let k = i32::try_from(self.amount(&at, size))
@@ -2057,19 +2077,32 @@ impl Game {
                                 copy: None,
                             });
                             let card = CardId(self.cards.len() as u32 - 1);
+                            let before = self.entering.as_ref().map(Vec::len);
                             self.arrive_with(card, p, tapped, None, None, counters.clone());
                             self.created += 1;
-                            if let Some(q) = defender {
-                                let id = *self
-                                    .entering
-                                    .as_ref()
-                                    .and_then(|b| b.last())
-                                    .expect("it just entered");
-                                self.enter_attacking(id, p, q);
+                            // One that didn't enter is no object made, and
+                            // "it" names nothing of it.
+                            let entered = self.entering.as_ref().map(Vec::len) > before;
+                            if let Some(id) = self
+                                .entering
+                                .as_ref()
+                                .and_then(|b| b.last())
+                                .copied()
+                                .filter(|_| entered)
+                            {
+                                made.push(id);
+                                if let Some(q) = defender {
+                                    self.enter_attacking(id, p, q);
+                                }
+                            } else if defender.is_some() {
+                                unreachable!("a token made attacking entered");
                             }
                         }
                     }
                     self.entered();
+                    if let Some(into) = into {
+                        at.objects.insert(into, made);
+                    }
                 }
                 Effect::CreateCopyOfCard(except) => {
                     self.create_copy_of_card(&at, &except);
@@ -4603,6 +4636,11 @@ impl Game {
                     .iter()
                     .find(|(_, p)| p.card == *c)
                     .map(|(o, _)| *o),
+                _ => None,
+            },
+            // None made is none to name; several, refused before this.
+            Obj::Made(s) => match at.objects.get(&s).map(Vec::as_slice) {
+                Some([o]) => Some(*o),
                 _ => None,
             },
         }

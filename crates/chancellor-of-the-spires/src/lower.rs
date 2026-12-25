@@ -3643,6 +3643,11 @@ pub enum Effect {
         counters: Option<Amount>,
         tapped: bool,
         attacking: bool,
+        /// "Create a 2/2 red Dwarf creature token, then attach this
+        /// Equipment to it": the tokens made, bound for the instructions
+        /// after it as those objects (CR 608.2c, 400.7), if one names
+        /// them.
+        into: Option<Slot>,
     },
     /// CR 701.71a: "To empower Jace N means 'If you don't control a Jace
     /// planeswalker token, create a blue Jace planeswalker token with 0
@@ -4323,6 +4328,10 @@ pub enum Obj {
     /// attached to as it last existed on the battlefield once it has left
     /// (CR 608.2h). Only a permanent's ability.
     Attached,
+    /// Dwarven Shortsword's "attach this Equipment to it": the one
+    /// permanent an instruction made and bound here. Lowered only for an
+    /// Attach, which refuses as it resolves where it made several.
+    Made(Slot),
 }
 
 /// What an instruction acts on: one object, or each permanent a filter
@@ -7523,7 +7532,8 @@ impl<'a> Scope<'a> {
                 | Obj::Found(_)
                 | Obj::Sacrificed
                 | Obj::Tapped
-                | Obj::Attached => Err(
+                | Obj::Attached
+                | Obj::Made(_) => Err(
                     "damage to its own source, what it is attached to, a card found or one a cost paid with"
                         .into(),
                 ),
@@ -7809,6 +7819,9 @@ impl<'a> Scope<'a> {
                     counters: None,
                     tapped: token.tapped,
                     attacking: false,
+                    into: self.made.take().inspect(|s| {
+                        self.made_objects.insert(*s);
+                    }),
                 }
             }
             // CR 701.16a: "Investigate" means "Create a Clue token." A
@@ -7834,6 +7847,7 @@ impl<'a> Scope<'a> {
                 counters: None,
                 tapped: false,
                 attacking: false,
+                into: None,
             },
             // CR 701.53a: "To incubate N, create an Incubator token that
             // enters the battlefield with N +1/+1 counters on it", the
@@ -7855,6 +7869,7 @@ impl<'a> Scope<'a> {
                 }),
                 tapped: false,
                 attacking: false,
+                into: None,
             },
             i::Effect::Action {
                 by: Some(by),
@@ -7955,9 +7970,25 @@ impl<'a> Scope<'a> {
                 if graveyard_card(to).is_some() {
                     return Err("a permanent attached to a card in a graveyard".into());
                 }
+                // "Create a 1/1 colorless Hero creature token, then attach
+                // this Equipment to it" (CR 702.182a): the token it made,
+                // as that object (CR 608.2c, 400.7), never one of a set an
+                // "each" matched.
+                let to = match self.made_by(to) {
+                    Some(slot) => {
+                        let slot = slot?;
+                        if self.mass.contains_key(&slot) {
+                            return Err(
+                                "attached to one of the permanents an instruction matched".into()
+                            );
+                        }
+                        Obj::Made(slot)
+                    }
+                    None => self.obj(to)?,
+                };
                 Effect::Attach {
                     what: Obj::Itself,
-                    to: self.obj(to)?,
+                    to,
                 }
             }
             i::Effect::Tap(what) => Effect::Tap(self.on(what)?),
@@ -9250,6 +9281,7 @@ impl<'a> Scope<'a> {
                     counters: None,
                     tapped: token.tapped,
                     attacking: true,
+                    into: None,
                 }
             }
             i::Effect::ForEach { each, then, .. } => match then.as_slice() {
@@ -10100,6 +10132,7 @@ impl<'a> Scope<'a> {
                             counters,
                             tapped,
                             attacking,
+                            into,
                             ..
                         } => Effect::Create {
                             who,
@@ -10109,6 +10142,7 @@ impl<'a> Scope<'a> {
                             counters,
                             tapped,
                             attacking,
+                            into,
                         },
                         other => unreachable!("investigate lowers to a Clue: {other:?}"),
                     }
@@ -13264,6 +13298,38 @@ pub fn station(k: &i::Keyword) -> Option<Result<Activated, String>> {
         },
         Ok(other) => Err(format!("station read as {}", short(&other))),
         Err(b) => Err(format!("station unread at {}", b.at)),
+    })
+}
+
+/// CR 702.182a: "Job select" means "When this Equipment enters, create a
+/// 1/1 colorless Hero creature token, then attach this Equipment to it."
+/// `None` if the keyword isn't job select.
+pub fn job_select(k: &i::Keyword) -> Option<Result<Triggered, String>> {
+    if !k.name.eq_ignore_ascii_case("job select") {
+        return None;
+    }
+    if k.param.is_some() {
+        return Some(Err("job select with a parameter".into()));
+    }
+    const MEANS: &str = "When this Equipment enters, create a 1/1 colorless Hero creature \
+                         token, then attach this Equipment to it.";
+    let face = Face {
+        name: "Job select",
+        type_line: "Artifact — Equipment",
+        text: MEANS,
+    };
+    let mut lines = read_face(&face, "Job select");
+    if lines.len() != 1 {
+        return Some(Err("job select read as several lines".into()));
+    }
+    Some(match lines.remove(0).parsed {
+        Ok(i::Ability::Triggered {
+            trigger,
+            effect,
+            limits,
+        }) => triggered(&[], &trigger, &effect, &limits),
+        Ok(other) => Err(format!("job select read as {}", short(&other))),
+        Err(b) => Err(format!("job select unread at {}", b.at)),
     })
 }
 
