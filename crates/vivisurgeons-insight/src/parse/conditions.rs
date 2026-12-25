@@ -827,6 +827,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| p.words("you cast it").map(|_| Condition::YouCastIt(antecedent())),
         |p| p.words("no spells were cast last turn").map(|_| Condition::NoSpellsCastLastTurn),
         |p| p.words("a player cast two or more spells last turn").map(|_| Condition::TwoSpellsCastByAPlayerLastTurn),
+        // "unless you control five or more differently named lands" (Field
+        // of the Dead's kin): that many lands with different names
+        // ([differently-named-control]).
+        |p| {
+            p.words("you control")?;
+            let n = number(p)?;
+            p.words("or more differently named")?;
+            let filter = super::objects::filter(p)?;
+            if filter.alts.is_empty() || !filter.posts.is_empty() {
+                return None;
+            }
+            let mut filter = filter;
+            filter.posts.push(Post::DifferentNames);
+            Some(Condition::YouControl(Objects { quant: Quant::AtLeast(Amount::N(n)), filter }))
+        },
         |p| { p.words("you control")?; objects(p).map(Condition::YouControl) },
         |p| { p.words("you don't control")?; objects(p).map(Condition::YouDontControl) },
         |p| { p.words("an opponent controls")?; objects(p).map(|o| Condition::Opponent(Box::new(Condition::YouControl(o)))) },

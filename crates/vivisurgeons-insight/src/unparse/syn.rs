@@ -2827,3 +2827,10 @@ pub fn every_creature_type(o: &mut Out) {
 pub fn groups_each(o: &mut Out, once: Out, each: Out) {
     alt(o, vec![once, each]);
 }
+
+/// Named rewrite [differently-named-control]: "you control five or more
+/// differently named lands" is "five or more lands with different names":
+/// each of them named differently from the others.
+pub fn differently_named(o: &mut Out, spelled: Out, named: Out) {
+    alt(o, vec![spelled, named]);
+}

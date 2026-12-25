@@ -14920,7 +14920,22 @@ fn condition_said(o: &mut Out, c: &Condition) {
         Condition::VoteTied => o.w("the vote is tied"),
         Condition::YouControl(x) => {
             o.w("you control");
-            objects(o, x);
+            // [differently-named-control]: "five or more lands with different
+            // names", which Oracle says "five or more differently named
+            // lands".
+            if let (Quant::AtLeast(n), [Post::DifferentNames]) = (&x.quant, &x.filter.posts[..]) {
+                let spelled = out(|o| objects(o, x));
+                let named = out(|o| {
+                    amount(o, n);
+                    o.w("or more differently named");
+                    let mut f = x.filter.clone();
+                    f.posts.clear();
+                    filter(o, &f, Num::Pl);
+                });
+                syn::differently_named(o, spelled, named);
+            } else {
+                objects(o, x);
+            }
         }
         Condition::CostHasX(x) => {
             if x.filter.kind == Some(Noun::SpellOrAbility) {

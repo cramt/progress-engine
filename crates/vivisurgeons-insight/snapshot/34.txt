@@ -843,8 +843,8 @@ type: Legendary Artifact Creature — Human Officer
 cost: {1}{U}
 > At the beginning of your first main phase, draw a card. Then discard a card unless you control five or more differently named lands.
 > {6}{U}: Seven of Nine's base power and toughness become 7/9. Activate only if you control seven or more differently named lands.
-= BROKE at "named" after: at the beginning of your first main phase , draw a card . then discard a card unless you control five or more differently
-= BROKE at "named" after: {6} {U} : ~ 's base power and toughness become <pt> . activate only if you control seven or more differently
+= Triggered { trigger: At(PrecombatMain(Yours)), effect: [Draw { who: You, n: N(1) }, If { order: Trailing, cond: Not(YouControl(Objects { quant: AtLeast(N(5)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [DifferentNames], or: None } })), then: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }], limits: [] }
+= Activated { cost: [Mana(Mana(["6", "U"]))], effect: [BaseBecomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, power: Some(N(7)), toughness: Some(N(9)), dur: Permanent }], limits: [OnlyIf(YouControl(Objects { quant: AtLeast(N(7)), filter: Filter { alts: [[Type("land")]], kind: None, posts: [DifferentNames], or: None } }))] }
 
 ## Shield of the Righteous
 face: Shield of the Righteous

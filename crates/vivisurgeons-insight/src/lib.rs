@@ -5762,6 +5762,28 @@ mod round_nine_d {
         assert!(!s.contains("LookAt {"), "{s}");
     }
 
+    /// Seven of Nine, Unassimilated: "unless you control five or more
+    /// differently named lands" is five or more lands with different
+    /// names ([differently-named-control]).
+    #[test]
+    fn you_control_differently_named_lands() {
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your first main phase, draw a card. Then discard a card unless you control five or more differently named lands.",
+        );
+        assert!(
+            s.contains("cond: Not(YouControl(Objects { quant: AtLeast(N(5)), filter: Filter { alts: [[Type(\"land\")]], kind: None, posts: [DifferentNames]"),
+            "{s}"
+        );
+        // Near miss: with no "or more" the count is no floor, and nothing
+        // reads it.
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your first main phase, draw a card. Then discard a card unless you control five differently named lands.",
+        );
+        assert!(!s.contains("DifferentNames"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]
