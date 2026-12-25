@@ -2516,7 +2516,13 @@ impl Game {
                 // CR 500.5: kept as each step of this combat ends. With no
                 // combat there is no "until end of combat" the engine
                 // knows the end of.
-                Effect::KeepManaUntilEndOfCombat(mana) => {
+                Effect::AddManaTimes { each, n } => {
+                    let k = self.amount(&at, n);
+                    for _ in 0..k {
+                        self.players[p.0 as usize].pool.add_all(&each);
+                    }
+                }
+                Effect::KeepManaUntilEndOfCombat { each, n } => {
                     if self.combat.is_none() {
                         self.halted = Some(Rejected::Refused {
                             card: self
@@ -2530,7 +2536,10 @@ impl Game {
                         });
                         return;
                     }
-                    self.players[p.0 as usize].kept_mana.add_all(&mana);
+                    let k = self.amount(&at, n);
+                    for _ in 0..k {
+                        self.players[p.0 as usize].kept_mana.add_all(&each);
+                    }
                 }
                 Effect::AddManaOf(options) => {
                     self.waiting = Waiting::ChooseMana {

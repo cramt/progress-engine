@@ -10991,32 +10991,160 @@ fn mana_kept_until_end_of_combat_outside_combat_is_refused() {
     assert!(refusal.node.contains("outside combat"), "{refusal:?}");
 }
 
-/// Firebending Student's "Firebending X, where X is this creature's
-/// power" is refused by name where it is read, and so is a firebending
-/// past twenty.
+/// A firebending past twenty is refused by name where it is read.
 #[test]
 fn firebending_of_other_than_a_small_number_is_refused() {
-    for (name, node) in [
-        ("Firebending Student", "firebending of other than a number"),
-        ("Test Blaze Host", "firebending 25"),
-    ] {
-        let (refusal, _) = Game::reads(&card(name));
-        assert_eq!(refusal.expect("refused").node, node);
-    }
+    let (refusal, _) = Game::reads(&card("Test Blaze Host"));
+    assert_eq!(refusal.expect("refused").node, "firebending 25");
 }
 
-/// Avenger of the Fallen's "Mobilize X, where X is the number of creature
-/// cards in your graveyard" is refused by name where it is read, and so
-/// is a mobilize past ten.
+/// CR 702.189a, 608.2h, 702.108a: Firebending Student's "Firebending X,
+/// where X is this creature's power", its power 2 once my Lightning Bolt
+/// has triggered its prowess: {R}{R} as it attacks, kept until the combat
+/// phase ends.
+#[test]
+fn firebending_x_adds_as_much_as_the_creatures_power() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Firebending Student", 20),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Firebending Student", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Firebending Student", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    let student = creature(&game, "Firebending Student").unwrap();
+    assert_eq!(
+        game.characteristics()[&student].pt,
+        Some(pt(2, 3)),
+        "prowess"
+    );
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(student, THEM)]));
+    assert_eq!(game.stack().len(), 1, "firebending, for the attack");
+    resolve(&mut game);
+    assert_eq!(red(&game), 2);
+    pass_to_my(&mut game, Step::DeclareBlockers);
+    assert_eq!(red(&game), 2, "kept");
+    pass_to_my(&mut game, Step::PostcombatMain);
+    assert_eq!(red(&game), 0, "lost as the combat phase ended");
+}
+
+/// CR 702.189a, 608.2h: Sun Warriors' "Firebending X, where X is the
+/// number of creatures you control", beside my two Ornithopters: {R}{R}{R}.
+#[test]
+fn firebending_x_counts_the_creatures_its_controller_controls() {
+    let mut game = deal(
+        &[
+            ("Mountain", 15),
+            ("Plains", 15),
+            ("Sun Warriors", 15),
+            ("Ornithopter", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 2),
+            ("Plains", 2),
+            ("Sun Warriors", 1),
+            ("Ornithopter", 2),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    for land in ["Plains", "Mountain", "Plains"] {
+        my_next_main(&mut game);
+        play(&mut game, land);
+    }
+    cast(&mut game, "Sun Warriors", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let warriors = creature(&game, "Sun Warriors").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(warriors, THEM)]));
+    resolve(&mut game);
+    assert_eq!(red(&game), 3);
+    pass_to_my(&mut game, Step::DeclareBlockers);
+    assert_eq!(red(&game), 3, "kept");
+}
+
+/// A mobilize past ten is refused by name where it is read.
 #[test]
 fn mobilize_of_other_than_a_small_number_is_refused() {
-    for (name, node) in [
-        ("Avenger of the Fallen", "mobilize of other than a number"),
-        ("Test Horde", "mobilize 12"),
-    ] {
-        let (refusal, _) = Game::reads(&card(name));
-        assert_eq!(refusal.expect("refused").node, node);
-    }
+    let (refusal, _) = Game::reads(&card("Test Horde"));
+    assert_eq!(refusal.expect("refused").node, "mobilize 12");
+}
+
+/// CR 702.181a, 608.2h: Avenger of the Fallen's "Mobilize X, where X is
+/// the number of creature cards in your graveyard", with the one
+/// Ornithopter my Disfigure killed there: one Warrior, tapped and
+/// attacking, not the two its reading is parsed from.
+#[test]
+fn mobilize_x_makes_as_many_warriors_as_it_counts() {
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Avenger of the Fallen", 10),
+            ("Ornithopter", 10),
+            ("Disfigure", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 3),
+            ("Avenger of the Fallen", 1),
+            ("Ornithopter", 1),
+            ("Disfigure", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let o = creature(&game, "Ornithopter").unwrap();
+    cast(&mut game, "Disfigure", Some(vec![Target::Object(o)]));
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&o));
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Avenger of the Fallen", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let avenger = creature(&game, "Avenger of the Fallen").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(avenger, THEM)]));
+    resolve(&mut game);
+    let warriors = tokens_made(&game);
+    assert_eq!(warriors.len(), 1, "{warriors:?}");
+    assert!(warriors
+        .iter()
+        .all(|w| game.attacks().contains(&(*w, THEM))));
+    assert!(warriors.iter().all(|w| game.permanents()[w].tapped));
+    through_combat(&mut game);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "the delayed sacrifice");
+    resolve(&mut game);
+    assert!(warriors.iter().all(|w| !game.permanents().contains_key(w)));
 }
 
 /// CR 508.4, 506.2: a token created tapped and attacking in a main phase

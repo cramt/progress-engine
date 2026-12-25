@@ -3813,12 +3813,21 @@ pub enum Effect {
     /// "Add one mana of any color": the one its controller chooses of
     /// these, as it resolves (CR 106.3, 608.2d).
     AddManaOf(Vec<crate::mana::ManaPool>),
+    /// Firebending X's "add X {R}": `each` once for each of `n`, counted
+    /// as it resolves (CR 608.2h).
+    AddManaTimes {
+        each: crate::mana::ManaPool,
+        n: Amount,
+    },
     /// Firebending's "add {R}. Until end of combat, you don't lose this
-    /// mana as steps and phases end": the mana the `AddMana` before it
-    /// added stays in its controller's pool as each combat step ends,
-    /// until the effect expires as the combat phase does (CR 500.5,
-    /// 500.5a).
-    KeepManaUntilEndOfCombat(crate::mana::ManaPool),
+    /// mana as steps and phases end": the mana the add before it added,
+    /// `each` once for each of `n`, stays in its controller's pool as each
+    /// combat step ends, until the effect expires as the combat phase does
+    /// (CR 500.5, 500.5a).
+    KeepManaUntilEndOfCombat {
+        each: crate::mana::ManaPool,
+        n: Amount,
+    },
     /// CR 122.1, 122.6: Blast Zone's X counted as it resolves.
     PutCounters {
         on: On,
@@ -9121,6 +9130,22 @@ impl<'a> Scope<'a> {
                     into,
                 }
             }
+            // "Add X {R}, where X is this creature's power": one kind of
+            // mana, as much as is counted as it resolves (CR 608.2h).
+            i::Effect::AddMana(i::ManaAdd::AmountOf { mana, n: k }) => {
+                let each = crate::mana::adds(&i::ManaAdd::Symbols(mana.clone()))?;
+                let crate::mana::Adds::Options(each) = each else {
+                    unreachable!("symbols are one option")
+                };
+                Effect::AddManaTimes {
+                    each: each[0],
+                    n: match k {
+                        i::Amount::CountOf(_) => self.per_count(k)?,
+                        i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
+                        k => return Err(format!("adding mana by an amount of {}", short(k))),
+                    },
+                }
+            }
             i::Effect::AddMana(add) => match crate::mana::adds(add)? {
                 crate::mana::Adds::Options(o) if o.len() == 1 => Effect::AddMana(o[0]),
                 crate::mana::Adds::Options(o) => Effect::AddManaOf(o),
@@ -11521,12 +11546,26 @@ impl<'a> Scope<'a> {
                 }]))
             {
                 let add = self.effect(&effects[k])?;
-                let [Effect::AddMana(m)] = add.as_slice() else {
-                    return Err("mana kept until end of combat of other than one fixed add".into());
+                // "This mana" is counted as the add's was, at the same
+                // point of the same resolution, so it is as much.
+                let kept = match add.as_slice() {
+                    [Effect::AddMana(m)] => Effect::KeepManaUntilEndOfCombat {
+                        each: *m,
+                        n: Amount::N(1),
+                    },
+                    [Effect::AddManaTimes { each, n }] => Effect::KeepManaUntilEndOfCombat {
+                        each: *each,
+                        n: n.clone(),
+                    },
+                    _ => {
+                        return Err(
+                            "mana kept until end of combat of other than one add of one kind"
+                                .into(),
+                        )
+                    }
                 };
-                let m = *m;
                 out.extend(add);
-                out.push(Effect::KeepManaUntilEndOfCombat(m));
+                out.push(kept);
                 k += 2;
                 continue;
             }
@@ -13483,14 +13522,18 @@ pub fn job_select(k: &i::Keyword) -> Option<Result<Triggered, String>> {
 /// create N 1/1 red Warrior creature tokens. Those tokens enter tapped and
 /// attacking. Sacrifice them at the beginning of the next end step." Read
 /// through Insight in the reminder text's words, which say the same in one
-/// creation. `None` if the keyword isn't mobilize; a refusal for an N that
-/// isn't a number ("Mobilize X, where X is …").
+/// creation, "Mobilize X, where X is …" with X counted as it resolves (CR
+/// 608.2h). `None` if the keyword isn't mobilize.
 pub fn mobilize(k: &i::Keyword) -> Option<Result<Triggered, String>> {
     if !k.name.eq_ignore_ascii_case("mobilize") {
         return None;
     }
-    let Some(i::KeywordParam::N(i::Amount::N(n))) = &k.param else {
-        return Some(Err("mobilize of other than a number".into()));
+    // "Mobilize X, where X is the number of creature cards in your
+    // graveyard": read as two tokens, its count then X.
+    let (n, x) = match &k.param {
+        Some(i::KeywordParam::N(i::Amount::N(n))) => (n, None),
+        Some(i::KeywordParam::N(x)) => (&2, Some(x)),
+        _ => return Some(Err("mobilize without an amount".into())),
     };
     const WORDS: [&str; 10] = [
         "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
@@ -13520,9 +13563,26 @@ pub fn mobilize(k: &i::Keyword) -> Option<Result<Triggered, String>> {
     Some(match lines.remove(0).parsed {
         Ok(i::Ability::Triggered {
             trigger,
-            effect,
+            mut effect,
             limits,
-        }) => triggered(&[], &trigger, &effect, &limits),
+        }) => {
+            if let Some(x) = x {
+                // "Sacrifice them" binds the tokens made: the creation is
+                // inside that `With`.
+                let Some(i::Effect::Create { n, .. }) = effect
+                    .iter_mut()
+                    .flat_map(|e| match e {
+                        i::Effect::With { then, .. } => then.iter_mut().collect::<Vec<_>>(),
+                        e => vec![e],
+                    })
+                    .find(|e| matches!(e, i::Effect::Create { .. }))
+                else {
+                    return Some(Err("mobilize read without its tokens".into()));
+                };
+                *n = x.clone();
+            }
+            triggered(&[], &trigger, &effect, &limits)
+        }
         Ok(other) => Err(format!("mobilize read as {}", short(&other))),
         Err(b) => Err(format!("mobilize unread at {}", b.at)),
     })
@@ -13531,14 +13591,18 @@ pub fn mobilize(k: &i::Keyword) -> Option<Result<Triggered, String>> {
 /// CR 702.189a: "Firebending N" means "Whenever this creature attacks,
 /// add N {R}. Until end of combat, you don't lose this mana as steps and
 /// phases end." Read through Insight in those words, N red mana symbols.
-/// `None` if the keyword isn't firebending; a refusal for an N that isn't
-/// a number ("Firebending X, where X is …").
+/// "Firebending X, where X is …" adds X {R} counted as it resolves (CR
+/// 608.2h). `None` if the keyword isn't firebending.
 pub fn firebending(k: &i::Keyword) -> Option<Result<Triggered, String>> {
     if !k.name.eq_ignore_ascii_case("firebending") {
         return None;
     }
-    let Some(i::KeywordParam::N(i::Amount::N(n))) = &k.param else {
-        return Some(Err("firebending of other than a number".into()));
+    // "Firebending X, where X is this creature's power": its X {R} read
+    // as one {R} once for each.
+    let (n, x) = match &k.param {
+        Some(i::KeywordParam::N(i::Amount::N(n))) => (n, None),
+        Some(i::KeywordParam::N(x)) => (&1, Some(x)),
+        _ => return Some(Err("firebending without an amount".into())),
     };
     if !(1..=20).contains(n) {
         return Some(Err(format!("firebending {n}")));
@@ -13560,9 +13624,26 @@ pub fn firebending(k: &i::Keyword) -> Option<Result<Triggered, String>> {
     Some(match lines.remove(0).parsed {
         Ok(i::Ability::Triggered {
             trigger,
-            effect,
+            mut effect,
             limits,
-        }) => triggered(&[], &trigger, &effect, &limits),
+        }) => {
+            if let Some(x) = x {
+                let Some(add) = effect
+                    .iter_mut()
+                    .find(|e| matches!(e, i::Effect::AddMana(i::ManaAdd::Symbols(_))))
+                else {
+                    return Some(Err("firebending read without its add".into()));
+                };
+                let i::Effect::AddMana(i::ManaAdd::Symbols(mana)) = add else {
+                    unreachable!("found")
+                };
+                *add = i::Effect::AddMana(i::ManaAdd::AmountOf {
+                    mana: mana.clone(),
+                    n: x.clone(),
+                });
+            }
+            triggered(&[], &trigger, &effect, &limits)
+        }
         Ok(other) => Err(format!("firebending read as {}", short(&other))),
         Err(b) => Err(format!("firebending unread at {}", b.at)),
     })

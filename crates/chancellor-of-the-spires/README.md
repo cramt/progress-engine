@@ -4084,6 +4084,18 @@ more cards, 1,968 of 3,825 (51.5%), 1,666 of them whole (43.6%)**:
 Forum Necroscribe; Scavenger Regent; Sunset Saboteur; and Tragedy
 Feaster, all whole. The replay is unchanged.
 
+Then firebending and mobilize of an X: "Firebending X, where X is this
+creature's power" adds X {R} and "Mobilize X, where X is the number of
+creature cards in your graveyard" creates X Warriors, each X counted as
+the trigger resolves (CR 608.2h), with nothing done at 0 (CR 609.3). The
+mana kept until end of combat is the add's, counted at the same point of
+the same resolution. "Add X {R}" by an amount of a count or of an
+object's power is read in any spell or triggered ability. **That ran 3
+more cards, 1,971 of 3,825 (51.5%), 1,669 of them whole (43.6%)**:
+Avenger of the Fallen; Firebending Student; and Sun Warriors, all
+whole. Zuko, Firebending Master's experience counters stay refused. The
+replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
