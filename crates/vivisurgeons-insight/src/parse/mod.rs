@@ -1116,7 +1116,11 @@ pub(super) fn flavour_label(p: &mut P) -> Option<String> {
             Tok::Dash => break,
             _ => return None,
         }
-        if label.len() > 6 {
+        // "I've Come Up with a New Recipe! —" (Ignis Scientia): a seventh
+        // word only where the label ends after it ([label-length]).
+        if label.len() > 7
+            || label.len() == 7 && !matches!(p.peek(), Some(Tok::Dash | Tok::Other('!' | '?')))
+        {
             return None;
         }
     }

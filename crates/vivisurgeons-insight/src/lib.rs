@@ -5852,6 +5852,26 @@ mod round_nine_d {
         assert!(!s.contains("IsNow"), "{s}");
     }
 
+    /// Ignis Scientia: "I've Come Up with a New Recipe! —", a flavour word
+    /// of seven words ([label-length]).
+    #[test]
+    fn a_flavour_word_of_seven_words() {
+        let s = bound_tree(
+            "Creature",
+            "I've Come Up with a New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token.",
+        );
+        assert!(
+            s.contains("Labelled { label: \"i've come up with a new recipe!\""),
+            "{s}"
+        );
+        // Near miss: eight words before the dash are no label.
+        let s = bound_tree(
+            "Creature",
+            "I've Come Up with a Very New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token.",
+        );
+        assert!(!s.contains("Labelled"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]
