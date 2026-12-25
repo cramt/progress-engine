@@ -14779,4 +14779,24 @@ mod round_b128 {
         );
         assert!(!c.contains("recruit"), "{c}");
     }
+
+    #[test]
+    fn each_player_who_doesnt_is_who_left_the_may_undone() {
+        // The Death of Gwen Stacy ([who-doesnt], b128).
+        let a = trees(
+            "Enchantment — Saga",
+            "I — Draw a card.\nII — Each player may discard a card. Each player who doesn't loses 3 life.\nIII — Draw a card.",
+        );
+        assert!(
+            a.contains("LoseLife { who: WhoDoesnt(Each), n: N(3) }"),
+            "{a}"
+        );
+        // Near miss: "who doesn't control an Elf" is a condition, not the
+        // "may" left undone.
+        let b = trees(
+            "Creature — Elf Archer",
+            "Whenever this creature attacks, each opponent may draw a card. Each opponent who doesn't control an Elf loses 1 life.",
+        );
+        assert!(!b.contains("WhoDoesnt"), "{b}");
+    }
 }

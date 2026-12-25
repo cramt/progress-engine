@@ -2770,6 +2770,10 @@ fn player(o: &mut Out, p: &Player) {
             player(o, w);
             o.w("who can't");
         }
+        Player::WhoDoesnt(w) => {
+            player(o, w);
+            o.w("who doesn't");
+        }
         Player::Enchanted => o.w("enchanted player"),
         Player::Attacking { who, attacked } => {
             player(o, who);

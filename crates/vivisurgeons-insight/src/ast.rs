@@ -891,6 +891,9 @@ pub enum Player {
     /// "each player who can't": those of them who could not do what an
     /// earlier effect asked.
     WhoCant(Box<Player>),
+    /// "each player who doesn't": those of them who did not do what an
+    /// earlier "may" offered them ([who-doesnt]).
+    WhoDoesnt(Box<Player>),
     /// "enchanted player": the one a Curse is attached to.
     Enchanted,
     /// "each opponent attacking that player".

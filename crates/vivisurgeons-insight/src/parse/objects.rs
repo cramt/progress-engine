@@ -103,6 +103,18 @@ fn player_read(p: &mut P) -> Option<Player> {
         },
         |p| p.words("each player who can't").map(|_| Player::WhoCant(Box::new(Player::Each))),
         |p| p.words("each opponent who can't").map(|_| Player::WhoCant(Box::new(Player::EachOpponent))),
+        // "Each player who doesn't loses 3 life" (The Death of Gwen Stacy):
+        // the "may" before left undone ([who-doesnt]). Only before the
+        // subject's own verb: "each opponent who doesn't control an Elf" is
+        // a condition of its own.
+        |p| {
+            let who = alt!(p;
+                |p| p.words("each player who doesn't").map(|_| Player::Each),
+                |p| p.words("each opponent who doesn't").map(|_| Player::EachOpponent),
+            )?;
+            let verb = p.peek_word().is_some_and(|w| w.ends_with('s') && !matches!(w, "has" | "is" | "was"));
+            verb.then(|| Player::WhoDoesnt(Box::new(who)))
+        },
         |p| {
             p.words("each opponent attacking")?;
             let attacked = player_simple(p)?;
