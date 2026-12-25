@@ -806,7 +806,7 @@ cost: {4}{R}{R}
 = BROKE at "target" after: N(2) : during
 = Loyalty { change: N(-2), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [Controller(Target)], or: None } })], unpreventable: false }] }
 = Loyalty { change: N(-8), effect: [Emblem { who: Target, abilities: [Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Ability), posts: [Not(ThatIs(Filter { alts: [[Ability(Mana)]], kind: Some(Ability), posts: [], or: None }))], or: None } }], ability: Triggered { trigger: When(Activates { who: You, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Copy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: true, except: [] }], limits: [] } }] }] }
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("will kenrith")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Will Kenrith")) }])
 = Static([CanBeCommander])
 
 ## Ruhan of the Fomori

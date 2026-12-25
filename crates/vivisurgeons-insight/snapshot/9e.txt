@@ -38,7 +38,7 @@ cost: {3}{U}
 > Partner with Alisaie Leveilleur (When this creature enters, target player may put Alisaie Leveilleur into their hand from their library, then shuffle.)
 > Vigilance
 > Eukrasia — Whenever you cast your second spell each turn, draw a card.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("alisaie leveilleur")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Alisaie Leveilleur")) }])
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Labelled { label: "eukrasia", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Draw { who: You, n: N(1) }], limits: [] } }
 

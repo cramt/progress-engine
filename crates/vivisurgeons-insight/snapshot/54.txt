@@ -258,7 +258,7 @@ face: Germinate Recruits
 type: Instant
 cost: {2}{W}
 > Create X 2/2 colorless Wizard Soldier creature tokens named Cadet, where X is the amount of life you gained this turn.
-= Spell([Where { then: [CreateNamed { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Colorless], types: ["wizard", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "cadet" }], x: LifeGainedThisTurn(You) }])
+= Spell([Where { then: [CreateNamed { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Colorless], types: ["wizard", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Cadet" }], x: LifeGainedThisTurn(You) }])
 
 ## Ghastly Remains
 face: Ghastly Remains

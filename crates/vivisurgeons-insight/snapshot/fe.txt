@@ -90,7 +90,7 @@ type: Legendary Creature — Dinosaur
 cost: {2}{G}{U}
 > Partner with Owen Grady, Raptor Trainer (When this creature enters, target player may put Owen into their hand from their library, then shuffle.)
 > For each kind of counter on Blue, Loyal Raptor, each other Dinosaur you control enters with a counter of that kind on it.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("owen grady, raptor trainer")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Owen Grady, Raptor Trainer")) }])
 = BROKE at "," after: for each kind of counter on ~
 
 ## Cast Out

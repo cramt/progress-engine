@@ -589,7 +589,7 @@ type: Legendary Creature — Human Assassin
 cost: {2}{B}
 > Partner with Evie Frye (When this creature enters, target player may put Evie into their hand from their library, then shuffle.)
 > Whenever one or more Assassins you control deal combat damage to a player, exile up to one target Assassin card or card with freerunning from your graveyard. If you do, copy it. You may cast the copy.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("evie frye")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Evie Frye")) }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Subtype("assassin")]], kind: Some(Card), posts: [In(Graveyard(You))], or: Some(Filter { alts: [], kind: Some(Card), posts: [WithKeyword("freerunning"), In(Graveyard(You))], or: None }) } }], ability: Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("assassin")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [IfYouDo([Copy { what: Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, may_choose_new_targets: false, except: [] }, May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Copy), posts: [], or: None } }, payment: ManaCost, dur: Permanent }] }])] }], limits: [] } }
 
 ## Jin-Gitaxias, Progress Tyrant

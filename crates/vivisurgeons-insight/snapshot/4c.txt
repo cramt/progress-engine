@@ -85,7 +85,7 @@ face: Boris Devilboon
 type: Legendary Creature — Zombie Wizard
 cost: {3}{B}{R}
 > {2}{B}{R}, {T}: Create a 1/1 black and red Demon creature token named Minor Demon.
-= Activated { cost: [Mana(Mana(["2", "B", "R"])), Tap], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black, Red], types: ["demon", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "minor demon" }], limits: [] }
+= Activated { cost: [Mana(Mana(["2", "B", "R"])), Tap], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black, Red], types: ["demon", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Minor Demon" }], limits: [] }
 
 ## Bottomless Pool // Locker Room
 face: Bottomless Pool
@@ -121,7 +121,7 @@ cost: {1}{G}{W}{U}
 > Whenever Captain Kirk enters or attacks, search your library and/or graveyard for a basic land card or a card named Starship Enterprise, reveal it, and put it into your hand. If you search your library this way, shuffle.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spacecraft"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: true }), has: [], per: None }])
-= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [], kind: Some(Card), posts: [NamedCard("starship enterprise")], or: None }) } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], either: true, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }] }], limits: [] }
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: Some(Filter { alts: [], kind: Some(Card), posts: [NamedCard("Starship Enterprise")], or: None }) } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], either: true, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }] }], limits: [] }
 
 ## Chthonian Nightmare
 face: Chthonian Nightmare
@@ -548,7 +548,7 @@ type: Creature — Human Warrior
 cost: {2}{R}
 > Partner with Proud Mentor (When this creature enters, target player may put Proud Mentor into their hand from their library, then shuffle.)
 > Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest power among tapped creatures your opponents control.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("proud mentor")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Proud Mentor")) }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], x: Greatest { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[State(Tapped), Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } } }], limits: [] }
 
 ## Inspiring Vantage
@@ -580,7 +580,7 @@ face: Liliana's Scorn
 type: Sorcery
 cost: {3}{B}{B}
 > Destroy target creature. You may search your library and/or graveyard for a card named Liliana, Death Mage, reveal it, and put it into your hand. If you search your library this way, shuffle.
-= Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [NamedCard("liliana, death mage")], or: None } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], either: true, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }] }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }])
+= Spell([Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }, May { who: You, then: [With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [NamedCard("Liliana, Death Mage")], or: None } }], then: [Search { who: You, zones: [Library(You), Graveyard(You)], either: true, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }] }, If { order: Leading, cond: ThisWay(Searches { who: You, zone: Library(You) }), then: [Shuffle(You)] }])
 
 ## Longbow Archer
 face: Longbow Archer
@@ -712,7 +712,7 @@ cost: {3}{G}{G}
 > Impending 4—{1}{G}{G} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)
 > Whenever this permanent enters or attacks, create a tapped colorless land token named Everywhere that is every basic land type.
 = Keywords([Keyword { name: "impending", param: Some(NCost { n: N(4), cost: [Mana(Mana(["1", "G", "G"]))] }) }])
-= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [Colorless], types: ["land", "plains", "island", "swamp", "mountain", "forest"], keywords: [], abilities: [], named: None, attacking: None }, name: "everywhere" }], limits: [] }
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [Colorless], types: ["land", "plains", "island", "swamp", "mountain", "forest"], keywords: [], abilities: [], named: None, attacking: None }, name: "Everywhere" }], limits: [] }
 
 ## Oxidda Golem
 face: Oxidda Golem

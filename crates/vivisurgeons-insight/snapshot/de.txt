@@ -713,7 +713,7 @@ cost: {5}{W}
 > Partner with Krav, the Unredeemed (When this creature enters, target player may put Krav into their hand from their library, then shuffle.)
 > Flying
 > At the beginning of each end step, if your team gained life this turn, create two 1/1 white Warrior creature tokens.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("krav, the unredeemed")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Krav, the Unredeemed")) }])
 = Keywords([Keyword { name: "flying", param: None }])
 = BROKE at "gained" after: at the beginning of each end step , if your team
 

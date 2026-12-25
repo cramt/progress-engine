@@ -102,7 +102,7 @@ type: Land
 > {3}, {T}, Sacrifice an artifact: Create a 3/3 colorless Robot Villain artifact creature token named Doombot. Activate only as a sorcery.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None }), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })], then: None }], limits: [] }
-= Activated { cost: [Mana(Mana(["3"])), Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["robot", "villain", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "doombot" }], limits: [SorcerySpeed] }
+= Activated { cost: [Mana(Mana(["3"])), Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Colorless], types: ["robot", "villain", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Doombot" }], limits: [SorcerySpeed] }
 
 ## Champions of the Perfect
 face: Champions of the Perfect
@@ -492,7 +492,7 @@ type: Legendary Creature — Human Druid
 cost: {3}{G}
 > When Jiang Yanggu enters, create Mowu, a legendary 3/3 green Dog creature token.
 > At the beginning of your end step, untap all tokens you control.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Green], types: ["legendary", "dog", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "mowu" }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Green], types: ["legendary", "dog", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Mowu" }], limits: [] }
 = Triggered { trigger: At(EndStep(Yours)), effect: [Untap(Objects { quant: All, filter: Filter { alts: [], kind: Some(Token), posts: [Controller(You)], or: None } })], limits: [] }
 
 ## Jugan Defends the Temple // Remnant of the Rising Star
@@ -1079,7 +1079,7 @@ cost: {1}{U}{B}
 > Partner with Cazur, Ruthless Stalker (When this creature enters, target player may put Cazur into their hand from their library, then shuffle.)
 > Ukkima can't be blocked.
 > When Ukkima leaves the battlefield, it deals X damage to target player and you gain X life, where X is its power.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("cazur, ruthless stalker")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Cazur, Ruthless Stalker")) }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }])
 = Triggered { trigger: When(Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), effect: [Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Player(Target)], unpreventable: false }, GainLife { who: You, n: X }], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }], limits: [] }
 

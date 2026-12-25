@@ -619,7 +619,7 @@ cost: {2}{B}
 > Partner with Yannik, Scavenging Sentinel (When this creature enters, target player may put Yannik into their hand from their library, then shuffle.)
 > Menace
 > Whenever another creature you control leaves the battlefield, if it had one or more counters on it, you draw a card and you lose 1 life.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("yannik, scavenging sentinel")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Yannik, Scavenging Sentinel")) }])
 = Keywords([Keyword { name: "menace", param: None }])
 = Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: InterveningIf(When(Leaves { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), Past(HasCounter { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: None })), effect: [Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }], limits: [] } }
 

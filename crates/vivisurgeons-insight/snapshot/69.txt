@@ -416,7 +416,7 @@ type: Legendary Creature — Vau-N'Akat Advisor
 cost: {1}{U}
 > When Gwyndala enters, create a colorless Equipment artifact token named Neuroflux Heirloom with "Equipped creature gets +1/+1" and equip {2}. Attach it to Gwyndala.
 > {2}: Each Equipment token you control becomes a copy of target Equipment you control until end of turn.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["equipment", "artifact"], keywords: [Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }], abilities: [Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])], named: None, attacking: None }, name: "neuroflux heirloom" }, Attach { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["equipment", "artifact"], keywords: [Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }], abilities: [Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])], named: None, attacking: None }, name: "Neuroflux Heirloom" }, Attach { what: Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }] }], limits: [] }
 = Activated { cost: [Mana(Mana(["2"]))], effect: [BecomesCopy { what: Objects { quant: Each, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Token), posts: [Controller(You)], or: None } }, of: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }, dur: UntilEndOfTurn, except: [] }], limits: [] }
 
 ## Hammerheim Deadeye
@@ -485,7 +485,7 @@ cost: {2}{R}
 > Partner with Kamber, the Plunderer (When this creature enters, target player may put Kamber into their hand from their library, then shuffle.)
 > First strike
 > {2}, Sacrifice an artifact or creature: Goad target creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("kamber, the plunderer")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Kamber, the Plunderer")) }])
 = Keywords([Keyword { name: "first strike", param: None }])
 = Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } })], effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
@@ -501,7 +501,7 @@ face: Marauding Maulhorn
 type: Creature — Beast
 cost: {2}{R}{R}
 > This creature attacks each combat if able unless you control a creature named Advocate of the Beast.
-= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(AttacksEachCombat, YouControl(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NamedCard("advocate of the beast")], or: None } })) }])
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(AttacksEachCombat, YouControl(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NamedCard("Advocate of the Beast")], or: None } })) }])
 
 ## Midvast Protector
 face: Midvast Protector

@@ -368,7 +368,7 @@ cost: {3}{G}
 > Partner with Virtus the Veiled (When this creature enters, target player may put Virtus into their hand from their library, then shuffle.)
 > Vigilance
 > Gorm must be blocked if able, and Gorm must be blocked by two or more creatures if able.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("virtus the veiled")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Virtus the Veiled")) }])
 = Keywords([Keyword { name: "vigilance", param: None }])
 = BROKE at "by" after: ~ must be blocked if able , and ~ must be blocked
 
@@ -1035,7 +1035,7 @@ cost: {2}{U}{B}
 > +1: Create a colorless artifact token named Etherium Cell with "{T}, Sacrifice this token: Add one mana of any color."
 > −2: Target creature gets +X/-X until end of turn, where X is the number of artifacts you control.
 > −7: You get an emblem with "At the beginning of combat on your turn, target artifact you control becomes an artifact creature with base power and toughness 5/5."
-= Loyalty { change: N(1), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["artifact"], keywords: [], abilities: [Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "etherium cell" }] }
+= Loyalty { change: N(1), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["artifact"], keywords: [], abilities: [Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "Etherium Cell" }] }
 = Loyalty { change: N(-2), effect: [Where { then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: MinusX, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }) }] }
 = Loyalty { change: N(-7), effect: [Emblem { who: You, abilities: [Triggered { trigger: At(Combat(Yours)), effect: [Becomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(5), toughness: N(5), signed: false }), types: [Type("artifact"), Type("creature")], gains: [], keeps: OtherTypes, dur: Permanent }], limits: [] }] }] }
 

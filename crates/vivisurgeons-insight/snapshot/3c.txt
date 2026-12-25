@@ -529,7 +529,7 @@ face: Llanowar Mentor
 type: Creature — Elf Spellshaper
 cost: {G}
 > {G}, {T}, Discard a card: Create a 1/1 green Elf Druid creature token named Llanowar Elves. It has "{T}: Add {G}."
-= Activated { cost: [Mana(Mana(["G"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "druid", "creature"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }], named: None, attacking: None }, name: "llanowar elves" }], limits: [] }
+= Activated { cost: [Mana(Mana(["G"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["elf", "druid", "creature"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G"])))], limits: [] }], named: None, attacking: None }, name: "Llanowar Elves" }], limits: [] }
 
 ## Lucent Liminid
 face: Lucent Liminid

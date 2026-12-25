@@ -1072,7 +1072,7 @@ type: Legendary Creature — Human Soldier
 cost: {3}{W}
 > Partner with Silvar, Devourer of the Free (When this creature enters, target player may put Silvar into their hand from their library, then shuffle.)
 > At the beginning of your end step, if you attacked this turn, create a 1/1 white Human Soldier creature token.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("silvar, devourer of the free")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Silvar, Devourer of the Free")) }])
 = Triggered { trigger: InterveningIf(At(EndStep(Yours)), YouAttackedThisTurn), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Unholy Citadel

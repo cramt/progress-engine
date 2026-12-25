@@ -703,7 +703,7 @@ type: Legendary Creature — Human Soldier Scientist
 cost: {1}{R}{G}
 > Partner with Blue, Loyal Raptor
 > {T}: Put your choice of a reach, menace, trample, or haste counter on target Dinosaur. Activate only as a sorcery.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("blue, loyal raptor")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Blue, Loyal Raptor")) }])
 = Activated { cost: [Tap], effect: [PutCounters { n: N(1), kind: OneOf(["reach", "menace", "trample", "haste"]), on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("dinosaur")]], kind: None, posts: [], or: None } } }], limits: [SorcerySpeed] }
 
 ## Pah-Wraith

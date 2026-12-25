@@ -553,7 +553,124 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
     if !spell && !face.text.to_lowercase().contains("roll a d") {
         station_striations(&mut read);
     }
+    printed_names(&mut read, face.name);
     read
+}
+
+/// [printed-name-case]: a name the grammar reads ("a token named Cadet",
+/// "a creature named Hanweir Garrison", "Partner with Pir, Imaginative
+/// Rascal", "meld them into …") is a string the game compares (CR 111.4,
+/// CR 201.2), and the lexer folds every word, so each is given back its
+/// printed case from the line's own text once every pass that compares
+/// names by lexed words has run. A name the text doesn't hold as it was
+/// read stays as read.
+fn printed_names(lines: &mut [Line], face_name: &str) {
+    use ast::{Effect, Keyword, KeywordParam, MeldInto, Objects, Post, Static};
+    use walk::{Visitor, Walk};
+
+    struct Cased<'a>(&'a [char]);
+    impl Cased<'_> {
+        fn fix(&self, name: &mut String) {
+            if let Some(found) = printed_case(self.0, name) {
+                *name = found;
+            }
+        }
+        fn posts(&self, ps: &mut [Post]) {
+            for p in ps {
+                match p {
+                    Post::NamedCard(n) => self.fix(n),
+                    Post::Not(q) => self.posts(std::slice::from_mut(&mut **q)),
+                    _ => {}
+                }
+            }
+        }
+    }
+    impl Visitor for Cased<'_> {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            let mut f = Some(&mut o.filter);
+            while let Some(filter) = f {
+                self.posts(&mut filter.posts);
+                f = filter.or.as_deref_mut();
+            }
+            true
+        }
+        fn ability(&mut self, a: &mut Ability) -> bool {
+            if let Ability::Keywords(ks) = a {
+                for Keyword { param, .. } in ks {
+                    if let Some(KeywordParam::PartnerWith(n)) = param {
+                        self.fix(n);
+                    }
+                }
+            }
+            true
+        }
+        fn effect(&mut self, e: &mut Effect) {
+            match e {
+                Effect::CreateNamed { name, .. } => self.fix(name),
+                Effect::CreateAttached {
+                    name: Some(name), ..
+                } => self.fix(name),
+                Effect::Meld {
+                    into: MeldInto::Named(name) | MeldInto::ShortNameAnd(name),
+                    ..
+                } => self.fix(name),
+                _ => {}
+            }
+        }
+        fn statik(&mut self, s: &mut Static) {
+            if let Static::IsNamed { name, .. } = s {
+                self.fix(name);
+            }
+        }
+    }
+
+    // The card's own short name is `~` in the line and its words in a
+    // token's name ([token-named-after-self]).
+    let short = face_name.split_once(',').map_or(face_name, |(s, _)| s);
+    for l in lines {
+        let text: Vec<char> = l.text.replace('~', short).chars().collect();
+        let mut v = Cased(&text);
+        if let Ok(a) = &mut l.parsed {
+            a.walk(&mut v);
+        }
+        if let Some(a) = &mut l.said {
+            a.walk(&mut v);
+        }
+    }
+}
+
+/// `name`, lexed lower case, as `text` prints it: a run of characters, at
+/// word boundaries, that folds to it, the first capitalised one if any. A
+/// name is printed capitalised, so "put a coil counter on it, then create
+/// … a token named Coil" names "Coil", not the counter's word.
+fn printed_case(text: &[char], name: &str) -> Option<String> {
+    let fold = |c: char| match c {
+        '’' => '\'',
+        c => c.to_lowercase().next().unwrap_or(c),
+    };
+    let want: Vec<char> = name.chars().collect();
+    let word = |c: Option<&char>| c.is_some_and(|c| c.is_alphanumeric());
+    let found: Vec<usize> = (0..text.len().checked_sub(want.len())? + 1)
+        .filter(|&i| {
+            (i == 0 || !word(text.get(i - 1)))
+                && !word(text.get(i + want.len()))
+                && text[i..i + want.len()]
+                    .iter()
+                    .zip(&want)
+                    .all(|(&a, &b)| fold(a) == b)
+        })
+        .collect();
+    let i = found
+        .iter()
+        .copied()
+        .find(|&i| text[i].is_uppercase())
+        .or(found.first().copied())?;
+    Some(
+        text[i..i + want.len()]
+            .iter()
+            .map(|&c| if c == '’' { '\'' } else { c })
+            .collect(),
+    )
 }
 
 /// The threshold of a line that opens with a station symbol, "6+ | …".
@@ -2059,7 +2176,7 @@ mod tests {
         );
         let shown = format!("{a:?}");
         assert!(
-            shown.contains(r#"NamedCard("chandra, flame's catalyst")"#),
+            shown.contains(r#"NamedCard("Chandra, Flame's Catalyst")"#),
             "{shown}"
         );
         // Near miss: a possessive no word of the name follows is not read
@@ -7679,13 +7796,13 @@ mod round_nine_d {
             "Creature",
             "{2}, {T}: Search your library for a card named Festering Newt or Bubbling Cauldron, put it onto the battlefield tapped, then shuffle.",
         );
-        assert!(s.contains("posts: [NamedCard(\"festering newt\")], or: Some(Filter { alts: [], kind: Some(Card), posts: [NamedCard(\"bubbling cauldron\")]"), "{s}");
+        assert!(s.contains("posts: [NamedCard(\"Festering Newt\")], or: Some(Filter { alts: [], kind: Some(Card), posts: [NamedCard(\"Bubbling Cauldron\")]"), "{s}");
         // Near miss: a name of one word either side is one card's name.
         let s = bound_tree(
             "Creature",
             "{2}, {T}: Search your library for a card named Fact or Fiction, put it onto the battlefield tapped, then shuffle.",
         );
-        assert!(s.contains("NamedCard(\"fact or fiction\")"), "{s}");
+        assert!(s.contains("NamedCard(\"Fact or Fiction\")"), "{s}");
     }
 
     /// Monument to Perfection: "becomes …, loses all abilities, and gains
@@ -13106,7 +13223,7 @@ mod round_b76 {
             "Whenever you attack, draw a card. If Some Card and a creature named Phyrexian Dragon Engine are attacking, and you both own and control them, exile them, then meld them into Some Card, Lost to Phyrexia. It enters tapped and attacking.",
         );
         assert!(
-            mishra.contains("alts: [[Type(\"creature\"), State(Attacking)]], kind: None, posts: [NamedCard(\"phyrexian dragon engine\")]"),
+            mishra.contains("alts: [[Type(\"creature\"), State(Attacking)]], kind: None, posts: [NamedCard(\"Phyrexian Dragon Engine\")]"),
             "{mishra}"
         );
         assert!(mishra.contains("OwnAndControl(["), "{mishra}");
@@ -13538,7 +13655,7 @@ mod round_b116 {
     fn named_token_it_has() {
         // Sparkspitter, Rite of the Raging Storm ([token-has-quoted]).
         let spark = trees("Creature", "{R}, {T}, Discard a card: Create a 3/1 red Elemental creature token named Spark Elemental. It has trample, haste, and \"At the beginning of the end step, sacrifice this token.\"");
-        assert!(spark.contains("name: \"spark elemental\""), "{spark}");
+        assert!(spark.contains("name: \"Spark Elemental\""), "{spark}");
         assert!(spark.contains("keywords: [Keyword { name: \"trample\", param: None }, Keyword { name: \"haste\", param: None }], abilities: [Triggered"), "{spark}");
         // Nahiri, the Lithomancer: a keyword after the quoted ability.
         let blade = trees("Legendary Planeswalker", "−10: Create a colorless Equipment artifact token named Stoneforged Blade. It has indestructible, \"Equipped creature gets +5/+5 and has double strike,\" and equip {0}.");
@@ -15266,7 +15383,7 @@ mod round_b126 {
             "At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Some Card's Coil.",
         );
         assert!(
-            a.contains("CreateNamed {") && a.contains("name: \"some card's coil\""),
+            a.contains("CreateNamed {") && a.contains("name: \"Some Card's Coil\""),
             "{a}"
         );
         // Near miss: "named ~" with no possessive is this card's name, and
@@ -15276,6 +15393,28 @@ mod round_b126 {
             "At the beginning of each upkeep, create a 3/3 blue Serpent creature token named Some Card.",
         );
         assert!(!b.contains("name: \"~\""), "{b}");
+    }
+
+    #[test]
+    fn a_name_keeps_its_printed_case() {
+        // Heartstring Puller, Hanweir Battlements ([printed-name-case]).
+        let a = trees(
+            "Creature — Wizard",
+            "When this creature enters, create a 2/2 colorless Wizard Soldier creature token named Cadet.",
+        );
+        assert!(a.contains("name: \"Cadet\""), "{a}");
+        let b = trees(
+            "Sorcery",
+            "Search your library for a card named Hanweir Garrison, reveal it, put it into your hand, then shuffle.",
+        );
+        assert!(b.contains("NamedCard(\"Hanweir Garrison\")"), "{b}");
+        // Near miss: the name's word printed lower case earlier in the line
+        // is the counter's, not the token's name.
+        let c = trees(
+            "Creature — Serpent",
+            "When this creature enters, put a coil counter on it, then create a 1/1 blue Serpent creature token named Coil.",
+        );
+        assert!(c.contains("name: \"Coil\""), "{c}");
     }
 
     #[test]

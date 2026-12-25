@@ -785,7 +785,7 @@ cost: {4}{U}
 > Partner with Rhoda, Geist Avenger (When this creature enters, target player may put Rhoda into their hand from their library, then shuffle.)
 > Flying
 > At the beginning of each combat, tap up to one target creature.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("rhoda, geist avenger")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Rhoda, Geist Avenger")) }])
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: At(Combat(EachTurns)), effect: [Tap(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 

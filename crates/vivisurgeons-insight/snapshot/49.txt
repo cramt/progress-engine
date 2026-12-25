@@ -28,7 +28,7 @@ cost: {2}{R}
 > Partner with Rory Williams (When this creature enters, target player may put Rory into their hand from their library, then shuffle.)
 > Whenever Amy Pond deals combat damage to a player, choose a suspended card you own and remove that many time counters from it.
 > Doctor's companion (You can have two commanders if the other is the Doctor.)
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("rory williams")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Rory Williams")) }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[State(Suspended)]], kind: Some(Card), posts: [Owner(You)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), RemoveCounters { n: ThatMany, kind: "time", from: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 = Keywords([Keyword { name: "doctor's companion", param: None }])
 

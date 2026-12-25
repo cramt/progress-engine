@@ -861,7 +861,7 @@ cost: {R}
 > Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)
 > Heroic — Whenever you cast a spell that targets Rosnakht, create a 0/1 red Kobold creature token named Kobolds of Kher Keep.
 = Keywords([Keyword { name: "battle cry", param: None }])
-= Labelled { label: "heroic", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(1), signed: false }), colors: [Red], types: ["kobold", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "kobolds of kher keep" }], limits: [] } }
+= Labelled { label: "heroic", ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(1), signed: false }), colors: [Red], types: ["kobold", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Kobolds of Kher Keep" }], limits: [] } }
 
 ## Ruination Wurm
 face: Ruination Wurm

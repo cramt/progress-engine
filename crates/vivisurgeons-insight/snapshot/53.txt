@@ -238,7 +238,7 @@ face: David and Carol Marcus, Creators
 type: Legendary Creature — Human Scientist
 cost: {2}{G}
 > When David and Carol Marcus enter, create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "new planet" }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "New Planet" }], limits: [] }
 
 ## Declaration in Stone
 face: Declaration in Stone

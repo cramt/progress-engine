@@ -1055,7 +1055,7 @@ cost: {2}{B}
 > Partner with Gorm the Great (When this creature enters, target player may put Gorm into their hand from their library, then shuffle.)
 > Deathtouch
 > Whenever Virtus deals combat damage to a player, that player loses half their life, rounded up.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("gorm the great")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Gorm the Great")) }])
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [LoseLife { who: That, n: Half { of: LifeTotal(That), round_up: true } }], limits: [] }
 

@@ -421,7 +421,7 @@ cost: {1}{U}{R}
 > First strike
 > Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)
 > Whenever you sacrifice a Clue or Food, put a +1/+1 counter on another target creature you control.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("madame vastra")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Madame Vastra")) }])
 = Keywords([Keyword { name: "first strike", param: None }])
 = Keywords([Keyword { name: "training", param: None }])
 = Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("clue")], [Subtype("food")]], kind: None, posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }

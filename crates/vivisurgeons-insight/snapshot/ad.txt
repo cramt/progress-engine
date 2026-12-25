@@ -585,7 +585,7 @@ type: Legendary Creature — Human Ranger
 cost: {R}{G}{W}
 > When Minsc enters, create Boo, a legendary 1/1 red Hamster creature token with trample and haste.
 > {X}: Until end of turn, target creature you control has base power and toughness X/X and becomes a Giant in addition to its other types. Activate only as a sorcery.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["legendary", "hamster", "creature"], keywords: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None }, name: "boo" }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red], types: ["legendary", "hamster", "creature"], keywords: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None }, name: "Boo" }], limits: [] }
 = BROKE at "a" after: {X} : until end of turn , target creature you control has base power and toughness <pt> and becomes
 
 ## Mischief and Mayhem
@@ -1101,7 +1101,7 @@ cost: {4}{U}
 > Partner with Okaun, Eye of Chaos (When this creature enters, target player may put Okaun into their hand from their library, then shuffle.)
 > At the beginning of combat on your turn, flip a coin until you lose a flip.
 > Whenever a player wins a coin flip, draw a card.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("okaun, eye of chaos")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Okaun, Eye of Chaos")) }])
 = BROKE at "until" after: at the beginning of combat on your turn , flip a coin
 = Triggered { trigger: When(WinsFlip { who: APlayer, won: true }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 

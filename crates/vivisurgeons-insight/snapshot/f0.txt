@@ -945,7 +945,7 @@ cost: {2}{W}
 > Partner with Khorvath Brightflame (When this creature enters, target player may put Khorvath into their hand from their library, then shuffle.)
 > Double strike
 > Dragons your team controls have double strike.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("khorvath brightflame")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Khorvath Brightflame")) }])
 = Keywords([Keyword { name: "double strike", param: None }])
 = BROKE at "." after: dragons your team controls have double strike
 

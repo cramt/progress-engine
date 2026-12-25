@@ -45,7 +45,7 @@ cost: {2}{W}
 > Partner with Alphinaud Leveilleur (When this creature enters, target player may put Alphinaud Leveilleur into their hand from their library, then shuffle.)
 > First strike
 > Dualcast — The second spell you cast each turn costs {2} less to cast.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("alphinaud leveilleur")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Alphinaud Leveilleur")) }])
 = Keywords([Keyword { name: "first strike", param: None }])
 = Labelled { label: "dualcast", ability: Static([CostChange { what: Objects { quant: NthEachTurn { n: 2, of: You }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, by: Mana(["2"]), less: true, per: None }]) }
 

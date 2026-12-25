@@ -678,7 +678,7 @@ cost: {3}{W}
 > Partner with Timin, Youthful Geist (When this creature enters, target player may put Timin into their hand from their library, then shuffle.)
 > Vigilance
 > Whenever a creature an opponent controls becomes tapped, if it isn't being declared as an attacker, put a +1/+1 counter on Rhoda.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("timin, youthful geist")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Timin, Youthful Geist")) }])
 = Keywords([Keyword { name: "vigilance", param: None }])
 = BROKE at "declared" after: whenever a creature an opponent controls becomes tapped , if it isn't being
 

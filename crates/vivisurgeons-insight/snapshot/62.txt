@@ -501,7 +501,7 @@ cost: {3}{G}{G}{U}{U}
 > • Tap target permanent. Its activated abilities can't be activated this turn.
 > • Koma gains indestructible until end of turn.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= Triggered { trigger: At(Upkeep(EachTurns)), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["serpent", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "koma's coil" }], limits: [] }
+= Triggered { trigger: At(Upkeep(EachTurns)), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["serpent", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Koma's Coil" }], limits: [] }
 = BROKE at "activated" after: sacrifice another serpent : choose one — • tap target permanent . its
 
 ## Liliana's Caress
@@ -992,7 +992,7 @@ cost: {2}{G}{W}
 > Partner with Nikara, Lair Scavenger
 > Vigilance
 > When Yannik enters, exile another creature you control until Yannik leaves the battlefield. When you do, distribute X +1/+1 counters among any number of target creatures, where X is the exiled creature's power.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("nikara, lair scavenger")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Nikara, Lair Scavenger")) }])
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* exiled */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], then: [ExileUntilLeaves { what: Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, until: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, WhenYouDo([Where { then: [DistributeCounters { n: X, kind: "+1/+1", among: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], x: PowerOf(Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Exiled)], or: None } }) }])] }], limits: [] }
 

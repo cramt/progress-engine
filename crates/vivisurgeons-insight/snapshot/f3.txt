@@ -538,7 +538,7 @@ face: Goldmeadow Lookout
 type: Creature — Kithkin Spellshaper
 cost: {3}{W}
 > {W}, {T}, Discard a card: Create a 1/1 white Kithkin Soldier creature token named Goldmeadow Harrier. It has "{W}, {T}: Tap target creature."
-= Activated { cost: [Mana(Mana(["W"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["kithkin", "soldier", "creature"], keywords: [], abilities: [Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }], named: None, attacking: None }, name: "goldmeadow harrier" }], limits: [] }
+= Activated { cost: [Mana(Mana(["W"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["kithkin", "soldier", "creature"], keywords: [], abilities: [Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }], named: None, attacking: None }, name: "Goldmeadow Harrier" }], limits: [] }
 
 ## Gorilla Titan
 face: Gorilla Titan
@@ -743,7 +743,7 @@ type: Creature — Human Wizard
 cost: {3}{U}
 > Partner with Ley Weaver (When this creature enters, target player may put Ley Weaver into their hand from their library, then shuffle.)
 > {5}{U}{U}: Target player draws two cards.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("ley weaver")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Ley Weaver")) }])
 = Activated { cost: [Mana(Mana(["5", "U", "U"]))], effect: [Draw { who: Target, n: N(2) }], limits: [] }
 
 ## Lovisa Coldeyes
@@ -767,7 +767,7 @@ cost: {1}{R}{W}
 > Other Mice you control get +1/+1.
 > When Mabel enters, create Cragflame, a legendary colorless Equipment artifact token with "Equipped creature gets +1/+1 and has vigilance, trample, and haste" and equip {2}.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("mouse")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["legendary", "equipment", "artifact"], keywords: [Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }], abilities: [Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], per: None }])], named: None, attacking: None }, name: "cragflame" }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["legendary", "equipment", "artifact"], keywords: [Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }], abilities: [Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], per: None }])], named: None, attacking: None }, name: "Cragflame" }], limits: [] }
 
 ## Madcap Skills
 face: Madcap Skills

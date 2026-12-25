@@ -98,7 +98,7 @@ type: Creature — Elf Warrior
 cost: {3}{W}
 > Partner with Blaring Captain (When this creature enters, target player may put Blaring Captain into their hand from their library, then shuffle.)
 > {2}{W}: Create a 1/1 white Warrior creature token.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("blaring captain")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Blaring Captain")) }])
 = Activated { cost: [Mana(Mana(["2", "W"]))], effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Bone Splinters

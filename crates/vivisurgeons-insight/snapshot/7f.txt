@@ -1062,7 +1062,7 @@ face: Stable Wormhole
 type: Enchantment
 cost: {2}{G}
 > Whenever you attack, create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."
-= Triggered { trigger: When(YouAttack), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "new planet" }], limits: [] }
+= Triggered { trigger: When(YouAttack), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: true, pt: None, colors: [], types: ["planet", "land"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "New Planet" }], limits: [] }
 
 ## Stensia Bloodhall
 face: Stensia Bloodhall

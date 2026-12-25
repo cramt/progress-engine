@@ -96,7 +96,7 @@ type: Creature — Azra Warrior
 cost: {3}{B}
 > Partner with Blaring Recruiter (When this creature enters, target player may put Blaring Recruiter into their hand from their library, then shuffle.)
 > Whenever this creature attacks, attacking Warriors get +1/+1 until end of turn.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("blaring recruiter")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Blaring Recruiter")) }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Attacking), Subtype("warrior")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Brightfield Mustang
@@ -427,7 +427,7 @@ type: Sorcery
 cost: {4}{W}{W}
 > Create three 2/2 colorless Wizard Soldier creature tokens named Cadet. Empower Jace 2. (Put two loyalty counters on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with "[−1]: Surveil 1" and "[−3]: Draw a card.")
 > Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
-= Spell([CreateNamed { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Colorless], types: ["wizard", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "cadet" }, Action { by: None, name: "empower jace", n: Some(N(2)) }])
+= Spell([CreateNamed { who: You, n: N(3), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Colorless], types: ["wizard", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Cadet" }, Action { by: None, name: "empower jace", n: Some(N(2)) }])
 = Keywords([Keyword { name: "basic landcycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Holy Strength
@@ -733,7 +733,7 @@ type: Legendary Creature — Human
 cost: {2}{G}
 > Partner with Toothy, Imaginary Friend (When this creature enters, target player may put Toothy into their hand from their library, then shuffle.)
 > If one or more counters would be put on a permanent your team controls, that many plus one of each of those kinds of counters are put on that permanent instead.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("toothy, imaginary friend")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Toothy, Imaginary Friend")) }])
 = BROKE at "team" after: if one or more counters would be put on a permanent your
 
 ## Pit Keeper

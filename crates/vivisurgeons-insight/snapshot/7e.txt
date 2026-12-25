@@ -951,7 +951,7 @@ cost: {4}{C}
 > Trample
 > This creature gets +1/+1 for each land you control named Wastes.
 = Keywords([Keyword { name: "trample", param: None }])
-= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You), NamedCard("wastes")], or: None } })) }])
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You), NamedCard("Wastes")], or: None } })) }])
 
 ## Warfire Javelineer
 face: Warfire Javelineer

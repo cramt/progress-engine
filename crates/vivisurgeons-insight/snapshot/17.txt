@@ -69,7 +69,7 @@ cost: {1}{B}
 > Partner with Rocksteady, Mutant Marauder (When this creature enters, target player may put Rocksteady into their hand from their library, then shuffle.)
 > Deathtouch
 > Whenever Bebop deals combat damage to a player, you may draw X cards, where X is the number of counters on Bebop. If you do, you lose X life.
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("rocksteady, mutant marauder")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Rocksteady, Mutant Marauder")) }])
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [May { who: You, then: [Draw { who: You, n: X }] }, IfYouDo([LoseLife { who: You, n: X }])], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }) }], limits: [] }
 

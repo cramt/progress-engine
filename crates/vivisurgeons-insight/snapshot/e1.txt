@@ -741,7 +741,7 @@ face: Sliversmith
 type: Artifact Creature — Spellshaper
 cost: {2}
 > {1}, {T}, Discard a card: Create a 1/1 colorless Sliver artifact creature token named Metallic Sliver.
-= Activated { cost: [Mana(Mana(["1"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["sliver", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "metallic sliver" }], limits: [] }
+= Activated { cost: [Mana(Mana(["1"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Colorless], types: ["sliver", "artifact", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Metallic Sliver" }], limits: [] }
 
 ## Soldevi Heretic
 face: Soldevi Heretic

@@ -469,7 +469,7 @@ cost: {3}{B}
 > Partner with Laurine, the Diversion (When this creature enters, target player may put Laurine into their hand from their library, then shuffle.)
 > Lifelink
 > Whenever a creature an opponent controls dies, you gain 1 life and create a Blood token. (It's an artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
-= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("laurine, the diversion")) }])
+= Keywords([Keyword { name: "partner with", param: Some(PartnerWith("Laurine, the Diversion")) }])
 = Keywords([Keyword { name: "lifelink", param: None }])
 = Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } })), effect: [GainLife { who: You, n: N(1) }, Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["blood"], keywords: [], abilities: [], named: Some("blood"), attacking: None } }], limits: [] }
 
@@ -915,7 +915,7 @@ cost: {2}{B}{B}
 > At the beginning of each upkeep, if this enchantment is on the battlefield, each player creates a 2/2 black Zombie creature token with haste named Tombspawn for each creature card in their graveyard.
 > At the beginning of each end step and when this enchantment leaves the battlefield, destroy all tokens created with this enchantment. They can't be regenerated.
 = Keywords([Keyword { name: "cumulative upkeep", param: Some(Cost([Mana(Mana(["1", "B"]))])) }])
-= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Battlefield }), effect: [CreateNamed { who: Each, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None }, name: "tombspawn" }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Battlefield }), effect: [CreateNamed { who: Each, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None }, name: "Tombspawn" }], limits: [] }
 = BROKE at "created" after: at the beginning of each end step and when this enchantment leaves the battlefield , destroy all tokens
 
 ## Triskelion
