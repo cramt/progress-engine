@@ -359,6 +359,12 @@ pub enum Pred {
     /// permanent target's filter reads them from the battlefield
     /// (`Game::legal_targets`), and every other filter from `Seen`.
     Counter(HasCounter),
+    /// "tapped", "untapped": a permanent's status (CR 110.5), not a
+    /// characteristic (CR 110.5a), so no `Chars` carries it and only a
+    /// reader of the battlefield as it is now may say it: a permanent
+    /// target's filter (`lower::Scope::permanent_target`) and an
+    /// intervening "if you control" (`lower::intervening`).
+    Tapped(bool),
 }
 
 /// Whether a permanent has a counter of a kind on it, or any counter for
@@ -455,6 +461,10 @@ pub struct Seen<'a> {
     pub blocking: bool,
     /// The player the source is attacking, or was this combat (CR 508.5).
     pub source_defending: Option<PlayerId>,
+    /// Whether it is tapped, of a permanent on the battlefield now; `None`
+    /// of one seen as it last existed or in the layers, which read no
+    /// status, and of a card elsewhere, which has none (CR 110.5d).
+    pub tapped: Option<bool>,
 }
 
 impl Filter {
@@ -496,6 +506,9 @@ impl Filter {
             Pred::Counter(_) => {
                 unreachable!("a filter read off characteristics never says counters (`lower::objects`, `card_you_control`)")
             }
+            Pred::Tapped(_) => {
+                unreachable!("a filter read off characteristics never says tapped (`lower::peel_tapped`)")
+            }
             _ => false,
         })
     }
@@ -524,6 +537,9 @@ impl Filter {
             Pred::HasKeyword(k) => s.chars.has(*k),
             Pred::LacksKeyword(k) => !s.chars.has(*k),
             Pred::Counter(c) => c.holds(s.counters),
+            Pred::Tapped(t) => s.tapped.expect(
+                "a filter saying tapped is read only of the battlefield now (`lower::peel_tapped`)",
+            ) == *t,
         })
     }
 }

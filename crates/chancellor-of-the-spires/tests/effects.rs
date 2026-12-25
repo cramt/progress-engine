@@ -5083,6 +5083,123 @@ fn the_mana_spent_read_beside_the_mana_value_or_of_no_cast_is_refused() {
     );
 }
 
+/// CR 110.5, 115.1, 601.2c: Deadly Riposte's "target tapped creature".
+/// With only my untapped Savannah Lions out it has no target and isn't
+/// offered; once the Lions attack, tapping, it is, and kills them.
+#[test]
+fn deadly_riposte_targets_only_a_tapped_creature() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 15),
+            ("Deadly Riposte", 15),
+        ],
+        &[("Forest", 60)],
+        &[("Plains", 2), ("Savannah Lions", 1), ("Deadly Riposte", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let riposte = in_hand(&game, ME, "Deadly Riposte").unwrap();
+    assert!(!offered_cast(&game, riposte), "an untapped creature only");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(lions, THEM)]));
+    assert!(game.permanents()[&lions].tapped);
+    assert!(offered_cast(&game, riposte));
+    cast_card(&mut game, riposte, Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Savannah Lions").is_none());
+    assert_eq!(game.player(ME).life(), 22);
+}
+
+/// CR 110.5, 115.1: Asphyxiate's "Destroy target untapped creature.":
+/// my Typhoid Rats, tapped by attacking, aren't a target in the main
+/// phase after combat; untapped the next turn, they are.
+#[test]
+fn asphyxiate_targets_only_an_untapped_creature() {
+    let mut game = deal(
+        &[("Swamp", 36), ("Typhoid Rats", 12), ("Asphyxiate", 12)],
+        &[("Forest", 60)],
+        &[("Swamp", 3), ("Typhoid Rats", 1), ("Asphyxiate", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Typhoid Rats", None);
+    resolve(&mut game);
+    let rats = creature(&game, "Typhoid Rats").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    attack_with(&mut game, &[rats]);
+    assert!(game.permanents()[&rats].tapped);
+    let asphyxiate = in_hand(&game, ME, "Asphyxiate").unwrap();
+    assert!(!offered_cast(&game, asphyxiate), "a tapped creature only");
+    my_next_main(&mut game);
+    assert!(offered_cast(&game, asphyxiate));
+    cast_card(&mut game, asphyxiate, Some(vec![Target::Object(rats)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Typhoid Rats").is_none());
+}
+
+/// CR 603.4, 110.5: Flight-Deck Coordinator's "At the beginning of your
+/// end step, if you control two or more tapped creatures, you gain 2
+/// life." counts creatures tapped now: none after a turn without
+/// attacking, one Savannah Lions tapped by attacking isn't two, and both
+/// Lions are.
+#[test]
+fn flight_deck_coordinator_counts_tapped_creatures() {
+    let mut game = deal(
+        &[
+            ("Plains", 36),
+            ("Savannah Lions", 12),
+            ("Flight-Deck Coordinator", 12),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 3),
+            ("Savannah Lions", 2),
+            ("Flight-Deck Coordinator", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Flight-Deck Coordinator", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "nothing tapped");
+    let lions: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Savannah Lions")
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(lions.len(), 2);
+    my_next_main(&mut game);
+    attack_with(&mut game, &lions[..1]);
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "one tapped creature");
+    my_next_main(&mut game);
+    attack_with(&mut game, &lions);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1);
+    let life = game.player(ME).life();
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 2);
+}
+
 /// CR 603.2: Brineborn Cutthroat's "Whenever you cast a spell during an
 /// opponent's turn" says whose turn as part of its event. A Lightning Bolt
 /// cast in my own main phase doesn't trigger it, one cast in their upkeep

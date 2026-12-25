@@ -6451,7 +6451,7 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     o.filter.posts.retain(|p| *p != Post::DifferentNames);
     let different_names = o.filter.posts.len() < before;
     Ok(Intervening::Control {
-        control: you_control(&o)?,
+        control: you_control_now(&o)?,
         excluding,
         different_names,
     })
@@ -7324,8 +7324,16 @@ impl<'a> Scope<'a> {
         // say them; a target reads them from the battlefield as it is
         // chosen and checked again (CR 601.2c, 608.2b), as `on` does.
         let (o, counted) = peel_counters(o)?;
+        // Deadly Riposte's "target tapped creature": its status (CR
+        // 110.5), read from the battlefield the same way. Of one
+        // alternative only, which `target_filter` takes.
+        let (o, peeled) = match o.filter.alts.len() {
+            1 => peel_tapped(&o),
+            _ => (o, Vec::new()),
+        };
         let with_counters = |mut f: Filter| {
             f.0.extend(counted.iter().cloned().map(Pred::Counter));
+            f.0.extend(peeled.iter().flatten().cloned());
             f
         };
         let o = &o;
@@ -14175,6 +14183,50 @@ fn peel_counters(o: &Objects) -> Result<(Objects, Vec<HasCounter>), String> {
         Some(r) => Err(r),
         None => Ok((o, counted)),
     }
+}
+
+/// The filter without its "tapped" and "untapped", and those, of each of
+/// its alternatives in order: a permanent's status (CR 110.5), which no
+/// `Chars` can answer, so only a reader of the battlefield as it is now
+/// may take them (`Pred::Tapped`).
+fn peel_tapped(o: &Objects) -> (Objects, Vec<Vec<Pred>>) {
+    let mut o = o.clone();
+    let peeled = o
+        .filter
+        .alts
+        .iter_mut()
+        .map(|alt| {
+            let mut preds = Vec::new();
+            alt.retain(|a| match a {
+                Adj::State(i::State::Tapped) => {
+                    preds.push(Pred::Tapped(true));
+                    false
+                }
+                Adj::State(i::State::Untapped) => {
+                    preds.push(Pred::Tapped(false));
+                    false
+                }
+                _ => true,
+            });
+            preds
+        })
+        .collect();
+    (o, peeled)
+}
+
+/// `you_control` of the battlefield as it is now, where "tapped" and
+/// "untapped" can be read (`peel_tapped`): an intervening "if you control
+/// two or more tapped creatures", read as the ability triggers and as it
+/// resolves (CR 603.4).
+fn you_control_now(o: &Objects) -> Result<YouControl, String> {
+    let (o, peeled) = peel_tapped(o);
+    let mut control = you_control(&o)?;
+    // `you_control` makes one filter of each alternative, in order.
+    assert_eq!(control.any_of.len(), peeled.len());
+    for (f, preds) in control.any_of.iter_mut().zip(peeled) {
+        f.0.extend(preds);
+    }
+    Ok(control)
 }
 
 /// Whether a reference's filter only says again what its binder's said:

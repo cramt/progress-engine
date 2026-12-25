@@ -826,6 +826,7 @@ impl Game {
                         source_chosen: None,
                         token: self.battlefield.objects[*o].token,
                         counters: &self.battlefield.objects[*o].counters,
+                        tapped: self.permanents.get(*o).map(|p| p.tapped),
                         attacking: self.battlefield.attacking.contains(*o),
                         blocking: self.battlefield.blocking.contains(*o),
                         source_defending: None,

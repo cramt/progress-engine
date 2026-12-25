@@ -71,6 +71,9 @@ impl Game {
                     // "any other target" below.
                     Pred::Other => object.is_none_or(|s| s != o),
                     Pred::Counter(c) => self.has_counter(o, c),
+                    // CR 110.5: its status, of a permanent on the
+                    // battlefield, which every object here is.
+                    Pred::Tapped(t) => self.permanents[&o].tapped == *t,
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })
             }),
@@ -771,6 +774,7 @@ impl Game {
                 source_chosen: self.battlefield.objects[src].chosen_type.as_ref(),
                 token: self.battlefield.objects[&id].token,
                 counters: &self.battlefield.objects[&id].counters,
+                tapped: self.permanents.get(&id).map(|p| p.tapped),
                 attacking: self.battlefield.attacking.contains(&id),
                 blocking: self.battlefield.blocking.contains(&id),
                 source_defending: self.defending(*src),
@@ -885,6 +889,7 @@ impl Game {
                                         .as_ref(),
                                     token: l.token,
                                     counters: &l.counters,
+                                    tapped: None,
                                     attacking: false,
                                     blocking: false,
                                     source_defending: self.defending(*src),
@@ -1359,6 +1364,7 @@ impl Game {
                             source_chosen: None,
                             token: died.token,
                             counters: &died.counters,
+                            tapped: None,
                             attacking: false,
                             blocking: false,
                             source_defending: self.defending(x),
@@ -1614,6 +1620,7 @@ impl Game {
                             source_chosen: None,
                             token: self.battlefield.objects[id].token,
                             counters: &self.battlefield.objects[id].counters,
+                            tapped: self.permanents.get(id).map(|p| p.tapped),
                             attacking: self.battlefield.attacking.contains(id),
                             blocking: self.battlefield.blocking.contains(id),
                             source_defending: None,
@@ -1912,6 +1919,7 @@ impl Game {
                             .and_then(|x| x.chosen_type.as_ref()),
                         token: self.battlefield.objects[*o].token,
                         counters: &self.battlefield.objects[*o].counters,
+                        tapped: self.permanents.get(*o).map(|p| p.tapped),
                         attacking: self.battlefield.attacking.contains(*o),
                         blocking: self.battlefield.blocking.contains(*o),
                         source_defending: self.defending(source),

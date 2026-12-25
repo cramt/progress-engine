@@ -172,6 +172,7 @@ impl Game {
                                 source_chosen: None,
                                 token: would.objects[*o].token,
                                 counters: &would.objects[*o].counters,
+                                tapped: None,
                                 attacking: would.attacking.contains(*o),
                                 blocking: would.blocking.contains(*o),
                                 source_defending: self.defending(id),
@@ -259,6 +260,7 @@ impl Game {
                     // by `objects`, which refuses a filter over counters, so
                     // this filter never reads them.
                     counters: &would.objects[&id].counters,
+                    tapped: None,
                     attacking: false,
                     blocking: false,
                     source_defending: self.defending(src),
@@ -324,6 +326,7 @@ impl Game {
                         source_chosen: None,
                         token: would.objects[*o].token,
                         counters: &would.objects[*o].counters,
+                        tapped: None,
                         attacking: would.attacking.contains(*o),
                         blocking: would.blocking.contains(*o),
                         source_defending: self.defending(id),

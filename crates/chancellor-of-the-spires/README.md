@@ -1381,8 +1381,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-24 366 of the 500 replay to
-the end and 88.05% of their lines are followed** (27,876 of 31,659), 3
+Worked card by card from there, **on 2026-12-25 367 of the 500 replay to
+the end and 88.12% of their lines are followed** (27,897 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 416 games have no card the engine refuses before any game (from 21). The
@@ -2936,6 +2936,10 @@ if paid, the sacrifice chosen by the lines after it since no line
 prints it, a draw of the card's showing it taken: Reactor Raid's "You
 may sacrifice an artifact or creature. If you do, draw two cards.",
 whose game now stops at Michelangelo's Technique's hidden find.
+And "target tapped creature", a permanent's status read from the
+battlefield as the target is chosen and as it resolves (CR 110.5,
+601.2c, 608.2b): Swift Response's "Destroy target tapped creature.",
+whose game goes to the end.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with
@@ -4170,6 +4174,25 @@ Tackle Artist, Thunderdrum Soloist and Ultros, Obnoxious Octopus, whole,
 and Blazing Bomb and The Prima Vista, which carry an activated ability
 and crew. Tellah, Great Sage's "it deals that much damage" and
 Colorstorm Stallion's copy of itself stay refused. The replay is unchanged.
+
+Then tapped and untapped in a filter. They are a permanent's status (CR
+110.5), not a characteristic (CR 110.5a), and a card off the battlefield
+has none (CR 110.5d), so only a reader of the battlefield as it is now
+says them: a permanent target, Deadly Riposte's "target tapped creature"
+and Asphyxiate's "Destroy target untapped creature.", chosen and checked
+again as it resolves (CR 601.2c, 608.2b), and an intervening "if you
+control two or more tapped creatures" (Flight-Deck Coordinator, Sami,
+Ship's Engineer), read as it triggers and as it resolves (CR 603.4).
+Every other reader still refuses them: the layers keep no status, so
+Adept Watershaper's "Other tapped creatures you control have
+indestructible." stays refused, and so does a count of tapped creatures.
+**That ran 9 more cards, 2,027 of 3,825 (53.0%), 1,719
+of them whole (44.9%)**: Deadly Riposte; Flight-Deck Coordinator;
+Frontline War-Rager; Henchbots; Sami, Ship's Engineer; Summon: Primal
+Garuda; Super Villain Lockup; and U.S.S. Excelsior, Cutting Edge, whole,
+and Sunstar Chaplain, which carries an activated ability. The replay's
+Swift Response, "Destroy target tapped creature.", now runs, and its
+game goes to the end: 367 of the 500.
 
 ## Speed
 
