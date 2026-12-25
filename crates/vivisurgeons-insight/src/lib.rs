@@ -1206,6 +1206,8 @@ fn other_targets(lines: &mut [Line]) {
                 };
                 if o.quant
                     == (Quant::AnyOtherTarget {
+                        n: ast::Amount::N(1),
+                        up_to: false,
                         than: OtherThan::Source,
                     })
                 {
@@ -1242,7 +1244,7 @@ fn other_targets(lines: &mut [Line]) {
                     }
                     before.push(mine);
                 }
-                Quant::AnyOtherTarget { than } => {
+                Quant::AnyOtherTarget { than, .. } => {
                     if before.iter().any(|t| overlap(t, &mine)) {
                         *than = OtherThan::EarlierTargets;
                     }
@@ -5450,7 +5452,10 @@ mod round_nine_d {
             "Sorcery",
             "Some Card deals 2 damage to any target and 1 damage to any other target.",
         );
-        assert!(s.contains("AnyOtherTarget { than: EarlierTargets }"), "{s}");
+        assert!(
+            s.contains("AnyOtherTarget { n: N(1), up_to: false, than: EarlierTargets }"),
+            "{s}"
+        );
         let s = bound_tree(
             "Enchantment — Aura",
             "When this Aura enters, enchanted creature deals damage equal to its power to any other target.",
@@ -5465,7 +5470,10 @@ mod round_nine_d {
             "Creature",
             "Whenever this creature is dealt damage, it deals that much damage to any other target.",
         );
-        assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
+        assert!(
+            s.contains("AnyOtherTarget { n: N(1), up_to: false, than: Source }"),
+            "{s}"
+        );
     }
 
     /// Tymna: "each of your postcombat main phases" is the step "your
@@ -6163,7 +6171,7 @@ mod round_nine_d {
         assert!(
             s.contains("Let { bind: [Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)], or: None } }], ability")
                 && s.contains("Sacrifice { who: You, what: Objects { quant: Bound(0)")
-                && s.contains("AnyOtherTarget { than: EarlierTargets }"),
+                && s.contains("AnyOtherTarget { n: N(1), up_to: false, than: EarlierTargets }"),
             "{s}"
         );
         // Near miss: with no target before it in its own mode, "other" is
@@ -6172,7 +6180,10 @@ mod round_nine_d {
             "Instant",
             "Choose two —\n• Put two +1/+1 counters on target creature you control.\n• Some Card deals 2 damage to any other target.",
         );
-        assert!(s.contains("AnyOtherTarget { than: Source }"), "{s}");
+        assert!(
+            s.contains("AnyOtherTarget { n: N(1), up_to: false, than: Source }"),
+            "{s}"
+        );
         // Near miss: a second effect in the same mode still refers back to
         // its own mode's target.
         let s = bound_tree(
@@ -6231,13 +6242,16 @@ mod round_nine_d {
             "Some Card deals 3 damage to each of two targets.",
         );
         assert!(s.contains("AnyTarget { n: N(2), up_to: false }"), "{s}");
-        // Near miss: "other targets" says what they are other than, which
-        // this node doesn't hold (Drakuseth).
+        // "other targets" says what they are other than, which `AnyTarget`
+        // doesn't hold: `AnyOtherTarget` does (Drakuseth, b129).
         let s = bound_tree(
             "Sorcery",
             "Some Card deals 2 damage to each of up to three other targets.",
         );
-        assert_eq!(s, "[None]");
+        assert!(
+            s.contains("AnyOtherTarget { n: N(3), up_to: true, than: Source }"),
+            "{s}"
+        );
     }
 
     /// Alharu: "each of up to two other target creatures" is those targets
@@ -14819,5 +14833,47 @@ mod round_b128 {
             "Return target permanent card from your graveyard to the battlefield with a hexproof counter and X shield counters on it.",
         );
         assert!(!b.contains("\"shield\""), "{b}");
+    }
+}
+
+#[cfg(test)]
+mod round_b129 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn each_of_up_to_two_other_targets_excludes_the_first_target() {
+        // Drakuseth ([any-other-target], b129): its ruling, "You can't choose
+        // the same target multiple times".
+        let a = trees(
+            "Legendary Creature — Dragon",
+            "Whenever this creature attacks, it deals 4 damage to any target and 3 damage to each of up to two other targets.",
+        );
+        assert!(
+            a.contains("AnyOtherTarget { n: N(2), up_to: true, than: EarlierTargets }"),
+            "{a}"
+        );
+        // Near miss: "other target creatures" is the creature reading, not
+        // "other targets" of any kind.
+        let b = trees(
+            "Legendary Creature — Dragon",
+            "Whenever this creature attacks, it deals 4 damage to any target and 3 damage to each of up to two other target creatures.",
+        );
+        assert!(b.contains("OtherTarget { n: N(2), up_to: true"), "{b}");
+        assert!(!b.contains("AnyOtherTarget { n: N(2)"), "{b}");
     }
 }

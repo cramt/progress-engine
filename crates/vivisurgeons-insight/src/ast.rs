@@ -999,8 +999,11 @@ pub enum Quant {
     /// "any other target": a creature, player, planeswalker or battle other
     /// than the object the sentence named before it (its source, or an
     /// earlier target): `than` says which, as `OtherTarget`'s does
-    /// ([any-other-target]).
+    /// ([any-other-target]). "each of up to two other targets" (Drakuseth)
+    /// is `n: N(2), up_to: true`; `n` and `up_to` as `AnyTarget`'s.
     AnyOtherTarget {
+        n: Amount,
+        up_to: bool,
         than: OtherThan,
     },
     Each,

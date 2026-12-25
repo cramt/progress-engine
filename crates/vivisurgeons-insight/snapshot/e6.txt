@@ -341,7 +341,7 @@ cost: {4}{R}{R}{R}
 > Flying
 > Whenever Drakuseth attacks, Drakuseth deals 4 damage to any target and 3 damage to each of up to two other targets.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "." after: whenever ~ attacks , ~ deals 4 damage to any target and 3 damage to each of up to two other targets
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false }, Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: AnyOtherTarget { n: N(2), up_to: true, than: EarlierTargets }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] }
 
 ## Dripping-Tongue Zubera
 face: Dripping-Tongue Zubera

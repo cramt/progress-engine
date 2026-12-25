@@ -7445,6 +7445,8 @@ impl<'a> Scope<'a> {
             [i::Recipient::Objects(o)]
                 if o.quant
                     == (Quant::AnyOtherTarget {
+                        n: i::Amount::N(1),
+                        up_to: false,
                         than: i::OtherThan::Source,
                     })
                     && o.filter == i::Filter::default() =>

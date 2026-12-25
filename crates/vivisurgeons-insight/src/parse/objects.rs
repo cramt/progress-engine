@@ -2818,7 +2818,7 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             p.words("each of")?;
             let o = objects(p)?;
             // "each of up to two other target creatures" (Alharu) too.
-            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
+            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
         },
         // "two or more of those creatures": some of an earlier noun.
         |p| {
@@ -2920,7 +2920,7 @@ fn objects_read(p: &mut P) -> Option<Objects> {
         |p| p.words("any number of targets").map(|_| Objects { quant: Quant::AnyTarget { n: Amount::AnyAmount, up_to: false }, filter: Filter::default() }),
         // "any other target": other than the object the sentence names
         // before it.
-        |p| p.words("any other target").map(|_| Objects { quant: Quant::AnyOtherTarget { than: OtherThan::Source }, filter: Filter::default() }),
+        |p| p.words("any other target").map(|_| Objects { quant: Quant::AnyOtherTarget { n: Amount::N(1), up_to: false, than: OtherThan::Source }, filter: Filter::default() }),
         // "a Shaman or another Wizard you control": the second alternative is
         // one other than this object, and the posts hold of both.
         |p| {
@@ -2944,8 +2944,13 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             let up_to = p.attempt(|p| p.words("up to")).is_some();
             let n = amount(p)?;
             if n == Amount::N(1) { return None; }
+            // "each of up to two other targets" (Drakuseth): other than the
+            // targets before it ([any-other-target]); `other_targets` sets
+            // `than`.
+            let other = p.attempt(|p| p.word("other")).is_some();
             p.word("targets")?;
-            Some(Objects { quant: Quant::AnyTarget { n, up_to }, filter: Filter::default() })
+            let quant = if other { Quant::AnyOtherTarget { n, up_to, than: OtherThan::Source } } else { Quant::AnyTarget { n, up_to } };
+            Some(Objects { quant, filter: Filter::default() })
         },
         // "up to one other target creature or spell": "other" said before
         // "target" holds of every kind the filter lists.

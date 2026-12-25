@@ -2997,13 +2997,13 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::NFromEach(n)
         | Quant::UpTo(n)
         | Quant::UpToFromEach(n)
-        | Quant::AnyTarget { n, .. } => amount_num(n),
+        | Quant::AnyTarget { n, .. }
+        | Quant::AnyOtherTarget { n, .. } => amount_num(n),
         // "one or more creatures … deals": the verb may agree with "one".
         Quant::AtLeast(Amount::N(1)) => Num::Any,
         Quant::Each
         | Quant::One
         | Quant::Another
-        | Quant::AnyOtherTarget { .. }
         | Quant::SelfOrAnother(_)
         | Quant::SelfOrA(_)
         | Quant::NthEachTurn { .. }
@@ -3307,7 +3307,19 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             n: Amount::AnyAmount,
             ..
         } => o.w("any number of targets"),
-        Quant::AnyOtherTarget { .. } => o.w("any other target"),
+        Quant::AnyOtherTarget {
+            n: Amount::N(1),
+            up_to: false,
+            ..
+        } => o.w("any other target"),
+        Quant::AnyOtherTarget { n: k, up_to, .. } => {
+            syn::each_of(o);
+            if *up_to {
+                o.w("up to");
+            }
+            amount(o, k);
+            o.w("other targets");
+        }
         Quant::AnyTarget {
             n: k @ Amount::Between(..),
             ..
