@@ -61,6 +61,10 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
                 // "hexproof from each of its colors" (Tam, Mindful
                 // First-Year): each object's own ([from-its-colors]).
                 |p| p.words("each of its colors").map(|_| Palette::ColorsOf(Box::new(Objects { quant: Quant::Itself, filter: Filter::default() }))),
+                // "protection from each color among permanents you
+                // control" (Empty-Shrine Kannushi): the colors those
+                // permanents have between them ([colors-among]).
+                |p| { p.words("each color among")?; objects(p).map(|o| Palette::ColorsOf(Box::new(o))) },
             )) {
                 return Some(Keyword { name: "protection".into(), param: Some(KeywordParam::Color(pal)) });
             }

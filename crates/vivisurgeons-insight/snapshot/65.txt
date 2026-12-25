@@ -282,7 +282,7 @@ face: Empty-Shrine Kannushi
 type: Creature — Human Cleric
 cost: {W}
 > This creature has protection from each color among permanents you control.
-= BROKE at "among" after: this creature has protection from each color
+= Static([Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "protection", param: Some(Color(ColorsOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }))) }], per: None }])
 
 ## Exotic Disease
 face: Exotic Disease

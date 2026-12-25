@@ -15760,4 +15760,23 @@ mod round_b134 {
         );
         assert!(!c.contains("NumberOfColors"), "{c}");
     }
+
+    #[test]
+    fn protection_from_each_color_among_permanents_you_control() {
+        // Empty-Shrine Kannushi ([colors-among], b134).
+        let a = trees(
+            "Creature — Human Cleric",
+            "This creature has protection from each color among permanents you control.",
+        );
+        assert!(
+            a.contains("param: Some(Color(ColorsOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)]"),
+            "{a}"
+        );
+        // Near miss: "each of its colors" stays the object's own.
+        let b = trees(
+            "Creature — Human Cleric",
+            "This creature has protection from each of its colors.",
+        );
+        assert!(b.contains("ColorsOf(Objects { quant: Itself"), "{b}");
+    }
 }

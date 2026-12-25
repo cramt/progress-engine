@@ -1373,6 +1373,13 @@ fn keyword(o: &mut Out, k: &Keyword) {
             o.w("protection from each color that's not in your commander's color identity")
         }
         // "protection from the chosen color", "hexproof from that color".
+        // [colors-among]: "protection from each color among permanents you
+        // control".
+        Some(KeywordParam::Color(Palette::ColorsOf(x))) if x.quant == Quant::Plural => {
+            o.w(&k.name);
+            o.w("from each color among");
+            objects(o, x);
+        }
         Some(KeywordParam::Color(pal)) => {
             o.w(&k.name);
             o.w(match pal {
