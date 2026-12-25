@@ -650,7 +650,7 @@ cost: {4}{B}{B}
 > Flying
 > Whenever this creature deals combat damage to a player, each opponent discards a card. Each player who discarded a card with the greatest mana value among cards discarded this way loses life equal to that mana value.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "discarded" after: whenever this creature deals combat damage to a player , each opponent discards a card . each player who
+= BROKE at "loses" after: whenever this creature deals combat damage to a player , each opponent discards a card . each player who discarded a card with the greatest mana value among cards discarded this way
 
 ## Sea Gate
 face: Sea Gate

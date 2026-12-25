@@ -65,7 +65,7 @@ cost: {2}{B}
 > Whenever Azula attacks, you may discard a card. Then you get an experience counter for each player who discarded a card this turn.
 > {2}{B}: Until end of turn, Azula gets +1/+1 for each experience counter you have and gains menace.
 = Keywords([Keyword { name: "firebending", param: Some(N(N(1))) }])
-= BROKE at "discarded" after: whenever ~ attacks , you may discard a card . then you get an experience counter for each player who
+= BROKE at "turn" after: whenever ~ attacks , you may discard a card . then you get an experience counter for each player who discarded a card this
 = BROKE at "menace" after: {2} {B} : until end of turn , ~ gets <pt> for each experience counter you have and gains
 
 ## Banishing Betrayal
@@ -506,7 +506,7 @@ face: Kynaios and Tiro of Meletis
 type: Legendary Creature — Human Soldier
 cost: {R}{G}{W}{U}
 > At the beginning of your end step, draw a card. Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card.
-= BROKE at "didn't" after: at the beginning of your end step , draw a card . each player may put a land card from their hand onto the battlefield , then each opponent who
+= BROKE at "." after: at the beginning of your end step , draw a card . each player may put a land card from their hand onto the battlefield , then each opponent who didn't draws a card
 
 ## Lamplight Phoenix
 face: Lamplight Phoenix

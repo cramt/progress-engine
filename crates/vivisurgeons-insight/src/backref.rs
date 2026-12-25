@@ -1014,6 +1014,24 @@ impl Visitor for Collect {
     }
     fn player(&mut self, p: &mut Player) {
         self.controller_next = matches!(p, Player::ControllerOf(_));
+        // "each player who discarded a card this way" (Borderland
+        // Explorer): the card says which players, and is no object a later
+        // "it" can mean ([who-did-this-way]).
+        if let Player::Who { posts, .. } = p {
+            for q in posts.iter() {
+                let e = match q {
+                    Post::DidThisWay(e) => e,
+                    Post::Not(n) => match &**n {
+                        Post::DidThisWay(e) => e,
+                        _ => continue,
+                    },
+                    _ => continue,
+                };
+                if let Event::Discards { what, .. } = &**e {
+                    self.keyword_objects_next.push(what.clone());
+                }
+            }
+        }
     }
 }
 

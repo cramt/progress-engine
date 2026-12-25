@@ -199,7 +199,7 @@ face: Creeping Dread
 type: Enchantment
 cost: {3}{B}
 > At the beginning of your upkeep, each player discards a card. Each opponent who discarded a card that shares a card type with the card you discarded loses 3 life. (Players reveal the discarded cards simultaneously.)
-= BROKE at "discarded" after: at the beginning of your upkeep , each player discards a card . each opponent who
+= BROKE at "loses" after: at the beginning of your upkeep , each player discards a card . each opponent who discarded a card that shares a card type with the card you discarded
 
 ## Crookshank Kobolds
 face: Crookshank Kobolds

@@ -2861,6 +2861,10 @@ fn did(o: &mut Out, e: &Event) {
             zone(o, z);
         }
         Event::Performs { action, .. } if action.ends_with('e') => o.w(&format!("{action}d")),
+        Event::Discards { what, .. } => {
+            o.w("discarded");
+            objects(o, what);
+        }
         e => event(o, e),
     }
 }
@@ -4918,6 +4922,17 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 counter_kind(o, k);
                 o.w("counter on");
                 syn::it(o);
+            }
+        }
+        // "each opponent who didn't discard a nonland card this way"
+        // (Kroxa, Titan of Death's Hunger).
+        Post::Not(q) if matches!(&**q, Post::DidThisWay(e) if matches!(&**e, Event::Discards { .. })) => {
+            if let Post::DidThisWay(e) = &**q {
+                if let Event::Discards { what, .. } = &**e {
+                    o.w("who didn't discard");
+                    objects(o, what);
+                    o.w("this way");
+                }
             }
         }
         Post::Not(q) => {

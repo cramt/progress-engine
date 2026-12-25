@@ -15523,6 +15523,38 @@ mod round_b129 {
     }
 
     #[test]
+    fn the_players_who_discarded_or_didnt_discard_this_way() {
+        // Kroxa, Titan of Death's Hunger; Strongarm Tactics
+        // ([who-did-this-way], b133).
+        let k = trees(
+            "Legendary Creature — Elder Giant",
+            "Whenever this creature enters or attacks, each opponent discards a card, then each opponent who didn't discard a nonland card this way loses 3 life.",
+        );
+        assert!(
+            k.contains("LoseLife { who: Who { who: EachOpponent, posts: [Not(DidThisWay(Discards { who: That, what: Objects { quant: One, filter: Filter { alts: [[Non(\"land\")]], kind: Some(Card)"),
+            "{k}"
+        );
+        // Borderland Explorer: the discarded card says which players; the
+        // "it" revealed is the land searched for, never that card.
+        let b = trees(
+            "Creature — Elf Scout",
+            "When this creature enters, each player may discard a card. Each player who discarded a card this way may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+        );
+        assert!(
+            b.contains("May { who: Who { who: Each, posts: [DidThisWay(Discards {")
+                && !b.contains("Discards { who: That, what: Objects { quant: Introduced"),
+            "{b}"
+        );
+        // Near miss: "who sacrificed … this way" is not read (Vaevictis
+        // Asmadi's reveal would bind nothing); it fails with a sacrifice arm.
+        let s = trees(
+            "Sorcery",
+            "Each player sacrifices a creature. Each player who sacrificed a creature this way draws two cards.",
+        );
+        assert!(!s.contains("DidThisWay(Sacrifices"), "{s}");
+    }
+
+    #[test]
     fn the_opponents_who_investigated_this_way_did_the_action_the_may_offered() {
         // Wernog, Rider's Chaplain ([who-did-this-way], b129).
         let text = "When this creature enters, each opponent may investigate. You investigate X times, where X is one plus the number of opponents who investigated this way.";

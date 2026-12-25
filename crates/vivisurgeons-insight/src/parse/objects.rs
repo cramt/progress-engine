@@ -127,9 +127,14 @@ fn player_read(p: &mut P) -> Option<Player> {
                 |p| p.words("each opponent").map(|_| Player::EachOpponent),
             )?;
             p.word("who")?;
+            // "each opponent who didn't discard a nonland card this way"
+            // (Kroxa): the players the event left out ([who-did-this-way]).
+            let didnt = p.attempt(|p| p.word("didn't")).is_some();
             let did = did(p, Player::That)?;
             p.words("this way")?;
-            Some(Player::Who { who: Box::new(who), posts: vec![Post::DidThisWay(Box::new(did))] })
+            let post = Post::DidThisWay(Box::new(did));
+            let post = if didnt { Post::Not(Box::new(post)) } else { post };
+            Some(Player::Who { who: Box::new(who), posts: vec![post] })
         },
         |p| p.words("each player").map(|_| Player::Each),
         |p| p.words("each opponent").map(|_| Player::EachOpponent),
@@ -2119,6 +2124,9 @@ pub(super) fn did(p: &mut P, who: Player) -> Option<Event> {
             )?;
             Some(Event::Searches { who: who.clone(), zone })
         },
+        // "each player who discarded a card this way" (Borderland
+        // Explorer) ([who-did-this-way]).
+        |p| { p.one_of(&["discarded", "discard"])?; let what = objects(p)?; Some(Event::Discards { who: who.clone(), what }) },
         // "the number of opponents who investigated this way" (Wernog,
         // Rider's Chaplain): a keyword action in the past, the "may" before
         // taken ([who-did-this-way]).
