@@ -3903,6 +3903,17 @@ of them as cards from exile. **That ran 2 more cards, 1,876 of 3,825
 Knights of Round, both whole. Broadcast Takeover, Day of Black Sun,
 Inspiring Call and Zealous Display now stop at their next node.
 
+Then a search for a number of cards of a stated quality, Planar
+Engineering's "Search your library for four basic land cards", is one
+for up to that many: a player searching a hidden zone for cards with a
+stated quality "isn't required to find some or all of those cards even
+if they're present in that zone" (CR 701.23b). "Two cards" of no
+quality, which must be found (CR 701.23d), and a search that also looks
+in a graveyard stay refused. **That ran 2 more cards, 1,878 of 3,825
+(49.1%), 1,578 of them whole (41.3%)**: Grow from the Ashes and Planar
+Engineering, both whole. The full replay follows 180,613 lines, from
+180,600.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

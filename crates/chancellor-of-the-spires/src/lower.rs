@@ -10931,13 +10931,22 @@ impl<'a> Scope<'a> {
             }
             // "Search your library for up to two basic land cards": a
             // search for one, as many times, none finding what one before
-            // found (CR 701.23a, 701.23d), the cards bound together.
-            [o] if matches!(o.quant, Quant::UpTo(i::Amount::N(_)))
+            // found (CR 701.23a, 701.23h), the cards bound together.
+            // Planar Engineering's "Search your library for four basic land
+            // cards" is the same search: cards of a stated quality in a
+            // hidden zone may go unfound even when they are there (CR
+            // 701.23b). "Two cards", of no quality, must be found (CR
+            // 701.23d), and a graveyard isn't hidden: neither is this.
+            [o] if (matches!(o.quant, Quant::UpTo(i::Amount::N(_)))
+                || matches!(o.quant, Quant::N(i::Amount::N(_)))
+                    && !o.filter.alts.is_empty()
+                    && matches!(then.first(), Some(i::Effect::Search { zones, .. })
+                        if zones.iter().all(|z| matches!(z, i::Zone::Library(_)))))
                 && o.filter.kind == Some(i::Noun::Card)
                 && matches!(then.first(), Some(i::Effect::Search { what, .. })
                     if what.quant == Quant::Introduced(0) && what.filter == i::Filter::default()) =>
             {
-                let Quant::UpTo(i::Amount::N(n)) = o.quant else {
+                let (Quant::UpTo(i::Amount::N(n)) | Quant::N(i::Amount::N(n))) = o.quant else {
                     unreachable!("matched")
                 };
                 let enters = moves_onto_battlefield(then);

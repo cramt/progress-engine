@@ -213,12 +213,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(1, 1)),
         ),
+        // A search of a zone that isn't hidden, beside one that is, for
+        // cards of a quality.
+        "Test Grave Pair" => (
+            "Sorcery",
+            "{0}",
+            "Search your library and graveyard for two basic land cards, put them onto the battlefield, then shuffle.",
+            vec![Color::Black],
+            None,
+        ),
         // Permanents a mass instruction exiled, cast as cards.
         "Test Mass Exile" => (
             "Sorcery",
             "{0}",
             "Exile each creature you control. You may cast those cards for as long as they remain exiled.",
             vec![Color::Blue],
+            None,
+        ),
+        // A search for a number of cards of no stated quality, which
+        // must find that many (CR 701.23d).
+        "Test Two Seeker" => (
+            "Sorcery",
+            "{0}",
+            "Search your library for two cards, put them into your hand, then shuffle.",
+            vec![Color::Black],
             None,
         ),
         // A reference that says more than the mass instruction it names:
@@ -39286,6 +39304,108 @@ fn a_reference_narrowing_what_a_mass_instruction_matched_is_refused() {
     );
 }
 
+/// CR 701.23b: Planar Engineering's "Search your library for four basic
+/// land cards, put them onto the battlefield tapped" may find fewer than
+/// four with more left: one found and then nothing, and one Forest enters
+/// tapped.
+#[test]
+fn a_search_for_four_cards_of_a_quality_may_find_fewer() {
+    let mut game = deal(
+        &[("Forest", 40), ("Planar Engineering", 20)],
+        &[("Swamp", 60)],
+        &[("Forest", 4), ("Planar Engineering", 1)],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Planar Engineering", None);
+    let d = resolve(&mut game);
+    let Decision::Sacrifice { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    step(&mut game, Answer::Sacrifice(legal[..2].to_vec()));
+    let Decision::Search { known, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let forest = known[0];
+    let Decision::Search { known, .. } = step(&mut game, Answer::Find(Found::Card(forest))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(!known.is_empty(), "Forests are left to find");
+    // The other three searches, each of one, find nothing.
+    for _ in 0..3 {
+        let Decision::Search { known, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        assert!(!known.is_empty());
+        step(&mut game, Answer::Find(Found::Nothing));
+    }
+    assert!(!matches!(game.decision(), Decision::Search { .. }));
+    let lands: Vec<bool> = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+        .map(|p| p.tapped)
+        .collect();
+    assert_eq!(lands.len(), 3, "two of four sacrificed, one found");
+    let found = game
+        .permanents()
+        .values()
+        .find(|p| p.card == forest)
+        .expect("found");
+    assert!(found.tapped);
+}
+
+/// CR 701.23d: "Search your library for two cards", of no quality, must
+/// find two, which the search for some of a quality doesn't say: refused.
+#[test]
+fn a_search_for_two_cards_of_no_quality_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Two Seeker"));
+    assert_eq!(refused.expect("refused").node, "With");
+}
+
+/// CR 702.33d, 701.23b: Grow from the Ashes kicked searches for two basic
+/// land cards instead of one, and unkicked for one: two searches, or one,
+/// never both.
+#[test]
+fn grow_from_the_ashes_kicked_searches_for_two_instead_of_one() {
+    let mut game = deal(
+        &[("Forest", 40), ("Grow from the Ashes", 20)],
+        &[("Swamp", 60)],
+        &[("Forest", 5), ("Grow from the Ashes", 1)],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    let grow = in_hand(&game, ME, "Grow from the Ashes").unwrap();
+    for (kicked, searches) in [(false, 1), (true, 2)] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(grow)));
+        let Decision::Kicker { .. } = d else {
+            panic!("{d:?}")
+        };
+        let d = step(&mut game, Answer::Kick(kicked));
+        pay_all(&mut game, d);
+        let mut d = resolve(&mut game);
+        let mut found = 0;
+        while let Decision::Search { known, .. } = d {
+            d = step(&mut game, Answer::Find(Found::Card(known[0])));
+            found += 1;
+        }
+        assert_eq!(found, searches, "kicked: {kicked}");
+        let forests = game
+            .permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+            .count();
+        assert_eq!(forests, 5 + searches);
+    }
+}
+
 /// CR 608.2c: "Other creatures you control get +2/+2 until end of turn.
 /// Put an indestructible counter on each of them." (Summon: Knights of
 /// Round's chapter V): both go to the creatures the first matched, and
@@ -39318,6 +39438,15 @@ fn each_of_them_are_the_other_creatures_the_instruction_matched() {
     assert_eq!(game.counters_on(lions, &indestructible), 1);
     assert_eq!(pt_of(&game, knight), pt(1, 1));
     assert_eq!(game.counters_on(knight, &indestructible), 0);
+}
+
+/// CR 701.23b is of hidden zones: "search your library and graveyard for
+/// two basic land cards" searches one that isn't, where the search allowed
+/// to find fewer doesn't hold: refused.
+#[test]
+fn a_search_of_a_graveyard_for_two_cards_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Grave Pair"));
+    assert_eq!(refused.expect("refused").node, "With");
 }
 
 /// Permanents a mass instruction exiled are held as objects, not cards
