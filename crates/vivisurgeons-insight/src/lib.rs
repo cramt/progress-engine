@@ -14942,4 +14942,22 @@ mod round_b129 {
         );
         assert!(!c.contains("InStep"), "{c}");
     }
+
+    #[test]
+    fn the_opponents_who_investigated_this_way_did_the_action_the_may_offered() {
+        // Wernog, Rider's Chaplain ([who-did-this-way], b129).
+        let text = "When this creature enters, each opponent may investigate. You investigate X times, where X is one plus the number of opponents who investigated this way.";
+        let a = trees("Legendary Creature — Human Cleric", text);
+        assert!(
+            a.contains("DidThisWay(Performs { who: That, action: \"investigate\" })"),
+            "{a}"
+        );
+        assert!(a.contains("Repeat { times: X"), "{a}");
+        // Near miss: a past verb that is no keyword action is not one.
+        let b = trees(
+            "Legendary Creature — Human Cleric",
+            &text.replace("who investigated", "who attacked"),
+        );
+        assert!(!b.contains("Performs"), "{b}");
+    }
 }

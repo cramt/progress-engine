@@ -1163,7 +1163,7 @@ face: Vulcan Mind-Meld
 type: Sorcery
 cost: {U}
 > Target opponent looks at the top card of your library, then exiles it face down. You look at the top two cards of their library, then exile them face down. For each card exiled this way, the player who exiled it may play it for as long as it remains exiled. Mana of any type can be spent to cast spells this way.
-= BROKE at "exiled" after: target opponent looks at the top card of your library , then exiles it face down . you look at the top two cards of their library , then exile them face down . for each card exiled this way , the player who
+= BROKE at "it" after: target opponent looks at the top card of your library , then exiles it face down . you look at the top two cards of their library , then exile them face down . for each card exiled this way , the player who exiled
 
 ## Walking Atlas
 face: Walking Atlas

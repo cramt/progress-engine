@@ -2860,6 +2860,7 @@ fn did(o: &mut Out, e: &Event) {
             syn::did_tense(o, "searched", out(|o| o.verb("search", Num::Any)));
             zone(o, z);
         }
+        Event::Performs { action, .. } if action.ends_with('e') => o.w(&format!("{action}d")),
         e => event(o, e),
     }
 }

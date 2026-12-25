@@ -1046,7 +1046,7 @@ type: Legendary Creature — Human
 cost: {W}{B}
 > When Wernog, Rider's Chaplain enters or leaves the battlefield, each opponent may investigate. Each opponent who doesn't loses 1 life. You investigate X times, where X is one plus the number of opponents who investigated this way.
 > Partner—Friends forever (You can have two commanders if both have this ability.)
-= BROKE at "times" after: when ~ enters or leaves the battlefield , each opponent may investigate . each opponent who doesn't loses 1 life . you investigate x
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }])), effect: [May { who: EachOpponent, then: [Action { by: None, name: "investigate", n: None }] }, LoseLife { who: Who { who: EachOpponent, posts: [WhoDoesnt] }, n: N(1) }, Where { then: [Repeat { times: X, then: [Action { by: None, name: "investigate", n: None }] }], x: Plus(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [DidThisWay(Performs { who: That, action: "investigate" })], or: None } }), 1) }], limits: [] }
 = Keywords([Keyword { name: "partner", param: Some(PartnerText(FriendsForever)) }])
 
 ## With Great Power . . .

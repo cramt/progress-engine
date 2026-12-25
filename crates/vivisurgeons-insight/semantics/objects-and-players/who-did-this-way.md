@@ -1,0 +1,7 @@
+# [who-did-this-way]
+
+**Text:** "each opponent may investigate. Each opponent who doesn't loses 1 life. You investigate X times, where X is one plus the number of opponents who investigated this way." (Wernog, Rider's Chaplain)
+
+**Tree:** `Post::DidThisWay(Event::Performs { who: That, action: "investigate" })` on the opponents counted, as "who drew a card this way" and "who searched a library this way" are `DidThisWay(Draws)` and `DidThisWay(Searches)`; "You investigate X times" is `Repeat { times: X, then: [Action { by: None, name: "investigate" }] }`, the controller's ([you-scry])
+
+**Status:** settled (b129): "this way" is the `May` just before, so the opponents counted are those who took it, the set [who-doesnt]'s `Post::WhoDoesnt` leaves out. A keyword action in the past is read in `objects::did` only for a word that is a keyword action with "d" added (the action ending in "e": investigated, explored, proliferated), and the renderer adds the "d" back. Near miss in `round_b129::the_opponents_who_investigated_this_way_did_the_action_the_may_offered`: "who attacked this way" is refused (fails with the keyword-action check dropped). "You investigate X times" takes "you" before the action in `effects.rs`'s "<action> X times" arm, which [you-scry]'s named rewrite already renders. 1 ability. Unread: Officious Interrogation ("Investigate X times, where X is the total number of creatures those players control", breaks at "total").

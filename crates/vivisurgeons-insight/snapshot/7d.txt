@@ -912,7 +912,7 @@ cost: {3}{B}{R}{G}
 > Flying
 > Whenever Vaevictis Asmadi attacks, for each player, choose target permanent that player controls. Those players sacrifice those permanents. Each player who sacrificed a permanent this way reveals the top card of their library, then puts it onto the battlefield if it's a permanent card.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "sacrificed" after: whenever ~ attacks , for each player , choose target permanent that player controls . those players sacrifice those permanents . each player who
+= BROKE at "a" after: whenever ~ attacks , for each player , choose target permanent that player controls . those players sacrifice those permanents . each player who sacrificed
 
 ## Vampiric Dragon
 face: Vampiric Dragon

@@ -169,7 +169,7 @@ face: Collision of Realms
 type: Sorcery
 cost: {6}{R}
 > Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature into their library this way reveals cards from the top of their library until they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order.
-= BROKE at "shuffled" after: each player shuffles all creatures they own into their library . each player who
+= BROKE at "a" after: each player shuffles all creatures they own into their library . each player who shuffled
 
 ## Conclave Phalanx
 face: Conclave Phalanx

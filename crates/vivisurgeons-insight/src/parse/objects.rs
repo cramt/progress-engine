@@ -2119,6 +2119,15 @@ pub(super) fn did(p: &mut P, who: Player) -> Option<Event> {
             )?;
             Some(Event::Searches { who: who.clone(), zone })
         },
+        // "the number of opponents who investigated this way" (Wernog,
+        // Rider's Chaplain): a keyword action in the past, the "may" before
+        // taken ([who-did-this-way]).
+        |p| {
+            let past = p.peek_word()?;
+            let action = past.strip_suffix('d').filter(|a| a.ends_with('e') && vocab().keyword_actions.contains(*a))?.to_string();
+            p.bump();
+            Some(Event::Performs { who: who.clone(), action })
+        },
     )
 }
 

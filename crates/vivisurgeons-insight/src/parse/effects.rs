@@ -2802,8 +2802,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             }
             p.end_of_clause().then_some(Effect::Action { by: None, name, n: None })
         },
-        // "Proliferate X times": the action, that many times over.
+        // "Proliferate X times": the action, that many times over. "You
+        // investigate X times" (Wernog, Rider's Chaplain) is the same, the
+        // controller's ([you-scry]).
         |p| {
+            p.attempt(|p| p.word("you"));
             let name = p.peek_word()?.to_string();
             if !vocab().keyword_actions.contains(&name) { return None; }
             p.bump();
