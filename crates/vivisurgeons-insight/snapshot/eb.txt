@@ -1089,7 +1089,7 @@ type: Legendary Artifact — Equipment
 cost: {3}
 > Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2. As long as it's red, it has trample.
 > Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "an" after: equipped creature gets <pt> . as long as it's legendary , it gets
+= Let { bind: [/* equipped */ Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Modify { what: Objects { quant: Introduced(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }, AsLongAs { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Supertype("legendary")]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }] }, AsLongAs { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Color(Red)]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: Bound(0) /* equipped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "trample", param: None }], per: None }] }]) }
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["1"]))])) }])
 
 ## Tetsuko Umezawa, Fugitive

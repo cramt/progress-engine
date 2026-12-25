@@ -84,7 +84,7 @@ type: Artifact — Equipment
 cost: {1}{W}
 > Equipped creature gets +2/+0. It gets an additional +0/+2 and has first strike as long as an Equipment named Groom's Finery is attached to a creature you control.
 > Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "an" after: equipped creature gets <pt> . it gets
+= BROKE at "." after: equipped creature gets <pt> . it gets an additional <pt> and has first strike as long as an equipment named groom 's finery is attached to a creature you control
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Canyon Drake
@@ -406,7 +406,7 @@ type: Artifact — Equipment
 cost: {1}{B}
 > Equipped creature gets +2/+0. It gets an additional +0/+2 and has deathtouch as long as an Equipment named Bride's Gown is attached to a creature you control.
 > Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "an" after: equipped creature gets <pt> . it gets
+= BROKE at "." after: equipped creature gets <pt> . it gets an additional <pt> and has deathtouch as long as an equipment named bride 's gown is attached to a creature you control
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## H.E.R.B.I.E. Scout Unit

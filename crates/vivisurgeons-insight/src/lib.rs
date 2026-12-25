@@ -5646,6 +5646,27 @@ mod round_nine_d {
         assert!(s.contains("quant: Made"), "{s}");
     }
 
+    /// Heavy Mattock: a static "it gets an additional +1/+1" is the one
+    /// bonus, beside the first ([static-gets-additional]).
+    #[test]
+    fn static_gets_an_additional_bonus() {
+        let s = bound_tree(
+            "Artifact — Equipment",
+            "As long as equipped creature is a Human, it gets an additional +1/+1.",
+        );
+        assert!(
+            s.contains("then: [Modify { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }]"),
+            "{s}"
+        );
+        // Near miss: "an additional" before no bonus is not one, so the
+        // static's arm takes none of it.
+        let s = bound_tree(
+            "Artifact — Equipment",
+            "As long as equipped creature is a Human, it gets an additional poison counter.",
+        );
+        assert!(s.contains("[None]") && !s.contains("Modify"), "{s}");
+    }
+
     /// Locke, Treasure Hunter: "cast a spell from among those cards" after
     /// "create a Treasure token" casts from the milled cards, never the
     /// token ([cast-from-among-cards]).

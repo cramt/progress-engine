@@ -1037,7 +1037,7 @@ cost: {R}
 > Hellbent — Enchanted creature gets an additional +2/+0 as long as you have no cards in hand.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }])
-= BROKE at "<pt>" after: hellbent — enchanted creature gets an additional
+= Labelled { label: "hellbent", ability: Static([AsLongAs { order: Trailing, cond: PlayerHas { who: You, op: Le, n: 0, what: CardsInHand }, then: [Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }] }]) }
 
 ## Taunting Sliver
 face: Taunting Sliver

@@ -17295,6 +17295,7 @@ fn static_predicate(o: &mut Out, s: &Static) {
         Static::Modify { pt, has, per, .. } => match pt {
             Some(pt) => {
                 o.verb("get", n);
+                syn::additional(o);
                 o.tok(Tok::Pt(*pt));
                 if let Some(per) = per {
                     o.w(if matches!(per, Amount::Every { .. }) {

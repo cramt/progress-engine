@@ -1,0 +1,7 @@
+# [static-gets-additional]
+
+**Text:** "As long as equipped creature is a Human, it gets an additional +1/+1." (Heavy Mattock); "Equipped creature gets +1/+1. As long as it's legendary, it gets an additional +2/+2." (Tenza, Godo's Maul); "Threshold — Enchanted creature gets an additional +2/-2 as long as …" (Patriarch's Desire)
+
+**Tree:** `Static::Modify { pt }` of the bonus as printed, the same node as "gets +1/+1"; the unparse accepts "an additional" through the named rewrite `syn::additional`, as an effect's "get an additional -2/-2" already did
+
+**Status:** settled (b131): a static's bonus applies in layer 7c beside every other one (CR 613.4c), so "an additional +1/+1" is +1/+1 more, on top of the card's own first bonus or another card's, and the word adds nothing to the tree. Where the first bonus is the same card's (Tenza, Bride's Gown), the two are two `Modify`s, both applying while the condition holds. 10 corpus abilities gained at b131 (Akawalli, Divine Sacrament, Heavy Mattock, Patriarch's Desire, Silver-Inlaid Dagger, Strange Augmentation, Taste for Mayhem, Tenza, True-Faith Censer, Zealot's Conviction). Unread: Bride's Gown, Groom's Finery ("has first strike as long as an Equipment named … is attached to a creature you control"), Elenda, Saint of Dusk ("at least 10 greater than your starting life total"), Lethal Exploit ("for each modified creature you controlled as you cast this spell"), which break elsewhere.

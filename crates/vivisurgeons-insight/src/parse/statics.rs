@@ -2084,6 +2084,9 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
         },
         |p| {
             p.verb("get")?;
+            // "it gets an additional +1/+1" (Heavy Mattock): one more bonus
+            // beside the first, as any other is ([static-gets-additional]).
+            p.attempt(|p| p.words("an additional"));
             let pt = pt_signed(p)?;
             let per = p.attempt(|p| {
                 p.words("for each")?;
