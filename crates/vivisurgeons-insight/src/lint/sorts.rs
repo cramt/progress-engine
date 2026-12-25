@@ -672,6 +672,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::DealsCombatDamageTo { .. }
         | Event::DealsDamage(_)
         | Event::IsDealtDamage(_)
+        | Event::IsDealtExcessDamage { .. }
         | Event::PlayerDealtDamage { .. }
         | Event::GainsLife(_)
         | Event::RollsDice { .. }

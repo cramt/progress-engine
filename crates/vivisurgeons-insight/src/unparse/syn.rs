@@ -347,6 +347,12 @@ pub fn as_it_attacks(o: &mut Out) {
 /// "a creature dealt damage this turn", "target creature that was dealt
 /// damage this turn", "opponents who were dealt combat damage this
 /// turn": the same filter, with or without the relative clause.
+/// [dealt-excess-damage]: "X is dealt excess damage" and "excess damage is
+/// dealt to X" (Rhino's Rampage) are one event, said either way.
+pub fn excess_damage_dealt_to(o: &mut Out, dealt: Out, passive: Out) {
+    alt(o, vec![dealt, passive]);
+}
+
 pub fn dealt_relative(o: &mut Out, rest: Out) {
     let with = |w: &[&str]| {
         out(|o| {

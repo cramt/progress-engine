@@ -1302,6 +1302,7 @@ fn trigger_object(e: &Event) -> Option<Objects> {
         | Event::DealsCombatDamage(what)
         | Event::DealsDamage(what)
         | Event::IsDealtDamage(what)
+        | Event::IsDealtExcessDamage { what, .. }
         | Event::Casts { what, .. }
         | Event::Copies { what, .. }
         | Event::WasCast(what)

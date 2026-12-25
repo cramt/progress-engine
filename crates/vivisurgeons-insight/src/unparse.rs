@@ -14198,6 +14198,20 @@ fn event(o: &mut Out, e: &Event) {
             obj_subj(o, x, "are");
             o.w("dealt damage");
         }
+        Event::IsDealtExcessDamage { what, damage } => {
+            let dealt = out(|o| {
+                obj_subj(o, what, "are");
+                o.w("dealt excess");
+                damage_kind(o, *damage);
+            });
+            let passive = out(|o| {
+                o.w("excess");
+                damage_kind(o, *damage);
+                o.w("is dealt to");
+                objects(o, what);
+            });
+            syn::excess_damage_dealt_to(o, dealt, passive);
+        }
         Event::PlayerDealtDamage { who, damage } => {
             if *who == Player::You {
                 o.w("you're");
@@ -14725,6 +14739,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::DealsCombatDamageTo { what: x, .. }
         | Event::DealsDamage(x)
         | Event::IsDealtDamage(x)
+        | Event::IsDealtExcessDamage { what: x, .. }
         | Event::BecomesTapped(x)
         | Event::BecomesCrewed(x)
         | Event::BecomesDesignated { what: x, .. }

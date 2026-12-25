@@ -3,7 +3,7 @@ face: Aegar, the Freezing Flame
 type: Legendary Creature — Giant Wizard
 cost: {1}{U}{R}
 > Whenever a creature or planeswalker an opponent controls is dealt excess damage, if a Giant, Wizard, or spell you controlled dealt damage to it this turn, draw a card.
-= BROKE at "excess" after: whenever a creature or planeswalker an opponent controls is dealt
+= BROKE at "dealt" after: whenever a creature or planeswalker an opponent controls is dealt excess damage , if a giant , wizard , or spell you controlled
 
 ## Aerial Modification
 face: Aerial Modification

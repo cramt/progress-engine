@@ -5006,6 +5006,15 @@ pub enum Event {
     },
     DealsDamage(Objects),
     IsDealtDamage(Objects),
+    /// "Whenever a creature an opponent controls is dealt excess noncombat
+    /// damage" (Fall of Cair Andros), "When excess damage is dealt to the
+    /// creature an opponent controls this way" (Rhino's Rampage): damage
+    /// beyond lethal damage, loyalty or defense was dealt to it (CR 120.10)
+    /// ([dealt-excess-damage]).
+    IsDealtExcessDamage {
+        what: Objects,
+        damage: DamageKind,
+    },
     /// "Whenever you're dealt damage", "When you're dealt combat damage":
     /// one event however many sources deal it at once, its "that many" the
     /// damage dealt to the player in that event, unlike "a source deals

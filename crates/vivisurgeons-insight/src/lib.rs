@@ -15418,6 +15418,35 @@ mod round_b126 {
     }
 
     #[test]
+    fn dealt_excess_damage_is_an_event() {
+        // Magmatic Galleon, Rhino's Rampage ([dealt-excess-damage]).
+        let a = trees(
+            "Artifact — Vehicle",
+            "Whenever one or more creatures your opponents control are dealt excess noncombat damage, create a Treasure token.",
+        );
+        assert!(
+            a.contains("When(IsDealtExcessDamage {") && a.contains("damage: Noncombat"),
+            "{a}"
+        );
+        let b = trees(
+            "Instant",
+            "Target creature you control gets +1/+0 until end of turn. It fights target creature an opponent controls. When excess damage is dealt to the creature an opponent controls this way, destroy up to one target noncreature artifact with mana value 3 or less.",
+        );
+        assert!(
+            b.contains(
+                "WhenThisWay { event: IsDealtExcessDamage { what: Objects { quant: Bound(0)"
+            ),
+            "{b}"
+        );
+        // Near miss: a player is never dealt excess damage (CR 120.10).
+        let c = trees(
+            "Creature — Human",
+            "Whenever an opponent is dealt excess damage, draw a card.",
+        );
+        assert!(!c.contains("IsDealtExcessDamage"), "{c}");
+    }
+
+    #[test]
     fn each_player_reveals_their_own_card() {
         // Duskmantle Seer ([each-player-reveals]): each player's own
         // revealed card, bound inside that player's pass.

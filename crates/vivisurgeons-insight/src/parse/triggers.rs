@@ -319,6 +319,16 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             let damage = damage_kind(p)?;
             Some(Event::PlayerDealtDamage { who: Player::You, damage })
         },
+        // "When excess damage is dealt to the creature an opponent controls
+        // this way" (Rhino's Rampage): the damage said first, the same
+        // event as "is dealt excess damage" ([dealt-excess-damage]).
+        |p| {
+            p.word("excess")?;
+            let damage = damage_kind(p)?;
+            p.words("is dealt to")?;
+            let what = objects(p)?;
+            dealt_player(&what).is_none().then_some(Event::IsDealtExcessDamage { what, damage })
+        },
         // "Whenever a creature you control attacking causes a triggered
         // ability of that creature to trigger" (Firebender Ascension): the
         // ability triggering is the event, its cause said as a gerund
@@ -658,6 +668,13 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         |p| { p.one_of(&["becomes level", "become level"])?; let n = number(p)?; Some(Event::BecomesLevel { what: what.clone(), n }) },
         // A player being dealt damage is one event per damage event, as for
         // "you" ([dealt-damage-player]); a permanent keeps IsDealtDamage.
+        // "is dealt excess noncombat damage" ([dealt-excess-damage]); a
+        // player is never dealt excess damage (CR 120.10 names permanents).
+        |p| {
+            p.one_of(&["is dealt excess", "are dealt excess"])?;
+            let damage = damage_kind(p)?;
+            dealt_player(what).is_none().then(|| Event::IsDealtExcessDamage { what: what.clone(), damage })
+        },
         |p| {
             p.one_of(&["is dealt", "are dealt"])?;
             let damage = damage_kind(p)?;

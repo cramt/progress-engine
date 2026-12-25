@@ -255,7 +255,7 @@ type: Enchantment
 cost: {2}{R}
 > Whenever a creature an opponent controls is dealt excess noncombat damage, amass Orcs X, where X is that excess damage. (Put X +1/+1 counters on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)
 > {7}{R}: This enchantment deals 7 damage to target creature.
-= BROKE at "excess" after: whenever a creature an opponent controls is dealt
+= BROKE at "." after: whenever a creature an opponent controls is dealt excess noncombat damage , amass orcs x , where x is that excess damage
 = Activated { cost: [Mana(Mana(["7", "R"]))], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(7), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] }
 
 ## Fancy Footwork

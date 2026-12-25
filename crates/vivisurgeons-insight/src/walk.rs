@@ -1909,6 +1909,9 @@ impl Walk for Event {
             Event::IsDealtDamage(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::IsDealtExcessDamage { what, .. } => {
+                Walk::walk(what, v);
+            }
             Event::PlayerDealtDamage { who, .. } => {
                 Walk::walk(who, v);
             }

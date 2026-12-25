@@ -742,7 +742,7 @@ face: Rhino's Rampage
 type: Sorcery
 cost: {R/G}
 > Target creature you control gets +1/+0 until end of turn. It fights target creature an opponent controls. When excess damage is dealt to the creature an opponent controls this way, destroy up to one target noncreature artifact with mana value 3 or less.
-= BROKE at "damage" after: target creature you control gets <pt> until end of turn . it fights target creature an opponent controls . when excess
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, /* target2 */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Spell([Modify { what: Objects { quant: Introduced(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }, Fight { a: Objects { quant: Bound(1) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, b: Objects { quant: Introduced(0) /* target2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, WhenThisWay { event: IsDealtExcessDamage { what: Objects { quant: Bound(0) /* target2 */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, damage: Any }, then: [Destroy { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Non("creature"), Type("artifact")]], kind: None, posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } }, no_regen: false }] }]) }
 
 ## Rug of Smothering
 face: Rug of Smothering

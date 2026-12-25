@@ -1153,7 +1153,7 @@ cost: {2}{R}{R}
 > Trample
 > Whenever a creature or planeswalker an opponent controls is dealt excess noncombat damage, Toralf deals damage equal to the excess to any target other than that permanent.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "excess" after: whenever a creature or planeswalker an opponent controls is dealt
+= BROKE at "to" after: whenever a creature or planeswalker an opponent controls is dealt excess noncombat damage , ~ deals damage equal to the excess
 
 ## Toralf, God of Fury // Toralf's Hammer
 face: Toralf's Hammer
