@@ -964,7 +964,7 @@ face: The Queen of Dale
 type: Legendary Creature — Human Noble
 cost: {1}{W}
 > Whenever an opponent casts their first noncreature spell each turn, you recruit. (Draw a card, then discard a card. If you discarded a nonland card, create a 1/1 white Human Soldier creature token.)
-= BROKE at "recruit" after: whenever an opponent casts their first noncreature spell each turn , you
+= Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: NthEachTurn { n: 1, of: That }, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Action { by: None, name: "recruit", n: None }], limits: [] }
 
 ## The Sentry, Golden Guardian
 face: The Sentry, Golden Guardian

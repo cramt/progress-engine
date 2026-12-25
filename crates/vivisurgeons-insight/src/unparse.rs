@@ -9397,7 +9397,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             amount(o, n);
         }
         Effect::Surveil(n) => {
-            o.w("surveil");
+            syn::you_act(o, "surveil");
             amount(o, n);
         }
         Effect::Mill { who, n } => {
@@ -9407,7 +9407,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         Effect::Action { by, name, n } => {
             match by {
                 Some(x) => obj_subj(o, x, name),
-                None => o.w(name),
+                None => syn::you_act(o, name),
             }
             if let Some(n) = n {
                 amount(o, n);

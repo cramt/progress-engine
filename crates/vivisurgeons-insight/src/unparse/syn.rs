@@ -870,6 +870,13 @@ pub fn you_scry(o: &mut Out) {
     any_of(o, &["scry", "you scry"]);
 }
 
+/// [you-scry] (b128): "you recruit" (The Queen of Dale) is "recruit", any
+/// keyword action done by no one else.
+pub fn you_act(o: &mut Out, name: &str) {
+    let you = format!("you {name}");
+    any_of(o, &[name, you.as_str()]);
+}
+
 /// [players-skip]: "Players skip their untap steps" (Stasis) is
 /// "skip each untap step": each player's is skipped (CR 502).
 pub fn players_skip(o: &mut Out, skip: Out) {

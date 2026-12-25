@@ -474,7 +474,7 @@ type: Creature — Centaur Detective
 cost: {3}{G}
 > Parley — Whenever this creature attacks, each player reveals the top card of their library. For each nonland card revealed this way, you investigate. Then each player draws a card.
 > At the beginning of your end step, you may untap all lands you control. If you do, you can't cast spells until your next turn.
-= BROKE at "investigate" after: parley — whenever this creature attacks , each player reveals the top card of their library . for each nonland card revealed this way , you
+= Labelled { label: "parley", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [RevealTop { who: Each, whose: That, n: N(1) }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Non("land")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, then: [Action { by: None, name: "investigate", n: None }] }, Draw { who: Each, n: N(1) }], limits: [] } }
 = Triggered { trigger: At(EndStep(Yours)), effect: [May { who: You, then: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } })] }, IfYouDo([PlayerRestrict { who: You, rule: CantCast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }), dur: UntilYourNextTurn }])], limits: [] }
 
 ## Instill Energy

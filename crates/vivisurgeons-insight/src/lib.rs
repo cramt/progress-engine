@@ -14750,4 +14750,33 @@ mod round_b128 {
         );
         assert!(!b.contains("Graveyard(You)"), "{b}");
     }
+
+    #[test]
+    fn you_doing_a_keyword_action_is_the_action() {
+        // The Queen of Dale ([you-scry], b128): "you recruit" is "recruit".
+        let a = trees(
+            "Legendary Creature — Human Noble",
+            "Whenever an opponent casts their first noncreature spell each turn, you recruit.",
+        );
+        assert!(
+            a.contains("Action { by: None, name: \"recruit\", n: None }"),
+            "{a}"
+        );
+        // "you surveil 1" is the surveil node, not a second encoding.
+        let b = trees(
+            "Enchantment",
+            "When this enchantment enters, you surveil 1.",
+        );
+        assert!(
+            b.contains("Surveil(N(1))") && !b.contains("name: \"surveil\""),
+            "{b}"
+        );
+        // Near miss: "you" takes the verb's plain form only (fails when the
+        // form is not checked).
+        let c = trees(
+            "Legendary Creature — Human Noble",
+            "Whenever an opponent casts their first noncreature spell each turn, you recruits.",
+        );
+        assert!(!c.contains("recruit"), "{c}");
+    }
 }
