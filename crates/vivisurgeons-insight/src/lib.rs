@@ -15656,4 +15656,38 @@ mod round_b134 {
             "{b}"
         );
     }
+
+    #[test]
+    fn what_a_pass_mills_first_is_bound_in_the_pass() {
+        // Sivriss, Nightmare Speaker ([made-in-pass], b134): the card
+        // milled for this opponent, not every pass's card.
+        let a = trees(
+            "Legendary Creature — Human Warlock",
+            "{T}, Sacrifice another creature or an artifact: For each opponent, you mill a card, then return that card from your graveyard to your hand unless that player pays 3 life.",
+        );
+        assert!(
+            a.contains("then: [With { bind: [Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Mill"),
+            "{a}"
+        );
+        // Near miss: a first effect that makes nothing leaves the binder
+        // where it was; the milled card is not the life gained.
+        let b = trees(
+            "Legendary Creature — Human Warlock",
+            "{T}: For each opponent, you gain 1 life, then mill a card, then return that card from your graveyard to your hand unless that player pays 3 life.",
+        );
+        assert!(!b.contains("then: [With { bind: [Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [GainLife"), "{b}");
+    }
+
+    #[test]
+    fn otherwise_binds_its_found_card_inside_itself() {
+        // Dire-Strain Rampage ([branch-binds], b134): the one basic land
+        // card is found only when no land was destroyed, so its binder is
+        // inside the `Otherwise`, which stays right after its `If`.
+        let a = trees(
+            "Sorcery",
+            "Destroy target artifact, enchantment, or land. If a land was destroyed this way, its controller may search their library for up to two basic land cards, put them onto the battlefield tapped, then shuffle. Otherwise, its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+        );
+        assert!(a.contains("] }] }] }, Otherwise([May"), "{a}");
+        assert!(!a.contains("then: [Otherwise("), "{a}");
+    }
 }

@@ -1176,6 +1176,22 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         unreachable!("matched above");
     };
     let ids = bind_ids(bind);
+    // "For each opponent, you mill a card, then return that card … unless
+    // that player pays 3 life" (Sivriss, Nightmare Speaker): what the
+    // body's first effect makes, said by what follows it, is made once per
+    // pass ([made-in-pass]). Only a `Made` binder, and only from a maker:
+    // a described binder is said where it is introduced.
+    let all_made = bind.iter().all(|o| o.quant == Quant::Made);
+    let opens = |body: &[Effect]| match body {
+        [first, ..] if says(first, &ids, true) => true,
+        [first, rest @ ..] => {
+            all_made
+                && crate::backref::made(first).is_some()
+                && !says(first, &ids, false)
+                && rest.iter().any(|e| says(e, &ids, false))
+        }
+        _ => false,
+    };
     // A target is chosen as its trigger is put on the stack, once
     // ([loop-target]), unless it names the pass's player ([pass-target]).
     let movable = ids.len() == bind.len()
@@ -1185,7 +1201,7 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
         && match leading_loop(then) {
             Some(Effect::ForEach {
                 each, then: body, ..
-            }) => !says(each, &ids, false) && body.first().is_some_and(|f| says(f, &ids, true)),
+            }) => !says(each, &ids, false) && opens(body),
             // "For each card type, you may put a card of that type from
             // among the revealed cards into your hand" (Atraxa, Grand
             // Unifier): the loop has no object of its own.
@@ -1195,9 +1211,7 @@ fn into_loops(es: &mut Vec<Effect>, fresh: &mut usize) {
             // "For each Redhorn Pass vote, search your library for a basic
             // land card and put it onto the battlefield tapped" (Travel
             // Through Caradhras): each pass searches again.
-            Some(Effect::Repeat { times, then: body }) => {
-                !says(times, &ids, false) && body.first().is_some_and(|f| says(f, &ids, true))
-            }
+            Some(Effect::Repeat { times, then: body }) => !says(times, &ids, false) && opens(body),
             _ => false,
         };
     if !movable {
@@ -1571,12 +1585,16 @@ fn made_in_trigger(es: &mut Vec<Effect>, ids: &BTreeSet<usize>) {
 }
 
 /// A branch of `e` that happens only on some resolutions: a mode, an
-/// option taken or declined, an "if" whose condition is true. Its list of
+/// option taken or declined, an "if" whose condition is true, the
+/// "Otherwise" after it. Its list of
 /// effects, and whether `e` says anything outside its lists.
 fn branches(e: &mut Effect) -> Vec<&mut Vec<Effect>> {
     match e {
         Effect::Modal { modes, .. } => modes.iter_mut().collect(),
-        Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::IfYouDont(then) => vec![then],
+        Effect::May { then, .. }
+        | Effect::IfYouDo(then)
+        | Effect::IfYouDont(then)
+        | Effect::Otherwise(then) => vec![then],
         Effect::If { then, .. } | Effect::Instead { then, .. } => vec![then],
         _ => Vec::new(),
     }
