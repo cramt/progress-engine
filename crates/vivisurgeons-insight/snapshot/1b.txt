@@ -281,7 +281,7 @@ type: Artifact Creature — Phyrexian Construct
 cost: {3}{W}
 > When this creature enters, put a +1/+1 counter on each of any number of target creatures and a charge counter on each of any number of target artifacts.
 > {1}, {T}, Sacrifice another artifact: Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)
-= BROKE at "." after: when this creature enters , put a <pt> counter on each of any number of target creatures and a charge counter on each of any number of target artifacts
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "charge", on: Objects { quant: AnyNumberOfTarget, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } } }], limits: [] }
 = Activated { cost: [Mana(Mana(["1"])), Tap, Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })], effect: [Action { by: None, name: "proliferate", n: None }], limits: [] }
 
 ## Final Act

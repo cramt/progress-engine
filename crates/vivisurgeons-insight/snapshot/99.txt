@@ -855,7 +855,7 @@ face: Trygon Prime
 type: Creature — Tyranid
 cost: {2}{G}{U}
 > Subterranean Assault — Whenever this creature attacks, put a +1/+1 counter on it and a +1/+1 counter on up to one other target attacking creature. That creature can't be blocked this turn.
-= BROKE at "." after: subterranean assault — whenever this creature attacks , put a <pt> counter on it and a <pt> counter on up to one other target attacking creature
+= Labelled { label: "subterranean assault", ability: Let { bind: [/* target */ Objects { quant: OtherTarget { n: N(1), up_to: true, than: Source }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] } } }
 
 ## Tunnel Ignus
 face: Tunnel Ignus

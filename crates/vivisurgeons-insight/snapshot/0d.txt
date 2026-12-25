@@ -796,7 +796,7 @@ face: Serrated Biskelion
 type: Artifact Creature — Construct
 cost: {3}
 > {T}: Put a -1/-1 counter on this creature and a -1/-1 counter on target creature.
-= BROKE at "." after: {T} : put a <pt> counter on this creature and a <pt> counter on target creature
+= Activated { cost: [Tap], effect: [PutCounters { n: N(1), kind: "-1/-1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "-1/-1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Sighted-Caste Sorcerer
 face: Sighted-Caste Sorcerer

@@ -298,7 +298,7 @@ face: Evolutionary Escalation
 type: Enchantment
 cost: {1}{G}
 > At the beginning of your upkeep, put three +1/+1 counters on target creature you control and three +1/+1 counters on target creature an opponent controls.
-= BROKE at "." after: at the beginning of your upkeep , put three <pt> counters on target creature you control and three <pt> counters on target creature an opponent controls
+= Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(3), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }, PutCounters { n: N(3), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } } }], limits: [] }
 
 ## Ferropede
 face: Ferropede

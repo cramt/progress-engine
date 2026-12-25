@@ -5872,6 +5872,28 @@ mod round_nine_d {
         assert!(!s.contains("Labelled"), "{s}");
     }
 
+    /// Claim the Kingdom-kin: "put a +1/+1 counter on target creature you
+    /// control and a plan counter on this enchantment" is two puts, one
+    /// verb ([put-and-put]).
+    #[test]
+    fn put_counters_on_one_and_counters_on_another() {
+        let s = bound_tree(
+            "Enchantment",
+            "Whenever a land you control enters, put a +1/+1 counter on target creature you control and a plan counter on this enchantment.",
+        );
+        assert!(
+            s.contains("effect: [PutCounters { n: N(1), kind: \"+1/+1\", on: Objects { quant: Target { n: N(1), up_to: false }")
+                && s.contains("PutCounters { n: N(1), kind: \"plan\", on: Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: more after the second put is no pair this rule reads.
+        let s = bound_tree(
+            "Enchantment",
+            "Whenever a land you control enters, put a +1/+1 counter on target creature you control and a plan counter on this enchantment for each Forest you control.",
+        );
+        assert!(!s.contains("kind: \"plan\""), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]

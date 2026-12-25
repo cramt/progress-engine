@@ -551,6 +551,25 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::Create { who, n: n2, token: t2 },
             ])
         },
+        // "put a +1/+1 counter on target creature you control and a plan
+        // counter on this enchantment" (Landfall lines): one verb, two puts
+        // ([put-and-put]).
+        |p| {
+            let put = |p: &mut P| -> Option<Effect> {
+                let n = super::amounts::amount_a(p)?;
+                let kind = super::mana::counter_kind(p)?;
+                p.one_of(&["counters", "counter"])?;
+                p.word("on")?;
+                let on = objects(p)?;
+                Some(Effect::PutCounters { n, kind, on })
+            };
+            p.word("put")?;
+            let a = put(p)?;
+            p.word("and")?;
+            let b = put(p)?;
+            if !matches!(p.peek(), Some(Tok::Period | Tok::Comma) | None) { return None; }
+            Some(vec![a, b])
+        },
         // "Tap and goad the chosen creatures" (Fell Beast's Shriek), "Untap
         // and goad that creature" (Besmirch): both verbs act on the object
         // ([tap-and-act]).

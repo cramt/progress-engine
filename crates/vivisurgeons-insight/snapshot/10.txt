@@ -1281,5 +1281,5 @@ face: X-23, Deadly Weapon
 type: Legendary Creature — Mutant Berserker Hero
 cost: {2}{G}
 > Whenever another Mutant you control enters, put a +1/+1 counter on that creature and a +1/+1 counter on X-23.
-= BROKE at "." after: whenever another mutant you control enters , put a <pt> counter on that creature and a <pt> counter on ~
+= Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Subtype("mutant")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 

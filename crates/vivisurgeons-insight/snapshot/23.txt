@@ -829,7 +829,7 @@ face: Stand Together
 type: Instant
 cost: {3}{G}{G}
 > Put two +1/+1 counters on target creature and two +1/+1 counters on another target creature.
-= BROKE at "." after: put two <pt> counters on target creature and two <pt> counters on another target creature
+= Spell([PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }])
 
 ## Steelclad Spirit
 face: Steelclad Spirit

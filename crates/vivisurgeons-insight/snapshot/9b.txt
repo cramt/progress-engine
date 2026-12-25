@@ -105,7 +105,7 @@ face: Captain America, Team Leader
 type: Legendary Creature — Human Soldier Hero
 cost: {R}{W}{U}
 > Whenever another Hero you control enters, it gains vigilance and haste until end of turn. Put a +1/+1 counter on that Hero and a +1/+1 counter on Captain America.
-= BROKE at "." after: whenever another hero you control enters , it gains vigilance and haste until end of turn . put a <pt> counter on that hero and a <pt> counter on ~
+= Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "vigilance", param: None }, Keyword { name: "haste", param: None }], dur: UntilEndOfTurn }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Subtype("hero")]], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Cavalier of Night
 face: Cavalier of Night

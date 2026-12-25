@@ -106,7 +106,7 @@ face: Brokers Ascendancy
 type: Enchantment
 cost: {G}{W}{U}
 > At the beginning of your end step, put a +1/+1 counter on each creature you control and a loyalty counter on each planeswalker you control.
-= BROKE at "." after: at the beginning of your end step , put a <pt> counter on each creature you control and a loyalty counter on each planeswalker you control
+= Triggered { trigger: At(EndStep(Yours)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }, PutCounters { n: N(1), kind: "loyalty", on: Objects { quant: Each, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Burning Prophet
 face: Burning Prophet

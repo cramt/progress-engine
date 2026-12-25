@@ -435,7 +435,7 @@ face: Juniper Order Ranger
 type: Creature — Human Knight Ranger
 cost: {3}{G}{W}
 > Whenever another creature you control enters, put a +1/+1 counter on that creature and a +1/+1 counter on this creature.
-= BROKE at "." after: whenever another creature you control enters , put a <pt> counter on that creature and a <pt> counter on this creature
+= Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Kashi-Tribe Reaver
 face: Kashi-Tribe Reaver

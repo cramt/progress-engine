@@ -6704,6 +6704,42 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 continue;
             }
         }
+        // "put a +1/+1 counter on target creature you control and a plan
+        // counter on this enchantment": one verb for two puts
+        // ([put-and-put]).
+        if let (
+            Effect::PutCounters { n, kind, .. },
+            Some(Effect::PutCounters {
+                n: n2,
+                kind: k2,
+                on: on2,
+            }),
+        ) = (e, es.get(i + 1))
+        {
+            let plain = |n: &Amount, k: &CounterKind| {
+                !is_measure(n) && !matches!(k, CounterKind::OneOf(_) | CounterKind::Chosen)
+            };
+            if plain(n, kind) && plain(n2, k2) {
+                let next = out(|o| effect(o, &es[i + 1], &cx));
+                let apart = out(|o| {
+                    o.add(full.clone());
+                    syn::joiner(o, false);
+                    o.add(next);
+                });
+                let joined = out(|o| {
+                    o.add(full.clone());
+                    o.w("and");
+                    amount_a(o, n2);
+                    counter_noun(o, k2, amount_num(n2));
+                    o.w("on");
+                    objects(o, on2);
+                });
+                syn::gapped(o, apart, joined);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
         // "choose target opponent and up to one target creature they
         // control": one verb for a target player and a target object
         // ([choose-player-and-target]).

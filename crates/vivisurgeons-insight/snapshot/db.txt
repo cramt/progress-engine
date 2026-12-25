@@ -651,7 +651,7 @@ face: River Heralds' Boon
 type: Instant
 cost: {1}{G}
 > Put a +1/+1 counter on target creature and a +1/+1 counter on up to one target Merfolk.
-= BROKE at "." after: put a <pt> counter on target creature and a <pt> counter on up to one target merfolk
+= Spell([PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Subtype("merfolk")]], kind: None, posts: [], or: None } } }])
 
 ## Root Greevil
 face: Root Greevil

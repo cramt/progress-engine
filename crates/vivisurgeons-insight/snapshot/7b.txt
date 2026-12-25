@@ -241,7 +241,7 @@ face: Drillworks Mole
 type: Artifact Creature — Mole
 cost: {1}
 > {2}, {T}: Put a +1/+1 counter on this creature and a +1/+1 counter on up to one target commander creature you control.
-= BROKE at "." after: {2} , {T} : put a <pt> counter on this creature and a <pt> counter on up to one target commander creature you control
+= Activated { cost: [Mana(Mana(["2"])), Tap], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Driver of the Dead
 face: Driver of the Dead
