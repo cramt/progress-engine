@@ -15418,6 +15418,33 @@ mod round_b126 {
     }
 
     #[test]
+    fn each_player_reveals_their_own_card() {
+        // Duskmantle Seer ([each-player-reveals]): each player's own
+        // revealed card, bound inside that player's pass.
+        let a = trees(
+            "Creature — Vampire Shaman",
+            "At the beginning of your upkeep, each player reveals the top card of their library, loses life equal to that card's mana value, then puts it into their hand.",
+        );
+        assert!(
+            a.contains("ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player)")
+                && a.contains("then: [With { bind: [Objects { quant: Made")
+                && a.contains("RevealTop { who: That, whose: That")
+                && a.contains("LoseLife { who: That"),
+            "{a}"
+        );
+        // Near miss: a clause after the reveal with another subject is no
+        // clause of each player's pass, so the revealed cards stay one pile.
+        let b = trees(
+            "Creature — Merfolk Wizard",
+            "{U}, {T}: Each player reveals the top card of their library. You may put the revealed cards into their owners' graveyards.",
+        );
+        assert!(
+            b.contains("RevealTop { who: Each") && !b.contains("ForEach"),
+            "{b}"
+        );
+    }
+
+    #[test]
     fn a_permission_to_play_cards_exiled_with_this_is_from_exile() {
         // Nightveil Specter, Rogue Class ([play-exiled-with]).
         let linked = "posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }";

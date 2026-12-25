@@ -3787,6 +3787,45 @@ fn player_loop_objects(who: &Player) -> Option<Objects> {
     })
 }
 
+/// The player a clause of an each-player reveal's pass is said by
+/// ([each-player-reveals]): the clauses "each player" continues there.
+fn pass_subject_mut(e: &mut Effect) -> Option<&mut Player> {
+    match e {
+        Effect::RevealTop { who, .. }
+        | Effect::LoseLife { who, .. }
+        | Effect::Performed { by: who, .. }
+        | Effect::May { who, .. } => Some(who),
+        _ => None,
+    }
+}
+
+fn pass_subject(e: &Effect) -> Option<&Player> {
+    match e {
+        Effect::RevealTop { who, .. }
+        | Effect::LoseLife { who, .. }
+        | Effect::Performed { by: who, .. }
+        | Effect::May { who, .. } => Some(who),
+        _ => None,
+    }
+}
+
+/// Whether a clause says back what was revealed: "that card", "it", "the
+/// rest", "cards revealed this way".
+fn says_revealed(e: &Effect) -> bool {
+    struct Says(bool);
+    impl crate::walk::Visitor for Says {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 |= matches!(o.quant, Quant::Unresolved(_))
+                || o.filter.posts.contains(&Post::Marked(Marked::Revealed));
+            true
+        }
+    }
+    let mut e = e.clone();
+    let mut s = Says(false);
+    crate::walk::Walk::walk(&mut e, &mut s);
+    s.0
+}
+
 /// "Each player creates a 0/0 … Fractal creature token and puts a number of
 /// +1/+1 counters on it equal to …" (Oversimplify): each player puts the
 /// counters on the token that player created, so the two clauses are one
@@ -3814,6 +3853,46 @@ pub fn each_player_creates(es: &mut Vec<Effect>) {
     };
     let mut i = 0;
     while i + 1 < es.len() {
+        // "each player reveals the top card of their library, loses life
+        // equal to that card's mana value, then puts it into their hand"
+        // (Duskmantle Seer), "Each player reveals the top five cards of
+        // their library, puts all land cards revealed this way onto the
+        // battlefield tapped, and exiles the rest" (Clear the Land): each
+        // player's own revealed cards, so the reveal and every clause after
+        // it with the same subject are one pass per player
+        // ([each-player-reveals]).
+        if let Effect::RevealTop {
+            who,
+            whose: Player::That,
+            ..
+        } = &es[i]
+        {
+            if let Some(each) = player_loop_objects(who) {
+                let who = who.clone();
+                let run = es[i + 1..]
+                    .iter()
+                    .take_while(|e| pass_subject(e) == Some(&who))
+                    .count();
+                if run > 0 && es[i + 1..=i + run].iter().any(says_revealed) {
+                    let mut then: Vec<Effect> = es.drain(i..=i + run).collect();
+                    for e in then.iter_mut() {
+                        if let Some(w) = pass_subject_mut(e) {
+                            *w = Player::That;
+                        }
+                    }
+                    es.insert(
+                        i,
+                        Effect::ForEach {
+                            order: ClauseOrder::Leading,
+                            each,
+                            then,
+                        },
+                    );
+                    i += 1;
+                    continue;
+                }
+            }
+        }
         let pair = match (&es[i], &es[i + 1]) {
             (Effect::Create { who, .. }, Effect::Performed { by, effect }) if who == by => {
                 refers(effect, Hint::Created)
@@ -4565,6 +4644,19 @@ pub fn each_player_creates_said(es: &mut Vec<Effect>) {
                 }] => [Player::Each, Player::EachOpponent]
                     .into_iter()
                     .find(|p| player_loop_objects(p).as_ref() == Some(each)),
+                // [each-player-reveals]
+                [Effect::RevealTop {
+                    who: Player::That,
+                    whose: Player::That,
+                    ..
+                }, rest @ ..]
+                    if !rest.is_empty()
+                        && rest.iter().all(|e| pass_subject(e) == Some(&Player::That)) =>
+                {
+                    [Player::Each, Player::EachOpponent]
+                        .into_iter()
+                        .find(|p| player_loop_objects(p).as_ref() == Some(each))
+                }
                 _ => None,
             },
             _ => None,
@@ -4573,16 +4665,22 @@ pub fn each_player_creates_said(es: &mut Vec<Effect>) {
             let Effect::ForEach { mut then, .. } = es.remove(i) else {
                 unreachable!()
             };
+            let reveal = matches!(then.first(), Some(Effect::RevealTop { .. }));
             for e in then.iter_mut() {
-                if let Effect::Create { who: w, .. }
+                if reveal {
+                    if let Some(w) = pass_subject_mut(e) {
+                        *w = who.clone();
+                    }
+                } else if let Effect::Create { who: w, .. }
                 | Effect::Performed { by: w, .. }
                 | Effect::May { who: w, .. } = e
                 {
                     *w = who.clone();
                 }
             }
+            let n = then.len();
             es.splice(i..i, then);
-            i += 2;
+            i += n;
         } else {
             i += 1;
         }
