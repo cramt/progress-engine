@@ -93,7 +93,6 @@ impl Game {
             Some(StackObject::Ability {
                 source,
                 object,
-                printed,
                 ability,
                 controller,
                 targets,
@@ -115,7 +114,7 @@ impl Game {
                 }
                 let paid = self.cost_object.get(&seq).copied();
                 self.begin_resolving(
-                    Instructions::Activated(source, printed, ability, x, mode),
+                    Instructions::Activated(source, ability, x, mode),
                     controller,
                     (object, None, None, None),
                     targets,
@@ -339,25 +338,26 @@ impl Game {
                     None => &NONE,
                 }
             }
-            Instructions::Activated(c, side, n, _, mode) => {
-                match self.face_runs(c, side).activated.get(&n) {
-                    Some(Ok(def)) => match mode {
+            Instructions::Activated(c, of, _, mode) => {
+                match (self.activated_def(c, of), of.printed()) {
+                    (Some(def), _) => match mode {
                         Some(k) => def.mode(k).expect("a mode announced is one of its modes"),
                         None if def.modes.is_some() => {
                             unreachable!("a modal ability's mode is announced as it is activated")
                         }
                         None => &def.program,
                     },
-                    _ if self.face_runs(c, side).graveyard_abilities.contains_key(&n) => {
-                        &self.face_runs(c, side).graveyard_abilities[&n].program
+                    (None, Some((side, n))) => {
+                        let runs = self.face_runs(c, side);
+                        match (&runs.cycling, &runs.graveyard_copy) {
+                            _ if runs.graveyard_abilities.contains_key(&n) => {
+                                &runs.graveyard_abilities[&n].program
+                            }
+                            (Some((k, def)), _) | (_, Some((k, def))) if *k == n => &def.program,
+                            _ => &NONE,
+                        }
                     }
-                    _ => match (
-                        &self.face_runs(c, side).cycling,
-                        &self.face_runs(c, side).graveyard_copy,
-                    ) {
-                        (Some((k, def)), _) | (_, Some((k, def))) if *k == n => &def.program,
-                        _ => &NONE,
-                    },
+                    (None, None) => unreachable!("a granted ability is activated only if it runs"),
                 }
             }
         }
@@ -678,7 +678,7 @@ impl Game {
                         if graveyard.contains(&c) {
                             graveyard.keep(|x| *x != c);
                             self.entering.get_or_insert_with(Vec::new);
-                            self.enter(c, p, tapped, Then::Resume(here));
+                            self.enter(c, p, tapped, Then::Resume(Box::new(here)));
                             return;
                         }
                     }
@@ -777,7 +777,7 @@ impl Game {
                         .retain(|x| *x != c);
                     let owner = self.owner(c);
                     self.players[owner.0 as usize].graveyard.keep(|x| *x != c);
-                    self.enter(c, p, tapped, Then::Resume(again));
+                    self.enter(c, p, tapped, Then::Resume(Box::new(again)));
                     return;
                 }
                 // One card at a time, each entering as it would alone;
@@ -843,12 +843,12 @@ impl Game {
                             // (CR 119.4), as `enter_as_itself` does.
                             let tapped = tapped || how.tapped || how.pays.is_some();
                             self.arrive_with(c, q, tapped, None, None, Some(extra));
-                            self.proceed(Then::Resume(here));
+                            self.proceed(Then::Resume(Box::new(here)));
                             return;
                         }
                         self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.entering.get_or_insert_with(Vec::new);
-                        self.enter(c, q, tapped, Then::Resume(here));
+                        self.enter(c, q, tapped, Then::Resume(Box::new(here)));
                         return;
                     }
                     self.entered();
@@ -903,7 +903,7 @@ impl Game {
                         self.exile.keep(|x| *x != c);
                         self.exiled_with.remove(&c);
                         self.entering.get_or_insert_with(Vec::new);
-                        self.enter(c, owner, tapped, Then::Resume(here));
+                        self.enter(c, owner, tapped, Then::Resume(Box::new(here)));
                         return;
                     }
                     self.entered();
@@ -919,7 +919,7 @@ impl Game {
                         let owner = self.owner(c);
                         self.players[owner.0 as usize].hand.keep(|x| *x != c);
                         self.entering.get_or_insert_with(Vec::new);
-                        self.enter(c, owner, tapped, Then::Resume(here));
+                        self.enter(c, owner, tapped, Then::Resume(Box::new(here)));
                         return;
                     }
                     self.entered();
@@ -1973,7 +1973,7 @@ impl Game {
                         player: p,
                         spell: at.what.card(),
                         returned: lower::Returned::Permanents(count, filter),
-                        then: AfterReturn::Resolving(resume),
+                        then: AfterReturn::Resolving(Box::new(resume)),
                     };
                     return;
                 }
@@ -4068,7 +4068,7 @@ impl Game {
                 // ability was put on the stack.
                 Effect::Transform => {
                     let side = match at.what {
-                        Instructions::Activated(_, printed, ..) => Some(printed),
+                        Instructions::Activated(_, of, ..) => of.printed().map(|(p, _)| p),
                         Instructions::Triggered(_, t) => t.printed().map(|(p, _)| p),
                         Instructions::Spell { .. } => None,
                     };
@@ -4087,7 +4087,9 @@ impl Game {
                     let copied = self.object(&at, of).and_then(|o| self.copiable(o));
                     if let (Some(id), Some(copied)) = (me, copied) {
                         let printed = match at.what {
-                            Instructions::Activated(c, printed, n, ..) => Some((c, printed, n)),
+                            Instructions::Activated(c, of, ..) => {
+                                of.printed().map(|(p, n)| (c, p, n))
+                            }
                             Instructions::Triggered(c, t) => t.printed().map(|(p, n)| (c, p, n)),
                             Instructions::Spell { .. } => None,
                         };
@@ -5181,7 +5183,9 @@ impl Game {
 fn resolution_key(what: Instructions) -> Option<Resolved> {
     match what {
         Instructions::Triggered(_, t) => t.printed().map(|(side, n)| Resolved::Triggered(side, n)),
-        Instructions::Activated(_, side, n, ..) => Some(Resolved::Activated(side, n)),
+        Instructions::Activated(_, of, ..) => {
+            of.printed().map(|(side, n)| Resolved::Activated(side, n))
+        }
         Instructions::Spell { .. } => None,
     }
 }

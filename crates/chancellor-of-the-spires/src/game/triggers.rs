@@ -693,11 +693,11 @@ impl Game {
             | Waiting::Sacrifice {
                 then: AfterSacrifice::Resolving(at) | AfterSacrifice::Each(at),
                 ..
-            }
-            | Waiting::ReturnToHand {
+            } => at,
+            Waiting::ReturnToHand {
                 then: AfterReturn::Resolving(at),
                 ..
-            } => at,
+            } => &**at,
             _ => return None,
         };
         Some(at.what.card())
@@ -793,8 +793,8 @@ impl Game {
                 // A quoted ability is granted only by a permanent (a
                 // graveyard static granting one is refused,
                 // `lower::graveyard_static`), and `reads` refuses a card granting
-                // anything but a mana or triggered ability, so one not
-                // among `granted_triggered` is a mana ability.
+                // anything but a mana, triggered or activated ability, so
+                // one not among `granted_triggered` triggers on nothing.
                 let by = self.permanents.get(from)?.card;
                 let t = self
                     .known(by)?

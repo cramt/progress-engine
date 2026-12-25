@@ -558,13 +558,18 @@ struct Runnable {
     lowered: Lowered,
     mana: BTreeMap<u16, m::ManaAbility>,
     /// The mana abilities its statics grant other objects, by
-    /// `Ability::Granted`'s index: every one it grants is one of these
-    /// or of `granted_triggered`, or the card is refused.
+    /// `Ability::Granted`'s index: every one it grants is one of these,
+    /// of `granted_triggered` or of `granted_activated`, or the card is
+    /// refused.
     granted_mana: BTreeMap<u16, m::ManaAbility>,
     /// The triggered abilities its statics grant other objects, by
     /// `Ability::Granted`'s index (CR 613.1f): the object that has one
     /// is its source, "this creature" (CR 113.7, 113.10).
     granted_triggered: BTreeMap<u16, Triggered>,
+    /// The activated abilities other than mana abilities its statics
+    /// grant other objects, by `Ability::Granted`'s index (CR 113.10,
+    /// 613.1f): the object that has one is its source (CR 113.7).
+    granted_activated: BTreeMap<u16, Activated>,
     /// Its other activated abilities (CR 602): the ones the engine runs,
     /// and why it can't run the rest, which are never offered.
     activated: BTreeMap<u16, Result<Activated, Unrunnable>>,
@@ -756,6 +761,13 @@ impl Runnable {
         }
         for a in self.graveyard_abilities.values() {
             walk(&a.program.effects, &mut out);
+        }
+        for p in self
+            .granted_activated
+            .values()
+            .flat_map(lower::Activated::programs)
+        {
+            walk(&p.effects, &mut out);
         }
         out.into_iter()
     }
@@ -1210,9 +1222,9 @@ pub enum StackObject {
         /// The permanent it was activated from, "this artifact", or none
         /// for one activated from a hand (cycling, CR 702.29a).
         object: Option<ObjectId>,
-        /// The text the ability is printed on (CR 701.27g, 113.7a).
-        printed: Printed,
-        ability: u16,
+        /// Which ability, and the text it is printed on (CR 701.27g,
+        /// 113.7a).
+        ability: ActivatedOf,
         controller: PlayerId,
         /// Chosen as it was activated (CR 602.2b, 601.2c), by slot.
         targets: Vec<Target>,
@@ -1283,7 +1295,7 @@ enum Instructions {
     /// An activated ability, of the text it is printed on, the X
     /// announced for an {X} in its cost (CR 107.3a), and a modal one's
     /// mode (CR 700.2a).
-    Activated(CardId, Printed, u16, Option<u32>, Option<u8>),
+    Activated(CardId, ActivatedOf, Option<u32>, Option<u8>),
     Triggered(CardId, TriggerOf),
 }
 
@@ -1326,6 +1338,32 @@ pub enum TriggerOf {
     /// (`Ability::Granted`). Its text is the granter's, kept here so the
     /// ability resolves once the granter has left or let go.
     Granted(CardId, Printed, u16),
+}
+
+/// Which activated ability: one its source's card prints, by the face
+/// it is printed on and its index among that face's unread abilities, or
+/// one another permanent's static grants its source (CR 113.10, 613.1f):
+/// the granting card, the face whose rules text grants it, and its index
+/// among what that text grants (`Ability::Granted`). Its text is the
+/// granter's, kept here so the ability resolves once the granter has
+/// left or let go (CR 113.7a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ActivatedOf {
+    Printed(Printed, u16),
+    Granted(CardId, Printed, u16),
+}
+
+impl ActivatedOf {
+    /// The face it is printed on and its index among that face's unread
+    /// abilities; `None` for a granted one, whose text no card the
+    /// object is prints: `granted_activated` refuses what would need it
+    /// read back as it resolves.
+    fn printed(self) -> Option<(Printed, u16)> {
+        match self {
+            ActivatedOf::Printed(p, n) => Some((p, n)),
+            ActivatedOf::Granted(..) => None,
+        }
+    }
 }
 
 impl TriggerOf {
@@ -1531,7 +1569,7 @@ enum AfterReturn {
     Ability,
     /// An instruction the spell or ability is following, which goes on
     /// after it (CR 608.2c, 608.2d).
-    Resolving(Resuming),
+    Resolving(Box<Resuming>),
 }
 
 /// What comes after the cards a cost names are paid.
@@ -1797,7 +1835,7 @@ enum Then {
     /// This player gets priority (CR 117.3b, 117.3c).
     Priority(PlayerId),
     /// The resolving ability goes on.
-    Resume(Resuming),
+    Resume(Box<Resuming>),
 }
 
 /// What a search found (CR 701.23).
@@ -4592,12 +4630,11 @@ impl Game {
         let what = match self.stack.back() {
             Some(StackObject::Ability {
                 source,
-                printed,
                 ability,
                 x,
                 mode,
                 ..
-            }) => Instructions::Activated(*source, *printed, *ability, *x, *mode),
+            }) => Instructions::Activated(*source, *ability, *x, *mode),
             Some(StackObject::Trigger {
                 source, ability, ..
             }) => Instructions::Triggered(*source, *ability),
@@ -4746,40 +4783,94 @@ impl Game {
         self.exile.contains(&c) && self.exiled_face_down.contains(&c)
     }
 
+    /// Which ability an activation activates, and the text it is
+    /// printed on: its source's own, or one another permanent grants it
+    /// (CR 613.1f). `None` for an ability its source doesn't have.
+    fn activated_of(&self, a: &Activation) -> Option<ActivatedOf> {
+        let card = self.permanents.get(&a.source)?.card;
+        match a.ability {
+            Ability::Unread(n) => {
+                self.known(card)?;
+                Some(ActivatedOf::Printed(self.printed_up(card), n))
+            }
+            Ability::Granted { from, n } => {
+                let by = self.permanents.get(&from)?.card;
+                self.known(by)?;
+                Some(ActivatedOf::Granted(by, self.printed_up(by), n))
+            }
+            _ => None,
+        }
+    }
+
+    /// The activated ability an activation activates, of those the engine
+    /// runs: none for one it doesn't.
+    fn activation_def(&self, a: &Activation) -> Option<&Activated> {
+        let card = self.permanents.get(&a.source)?.card;
+        self.activated_def(card, self.activated_of(a)?)
+    }
+
+    /// An activated ability the engine runs, of `source`'s card: its own
+    /// or one granted it. `None` for cycling, embalm and eternalize, an
+    /// ability that functions from a graveyard and one it can't run.
+    pub(super) fn activated_def(&self, source: CardId, of: ActivatedOf) -> Option<&Activated> {
+        match of {
+            ActivatedOf::Printed(side, n) => self
+                .printed(source, side)
+                .runs
+                .as_ref()
+                .ok()?
+                .activated
+                .get(&n)?
+                .as_ref()
+                .ok(),
+            ActivatedOf::Granted(by, side, n) => self
+                .printed(by, side)
+                .runs
+                .as_ref()
+                .ok()?
+                .granted_activated
+                .get(&n),
+        }
+    }
+
+    /// Whether `of` is one of `source`'s printed abilities activated other
+    /// than from the battlefield: cycling, embalm or eternalize, or one
+    /// that functions from a graveyard (CR 113.6m).
+    pub(super) fn card_ability_elsewhere(&self, source: CardId, of: ActivatedOf) -> bool {
+        let Some((side, n)) = of.printed() else {
+            return false;
+        };
+        let runs = self.face_runs(source, side);
+        runs.cycling.as_ref().is_some_and(|(k, _)| *k == n)
+            || runs.graveyard_copy.as_ref().is_some_and(|(k, _)| *k == n)
+            || runs.graveyard_abilities.contains_key(&n)
+    }
+
+    /// Whether a known card's statics grant an activated ability other
+    /// than a mana ability (`Runnable::granted_activated`): its station
+    /// rows' and max speed's, which it grants itself, among them.
+    pub fn grants_activated(&self, c: CardId) -> bool {
+        self.known(c)
+            .and_then(|k| k.runs.as_ref().ok())
+            .is_some_and(|r| !r.granted_activated.is_empty())
+    }
+
     /// Whether the activation's cost discards its activator's hand (Bomat
     /// Courier's "Discard your hand").
     pub fn discards_hand(&self, a: &Activation) -> bool {
-        let Ability::Unread(n) = a.ability else {
-            return false;
-        };
-        self.permanents
-            .get(&a.source)
-            .and_then(|perm| self.known(perm.card))
-            .and_then(|k| k.runs.as_ref().ok())
-            .and_then(|r| r.activated.get(&n))
-            .is_some_and(|d| d.as_ref().is_ok_and(|d| d.cost.discard_hand))
+        self.activation_def(a).is_some_and(|d| d.cost.discard_hand)
     }
 
     /// Whether the activation's effect is to untap its one target, and
     /// nothing else: Quirion Ranger's "Untap target creature."
     pub fn only_untaps_its_target(&self, a: &Activation) -> bool {
-        let Ability::Unread(n) = a.ability else {
-            return false;
-        };
-        self.permanents
-            .get(&a.source)
-            .and_then(|perm| self.known(perm.card))
-            .and_then(|k| k.runs.as_ref().ok())
-            .and_then(|r| r.activated.get(&n))
-            .is_some_and(|d| {
-                d.as_ref().is_ok_and(|d| {
-                    d.program.targets.len() == 1
-                        && matches!(
-                            d.program.effects.as_slice(),
-                            [Effect::Untap(lower::On::One(Obj::Target(0)))]
-                        )
-                })
-            })
+        self.activation_def(a).is_some_and(|d| {
+            d.program.targets.len() == 1
+                && matches!(
+                    d.program.effects.as_slice(),
+                    [Effect::Untap(lower::On::One(Obj::Target(0)))]
+                )
+        })
     }
 
     /// Whether the permanent has an activated ability that adds mana and
@@ -4846,14 +4937,13 @@ impl Game {
         let (what, object) = match self.stack.back()? {
             StackObject::Ability {
                 source,
-                printed,
                 ability,
                 x,
                 mode,
                 object,
                 ..
             } => (
-                Instructions::Activated(*source, *printed, *ability, *x, *mode),
+                Instructions::Activated(*source, *ability, *x, *mode),
                 (*object)?,
             ),
             StackObject::Trigger {
@@ -4931,12 +5021,7 @@ impl Game {
     /// The loyalty cost of the ability an activation activates, if it is
     /// a loyalty ability (CR 606.2, 606.4).
     pub fn loyalty_cost(&self, a: &Activation) -> Option<lower::LoyaltyCost> {
-        let Ability::Unread(n) = a.ability else {
-            return None;
-        };
-        let perm = self.permanents.get(&a.source)?;
-        let runs = self.known(perm.card)?.runs.as_ref().ok()?;
-        runs.activated.get(&n)?.as_ref().ok()?.cost.loyalty
+        self.activation_def(a)?.cost.loyalty
     }
 
     /// How many cards an instruction that chose none of them discarded
@@ -5820,6 +5905,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         mana: BTreeMap::new(),
         granted_mana: BTreeMap::new(),
         granted_triggered: BTreeMap::new(),
+        granted_activated: BTreeMap::new(),
         activated: BTreeMap::new(),
         enters: BTreeMap::new(),
         triggered: BTreeMap::new(),
@@ -6856,9 +6942,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             ));
         }
     }
-    // CR 605.1a, 113.10: what a static grants is run only as a mana or
-    // triggered ability on the object that has it, so any other is
-    // refused by name.
+    // CR 605.1a, 113.10: what a static grants is run only as a mana,
+    // triggered or activated ability on the object that has it, so any
+    // other is refused by name.
     for (n, a) in runs.lowered.granted.iter().enumerate() {
         let def = match m::mana_ability(a, &[]) {
             Some(Ok(def)) => def,
@@ -6881,10 +6967,31 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     runs.granted_triggered.insert(n as u16, def);
                     continue;
                 }
+                // CR 113.10a, 602.1: Trusty Boomerang's "Equipped
+                // creature has \"{1}, {T}: Tap target creature. …\"\"",
+                // activated as the object's own.
+                i::Ability::Activated {
+                    cost,
+                    effect,
+                    limits,
+                } => {
+                    let def = lower::activated(&[], cost, effect, limits);
+                    let def = granted_activated(def, "activated")?;
+                    runs.granted_activated.insert(n as u16, def);
+                    continue;
+                }
+                // CR 606.2: Way of the Healer's "Planeswalkers you control
+                // have \"[−2]: …\"\"".
+                i::Ability::Loyalty { change, effect } => {
+                    let def = granted_activated(lower::loyalty(&[], change, effect), "loyalty")?;
+                    runs.granted_activated.insert(n as u16, def);
+                    continue;
+                }
                 _ => {
                     return Err(Unrunnable::new(
-                        "a granted ability that isn't a mana or triggered ability",
-                        "the game runs only mana and triggered abilities a static grants",
+                        "a granted keyword or other ability",
+                        "the game runs only mana, triggered and activated abilities a static \
+                         grants written out",
                     ))
                 }
             },
@@ -6909,6 +7016,65 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         runs.granted_mana.insert(n as u16, def);
     }
     Ok(runs)
+}
+
+/// Whether instructions read back the printed ability they are of: "this
+/// ability has resolved" counts a printed ability's resolutions,
+/// transforming checks the face the ability was printed on (CR 701.27g),
+/// a copy keeps "this ability" by its printed text, and the replay reads
+/// a sacrifice of itself or an "unless you return" off a printed ability.
+/// A granted ability's text is printed on no card the object is.
+fn printed_only(effects: &[Effect]) -> bool {
+    effects.iter().any(|e| {
+        matches!(
+            e,
+            Effect::IfNthResolution { .. }
+                | Effect::Transform
+                | Effect::BecomeCopy { .. }
+                | Effect::Sacrifice(lower::On::One(lower::Obj::Itself))
+                | Effect::Unless {
+                    cost: lower::UnlessCost::Return(_),
+                    ..
+                }
+        ) || e.inner().is_some_and(printed_only)
+    })
+}
+
+/// An activated ability other than a mana ability a static grants another
+/// object (CR 113.10a), lowered as `kind`'s, read as that object's own:
+/// "this creature" is the object that has it (CR 113.7). What the engine
+/// keeps by an ability's place on its object, or reads back off its
+/// printed text, is refused by name, since a granted one's place is among
+/// the granter's text.
+fn granted_activated(def: Result<Activated, String>, kind: &str) -> Result<Activated, Unrunnable> {
+    let refuse = |node: String| {
+        Unrunnable::new(
+            node.clone(),
+            format!("the game can't run the {kind} ability it grants: {node}"),
+        )
+    };
+    let def = def.map_err(refuse)?;
+    // CR 113.6c, 702.178b: one that functions from a graveyard is granted
+    // there too by max speed, which the engine offers only on the
+    // battlefield.
+    if def.limits.in_graveyard {
+        return Err(refuse("a granted ability from a graveyard".into()));
+    }
+    // "Activate only once each turn": kept by the ability's index on its
+    // object (`Game::used`), which a granted one shares with the object's
+    // own. Exhaust's and power-up's "only once" are keywords, never read
+    // inside quotes (`lower::activated` leaves both unset).
+    if def.limits.once_per_turn {
+        return Err(refuse(
+            "a granted ability activated only once each turn".into(),
+        ));
+    }
+    if def.programs().any(|p| printed_only(&p.effects)) {
+        return Err(refuse(
+            "a granted ability reading back its printed text".into(),
+        ));
+    }
+    Ok(def)
 }
 
 /// A triggered ability a static grants another object (CR 113.10), read
@@ -6957,27 +7123,7 @@ fn granted_trigger(
             "a granted trigger from another zone or with modes".into(),
         ));
     }
-    // CR 603.4: an intervening "if" is checked again as it resolves, and
-    // "this ability has resolved" counts its resolutions. Transforming
-    // checks the face the ability was printed on (CR 701.27g), a copy
-    // keeps "this ability" by its printed text, and the replay reads a
-    // sacrifice of itself or an "unless you return" off a printed
-    // ability: all of a printed ability only.
-    fn printed_only(effects: &[Effect]) -> bool {
-        effects.iter().any(|e| {
-            matches!(
-                e,
-                Effect::IfNthResolution { .. }
-                    | Effect::Transform
-                    | Effect::BecomeCopy { .. }
-                    | Effect::Sacrifice(lower::On::One(lower::Obj::Itself))
-                    | Effect::Unless {
-                        cost: lower::UnlessCost::Return(_),
-                        ..
-                    }
-            ) || e.inner().is_some_and(printed_only)
-        })
-    }
+    // CR 603.4: an intervening "if" is checked again as it resolves.
     if def.condition.is_some() || printed_only(&def.program.effects) {
         return Err(refuse(
             "a granted trigger reading its printed ability".into(),

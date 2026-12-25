@@ -7,7 +7,7 @@ impl Game {
     pub(super) fn proceed(&mut self, then: Then) {
         match then {
             Then::Priority(p) => self.give_priority(p, 0),
-            Then::Resume(at) => self.follow(at),
+            Then::Resume(at) => self.follow(*at),
         }
     }
 

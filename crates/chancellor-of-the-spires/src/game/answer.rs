@@ -779,7 +779,7 @@ impl Game {
                     }
                     Some(c) if legal.contains(c) => {
                         self.players[player.0 as usize].hand.keep(|x| x != c);
-                        self.enter(*c, player, tapped, Then::Resume(resume));
+                        self.enter(*c, player, tapped, Then::Resume(Box::new(resume)));
                     }
                     None if legal.is_empty() && unsure == 0 => self.follow(resume),
                     _ => return Err(Rejected::Illegal(answer)),
@@ -1052,7 +1052,6 @@ impl Game {
                 }
                 let Some(StackObject::Ability {
                     source,
-                    printed,
                     ability,
                     mode,
                     ..
@@ -1061,8 +1060,8 @@ impl Game {
                     unreachable!("an ability being activated is on top of the stack")
                 };
                 *mode = Some(*k);
-                let (source, printed, ability) = (*source, *printed, *ability);
-                let Some(Ok(def)) = self.face_runs(source, printed).activated.get(&ability) else {
+                let (source, ability) = (*source, *ability);
+                let Some(def) = self.activated_def(source, ability) else {
                     unreachable!("only an ability that runs is activated")
                 };
                 let slots = def
@@ -1539,7 +1538,7 @@ impl Game {
                 match then {
                     AfterReturn::Spell => self.cast_done(player, spell),
                     AfterReturn::Ability => self.ability_activated(player),
-                    AfterReturn::Resolving(resume) => self.follow(resume),
+                    AfterReturn::Resolving(resume) => self.follow(*resume),
                 }
             }
             (

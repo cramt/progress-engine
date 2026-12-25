@@ -11993,6 +11993,21 @@ impl Driver<'_> {
                             }
                         }
                     }
+                    // A granted ability's text is the granter's, which no
+                    // Oracle line of the card prints, so the line can't be
+                    // told from it: never another in its place, offered or
+                    // not (a station row or max speed the log's game has
+                    // and the engine's doesn't yet).
+                    if offered
+                        .iter()
+                        .any(|a| matches!(a.ability, Ability::Granted { .. }))
+                        || named.iter().any(|c| game.grants_activated(*c))
+                    {
+                        return Err(Stop::Unfollowed {
+                            event: "Activates an ability beside one granted".into(),
+                            card: Some(name.to_string()),
+                        });
+                    }
                     if let Some(first) = offered.first() {
                         if offered.iter().all(|a| a.ability == first.ability) {
                             let first = *first;

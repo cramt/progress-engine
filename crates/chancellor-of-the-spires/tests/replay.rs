@@ -716,6 +716,14 @@ fn cards(name: &str) -> Option<CardText> {
         "Katilda, Dawnhart Martyr" | "Katilda's Rising Dawn" => Some(katilda()),
         "Goblin Glasswright" | "Craft with Pride" => Some(glasswright()),
         "Test Trick Goblin" => Some(trick_goblin()),
+        // A max speed line granting the land an activated ability.
+        "Test Raceway" => Some(face(
+            "Test Raceway",
+            "Land",
+            "",
+            "Start your engines!\n{T}: Add {C}.\nMax speed — {T}: You gain 1 life.",
+            &[],
+        )),
         "Fire" | "Ice" | "Fire // Ice" => Some(fire_ice()),
         n if INDEXED.contains(&n) => Some(deck::card(n, index()).unwrap()),
         _ => None,
@@ -16161,5 +16169,34 @@ fn a_ward_discard_found_later_in_the_turn_goes_back_to_not_paying() {
             .contains("discarded nothing for Sunset Saboteur's ward")),
         "{:#?}",
         r.trace
+    );
+}
+
+/// A line activating an ability of a card that grants itself one: the
+/// granted one's text is no Oracle line of the card's, so the line can't
+/// be told from it, and the replay stops by name rather than take the
+/// land's other ability, whether the engine grants it yet or not (here at
+/// speed 1, as the log's game may not be).
+#[test]
+fn an_ability_of_a_card_that_grants_itself_one_stops_the_replay() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Test Raceway].
+        alice activates an ability of [Test Raceway] ( You gain 1 life.).
+        bob has conceded from the game.
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
+                if event == "Activates an ability beside one granted"
+                    && card == "Test Raceway"
+        ),
+        "{:?}",
+        r.end
     );
 }

@@ -4096,6 +4096,33 @@ Avenger of the Fallen; Firebending Student; and Sun Warriors, all
 whole. Zuko, Firebending Master's experience counters stay refused. The
 replay is unchanged.
 
+Then activated abilities a static grants: Way of the Pyromancer's
+"Planeswalkers you control have "[+1]: Add {R}."" and Ragost, Deft
+Gastronaut's artifacts' "{2}, {T}, Sacrifice this artifact: You gain 3
+life." are activated as the object's own (CR 113.10a), its source the
+object that has it (CR 113.7), and resolve once the granter is gone
+(CR 113.7a). A planeswalker's granted loyalty ability is one of its
+loyalty abilities, once a turn with the rest (CR 606.3). "Max speed —
+[Ability]" grants its triggered or activated ability to itself while
+its controller's speed is 4 (CR 702.178a), and so does a station
+symbol's row while the permanent has its charge counters (CR 722.2a).
+What the engine keeps by an ability's place on its object or reads off
+its printed text is refused for a granted one by name: "activate only
+once", "this ability has resolved", transforming. So is one from a
+graveyard, since no granted ability functions there (CR 702.178b). The
+replay stops by name wherever a granted ability is offered for the card
+a line activates, since no Oracle line of the card prints its text.
+**That ran 19 more cards, 1,990 of 3,825 (52.0%), 1,688 of them whole
+(44.1%)**: Amonkhet Raceway; Avishkar Raceway; Debris Field Crusher;
+Endrider Catalyzer; Evendo, Waking Haven; Gas Guzzler; Hour of Victory;
+Kavaron, Memorial World; Kickoff Celebrations; Muraganda Raceway;
+Perilous Snare; Ragost, Deft Gastronaut; Sledge-Class Seedship;
+Starting Column; Uthros, Titanic Godcore; Way of the Deathbringer; Way
+of the Pyromancer; Way of the Warlord; and Way of the Wildspeaker, all
+whole. Max speed's triggers on what its controller does (Aether Syphon,
+Risen Necroregent) stay refused, as any granted trigger the engine looks
+for among printed ones only.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

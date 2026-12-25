@@ -2042,6 +2042,23 @@ fn granted_while(
                 ..s
             })
         }
+        // "As long as your speed is 4, this object has '[Ability].'" (CR
+        // 702.178a), and a station row's "it has [abilities]" (CR 722.2a):
+        // granted to itself as a quoted ability is (CR 113.10), which the
+        // state machine runs or refuses as it does any other. One that
+        // functions from another zone is granted there too (CR 702.178b),
+        // where the engine offers no granted ability: refused as it is
+        // read (`game::reads`).
+        a @ (i::Ability::Triggered { .. } | i::Ability::Activated { .. }) => {
+            let n =
+                u16::try_from(granted.len()).map_err(|_| format!("{what} over {}", short(&a)))?;
+            granted.push(a);
+            Ok(StaticAbility {
+                filter: Filter(vec![Pred::Itself]),
+                ops: vec![Op::GrantQuoted(n)],
+                condition: Some(condition),
+            })
+        }
         other => Err(format!("{what} over {}", short(&other))),
     }
 }

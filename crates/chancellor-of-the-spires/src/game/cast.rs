@@ -156,8 +156,7 @@ impl Game {
                 self.stack.push_back(StackObject::Ability {
                     source: card,
                     object: None,
-                    printed: Printed::Face(Side::Front),
-                    ability: n,
+                    ability: ActivatedOf::Printed(Printed::Face(Side::Front), n),
                     controller: p,
                     targets: Vec::new(),
                     x: None,
@@ -187,8 +186,7 @@ impl Game {
                 self.stack.push_back(StackObject::Ability {
                     source: card,
                     object: None,
-                    printed: Printed::Face(Side::Front),
-                    ability: n,
+                    ability: ActivatedOf::Printed(Printed::Face(Side::Front), n),
                     controller: p,
                     targets: Vec::new(),
                     x: None,
@@ -215,8 +213,7 @@ impl Game {
                 self.stack.push_back(StackObject::Ability {
                     source: card,
                     object: None,
-                    printed: Printed::Face(Side::Front),
-                    ability: n,
+                    ability: ActivatedOf::Printed(Printed::Face(Side::Front), n),
                     controller: p,
                     targets: Vec::new(),
                     x: None,
@@ -227,14 +224,7 @@ impl Game {
             }
             Action::Activate(a) => {
                 let card = self.permanents[&a.source].card;
-                let Ability::Unread(n) = a.ability else {
-                    unreachable!("only an unread ability is offered to activate")
-                };
-                let Some(Ok(def)) = self
-                    .known(card)
-                    .and_then(|k| k.runs.as_ref().ok())
-                    .and_then(|r| r.activated.get(&n))
-                else {
+                let (Some(of), Some(def)) = (self.activated_of(&a), self.activation_def(&a)) else {
                     unreachable!("only an ability that runs is offered")
                 };
                 let mut cost = def.cost.clone();
@@ -252,10 +242,11 @@ impl Game {
                 let slots = def.program.targets.clone();
                 let limits = def.limits.clone();
                 let modal = def.modes.is_some();
-                if limits.once_per_turn {
+                // Only a printed one has either limit (`granted_activated`).
+                if let (true, Some((_, n))) = (limits.once_per_turn, of.printed()) {
                     self.used.insert((a.source, n));
                 }
-                if limits.only_once {
+                if let (true, Some((_, n))) = (limits.only_once, of.printed()) {
                     self.activated_once.insert((a.source, n));
                 }
                 self.before_cast = Some(Box::new(self.clone()));
@@ -264,13 +255,11 @@ impl Game {
                 }
                 // CR 602.2a: on the stack first, then its targets chosen
                 // and its costs paid (CR 602.2b, 601.2c, 601.2h).
-                let printed = self.printed_up(card);
                 self.abilities += 1;
                 self.stack.push_back(StackObject::Ability {
                     source: card,
                     object: Some(a.source),
-                    printed,
-                    ability: n,
+                    ability: of,
                     controller: p,
                     targets: Vec::new(),
                     x: None,
@@ -329,15 +318,12 @@ impl Game {
     /// can announce: those whose every target slot has a legal choice.
     pub(super) fn choosable_ability_modes(&self, p: PlayerId, object: ObjectId) -> Vec<u8> {
         let Some(StackObject::Ability {
-            source,
-            printed,
-            ability,
-            ..
+            source, ability, ..
         }) = self.stack.back()
         else {
             unreachable!("an ability being activated is on top of the stack")
         };
-        let Some(Ok(def)) = self.face_runs(*source, *printed).activated.get(ability) else {
+        let Some(def) = self.activated_def(*source, *ability) else {
             unreachable!("only an ability that runs is activated")
         };
         let Some(modes) = &def.modes else {
@@ -448,28 +434,22 @@ impl Game {
         let Some(StackObject::Ability {
             source,
             object,
-            printed,
             ability,
             ..
         }) = self.stack.back()
         else {
             unreachable!("an ability being activated is on top of the stack")
         };
-        let (source, object, printed, ability) = (*source, *object, *printed, *ability);
-        let runs = self.face_runs(source, printed);
-        let cost = match runs.activated.get(&ability) {
-            Some(Ok(def)) => def.cost.clone(),
-            None if runs.cycling.as_ref().is_some_and(|(k, _)| *k == ability) => return,
-            None if runs
-                .graveyard_copy
-                .as_ref()
-                .is_some_and(|(k, _)| *k == ability) =>
-            {
-                return
-            }
-            // One from a graveyard costs mana alone (`lower::activated`).
-            None if runs.graveyard_abilities.contains_key(&ability) => return,
-            _ => unreachable!("only an ability that runs is activated"),
+        let (source, object, ability) = (*source, *object, *ability);
+        let cost = match self.activated_def(source, ability) {
+            Some(def) => def.cost.clone(),
+            // Cycling's and embalm's costs were paid as each went on the
+            // stack, and one from a graveyard costs mana alone
+            // (`lower::activated`).
+            None => match self.card_ability_elsewhere(source, ability) {
+                true => return,
+                false => unreachable!("only an ability that runs is activated"),
+            },
         };
         let Some(object) = object else {
             unreachable!("only a permanent's abilities are activated")

@@ -22218,16 +22218,18 @@ fn abundant_growth_lets_its_land_tap_for_any_color_until_it_leaves() {
     assert_eq!(colors_made(&game), vec![Mana::Green]);
 }
 
-/// CR 605.1a, 113.10: the engine runs what a static grants only as a mana
-/// or triggered ability on the object that has it, so Elemental Mastery's
-/// granted token maker is refused by name, and so is a granted mana ability activated once
-/// each turn, whose activations it doesn't track apart from the land's own.
+/// CR 605.1a, 113.10: the engine runs what a static grants only as a
+/// mana, triggered or activated ability on the object that has it, so
+/// Winter, Cursed Rider's "Artifacts you control have \"Ward—Pay 2
+/// life.\"" is refused by name, and so is a granted mana ability activated
+/// once each turn, whose activations it doesn't track apart from the
+/// land's own.
 #[test]
 fn a_granted_ability_the_engine_cant_run_is_refused() {
-    let (refused, _) = Game::reads(&card("Elemental Mastery"));
+    let (refused, _) = Game::reads(&card("Winter, Cursed Rider"));
     assert_eq!(
         refused.expect("refused").node,
-        "a granted ability that isn't a mana or triggered ability"
+        "a granted keyword or other ability"
     );
     let once = CardText {
         oracle: Oracle::OneFace(
@@ -37508,20 +37510,38 @@ fn a_station_card_with_several_thresholds_and_a_pt_box_is_refused() {
     );
 }
 
-/// CR 722.2: Sledge-Class Seedship's "Whenever this Spacecraft attacks"
-/// is printed in its 7+ striation, on the line after its symbol, so it is
-/// part of that symbol's static ability ([station-striation]), never an
-/// ability the card always has: refused as a station row over a trigger.
+/// CR 722.2, 722.2a: Sledge-Class Seedship's "Whenever this Spacecraft
+/// attacks" is printed in its 7+ striation, on the line after its
+/// symbol, so it is part of that symbol's static ability
+/// ([station-striation]), never an ability the card always has: the
+/// Seedship that entered has flying no more than it has the trigger.
 #[test]
 fn an_ability_on_a_line_in_a_station_striation_is_its_row() {
+    use chancellor_of_the_spires::model::Keyword;
     let (refused, _) = Game::reads(&card("Sledge-Class Seedship"));
-    let refused = refused.expect("refused");
+    assert!(refused.is_none(), "{refused:?}");
+    let mut game = deal(
+        &[("Forest", 30), ("Sledge-Class Seedship", 30)],
+        &[("Island", 60)],
+        &[("Forest", 3), ("Sledge-Class Seedship", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Sledge-Class Seedship", None);
+    resolve(&mut game);
+    let ship = creature(&game, "Sledge-Class Seedship").expect("it entered");
+    let chars = &game.characteristics()[&ship];
+    assert!(!chars.has(Keyword::Flying));
     assert!(
-        refused.node.starts_with("a station symbol over")
-            && refused.why.contains("Whenever this Spacecraft attacks"),
-        "{}: {}",
-        refused.node,
-        refused.why
+        !chars
+            .abilities
+            .iter()
+            .any(|a| matches!(a, Ability::Granted { .. })),
+        "{:?}",
+        chars.abilities
     );
 }
 
@@ -40298,12 +40318,14 @@ fn max_speed_reads_its_controllers_speed() {
     assert_eq!(game.characteristics()[&racer].pt, Some(pt(1, 1)));
 }
 
-/// Max speed over an ability the layers don't grant is refused by name:
-/// Muraganda Raceway's "Max speed — {T}: Add {C}{C}."
+/// Max speed over an ability that binds objects across its sentences is
+/// refused by name: Far Fortune, End Boss's "Max speed — If a source you
+/// control would deal damage to an opponent or a permanent an opponent
+/// controls, it deals that much damage plus 1 instead."
 #[test]
-fn max_speed_over_an_activated_ability_is_refused_by_name() {
-    let (refused, _) = Game::reads(&card("Muraganda Raceway"));
-    assert_eq!(refused.expect("refused").node, "max speed over Activated");
+fn max_speed_over_a_bound_ability_is_refused_by_name() {
+    let (refused, _) = Game::reads(&card("Far Fortune, End Boss"));
+    assert_eq!(refused.expect("refused").node, "max speed over Let");
 }
 
 /// Max speed over a static on other objects keeps that static's own
@@ -40341,12 +40363,17 @@ fn max_speed_over_a_static_keeps_its_objects() {
     assert_eq!(game.characteristics()[&racer].pt, Some(pt(3, 2)));
 }
 
-/// Max speed over a rule or a triggered ability is refused by name.
+/// Max speed over a rule is refused by name, and over a triggered ability
+/// that triggers on what its controller does it is granted, and refused as
+/// any granted trigger the engine looks for among printed ones only.
 #[test]
 fn max_speed_over_a_rule_or_a_trigger_is_refused_by_name() {
     let node = |n: &str| Game::reads(&card(n)).0.expect("refused").node;
     assert_eq!(node("Test Scoreboard"), "max speed over a rule");
-    assert_eq!(node("Test Syphon"), "max speed over Triggered");
+    assert_eq!(
+        node("Test Syphon"),
+        "a granted trigger looking back or on another zone"
+    );
 }
 
 /// CR 608.2c, 608.2h: Felidar Retreat's "Put a +1/+1 counter on each
@@ -41333,4 +41360,203 @@ fn a_ward_discarding_other_than_any_card_is_refused() {
         let (refused, _) = Game::reads(&with(text));
         assert!(refused.is_some(), "{text}");
     }
+}
+
+/// CR 702.178a, 113.10a: Amonkhet Raceway's "Max speed — {T}: Target
+/// creature gains haste until end of turn." is an ability the land has
+/// only at speed 4: not offered at 3, offered at 4, and it gives my
+/// Memnite haste.
+#[test]
+fn max_speed_grants_its_activated_ability_at_speed_four() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[
+            ("Amonkhet Raceway", 5),
+            ("Mountain", 15),
+            ("Memnite", 5),
+            ("Lightning Bolt", 35),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Amonkhet Raceway", 1),
+            ("Mountain", 1),
+            ("Memnite", 1),
+            ("Lightning Bolt", 3),
+        ],
+    );
+    play(&mut game, "Amonkhet Raceway");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    for want in 2..=4 {
+        assert!(
+            activations_of(&game, "Amonkhet Raceway").is_empty(),
+            "nothing to activate at speed {}",
+            want - 1
+        );
+        bolt_them(&mut game);
+        resolve(&mut game);
+        assert_eq!(game.speed(ME), Some(want));
+        if want < 4 {
+            my_next_main(&mut game);
+        }
+    }
+    // The helpers pay with every land they can; the next turn's untap
+    // leaves the Raceway free for its {T}, speed staying at 4.
+    my_next_main(&mut game);
+    let [haste] = activations_of(&game, "Amonkhet Raceway")[..] else {
+        panic!("one ability at speed 4: {:?}", game.decision())
+    };
+    assert!(matches!(haste.ability, Ability::Granted { .. }));
+    let raceway = haste.source;
+    step(&mut game, Answer::Act(Action::Activate(haste)));
+    step(&mut game, Answer::Targets(vec![Target::Object(memnite)]));
+    assert!(game.permanents()[&raceway].tapped, "its {{T}} paid");
+    resolve(&mut game);
+    assert!(game.characteristics()[&memnite].has(Keyword::Haste));
+}
+
+/// CR 113.10, 606.3: Way of the Pyromancer's "Planeswalkers you control
+/// have \"[+1]: Add {R}.\"" gives the Jace token it makes a third loyalty
+/// ability, beside its own two, of which [−3] isn't payable at 2 loyalty
+/// (CR 606.6); activating it puts a loyalty counter on
+/// the Jace and adds {R}, and none of the Jace's loyalty abilities is
+/// offered again that turn.
+#[test]
+fn a_granted_loyalty_ability_is_one_of_its_planeswalkers() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Way of the Pyromancer", 30)],
+        &[("Island", 60)],
+        &[("Mountain", 2), ("Way of the Pyromancer", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Way of the Pyromancer", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let jace = creature(&game, "Jace Token").expect("a Jace made");
+    assert_eq!(game.counters_on(jace, &Counter::loyalty()), 2);
+    let offered = activations_of(&game, "Jace Token");
+    assert_eq!(
+        offered.len(),
+        2,
+        "[−1] and the granted [+1], not [−3] at loyalty 2: {offered:?}"
+    );
+    let plus = offered
+        .iter()
+        .find(|a| matches!(a.ability, Ability::Granted { .. }))
+        .copied()
+        .expect("the granted one");
+    step(&mut game, Answer::Act(Action::Activate(plus)));
+    assert_eq!(game.counters_on(jace, &Counter::loyalty()), 3);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).pool().get(Mana::Red), 1);
+    assert!(
+        activations_of(&game, "Jace Token").is_empty(),
+        "one loyalty ability a turn"
+    );
+}
+
+/// CR 113.7a: Kickoff Celebrations' "Max speed — Sacrifice this
+/// enchantment: Creatures and Vehicles you control gain haste until end
+/// of turn." resolves after its cost sacrificed the enchantment that
+/// granted it.
+#[test]
+fn a_granted_ability_resolves_once_its_granter_is_gone() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Kickoff Celebrations", 5),
+            ("Memnite", 5),
+            ("Lightning Bolt", 30),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 2),
+            ("Kickoff Celebrations", 1),
+            ("Memnite", 1),
+            ("Lightning Bolt", 3),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Kickoff Celebrations", None);
+    resolve(&mut game);
+    // Its "you may discard a card. If you do, draw two cards."
+    while !game.stack().is_empty() || !matches!(game.decision(), Decision::Priority { .. }) {
+        match game.decision() {
+            Decision::Priority { .. } => {
+                resolve(&mut game);
+            }
+            Decision::May { .. } => {
+                step(&mut game, Answer::May(false));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    for want in 2..=4 {
+        my_next_main(&mut game);
+        bolt_them(&mut game);
+        resolve(&mut game);
+        assert_eq!(game.speed(ME), Some(want));
+    }
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    let [sacrifice] = activations_of(&game, "Kickoff Celebrations")[..] else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Act(Action::Activate(sacrifice)));
+    assert!(
+        creature(&game, "Kickoff Celebrations").is_none(),
+        "sacrificed"
+    );
+    resolve(&mut game);
+    assert!(game.characteristics()[&memnite].has(Keyword::Haste));
+}
+
+/// What the engine keeps by an ability's place on its object, it can't
+/// keep for a granted one: Abundant Growth's grant changed to "{1}, {T}:
+/// Draw a card. Activate only once each turn." is refused by name, and so
+/// is Trusty Boomerang's "Return Trusty Boomerang to its owner's hand",
+/// which names the granter.
+#[test]
+fn a_granted_activated_ability_the_engine_cant_run_is_refused() {
+    let once = CardText {
+        oracle: Oracle::OneFace(
+            "Enchant land\nEnchanted land has \"{1}, {T}: Draw a card. Activate only once each \
+             turn.\""
+                .into(),
+        ),
+        ..card("Abundant Growth")
+    };
+    let (refused, _) = Game::reads(&once);
+    assert_eq!(
+        refused.expect("refused").node,
+        "a granted ability activated only once each turn"
+    );
+    let node = |grant: &str| {
+        let text = CardText {
+            oracle: Oracle::OneFace(format!("Enchant land\nEnchanted land has \"{grant}\"")),
+            ..card("Abundant Growth")
+        };
+        Game::reads(&text).0.expect("refused").node
+    };
+    // "Sacrifice this land" as it resolves is read back off a printed
+    // ability by the replay.
+    assert_eq!(
+        node("{T}: Sacrifice this land."),
+        "a granted ability reading back its printed text"
+    );
+    assert_eq!(
+        node("{1}: Return this card from your graveyard to your hand."),
+        "a granted ability from a graveyard"
+    );
+    let (refused, _) = Game::reads(&card("Trusty Boomerang"));
+    assert_eq!(refused.expect("refused").node, "an object Granter");
 }

@@ -798,14 +798,11 @@ impl Game {
             {
                 continue;
             }
-            let Some(runs) = self.known(perm.card).and_then(|k| k.runs.as_ref().ok()) else {
-                continue;
-            };
             for ability in &chars.abilities {
-                let Ability::Unread(n) = ability else {
-                    continue;
-                };
-                let Some(Ok(def)) = runs.activated.get(n) else {
+                let Some(def) = self.activation_def(&Activation {
+                    source: id,
+                    ability: *ability,
+                }) else {
                     continue;
                 };
                 // CR 602.5a.
@@ -813,9 +810,12 @@ impl Game {
                     && !chars.abilities.contains(&Ability::Keyword(Keyword::Haste))
                     && !self.hasty.contains(&perm.card)
                     && player.turn_began.is_none_or(|t| perm.since >= t);
-                // CR 602.5, 602.5b.
-                let Ability::Unread(k) = ability else {
-                    continue;
+                // CR 602.5b: kept by its place on the object, which only
+                // a printed ability has (`granted_activated` refuses a
+                // granted one with a limit).
+                let index = match ability {
+                    Ability::Unread(k) => Some(*k),
+                    _ => None,
                 };
                 let cards_short = def.cost.cards.as_ref().is_some_and(|c| {
                     let (legal, unsure) = self.payable_cards(p, c);
@@ -870,8 +870,10 @@ impl Game {
                     || return_short
                     || tap_short
                     || def.cost.life > 0 && player.life < def.cost.life as i32
-                    || def.limits.once_per_turn && self.used.contains(&(id, *k))
-                    || def.limits.only_once && self.activated_once.contains(&(id, *k))
+                    || def.limits.once_per_turn
+                        && index.is_some_and(|k| self.used.contains(&(id, k)))
+                    || def.limits.only_once
+                        && index.is_some_and(|k| self.activated_once.contains(&(id, k)))
                     || !def
                         .limits
                         .only_if
@@ -1411,7 +1413,8 @@ impl Game {
                             // ability and the land its source; its text is
                             // read from the static's source.
                             // One that isn't a mana ability is a granted
-                            // triggered ability (`granted_triggered`).
+                            // triggered or activated ability
+                            // (`granted_triggered`, `granted_activated`).
                             Ability::Granted { from, n } => match self.granted_mana(*from, *n) {
                                 Some(a) => a,
                                 None => continue,
@@ -1941,34 +1944,23 @@ impl Game {
         let Some(StackObject::Ability {
             source,
             object,
-            printed,
             ability,
             ..
         }) = self.stack.back()
         else {
             unreachable!("an ability being activated is on top of the stack")
         };
-        let runs = self.face_runs(*source, *printed);
-        match runs.activated.get(ability) {
-            Some(Ok(def)) => def.cost.sacrifice_others.as_ref().map(|(n, f)| {
+        match self.activated_def(*source, *ability) {
+            Some(def) => def.cost.sacrifice_others.as_ref().map(|(n, f)| {
                 let Some(object) = object else {
                     unreachable!("only a permanent's ability sacrifices others")
                 };
                 (*n, f.other_than(*object))
             }),
-            // Cycling's cost discards, and sacrifices nothing (CR 702.29a);
-            // embalm's and eternalize's exile the card (CR 702.128a, 702.129a).
-            None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
-            None if runs
-                .graveyard_copy
-                .as_ref()
-                .is_some_and(|(k, _)| k == ability) =>
-            {
-                None
-            }
-            // One from a graveyard costs mana alone (`lower::activated`).
-            None if runs.graveyard_abilities.contains_key(ability) => None,
-            _ => unreachable!("only an ability that runs is activated"),
+            // Cycling's, embalm's, eternalize's and a graveyard ability's
+            // costs are no permanents (`lower::activated`).
+            None if self.card_ability_elsewhere(*source, *ability) => None,
+            None => unreachable!("only an ability that runs is activated"),
         }
     }
 
@@ -1978,33 +1970,23 @@ impl Game {
         let Some(StackObject::Ability {
             source,
             object,
-            printed,
             ability,
             ..
         }) = self.stack.back()
         else {
             unreachable!("an ability being activated is on top of the stack")
         };
-        let runs = self.face_runs(*source, *printed);
-        match runs.activated.get(ability) {
-            Some(Ok(def)) => def.cost.tap_others.as_ref().map(|(n, f)| {
+        match self.activated_def(*source, *ability) {
+            Some(def) => def.cost.tap_others.as_ref().map(|(n, f)| {
                 let Some(object) = object else {
                     unreachable!("only a permanent's ability taps others")
                 };
                 (*n, f.other_than(*object))
             }),
             // Cycling's, embalm's, eternalize's and a graveyard ability's
-            // costs tap nothing (`lower::activated`).
-            None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
-            None if runs
-                .graveyard_copy
-                .as_ref()
-                .is_some_and(|(k, _)| k == ability) =>
-            {
-                None
-            }
-            None if runs.graveyard_abilities.contains_key(ability) => None,
-            _ => unreachable!("only an ability that runs is activated"),
+            // costs are no permanents (`lower::activated`).
+            None if self.card_ability_elsewhere(*source, *ability) => None,
+            None => unreachable!("only an ability that runs is activated"),
         }
     }
 
@@ -2012,30 +1994,18 @@ impl Game {
     /// returns to its owner's hand (CR 602.2b).
     pub(super) fn ability_return(&self) -> Option<(u32, Filter)> {
         let Some(StackObject::Ability {
-            source,
-            printed,
-            ability,
-            ..
+            source, ability, ..
         }) = self.stack.back()
         else {
             unreachable!("an ability being activated is on top of the stack")
         };
-        let runs = self.face_runs(*source, *printed);
-        match runs.activated.get(ability) {
-            Some(Ok(def)) => def.cost.return_others.clone(),
+        match self.activated_def(*source, *ability) {
+            Some(def) => def.cost.return_others.clone(),
             // Cycling's cost discards, and returns nothing (CR 702.29a);
-            // embalm's and eternalize's exile the card (CR 702.128a, 702.129a).
-            None if runs.cycling.as_ref().is_some_and(|(k, _)| k == ability) => None,
-            None if runs
-                .graveyard_copy
-                .as_ref()
-                .is_some_and(|(k, _)| k == ability) =>
-            {
-                None
-            }
-            // One from a graveyard costs mana alone (`lower::activated`).
-            None if runs.graveyard_abilities.contains_key(ability) => None,
-            _ => unreachable!("only an ability that runs is activated"),
+            // embalm's and eternalize's exile the card (CR 702.128a,
+            // 702.129a); one from a graveyard costs mana alone.
+            None if self.card_ability_elsewhere(*source, *ability) => None,
+            None => unreachable!("only an ability that runs is activated"),
         }
     }
 
