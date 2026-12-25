@@ -5621,6 +5621,53 @@ mod round_nine_d {
         );
     }
 
+    /// Misfortune Teller: "If it was a creature card, … If it was a land
+    /// card, …" asks both of the exiled target, never of the Rogue token
+    /// the first branch made ([parallel-ifs]).
+    #[test]
+    fn parallel_ifs_in_the_past_test_one_object() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature enters, exile target card from a graveyard. If it was a creature card, create a 2/2 black Rogue creature token. If it was a land card, create a Treasure token. Otherwise, you gain 3 life.",
+        );
+        assert!(
+            s.matches("cond: Past(Is { what: Objects { quant: Bound(0)")
+                .count()
+                == 2
+                && !s.contains("quant: Made"),
+            "{s}"
+        );
+        // Near miss: with another effect between them, the past "If it
+        // was …" keeps the nearest fit, the token.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature enters, exile target card from a graveyard. If it was a creature card, create a 2/2 black Rogue creature token. Then you gain 2 life. If it was a land card, create a Treasure token.",
+        );
+        assert!(s.contains("quant: Made"), "{s}");
+    }
+
+    /// Locke, Treasure Hunter: "cast a spell from among those cards" after
+    /// "create a Treasure token" casts from the milled cards, never the
+    /// token ([cast-from-among-cards]).
+    #[test]
+    fn cast_from_among_cards_not_tokens() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, each player mills a card. If a land card was milled this way, create a Treasure token. Until end of turn, you may cast a spell from among those cards.",
+        );
+        assert!(
+            s.contains("effect: [With { bind: [Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Mill {"),
+            "{s}"
+        );
+        // Near miss: an artifact sacrificed from among them is no card, so
+        // the pool is still the nearest fit, the tokens.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature attacks, each player mills a card. If a land card was milled this way, create two Treasure tokens. You may sacrifice an artifact from among them.",
+        );
+        assert!(s.contains("Mill { who: Each, n: N(1) }, With {"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]

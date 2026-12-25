@@ -1907,6 +1907,15 @@ fn parallel_if_subject(
     if ci + 1 != e.frames.len() || frame[e.frames[ci]].verb != "Is" {
         return None;
     }
+    // "If it was a creature card, … If it was a land card, …" (Misfortune
+    // Teller): a past tense wraps the same test, and asks it of the same
+    // object.
+    let past = |f: usize| frame[f].kind == Fk::Cond && frame[f].verb == "Past";
+    let ci = if ci > 0 && past(e.frames[ci - 1]) {
+        ci - 1
+    } else {
+        ci
+    };
     let (parent, holder) = (*e.frames.get(ci.checked_sub(2)?)?, e.frames[ci - 1]);
     let leading_if = |f: usize| frame[f].verb == "If" && frame[f].trail == Trail::No;
     if !leading_if(holder) {
@@ -1923,8 +1932,13 @@ fn parallel_if_subject(
     if !leading_if(before) {
         return None;
     }
+    let is_cond = |f: usize| frame[f].kind == Fk::Cond && frame[f].verb == "Is";
     let cond = frame[before].items.iter().find_map(|it| match it {
-        Item::Fr(f) if frame[*f].kind == Fk::Cond && frame[*f].verb == "Is" => Some(*f),
+        Item::Fr(f) if is_cond(*f) => Some(*f),
+        Item::Fr(f) if past(*f) => frame[*f].items.iter().find_map(|it| match it {
+            Item::Fr(g) if is_cond(*g) => Some(*g),
+            _ => None,
+        }),
         _ => None,
     })?;
     mentions.iter().find_map(|((l, i), t)| {
@@ -2489,8 +2503,20 @@ fn resolve_one(
                         )
                     })
             };
+            // "If a land card was milled this way, create a Treasure token.
+            // … you may cast a spell from among those cards" (Locke, Treasure
+            // Hunter): a spell is cast from cards, and a token is no card
+            // (CR 108.2b), so the pool a spell or a card is chosen from is
+            // never the tokens an effect made ([cast-from-among-cards]).
+            let card = own.is_some_and(|a| {
+                ld.c.evs[a]
+                    .obj
+                    .as_ref()
+                    .is_some_and(|o| matches!(o.filter.kind, Some(Noun::Spell | Noun::Card)))
+            });
+            let token = |x: &Ev| card && x.role == Role::Made && x.verb == TOKEN;
             push_pool(&mut cands, &|x| {
-                !one(x) && !inside.iter().any(|y| std::ptr::eq(*y, x))
+                !one(x) && !token(x) && !inside.iter().any(|y| std::ptr::eq(*y, x))
             });
             if cands.is_empty() {
                 push_pool(&mut cands, &|x| !inside.iter().any(|y| std::ptr::eq(*y, x)));
