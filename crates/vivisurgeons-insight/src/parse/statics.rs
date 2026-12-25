@@ -2357,6 +2357,11 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                 |p| { p.words("card type among")?; objects(p).map(|o| Amount::NumberOfCardTypes(Box::new(o))) },
                 |p| { p.words("creature type among")?; objects(p).map(|o| Amount::NumberOfCreatureTypes(Box::new(o))) },
                 |p| { p.words("basic land type among")?; objects(p).map(|o| Amount::NumberOfBasicLandTypes(Box::new(o))) },
+                // Vivid: "This spell costs {1} less to cast for each color
+                // among permanents you control" (Wildvine Pummeler): the
+                // colors those permanents have between them, as "for each
+                // color among" counts them elsewhere ([colors-among]).
+                |p| { p.words("color among")?; objects(p).map(|o| Amount::NumberOfColors(Box::new(Palette::ColorsOf(Box::new(o))))) },
                 // "for each different mana value among cards in your
                 // graveyard" (Oskar) ([different-values-among]).
                 |p| {

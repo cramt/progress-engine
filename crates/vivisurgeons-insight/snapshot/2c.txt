@@ -1010,6 +1010,6 @@ type: Creature — Giant Berserker
 cost: {6}{G}
 > Vivid — This spell costs {1} less to cast for each color among permanents you control.
 > Reach, trample
-= BROKE at "among" after: vivid — this spell costs {1} less to cast for each color
+= Labelled { label: "vivid", ability: Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: NumberOfColors(ColorsOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })) }]) }
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "trample", param: None }])
 

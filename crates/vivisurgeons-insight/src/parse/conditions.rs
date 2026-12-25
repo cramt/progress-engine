@@ -758,6 +758,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let among = objects(p)?;
             Some(Condition::AmountIs { n: Amount::NumberOfCardTypes(Box::new(among)), op: Op::Ge, value: Amount::N(value) })
         },
+        // "if there are five colors among permanents you control" (Puca's
+        // Eye, Happily Ever After): the colors those permanents have between
+        // them number that many ([colors-among]).
+        |p| {
+            p.words("there are")?;
+            let value = number(p)?;
+            p.words("colors among")?;
+            let among = objects(p)?;
+            let n = Amount::NumberOfColors(Box::new(Palette::ColorsOf(Box::new(among))));
+            Some(Condition::AmountIs { n, op: Op::Eq, value: Amount::N(value) })
+        },
         // "there are five or more mana values among cards in your graveyard"
         // (Gimbal, Gremlin Prodigy's kin): that many distinct mana values
         // ([different-values-among]).

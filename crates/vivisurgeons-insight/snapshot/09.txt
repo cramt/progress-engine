@@ -677,7 +677,7 @@ cost: {2}
 > When this artifact enters, draw a card, then choose a color. This artifact becomes the chosen color.
 > {3}, {T}: Draw a card. Activate only if there are five colors among permanents you control.
 = BROKE at "color" after: when this artifact enters , draw a card , then choose a color . this artifact becomes the chosen
-= BROKE at "colors" after: {3} , {T} : draw a card . activate only if there are five
+= Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(AmountIs { n: NumberOfColors(ColorsOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })), op: Eq, value: N(5) })] }
 
 ## Pygmy Hippo
 face: Pygmy Hippo

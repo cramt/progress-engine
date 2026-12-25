@@ -419,7 +419,7 @@ cost: {2}{W}
 > When this enchantment enters, each player gains 5 life and draws a card.
 > At the beginning of your upkeep, if there are five colors among permanents you control, there are six or more card types among permanents you control and/or cards in your graveyard, and your life total is greater than or equal to your starting life total, you win the game.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: Each, n: N(5) }, Draw { who: Each, n: N(1) }], limits: [] }
-= BROKE at "colors" after: at the beginning of your upkeep , if there are five
+= BROKE at "or" after: at the beginning of your upkeep , if there are five colors among permanents you control , there are six
 
 ## Hatchet Bully
 face: Hatchet Bully

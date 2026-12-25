@@ -15737,4 +15737,27 @@ mod round_b134 {
         );
         assert!(!c.contains("Difference("), "{c}");
     }
+
+    #[test]
+    fn vivid_counts_the_colors_among_permanents_you_control() {
+        // Wildvine Pummeler, Puca's Eye ([colors-among], b134).
+        let a = trees(
+            "Creature — Giant Berserker",
+            "Vivid — This spell costs {1} less to cast for each color among permanents you control.",
+        );
+        assert!(a.contains("per: NumberOfColors(ColorsOf("), "{a}");
+        let b = trees(
+            "Artifact",
+            "{3}, {T}: Draw a card. Activate only if there are five colors among permanents you control.",
+        );
+        assert!(b.contains("AmountIs { n: NumberOfColors(ColorsOf("), "{b}");
+        assert!(b.contains("op: Eq, value: N(5)"), "{b}");
+        // Near miss: "two or more colors" is a bound below, not a count
+        // said as printed; it stays unread.
+        let c = trees(
+            "Artifact",
+            "{3}, {T}: Draw a card. Activate only if there are two or more colors among permanents you control.",
+        );
+        assert!(!c.contains("NumberOfColors"), "{c}");
+    }
 }

@@ -16874,6 +16874,16 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
             o.w("or more card types among");
             objects(o, x);
         }
+        // [colors-among]: "there are five colors among
+        // permanents you control".
+        Amount::NumberOfColors(pal) if op == Op::Eq && matches!(**pal, Palette::ColorsOf(_)) => {
+            o.w("there are");
+            amount(o, value);
+            o.w("colors among");
+            if let Palette::ColorsOf(x) = &**pal {
+                objects(o, x);
+            }
+        }
         // [different-values-among]: "there are five or more mana values
         // among cards in your graveyard".
         Amount::DifferentValuesAmong {
@@ -17677,6 +17687,12 @@ fn static_predicate(o: &mut Out, s: &Static) {
                 Amount::NumberOfBasicLandTypes(x) => {
                     o.w("basic land type among");
                     objects(o, x);
+                }
+                Amount::NumberOfColors(pal) if matches!(**pal, Palette::ColorsOf(_)) => {
+                    o.w("color among");
+                    if let Palette::ColorsOf(x) = &**pal {
+                        objects(o, x);
+                    }
                 }
                 Amount::DifferentValuesAmong {
                     stat: s @ (Stat::ManaValue | Stat::Power | Stat::Toughness),
