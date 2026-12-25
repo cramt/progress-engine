@@ -4209,6 +4209,23 @@ Phoenix now stop at their intervening "if", which the graveyard's scan
 doesn't read. Loam's Drownyard Temple runs whole: 47 of its 56. The
 replay is unchanged.
 
+Then a target card in a graveyard that a later sentence reads back,
+returned to its owner's hand from their own graveyard (CR 400.3) or put
+onto the battlefield under the control of the player following the
+instruction (CR 110.2a), whether or not the text says "under your
+control". Zuko's Conviction's "Return target creature card from your
+graveyard to your hand. If this spell was kicked, instead put that card
+onto the battlefield tapped." does either. Another player's instruction
+to put a card onto the battlefield, other than a card they found
+(Erode's "its controller may search their library for a basic land
+card, put it onto the battlefield tapped"), is refused by name, since
+the card would enter under theirs. **That ran 1 more card, 2,029 of
+3,825 (53.0%) with Insight's reading since, 1,723 of them whole
+(45.0%)**: Zuko's Conviction, whole.
+Cemetery Recruitment and Tune Up now stop at "If it's a Zombie card"
+and "If it's a Vehicle", Lie in Wait and Golbez, Crystal Collector at
+that card's power. The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -8746,12 +8746,41 @@ impl<'a> Scope<'a> {
                 to: i::Zone::Battlefield,
                 tapped,
                 transformed: false,
-                under: Some(i::Player::You),
+                under: None | Some(i::Player::You),
                 order: None,
             } if self.graveyard_binder(what).is_some() => Effect::FromGraveyardToBattlefield {
                 slot: self.graveyard_binder(what).expect("a graveyard binder")?,
                 tapped: *tapped,
             },
+            // Zuko's Conviction's "Return target creature card from your
+            // graveyard to your hand. If this spell was kicked, instead put
+            // that card onto the battlefield tapped.": the target bound for
+            // the sentences after, returned as the unbound target is, only
+            // from the graveyard of the player whose hand it goes to (CR
+            // 400.3).
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Hand(i::Player::You) | i::Zone::OwnersHand,
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if self.graveyard_binder(what).is_some() => {
+                let slot = self.graveyard_binder(what).expect("a graveyard binder")?;
+                if !matches!(
+                    self.program.targets[slot],
+                    TargetSpec::GraveyardCard {
+                        whose: Graveyards::Of(Whose::Yours),
+                        ..
+                    }
+                ) {
+                    return Err(
+                        "a target card returned to a hand from a graveyard not yours".into(),
+                    );
+                }
+                Effect::FromGraveyardToHand(slot)
+            }
             // Replenish's "Return all enchantment cards from your graveyard
             // to the battlefield", read as "the number of" those cards is.
             i::Effect::Move {
@@ -10492,6 +10521,27 @@ impl<'a> Scope<'a> {
                 // target the spell's controller doesn't choose (CR 601.2c).
                 i::Effect::Choose(_) if *by != i::Player::You => {
                     return Err(format!("a choice by Player::{}", short(by)))
+                }
+                // "That player returns it to the battlefield": under the
+                // control of the player following the instruction (CR
+                // 110.2a), which the battlefield arms read as the
+                // ability's controller. A card found as the ability
+                // resolves (Erode's "its controller may search their
+                // library for a basic land card, put it onto the
+                // battlefield tapped") is put there by its searcher.
+                i::Effect::Move {
+                    what,
+                    to: i::Zone::Battlefield,
+                    under: None,
+                    ..
+                } if *by != i::Player::You
+                    && !matches!(what.quant,
+                        Quant::Introduced(i) | Quant::Bound(i) if self.found(i.into()).is_some()) =>
+                {
+                    return Err(format!(
+                        "a card put onto the battlefield by Player::{}",
+                        short(by)
+                    ))
                 }
                 _ => return self.effect(effect),
             },

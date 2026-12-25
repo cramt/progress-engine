@@ -2091,6 +2091,23 @@ fn invented(name: &str) -> Option<CardText> {
             None,
         ),
         // "Choose one or both", which the engine doesn't run yet.
+        // Cemetery Recruitment's return bound for the sentence after, from
+        // a graveyard other than the hand's owner's.
+        "Test Foreign Recruitment" => (
+            "Sorcery",
+            "{1}{B}",
+            "Return target creature card from a graveyard to your hand. If it's a Zombie card, draw a card.",
+            vec![Color::Black],
+            None,
+        ),
+        // Another player's instruction to put a card onto the battlefield.
+        "Test Offered Return" => (
+            "Sorcery",
+            "{1}{B}",
+            "Target opponent returns target creature card from your graveyard to the battlefield.",
+            vec![Color::Black],
+            None,
+        ),
         "Either Command" => (
             "Instant",
             "{R}",
@@ -4244,6 +4261,109 @@ fn reassembling_skeleton_returns_from_my_graveyard_tapped() {
     let back = creature(&game, "Reassembling Skeleton").expect("returned");
     assert!(game.permanents()[&back].tapped, "tapped");
     assert_eq!(game.characteristics()[&back].controller, ME);
+}
+
+/// CR 702.33d, 110.2a, 400.3: Zuko's Conviction's "Return target creature
+/// card from your graveyard to your hand. If this spell was kicked,
+/// instead put that card onto the battlefield tapped." returns my Bolted
+/// Child of Night to my hand unkicked, and kicked puts it onto the
+/// battlefield tapped under my control.
+#[test]
+fn zukos_conviction_returns_its_target_to_hand_or_kicked_to_the_battlefield() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Child of Night", 15),
+            ("Zuko's Conviction", 15),
+        ],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[
+            ("Swamp", 5),
+            ("Child of Night", 1),
+            ("Zuko's Conviction", 1),
+        ],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let child = in_hand(&game, ME, "Child of Night").expect("dealt");
+    cast(&mut game, "Child of Night", None);
+    resolve(&mut game);
+    let on = creature(&game, "Child of Night").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(on)]),
+    );
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&child));
+    for _ in 0..3 {
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Swamp");
+        my_next_main(&mut game);
+    }
+    let zuko = in_hand(&game, ME, "Zuko's Conviction").expect("dealt");
+    for kicked in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(zuko)));
+        assert!(matches!(d, Decision::Kicker { .. }), "{d:?}");
+        step(&mut game, Answer::Kick(kicked));
+        let d = step(&mut game, Answer::Targets(vec![Target::Card(child)]));
+        pay_all(&mut game, d);
+        resolve(&mut game);
+        assert!(!game.player(ME).graveyard().contains(&child));
+        assert_eq!(game.player(ME).hand().contains(&child), !kicked);
+        match creature(&game, "Child of Night") {
+            Some(back) => {
+                assert!(kicked, "unkicked, it stays out of play");
+                assert!(game.permanents()[&back].tapped, "tapped");
+                assert_eq!(game.characteristics()[&back].controller, ME);
+            }
+            None => assert!(!kicked, "kicked, it enters"),
+        }
+    }
+}
+
+/// "Return target creature card from a graveyard to your hand", bound for
+/// the sentence after, is refused by name, as the unbound one is: the
+/// engine returns a target card to a hand only from its owner's own
+/// graveyard (CR 400.3).
+#[test]
+fn a_bound_target_returned_to_my_hand_from_any_graveyard_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Test Foreign Recruitment", 30)],
+        &[("Island", 60)],
+        &[("Test Foreign Recruitment", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Foreign Recruitment").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert_eq!(
+        refusal.node,
+        "a target card returned to a hand from a graveyard not yours"
+    );
+}
+
+/// CR 110.2a: a card another player puts onto the battlefield enters
+/// under that player's control, which the engine doesn't follow, so
+/// "Target opponent returns target creature card from your graveyard to
+/// the battlefield." is refused by name, never put under mine.
+#[test]
+fn another_players_return_to_the_battlefield_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Test Offered Return", 30)],
+        &[("Island", 60)],
+        &[("Test Offered Return", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Offered Return").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert_eq!(
+        refusal.node,
+        "a card put onto the battlefield by Player::TargetOpponent"
+    );
 }
 
 /// Whether `c` is offered to be cast for its mana cost now.
