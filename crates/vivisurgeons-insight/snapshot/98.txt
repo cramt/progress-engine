@@ -529,7 +529,7 @@ face: Lady Loki, Agent of Chaos
 type: Legendary Creature — God Sorcerer Villain
 cost: {5}{R}
 > Whenever you cast your first instant, sorcery, or Villain spell each turn, exile it, then exile cards from the top of your library until you exile a nonland card. Lady Loki deals damage to each opponent equal to the difference between that spell's mana value and that nonland card's mana value. You may cast that card without paying its mana cost.
-= BROKE at "between" after: whenever you cast your first instant , sorcery , or villain spell each turn , exile it , then exile cards from the top of your library until you exile a nonland card . ~ deals damage to each opponent equal to the difference
+= BROKE at "that" after: whenever you cast your first instant , sorcery , or villain spell each turn , exile it , then exile cards from the top of your library until you exile a nonland card . ~ deals damage to each opponent equal to the difference between that spell 's mana value and
 
 ## Maestros Charm
 face: Maestros Charm

@@ -2565,6 +2565,14 @@ pub fn those_tokens_plus(o: &mut Out, additional: Out, plain: Out) {
     alt(o, vec![additional, plain]);
 }
 
+/// Named rewrite [difference-between]: "the difference between that
+/// creature's power and its toughness" (Jaws of Defeat) is "… power and
+/// toughness" (Doran, Besieged by Time): the second stat is the same
+/// object's, said with or without "its".
+pub fn difference_same_object(o: &mut Out, bare: Out, its: Out) {
+    alt(o, vec![bare, its]);
+}
+
 /// Named rewrite [owner-of-each]: "the owner of each card exiled with
 /// this Saga puts that card on the bottom of their library" (Trial of a
 /// Time Lord) is "for each card exiled with this Saga, its owner puts

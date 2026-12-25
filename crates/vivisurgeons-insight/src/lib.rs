@@ -15714,4 +15714,27 @@ mod round_b134 {
         );
         assert!(!c.contains("CreateThosePlus"), "{c}");
     }
+
+    #[test]
+    fn the_difference_between_power_and_toughness_is_one_object_s_two_stats() {
+        // Doran, Besieged by Time ([difference-between], b134).
+        let a = trees(
+            "Legendary Creature — Treefolk Druid",
+            "Whenever a creature you control attacks or blocks, it gets +X/+X until end of turn, where X is the difference between its power and toughness.",
+        );
+        assert!(a.contains("x: Difference(PowerOf("), "{a}");
+        // Jaws of Defeat: "that creature's power and its toughness".
+        let b = trees(
+            "Enchantment",
+            "Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.",
+        );
+        assert!(b.contains("n: Difference(PowerOf("), "{b}");
+        // Near miss: two objects' stats (Lady Loki) bound the dig's card
+        // to the cast spell, so they stay unread.
+        let c = trees(
+            "Legendary Creature — God Villain",
+            "Whenever you cast your first instant, sorcery, or Villain spell each turn, exile it, then exile cards from the top of your library until you exile a nonland card. This creature deals damage to each opponent equal to the difference between that spell's mana value and that nonland card's mana value. You may cast that card without paying its mana cost.",
+        );
+        assert!(!c.contains("Difference("), "{c}");
+    }
 }

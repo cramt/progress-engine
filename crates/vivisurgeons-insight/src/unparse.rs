@@ -2467,6 +2467,35 @@ fn measure_said(o: &mut Out, a: &Amount) {
             o.w("plus");
             measure(o, b);
         }
+        Amount::Difference(a, b) => {
+            o.w("the difference between");
+            measure(o, a);
+            o.w("and");
+            let second = match &**b {
+                Amount::PowerOf(_) => Some(Stat::Power),
+                Amount::ToughnessOf(_) => Some(Stat::Toughness),
+                Amount::ManaValueOf(_) => Some(Stat::ManaValue),
+                _ => None,
+            };
+            let same = matches!(
+                (&**a, &**b),
+                (
+                    Amount::PowerOf(x) | Amount::ToughnessOf(x) | Amount::ManaValueOf(x),
+                    Amount::PowerOf(y) | Amount::ToughnessOf(y) | Amount::ManaValueOf(y),
+                ) if x == y
+            );
+            match second {
+                Some(s) if same => {
+                    let bare = out(|o| o.w(stat_name(s)));
+                    let its = out(|o| {
+                        o.w("its");
+                        o.w(stat_name(s));
+                    });
+                    syn::difference_same_object(o, bare, its);
+                }
+                _ => measure(o, b),
+            }
+        }
         Amount::NumberOfTargets(x) => {
             o.w("the number of targets");
             objects(o, x);

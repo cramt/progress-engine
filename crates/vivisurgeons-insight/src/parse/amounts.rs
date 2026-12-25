@@ -260,6 +260,21 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
         // "draw cards equal to the difference", not "the difference between
         // those results", which names its two sides.
         |p| { p.words("the difference")?; (p.peek_word() != Some("between")).then_some(Amount::TheDifference) },
+        // "the difference between its power and toughness" (Doran,
+        // Besieged by Time), "… between that creature's power and its
+        // toughness" (Jaws of Defeat): two stats of one object, the larger
+        // less the smaller ([difference-between]).
+        |p| {
+            p.words("the difference between")?;
+            let (o, a) = alt!(p;
+                |p| { p.one_of(&["its", "their"])?; let s = stat(p)?; Some((antecedent(), s)) },
+                |p| { let o = objects(p)?; p.tok(&Tok::Possessive)?; let s = stat(p)?; Some((o, s)) },
+            )?;
+            p.word("and")?;
+            p.attempt(|p| p.one_of(&["its", "their"]));
+            let b = stat(p)?;
+            (a != b).then(|| Amount::Difference(Box::new(stat_of(a, o.clone())), Box::new(stat_of(b, o))))
+        },
         |p| { let w = whose(p)?; p.words("starting life total")?; Some(Amount::StartingLifeTotal(w)) },
         // "three minus X".
         |p| {

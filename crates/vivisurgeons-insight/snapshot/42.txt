@@ -549,7 +549,7 @@ face: Jaws of Defeat
 type: Enchantment
 cost: {3}{B}
 > Whenever a creature you control enters, target opponent loses life equal to the difference between that creature's power and its toughness.
-= BROKE at "between" after: whenever a creature you control enters , target opponent loses life equal to the difference
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [LoseLife { who: TargetOpponent, n: Difference(PowerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), ToughnessOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], limits: [] } }
 
 ## Kaima, the Fractured Calm
 face: Kaima, the Fractured Calm
