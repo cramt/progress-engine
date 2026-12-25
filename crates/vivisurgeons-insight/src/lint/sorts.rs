@@ -688,6 +688,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::Exploits { .. }
         | Event::Championed { .. }
         | Event::BecomesTarget { .. }
+        | Event::PlayerBecomesTarget { .. }
         | Event::Cycles { what: None, .. }
         | Event::CounterPutOn(_)
         | Event::PlaysLand { .. }

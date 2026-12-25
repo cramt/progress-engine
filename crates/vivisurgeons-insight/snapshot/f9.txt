@@ -488,7 +488,7 @@ face: Rayne, Academy Chancellor
 type: Legendary Creature — Human Wizard
 cost: {2}{U}
 > Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card. You may draw an additional card if Rayne is enchanted.
-= BROKE at "becomes" after: whenever you or a permanent you control
+= Triggered { trigger: When(Or([PlayerBecomesTarget { who: You, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }) }, BecomesTarget { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }) }])), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }, If { order: Trailing, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Enchanted)]], kind: None, posts: [], or: None } }, then: [May { who: You, then: [Draw { who: You, n: Additional(N(1)) }] }] }], limits: [] }
 
 ## Reach for the Sky
 face: Reach for the Sky

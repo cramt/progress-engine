@@ -1070,7 +1070,7 @@ cost: {4}{W}
 > When this enchantment enters, you take the initiative.
 > Whenever you attack, if you or a player you're attacking has the initiative, you create two 1/1 white Soldier creature tokens that are tapped and attacking.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
-= BROKE at "or" after: whenever you attack , if you
+= BROKE at "you're" after: whenever you attack , if you or a player
 
 ## Untamed Kavu
 face: Untamed Kavu

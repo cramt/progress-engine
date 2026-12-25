@@ -50,7 +50,7 @@ type: Artifact
 cost: {2}
 > Whenever you become the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
 > Creature tokens get -1/-0.
-= BROKE at "spell" after: whenever you become the target of a
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(PlayerBecomesTarget { who: You, of: Some(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }), effect: [Counter { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["1"]))])) }], limits: [] } }
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(0), signed: true }), has: [], per: None }])
 
 ## Another Round

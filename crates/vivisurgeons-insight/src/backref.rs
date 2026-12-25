@@ -1266,6 +1266,13 @@ fn compat(r: &Objects, e: &Ev) -> bool {
     {
         return false;
     }
+    // The other way round: "you or a permanent you control becomes the
+    // target of a spell or ability an opponent controls, counter that spell
+    // or ability" (Unsettled Mariner): a permanent is never "that spell or
+    // ability" ([you-or-permanent-targeted]).
+    if matches!(rf.kind, Some(Noun::SpellOrAbility)) && matches!(ek, Some(Noun::Permanent)) {
+        return false;
+    }
     // "Whenever you cast a spell that targets one or more permanents, gain
     // control of those permanents" (Dack Fayden's emblem): a spell is on
     // the stack and an ability is no object at all, so neither is ever

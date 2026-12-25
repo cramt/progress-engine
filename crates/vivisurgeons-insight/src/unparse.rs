@@ -14208,6 +14208,14 @@ fn event(o: &mut Out, e: &Event) {
                 objects(o, of);
             }
         }
+        Event::PlayerBecomesTarget { who, of } => {
+            player(o, who);
+            o.verb("become", player_num(who));
+            o.w("the target of");
+            if let Some(of) = of {
+                objects(o, of);
+            }
+        }
         // "enters from your graveyard" ([enters-from]).
         Event::PutInto {
             what,
@@ -14292,6 +14300,21 @@ fn event(o: &mut Out, e: &Event) {
             o.w(ordinal_word(*m));
             o.w("card");
             syn::each_turn(o);
+        }
+        // "you or a permanent you control becomes the target of …": two
+        // subjects, one predicate ([you-or-permanent-targeted]).
+        Event::Or(v) if matches!(&v[..], [Event::PlayerBecomesTarget { of: Some(a), .. }, Event::BecomesTarget { of: Some(b), .. }] if a == b) =>
+        {
+            let [Event::PlayerBecomesTarget { who, of: Some(of) }, Event::BecomesTarget { what, .. }] =
+                &v[..]
+            else {
+                unreachable!("matched above");
+            };
+            player(o, who);
+            o.w("or");
+            obj_subj(o, what, "become");
+            o.w("the target of");
+            objects(o, of);
         }
         Event::Or(v) => event_list(o, v),
         Event::Copies { who, what } => {
@@ -14655,6 +14678,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::Expends { who: p, .. }
         | Event::GainsLife(p)
         | Event::PlayerDealtDamage { who: p, .. }
+        | Event::PlayerBecomesTarget { who: p, .. }
         | Event::RollsDice { who: p, .. }
         | Event::LosesLife(p)
         | Event::LosesUnspentMana(p)

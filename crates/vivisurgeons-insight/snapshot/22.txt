@@ -565,7 +565,7 @@ cost: {B}{G}{U}
 > Each opponent can't draw more than one card each turn.
 > Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card.
 = Static([PlayerRestrict { who: EachOpponent, rules: [CantDrawMoreThanEachTurn(1)] }])
-= BROKE at "becomes" after: whenever you or a permanent you control
+= Triggered { trigger: When(Or([PlayerBecomesTarget { who: You, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }) }, BecomesTarget { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }) }])), effect: [May { who: You, then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Lyra, Tolarian Archangel
 face: Lyra, Tolarian Archangel

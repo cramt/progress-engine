@@ -955,7 +955,7 @@ cost: {W}{U}
 > Changeling (This card is every creature type.)
 > Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.
 = Keywords([Keyword { name: "changeling", param: None }])
-= BROKE at "becomes" after: whenever you or a permanent you control
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }, /* trigger2 */ Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Or([PlayerBecomesTarget { who: You, of: Some(Objects { quant: Introduced(0) /* trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, BecomesTarget { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, of: Some(Objects { quant: Introduced(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }])), effect: [Counter { what: Objects { quant: Bounds([Bound(1), Bound(0)]) /* trigger, trigger2 */, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bounds([Bound(1), Bound(0)]) /* trigger, trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["1"]))])) }], limits: [] } }
 
 ## Vesuvan Doppelganger
 face: Vesuvan Doppelganger

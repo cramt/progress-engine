@@ -1968,6 +1968,12 @@ impl Walk for Event {
                     Walk::walk(x0, v);
                 }
             }
+            Event::PlayerBecomesTarget { who, of } => {
+                Walk::walk(who, v);
+                if let Some(x0) = (of).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Event::PutInto { what, to, from } => {
                 Walk::walk(what, v);
                 Walk::walk(to, v);

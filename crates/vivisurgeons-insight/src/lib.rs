@@ -11153,6 +11153,40 @@ mod round_nine_d {
     }
 
     #[test]
+    fn you_or_a_permanent_targeted_is_two_events() {
+        // Unsettled Mariner, Amulet of Safekeeping ([you-or-permanent-targeted]).
+        let m = trees_of(
+            "Creature — Shapeshifter",
+            "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {1}.",
+        );
+        assert!(
+            m.contains("When(Or([PlayerBecomesTarget { who: You, of: Some(")
+                && m.contains("BecomesTarget { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent)"),
+            "{m}"
+        );
+        // The countered thing is the spell or ability, never the permanent.
+        assert!(
+            m.contains("Counter { what: Objects { quant: Bounds("),
+            "{m}"
+        );
+        let a = trees_of(
+            "Artifact",
+            "Whenever you become the target of a spell, you may untap this artifact.",
+        );
+        assert!(
+            a.contains("When(PlayerBecomesTarget { who: You, of: Some("),
+            "{a}"
+        );
+        // Leyline of Combustion's "you and/or at least one permanent"
+        // triggers once a spell, so it is not two events.
+        let l = trees_of(
+            "Enchantment",
+            "Whenever you and/or a permanent you control becomes the target of a spell or ability an opponent controls, this enchantment deals 2 damage to that player.",
+        );
+        assert!(l.starts_with("[None"), "{l}");
+    }
+
+    #[test]
     fn you_are_dealt_damage_once_per_damage_event() {
         // Sun Droplet, Swarmborn Giant ([dealt-damage-player]).
         let a = trees_of(

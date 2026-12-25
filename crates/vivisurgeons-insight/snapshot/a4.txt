@@ -244,7 +244,7 @@ cost: {1}{U}{U}
 = Keywords([Keyword { name: "flying", param: None }])
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(You) }])
-= BROKE at "spell" after: whenever you become the target of a
+= Triggered { trigger: When(PlayerBecomesTarget { who: You, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }) }), effect: [May { who: You, then: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Elbrus, the Binding Blade // Withengar Unbound
 face: Elbrus, the Binding Blade

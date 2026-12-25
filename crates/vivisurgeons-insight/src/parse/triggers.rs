@@ -265,6 +265,9 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
         |p| { p.verb("exile")?; let what = objects(p)?; Some(Event::Exiles { who: who.clone(), what }) },
         |p| { p.verb("exert")?; let what = objects(p)?; Some(Event::Exerts { who: who.clone(), what }) },
         |p| { p.verb("become")?; p.words("the monarch")?; Some(Event::BecomesMonarch(who.clone())) },
+        // "Whenever you become the target of a spell" (Amulet of
+        // Safekeeping, Dormant Gomazoa) ([you-or-permanent-targeted]).
+        |p| { p.verb("become")?; p.words("the target of")?; let of = p.attempt(objects); Some(Event::PlayerBecomesTarget { who: who.clone(), of }) },
         |p| { p.verb("commit")?; p.words("a crime")?; Some(Event::CommitsCrime(who.clone())) },
         // "Whenever you face a dilemma" (CR 700.17, [faces-dilemma]).
         |p| { p.verb("face")?; p.words("a dilemma")?; Some(Event::FacesDilemma(who.clone())) },
@@ -336,6 +339,21 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             };
             Some(Event::CausesTrigger { cause: Box::new(cause), ability, of })
         },
+        // "Whenever you or a permanent you control becomes the target of a
+        // spell or ability an opponent controls" (Leovold): one trigger for
+        // you and one for each permanent targeted, so two events; "you
+        // and/or at least one permanent" (Leyline of Combustion) triggers
+        // once a spell, and is not this ([you-or-permanent-targeted]).
+        |p| {
+            p.words("you or")?;
+            let what = objects_no_player(p)?;
+            p.words("becomes the target of")?;
+            let of = objects(p)?;
+            Some(Event::Or(vec![
+                Event::PlayerBecomesTarget { who: Player::You, of: Some(of.clone()) },
+                Event::BecomesTarget { what, of: Some(of) },
+            ]))
+        },
         // "Whenever you attack with two or more creatures" is the player's
         // attack with objects, read below.
         // "Whenever you attack a player" names who is attacked, read below
@@ -370,7 +388,7 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             }
             v.extend(items.into_iter().map(|(_, _, e)| e));
             // A lone verb the rules below read is theirs to read.
-            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. } | Event::LosesControl { .. }) {
+            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::PlayerBecomesTarget { .. } | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. } | Event::LosesControl { .. }) {
                 return None;
             }
             Some(if v.len() == 1 { v.remove(0) } else { Event::Or(v) })

@@ -4987,6 +4987,16 @@ pub enum Event {
         what: Objects,
         of: Option<Objects>,
     },
+    /// "Whenever you become the target of a spell" (Amulet of
+    /// Safekeeping): a player, not an object, becomes a target (a target is
+    /// "an object and/or player", CR 115.1a).
+    /// "you or a permanent you control becomes the target of …" (Leovold)
+    /// is `Or` of this and `BecomesTarget`, one trigger per thing targeted
+    /// ([you-or-permanent-targeted]).
+    PlayerBecomesTarget {
+        who: Player,
+        of: Option<Objects>,
+    },
     PutInto {
         what: Objects,
         to: Zone,
