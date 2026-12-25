@@ -142,6 +142,13 @@ pub(crate) fn repeat(times: Amount, then: Vec<Effect>) -> Effect {
 /// What can trail an effect and qualify it: "unless that player pays {1}",
 /// "for each creature you control", "where X is …", "if …", a delayed step.
 pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
+    // "Create X … tokens with toxic 1 and "This token can't block." If X is
+    // 5 or more, destroy all other creatures." (White Sun's Twilight): the
+    // quote's period ended the sentence, so nothing after it qualifies the
+    // clause ([quote-ends-sentence]).
+    if p.after_quoted_period() {
+        return e;
+    }
     loop {
         if let Some((who, cost)) = p.attempt(|p| {
             p.word("unless")?;

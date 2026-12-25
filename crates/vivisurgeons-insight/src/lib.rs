@@ -5668,6 +5668,30 @@ mod round_nine_d {
         assert!(s.contains("Mill { who: Each, n: N(1) }, With {"), "{s}");
     }
 
+    /// White Sun's Twilight: a quoted ability's period ends the sentence,
+    /// so the "If X is 5 or more" after it leads the next one, never trails
+    /// the creation ([quote-ends-sentence]).
+    #[test]
+    fn quote_period_ends_the_sentence() {
+        let s = bound_tree(
+            "Sorcery",
+            "You gain X life. Create X 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"This token can't block.\" If X is 5 or more, destroy all other creatures.",
+        );
+        assert!(
+            s.contains(
+                "If { order: Leading, cond: AmountIs { n: X, op: Ge, value: N(5) }, then: [Destroy"
+            ) && !s.contains("order: Trailing"),
+            "{s}"
+        );
+        // Near miss: a quote with no period of its own leaves the sentence
+        // open, and the "if" trails the creation.
+        let s = bound_tree(
+            "Sorcery",
+            "Create a 1/1 colorless Phyrexian Mite artifact creature token with \"This token can't block\" if X is 5 or more.",
+        );
+        assert!(s.contains("If { order: Trailing, cond: AmountIs"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]
