@@ -11231,6 +11231,23 @@ mod round_nine_d {
             "Whenever you and/or a permanent you control becomes the target of a spell or ability an opponent controls, this enchantment deals 2 damage to that player.",
         );
         assert!(l.starts_with("[None"), "{l}");
+        // Loki: "a player or permanent" is the same two events, one
+        // article over both.
+        let k = trees_of(
+            "Legendary Creature — God",
+            "Whenever a player or permanent becomes the target of an ability you control, draw a card.",
+        );
+        assert!(
+            k.contains("When(Or([PlayerBecomesTarget { who: APlayer, of: Some(")
+                && k.contains("BecomesTarget { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent)"),
+            "{k}"
+        );
+        // A second player noun is no object: it stays off the pair.
+        let q = trees_of(
+            "Legendary Creature — God",
+            "Whenever a player or opponent becomes the target of an ability you control, draw a card.",
+        );
+        assert!(!q.contains("PlayerBecomesTarget { who: APlayer"), "{q}");
     }
 
     #[test]

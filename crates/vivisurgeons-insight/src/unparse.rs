@@ -14316,9 +14316,16 @@ fn event(o: &mut Out, e: &Event) {
             else {
                 unreachable!("matched above");
             };
-            player(o, who);
-            o.w("or");
-            obj_subj(o, what, "become");
+            if matches!(who, Player::APlayer) && matches!(what.quant, Quant::One) {
+                // "a player or permanent": one article over both (Loki).
+                o.w("a player or");
+                filter(o, &what.filter, Num::Sg);
+                o.verb("become", Num::Sg);
+            } else {
+                player(o, who);
+                o.w("or");
+                obj_subj(o, what, "become");
+            }
             o.w("the target of");
             objects(o, of);
         }

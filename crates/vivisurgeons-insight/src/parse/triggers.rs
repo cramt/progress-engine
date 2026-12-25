@@ -354,6 +354,22 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
                 Event::BecomesTarget { what, of: Some(of) },
             ]))
         },
+        // "Whenever a player or permanent becomes the target of an ability
+        // you control" (Loki, God of Mischief): one article over both
+        // subjects, the same two events ([you-or-permanent-targeted]).
+        |p| {
+            p.words("a player or")?;
+            let filter = super::objects::filter(p)?;
+            if matches!(filter.kind, Some(Noun::Player | Noun::Opponent)) {
+                return None;
+            }
+            p.words("becomes the target of")?;
+            let of = objects(p)?;
+            Some(Event::Or(vec![
+                Event::PlayerBecomesTarget { who: Player::APlayer, of: Some(of.clone()) },
+                Event::BecomesTarget { what: Objects { quant: Quant::One, filter }, of: Some(of) },
+            ]))
+        },
         // "Whenever you attack with two or more creatures" is the player's
         // attack with objects, read below.
         // "Whenever you attack a player" names who is attacked, read below
