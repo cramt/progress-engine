@@ -1062,7 +1062,7 @@ cost: {1}{G}{G}
 > Each other Vehicle and creature you control enters with an additional +1/+1 counter on it if its mana value is 4 or less. Otherwise, it enters with three additional +1/+1 counters on it.
 > Crew 3
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "," after: each other vehicle and creature you control enters with an additional <pt> counter on it if its mana value is 4 or less . otherwise
+= Let { bind: [/* it */ Objects { quant: Each, filter: Filter { alts: [[State(Other), Subtype("vehicle")], [State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Static([If { order: Trailing, cond: AmountIs { n: ManaValueOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Le, value: N(4) }, then: [EntersWithCounters { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Additional(N(1)), kind: "+1/+1" }] }, If { order: Leading, cond: Not(AmountIs { n: ManaValueOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }), op: Le, value: N(4) }), then: [EntersWithCounters { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Additional(N(3)), kind: "+1/+1" }] }]) }
 = Keywords([Keyword { name: "crew", param: Some(N(N(3))) }])
 
 ## Tome Scour

@@ -16985,7 +16985,52 @@ fn static_subject(s: &Static) -> Option<&Objects> {
     }
 }
 
+/// `s`'s rules, where `s` holds while the trailing condition of `before`
+/// doesn't: what "Otherwise, …" after it says ([static-otherwise]). The
+/// conditions are compared as said, since the copy's references may be
+/// pointed at the same object by another hint.
+fn static_otherwise<'a>(before: &Static, s: &'a Static) -> Option<&'a [Static]> {
+    let (c, then) = match (before, s) {
+        (
+            Static::AsLongAs {
+                order: ClauseOrder::Trailing,
+                cond: c,
+                ..
+            },
+            Static::AsLongAs {
+                order: ClauseOrder::Leading,
+                cond: Condition::Not(n),
+                then,
+            },
+        )
+        | (
+            Static::If {
+                order: ClauseOrder::Trailing,
+                cond: c,
+                ..
+            },
+            Static::If {
+                order: ClauseOrder::Leading,
+                cond: Condition::Not(n),
+                then,
+            },
+        ) => (
+            out(|o| condition(o, c)).text() == out(|o| condition(o, n)).text(),
+            then,
+        ),
+        _ => return None,
+    };
+    c.then_some(then.as_slice())
+}
+
 fn statics(o: &mut Out, ss: &[Static]) {
+    statics_unended(o, ss);
+    o.period();
+}
+
+/// `statics` without the period that ends them, for a run said inside
+/// another sentence's ("Otherwise, …", [static-otherwise]).
+fn statics_unended(o: &mut Out, ss: &[Static]) {
     // Permissions with rules for what is cast through them: the
     // permissions, then an "if" about each spell, in the same list.
     if ss
@@ -17014,7 +17059,7 @@ fn statics(o: &mut Out, ss: &[Static]) {
                 s => said.push(s.clone()),
             }
         }
-        return statics(o, &said);
+        return statics_unended(o, &said);
     }
     let mut i = 0;
     let mut start = 0;
@@ -17103,6 +17148,15 @@ fn statics(o: &mut Out, ss: &[Static]) {
                 i += 2;
                 continue;
             }
+        }
+        // "… as long as it's a Vampire. Otherwise, it gets -2/-2." (Gift of
+        // Fangs): the rule for the condition's negation, right after the
+        // rule for the condition ([static-otherwise]).
+        if let Some(then) = i.checked_sub(1).and_then(|k| static_otherwise(&ss[k], s)) {
+            syn::static_otherwise(o);
+            statics_unended(o, then);
+            i += 1;
+            continue;
         }
         if let Some(j) = play_from_run(o, ss, i) {
             i = j;
@@ -17275,7 +17329,6 @@ fn statics(o: &mut Out, ss: &[Static]) {
         }
         i = j;
     }
-    o.period();
 }
 
 /// The static at `i` in full, with the base size after it when the two are

@@ -64,7 +64,7 @@ cost: {2}{W}
 > Enchant creature
 > Enchanted creature has double strike as long as it's an enchantment. Otherwise, prevent all damage that would be dealt by enchanted creature. (A creature with double strike deals both first-strike and regular combat damage.)
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "," after: enchanted creature has double strike as long as it's an enchantment . otherwise
+= BROKE at "prevent" after: enchanted creature has double strike as long as it's an enchantment . otherwise ,
 
 ## Avatar Aang // Aang, Master of Elements
 face: Avatar Aang

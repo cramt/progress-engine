@@ -347,6 +347,13 @@ pub fn as_it_attacks(o: &mut Out) {
 /// "a creature dealt damage this turn", "target creature that was dealt
 /// damage this turn", "opponents who were dealt combat damage this
 /// turn": the same filter, with or without the relative clause.
+/// [static-otherwise]: a static for the negation of the trailing condition
+/// of the static before it is said "Otherwise, …" (Gift of Fangs), Oracle's
+/// shorthand for "as long as it isn't a Vampire, …".
+pub fn static_otherwise(o: &mut Out) {
+    o.w("otherwise ,");
+}
+
 /// [dealt-excess-damage]: "X is dealt excess damage" and "excess damage is
 /// dealt to X" (Rhino's Rampage) are one event, said either way.
 pub fn excess_damage_dealt_to(o: &mut Out, dealt: Out, passive: Out) {

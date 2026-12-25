@@ -2542,9 +2542,59 @@ pub(super) fn statics(p: &mut P) -> Option<Vec<Static>> {
         if let Some(s) = p.attempt(|p| cast_this_way_enters(p, &v)) {
             v.push(s);
         }
+        if let Some(s) = p.attempt(|p| static_otherwise(p, &v)) {
+            v.push(s);
+        }
     }
     static_permission_rules(&mut v);
     (!v.is_empty()).then_some(v)
+}
+
+/// "Enchanted creature gets +2/+2 as long as it's a Vampire. Otherwise, it
+/// gets -2/-2." (Gift of Fangs): the rule that applies while the condition
+/// before it doesn't hold, `AsLongAs { cond: Not(<that condition>) }`
+/// ([static-otherwise]). Only right after a static whose condition trails
+/// it: the copied condition's "it" is that static's subject, an earlier
+/// object, wherever the "Otherwise" sentence names it.
+fn static_otherwise(p: &mut P, v: &[Static]) -> Option<Static> {
+    let (cond, iff) = match v.last()? {
+        Static::AsLongAs {
+            order: ClauseOrder::Trailing,
+            cond,
+            ..
+        } => (cond.clone(), false),
+        Static::If {
+            order: ClauseOrder::Trailing,
+            cond,
+            ..
+        } => (cond.clone(), true),
+        _ => return None,
+    };
+    p.word("otherwise")?;
+    p.tok(&Tok::Comma)?;
+    // "Otherwise, it gets -2/-2": the rule is said of the object the
+    // static before it was, by "it". "Otherwise, prevent all damage that
+    // would be dealt by enchanted creature" (Armament of Nyx) leaves the
+    // copied condition's "it" with nothing to point at.
+    (p.peek_word() == Some("it")).then_some(())?;
+    let then = static_sentence(p)?;
+    struct Earlier;
+    impl Visitor for Earlier {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            if o.quant == Quant::Unresolved(Hint::ClauseObject) {
+                o.quant = Quant::Unresolved(Hint::Antecedent);
+            }
+            true
+        }
+    }
+    let mut cond = cond;
+    cond.walk(&mut Earlier);
+    let cond = Condition::Not(Box::new(cond));
+    let order = ClauseOrder::Leading;
+    Some(match iff {
+        true => Static::If { order, cond, then },
+        false => Static::AsLongAs { order, cond, then },
+    })
 }
 
 /// "You may cast this card from your graveyard. If you do, it enters with

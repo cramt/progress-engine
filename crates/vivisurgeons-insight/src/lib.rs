@@ -15418,6 +15418,34 @@ mod round_b126 {
     }
 
     #[test]
+    fn otherwise_after_a_conditional_static() {
+        // Gift of Fangs ([static-otherwise]): the second rule holds while
+        // the first's condition doesn't.
+        let a = trees(
+            "Enchantment — Aura",
+            "Enchanted creature gets +2/+2 as long as it's a Vampire. Otherwise, it gets -2/-2.",
+        );
+        assert!(
+            a.contains("AsLongAs { order: Trailing, cond: Is {")
+                && a.contains("AsLongAs { order: Leading, cond: Not(Is {")
+                && a.contains("power: N(-2), toughness: N(-2)"),
+            "{a}"
+        );
+        // Near misses: after a leading condition (Mishra's Domination), and
+        // an "Otherwise" sentence that never says "it" (Armament of Nyx).
+        let b = trees(
+            "Enchantment — Aura",
+            "As long as you control enchanted creature, it gets +2/+2. Otherwise, it can't block.",
+        );
+        assert!(!b.contains("Not(YouControl"), "{b}");
+        let c = trees(
+            "Enchantment — Aura",
+            "Enchanted creature has double strike as long as it's an enchantment. Otherwise, prevent all damage that would be dealt by enchanted creature.",
+        );
+        assert!(!c.contains("Not(Is"), "{c}");
+    }
+
+    #[test]
     fn dealt_excess_damage_is_an_event() {
         // Magmatic Galleon, Rhino's Rampage ([dealt-excess-damage]).
         let a = trees(
