@@ -321,7 +321,7 @@ face: Dina's Guidance
 type: Instant
 cost: {1}{B}{G}
 > Search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle.
-= BROKE at "graveyard" after: search your library for a creature card , reveal it , put it into your hand or
+= Spell([With { bind: [/* found */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [Search { who: You, zones: [Library(You)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Reveal { who: You, what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Or([Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }]), Shuffle(You)] }])
 
 ## Doomfall
 face: Doomfall

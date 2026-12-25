@@ -3606,6 +3606,19 @@ pub(super) fn put_rest(p: &mut P) -> Option<Effect> {
         |p| p.word("back").map(|_| Dest::to(Zone::OwnersLibraryTop)),
         put_to,
     )?;
+    // "reveal it, put it into your hand or graveyard" (Dina's Guidance):
+    // one zone or the other, as the player picks ([hand-or-graveyard]).
+    if let Zone::Hand(who) = to.zone_ref() {
+        let who = who.clone();
+        if p.attempt(|p| p.words("or graveyard")).is_some() {
+            let order = p.attempt(order);
+            let to = |z| Dest::to(z).moving(what.clone(), from.clone(), order);
+            return Some(Effect::Or(vec![
+                to(Zone::Hand(who.clone())),
+                to(Zone::Graveyard(who)),
+            ]));
+        }
+    }
     // "Put your commander into your hand from the command zone."
     let from = match from {
         Some(z) => Some(z),

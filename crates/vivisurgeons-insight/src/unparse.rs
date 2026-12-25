@@ -10633,6 +10633,26 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             }
             syn::instead(o, forms);
         }
+        // "put it into your hand or graveyard" ([hand-or-graveyard]): the
+        // verb, the object and the owner of both zones said once.
+        Effect::Or(v)
+            if matches!(&v[..], [Effect::Move { what: a, from: fa, to: Zone::Hand(p), order: None, .. },
+                                 Effect::Move { what: b, from: fb, to: Zone::Graveyard(q), order: None, .. }]
+                if a == b && fa == fb && p == q) =>
+        {
+            let [Effect::Move { what, from, to, .. }, _] = &v[..] else {
+                unreachable!()
+            };
+            o.w("put");
+            objects(o, what);
+            if let Some(f) = from {
+                o.w("from");
+                zone(o, f);
+            }
+            o.w("into");
+            zone(o, to);
+            o.w("or graveyard");
+        }
         // "This creature gets +1/-1 or -1/+1 until end of turn" ([pt-or-pt]).
         Effect::Or(v)
             if matches!(&v[..], [Effect::Modify { what: a, pt: Some(_), gains: ga, dur: da }, Effect::Modify { what: b, pt: Some(_), gains: gb, dur: db }]

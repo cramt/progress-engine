@@ -14728,4 +14728,26 @@ mod round_b128 {
         );
         assert!(!b.contains("PutOntoBattlefield"), "{b}");
     }
+
+    #[test]
+    fn a_card_put_into_your_hand_or_graveyard_goes_to_one_of_them() {
+        // Dina's Guidance ([hand-or-graveyard], b128): one zone or the other.
+        let a = trees(
+            "Instant",
+            "Search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle.",
+        );
+        assert!(
+            a.contains("Or([Move { what: Objects { quant: Bound(0)")
+                && a.contains("to: Hand(You)")
+                && a.contains("to: Graveyard(You)"),
+            "{a}"
+        );
+        // Near miss: "or graveyard" after another zone names no zone of
+        // the same owner (fails when the first zone is not checked).
+        let b = trees(
+            "Instant",
+            "Search your library for a creature card, reveal it, put it on the bottom of your library or graveyard, then shuffle.",
+        );
+        assert!(!b.contains("Graveyard(You)"), "{b}");
+    }
 }
