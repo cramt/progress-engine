@@ -887,6 +887,9 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         // "When ~ enters, if he was kicked" (Josu Vess): the card, as "it".
         |p| { p.one_of(&["this spell was kicked", "~ was kicked", "it was kicked", "he was kicked", "she was kicked"]).map(|_| Condition::WasKicked) },
+        // "Then if it wasn't kicked, discard three cards" (Sphinx of Lost
+        // Truths): the same card's kicker, negated ([was-not-past]).
+        |p| p.words("it wasn't kicked").map(|_| Condition::Not(Box::new(Condition::WasKicked))),
         // "If this creature was kicked, it enters with …": "this <any
         // descriptor>" is the card, as "this spell" is.
         |p| {
@@ -1025,6 +1028,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let past = matches!(p.one_of(&["isn't", "aren't", "wasn't", "weren't"])?, "wasn't" | "weren't");
                     p.attempt(|p| p.one_of(&["a", "an"]));
                     let f = filter(p)?;
+                    // "if this creature wasn't kicked" (Skizzik): the card's
+                    // own kicker, which `WasKicked` already is ([this-was-kicked]).
+                    let kicked = Filter { alts: vec![vec![Adj::State(State::Kicked)]], ..Filter::default() };
+                    if past && what.quant == Quant::SelfRef && what.filter == Filter::default() && f == kicked {
+                        return Some(Condition::Not(Box::new(Condition::WasKicked)));
+                    }
                     let c = Condition::Not(Box::new(Condition::Is { what: what.clone(), filter: f }));
                     Some(if past { Condition::Past(Box::new(c)) } else { c })
                 },

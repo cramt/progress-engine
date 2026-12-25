@@ -5968,6 +5968,56 @@ mod round_nine_d {
             "When this creature dies, if it wasn't sacrificed, draw a card.",
         );
         assert!(!s.contains("Past(Not(Is"), "{s}");
+        // Skizzik: the card's own kicker is `WasKicked`, negated, never a
+        // second encoding through `Past(Not(Is))`.
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of the end step, if this creature wasn't kicked, sacrifice it.",
+        );
+        assert!(
+            s.contains("Not(WasKicked)")
+                && !s.contains("State(Kicked)")
+                && s.contains("Sacrifice { who: You, what: Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Sphinx of Lost Truths: "it" is the card, as "it was kicked" is.
+        let s = bound_tree(
+            "Creature",
+            "When this creature enters, draw three cards. Then if it wasn't kicked, discard three cards.",
+        );
+        assert!(
+            s.contains("Not(WasKicked)") && !s.contains("State(Kicked)"),
+            "{s}"
+        );
+        // Ertai's Trickery: the trailing "if it was kicked" is the target
+        // spell's kicker, bound to it.
+        let s = bound_tree("Instant", "Counter target spell if it was kicked.");
+        assert!(
+            s.contains("cond: Past(Is { what: Objects { quant: Bound(0)")
+                && s.contains("State(Kicked)")
+                && !s.contains("WasKicked"),
+            "{s}"
+        );
+        // Near miss: a clause about the card itself keeps the card's own
+        // kicker.
+        let s = bound_tree(
+            "Creature",
+            "At the beginning of your upkeep, sacrifice this creature if it was kicked.",
+        );
+        assert!(
+            s.contains("WasKicked") && !s.contains("State(Kicked)"),
+            "{s}"
+        );
+        // Near miss: another spell's kicker is no `WasKicked`, which holds
+        // no object.
+        let s = bound_tree(
+            "Creature",
+            "Whenever you cast a spell, if that spell wasn't kicked, draw a card.",
+        );
+        assert!(
+            !s.contains("WasKicked") && s.contains("State(Kicked)"),
+            "{s}"
+        );
     }
 
     /// Valkyrie's Call: "It has flying and is an Angel in addition to its

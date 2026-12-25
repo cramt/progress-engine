@@ -929,6 +929,7 @@ pub fn ability(p: &mut P, spell: bool) -> Option<Ability> {
                     x_of_the_spell(&trigger, &mut effect);
                     those_counters(&cond, &mut effect);
                     if let Trigger::When(e) = &trigger { other_than_the_trigger(e, Some(&mut cond), &mut effect); }
+                    kicked_trigger_it(&trigger, &cond, &mut effect);
                     let trigger = Trigger::InterveningIf(Box::new(trigger.clone()), Box::new(cond));
                     finished(p).then_some(Ability::Triggered { trigger, effect, limits })
                 },
@@ -1675,6 +1676,19 @@ pub(super) fn after_clause(clause: &Effect, cond: &mut Condition) {
     let mut named = Named(Vec::new());
     clause.clone().walk(&mut named);
     let [one] = named.0.as_slice() else { return };
+    // "Counter target spell if it was kicked" (Ertai's Trickery): the "it"
+    // is the clause's spell, whose kicker `WasKicked` (the card's own)
+    // can't hold, so it is the kicked state of that object, bound below
+    // ([this-was-kicked]).
+    if matches!(cond, Condition::WasKicked) && one.quant != Quant::SelfRef {
+        *cond = Condition::Past(Box::new(Condition::Is {
+            what: amounts::antecedent(),
+            filter: Filter {
+                alts: vec![vec![Adj::State(State::Kicked)]],
+                ..Filter::default()
+            },
+        }));
+    }
     // "Then destroy all other creatures if its power is exactly 20" (Amalia
     // Benavides Aguirre): a one-shot "if" is asked once, so its "it" is no
     // one of all the objects the clause names ([trailing-if-not-all]); the
@@ -4190,6 +4204,37 @@ fn clause_object(q: &Quant) -> Option<Quant> {
         | Quant::Unresolved(Hint::Linked) => Some(Quant::Unresolved(Hint::ClauseObject)),
         Quant::Each | Quant::All | Quant::Plural => Some(Quant::Itself),
         _ => None,
+    }
+}
+
+/// "At the beginning of the end step, if this creature wasn't kicked,
+/// sacrifice it" (Skizzik): a trigger that names no object leaves the card
+/// as the only thing "it" can be, which `WasKicked` names without holding
+/// it ([kicked-it]).
+fn kicked_trigger_it(trigger: &Trigger, cond: &Condition, effect: &mut [Effect]) {
+    let kicked = match cond {
+        Condition::WasKicked => true,
+        Condition::Not(c) => **c == Condition::WasKicked,
+        _ => false,
+    };
+    if !kicked {
+        return;
+    }
+    struct Any(bool);
+    impl Visitor for Any {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            self.0 = true;
+            false
+        }
+    }
+    let mut any = Any(false);
+    trigger.clone().walk(&mut any);
+    if any.0 {
+        return;
+    }
+    let mut bare = FirstBare(false);
+    for e in effect.iter_mut() {
+        e.walk(&mut bare);
     }
 }
 

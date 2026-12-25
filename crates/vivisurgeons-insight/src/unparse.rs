@@ -16571,6 +16571,10 @@ fn not_condition(o: &mut Out, c: &Condition) {
             objects(o, x);
             o.w("wasn't cycled");
         }
+        Condition::WasKicked => {
+            syn::cast_self(o);
+            o.w("wasn't kicked");
+        }
         Condition::DidThisGame(e) if matches!(&**e, Event::BeginsExtraTurn(_)) => {
             if let Event::BeginsExtraTurn(who) = &**e {
                 player(o, who);
