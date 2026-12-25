@@ -736,7 +736,7 @@ cost: {2}{G}{G}
 > Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "deathtouch", param: None }, Keyword { name: "haste", param: None }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Le, value: N(2) })], or: None }) }])
-= BROKE at "creatures" after: combat damage that would be dealt by
+= Static([DamageCantBePrevented { combat: true, by: Some(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }])
 = Triggered { trigger: When(DealsCombatDamageTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Player(AnOpponent) }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: ThatMany, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(That)], or: None } })], unpreventable: false }], limits: [] }
 
 ## Rakish Crew

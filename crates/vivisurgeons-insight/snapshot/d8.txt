@@ -273,7 +273,7 @@ face: Excruciator
 type: Creature — Avatar
 cost: {6}{R}{R}
 > Damage that would be dealt by this creature can't be prevented.
-= BROKE at "creature" after: damage that would be dealt by this
+= Static([DamageCantBePrevented { combat: false, by: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }])
 
 ## Expedition Map
 face: Expedition Map

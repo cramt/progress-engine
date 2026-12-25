@@ -348,7 +348,7 @@ cost: {2}{B/R}
 > Damage can't be prevented.
 > All damage is dealt as though its source had wither. (A source with wither deals damage to creatures in the form of -1/-1 counters.)
 = Static([PlayerRestrict { who: Each, rules: [CantGainLife] }])
-= Static([DamageCantBePrevented { combat: false }])
+= Static([DamageCantBePrevented { combat: false, by: None }])
 = Static([DamageAsThoughSourceHad { to: None, keyword: Keyword { name: "wither", param: None } }])
 
 ## Flame-Wreathed Phoenix

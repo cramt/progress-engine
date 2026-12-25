@@ -3204,6 +3204,11 @@ impl Walk for Static {
             Static::KeepsMana { who, .. } => {
                 Walk::walk(who, v);
             }
+            Static::DamageCantBePrevented { by, .. } => {
+                if let Some(x0) = (by).as_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Static::DamageAsThoughSourceHad { to, keyword } => {
                 if let Some(x0) = (to).as_mut() {
                     Walk::walk(x0, v);

@@ -87,9 +87,16 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     // "Damage can't be prevented." ([damage-cant-be-prevented]).
     if let Some(s) = p.attempt(|p| {
         let combat = p.attempt(|p| p.word("combat")).is_some();
-        p.words("damage can't be prevented")?;
+        p.word("damage")?;
+        // "Damage that would be dealt by this creature can't be
+        // prevented" (Malignus): only that source's ([damage-cant-be-prevented]).
+        let by = p.attempt(|p| {
+            p.words("that would be dealt by")?;
+            objects(p)
+        });
+        p.words("can't be prevented")?;
         p.end_sentence()?;
-        Some(vec![Static::DamageCantBePrevented { combat }])
+        Some(vec![Static::DamageCantBePrevented { combat, by }])
     }) {
         return Some(s);
     }

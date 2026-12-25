@@ -5709,6 +5709,25 @@ mod round_nine_d {
         assert!(!s.contains("YouAttack"), "{s}");
     }
 
+    /// Malignus, Questing Beast: "damage that would be dealt by X can't be
+    /// prevented" is the static rule for that source's damage only
+    /// ([damage-cant-be-prevented]).
+    #[test]
+    fn damage_by_a_source_cant_be_prevented() {
+        let s = bound_tree(
+            "Creature",
+            "Combat damage that would be dealt by creatures you control can't be prevented.",
+        );
+        assert!(s.contains("DamageCantBePrevented { combat: true, by: Some(Objects { quant: Plural, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)]"), "{s}");
+        // Near miss: damage dealt *to* something is another rule, which
+        // the arm refuses rather than reading as every source's.
+        let s = bound_tree(
+            "Creature",
+            "Damage that would be dealt to this creature can't be prevented.",
+        );
+        assert!(!s.contains("DamageCantBePrevented"), "{s}");
+    }
+
     /// Locke, Treasure Hunter: "cast a spell from among those cards" after
     /// "create a Treasure token" casts from the milled cards, never the
     /// token ([cast-from-among-cards]).

@@ -17988,11 +17988,16 @@ fn static_other(o: &mut Out, s: &Static) {
             }
             o.w("mana as steps and phases end");
         }
-        Static::DamageCantBePrevented { combat } => {
+        Static::DamageCantBePrevented { combat, by } => {
             if *combat {
                 o.w("combat");
             }
-            o.w("damage can't be prevented");
+            o.w("damage");
+            if let Some(by) = by {
+                o.w("that would be dealt by");
+                objects(o, by);
+            }
+            o.w("can't be prevented");
         }
         Static::DeckCanHave(n) => {
             o.w("a deck can have");

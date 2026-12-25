@@ -664,7 +664,7 @@ cost: {2}{R}{R}
 > Damage can't be prevented.
 = OpeningHandAction(BeginOnBattlefield { not_starting_player: false, counters: None, if_you_do: [] })
 = Static([PlayerRestrict { who: Each, rules: [CantGainLife] }])
-= Static([DamageCantBePrevented { combat: false }])
+= Static([DamageCantBePrevented { combat: false, by: None }])
 
 ## Life // Death
 face: Life

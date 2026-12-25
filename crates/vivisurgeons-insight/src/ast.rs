@@ -5584,9 +5584,12 @@ pub enum Static {
     },
     /// "Damage can't be prevented.", "Combat damage can't be prevented."
     /// (`combat`): prevention effects still apply to it but prevent none
-    /// of it (CR 615.12, [damage-cant-be-prevented]).
+    /// of it (CR 615.12, [damage-cant-be-prevented]). `by`: only damage
+    /// those sources would deal ("Damage that would be dealt by this
+    /// creature can't be prevented", Malignus), as `PreventDamage.by`.
     DamageCantBePrevented {
         combat: bool,
+        by: Option<Objects>,
     },
     /// "All damage is dealt to you as though its source had infect"
     /// (Phyrexian Unlife), "All damage is dealt as though its source had
