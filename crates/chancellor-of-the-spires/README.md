@@ -3933,6 +3933,20 @@ and Baxter Building's "Activate only if you control a creature with
 toughness 4 or greater" is no longer carried. Valorous Stance's and
 Surgical Precision's destroy modes read too.
 
+Then an Equipment attaching itself, Coral Sword's "When this Equipment
+enters, attach it to target creature you control": the ability's source
+moves onto the creature it could equip (CR 701.3a), and doesn't move
+once it has left the battlefield (CR 400.7), onto what it can't equip
+(CR 301.5b) or as no Equipment (CR 701.3b). An Aura or a Fortification
+attaching itself is refused by its type line, and an Equipment made a
+Fortification is refused as it resolves onto a land (CR 301.6). **That
+ran 14 more cards, 1,895 of 3,825 (49.5%), 1,595 of them whole
+(41.7%)**: Celestial Armor; Coral Sword; Doc Ock's Tentacles; Dwarven
+Mattock; Falcon's Wing Harness; Hylderblade; Illvoi Light Jammer; Iron
+Man Armor; Meltstrider's Gear; Pirate's Cutlass; Squire's Lightblade;
+Stolen Stark Tech; Super Suit; and Twin Blades, all whole but Iron Man
+Armor.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

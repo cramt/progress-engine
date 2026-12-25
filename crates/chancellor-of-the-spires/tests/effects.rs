@@ -2485,6 +2485,39 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // An Equipment's enters-attach line on an artifact that is no
+        // Equipment, which can't be attached (CR 701.3b).
+        "Test Loose Trinket" => (
+            "Artifact",
+            "{0}",
+            "When this artifact enters, attach it to target creature you control.",
+            vec![],
+            None,
+        ),
+        // And on an Aura, which attaches by rules the game doesn't follow.
+        "Test Wandering Aura" => (
+            "Enchantment — Aura",
+            "{0}",
+            "Enchant creature\nWhen this Aura enters, attach it to target creature you control.",
+            vec![],
+            None,
+        ),
+        // Artifacts made Fortifications: an Equipment that is one too.
+        "Test Fort Maker" => (
+            "Enchantment",
+            "{0}",
+            "Artifacts you control are Fortifications in addition to their other types.",
+            vec![],
+            None,
+        ),
+        // An Equipment attaching itself to its trigger's creature.
+        "Test Watchful Blade" => (
+            "Artifact — Equipment",
+            "{0}",
+            "Whenever another creature you control enters, attach this Equipment to it.\nEquipped creature gets +1/+1.",
+            vec![],
+            None,
+        ),
         // An artifact creature with flash, for them to cast on my turn.
         "Test Ambusher" => (
             "Artifact Creature — Construct",
@@ -10315,6 +10348,190 @@ fn bonesplitter_equips_at_sorcery_speed_and_stays_when_its_creature_dies() {
     assert!(creature(&game, "Grizzly Bears").is_none());
     assert_eq!(game.attached_to(splitter), None);
     assert!(creature(&game, "Bonesplitter").is_some());
+}
+
+/// CR 701.3a: Coral Sword's "When this Equipment enters, attach
+/// it to target creature you control. That creature gains first strike
+/// until end of turn": the Sword moves onto the creature, which has +1/+0
+/// and first strike.
+#[test]
+fn coral_sword_entering_attaches_itself_to_its_target() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Coral Sword", 15), ("Test Ambusher", 15)],
+        &[("Forest", 60)],
+        &[("Mountain", 1), ("Coral Sword", 1), ("Test Ambusher", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    cast(&mut game, "Coral Sword", None);
+    let Decision::Targets { slots, .. } = resolve(&mut game) else {
+        panic!("its trigger's target: {:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Object(ambusher)]]);
+    step(&mut game, Answer::Targets(vec![Target::Object(ambusher)]));
+    resolve(&mut game);
+    let sword = creature(&game, "Coral Sword").unwrap();
+    assert_eq!(game.attached_to(sword), Some(ambusher));
+    assert_eq!(pt_of(&game, ambusher), pt(2, 1));
+    assert!(game.characteristics()[&ambusher]
+        .has(chancellor_of_the_spires::model::Keyword::FirstStrike));
+}
+
+/// CR 603.3d: Dwarven Mattock's "attach it to target Dwarf you control"
+/// with no Dwarf to target is removed from the stack, and the Mattock
+/// stays unattached beside my one creature, a Construct.
+#[test]
+fn dwarven_mattock_targets_only_a_dwarf() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Dwarven Mattock", 15),
+            ("Test Ambusher", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 2),
+            ("Dwarven Mattock", 1),
+            ("Test Ambusher", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Dwarven Mattock", None);
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::Targets { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    let mattock = creature(&game, "Dwarven Mattock").unwrap();
+    assert_eq!(game.attached_to(mattock), None);
+}
+
+/// CR 701.3b: "attach it" of an artifact that is no Equipment does
+/// nothing, and it stays where it is.
+#[test]
+fn an_artifact_no_equipment_attached_by_its_own_trigger_does_not_move() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Test Loose Trinket", 15),
+            ("Test Ambusher", 15),
+        ],
+        &[("Forest", 60)],
+        &[("Test Loose Trinket", 1), ("Test Ambusher", 1)],
+    );
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    cast(&mut game, "Test Loose Trinket", None);
+    let Decision::Targets { .. } = resolve(&mut game) else {
+        panic!("its trigger's target: {:?}", game.decision())
+    };
+    step(&mut game, Answer::Targets(vec![Target::Object(ambusher)]));
+    resolve(&mut game);
+    let trinket = creature(&game, "Test Loose Trinket").unwrap();
+    assert_eq!(game.attached_to(trinket), None);
+}
+
+/// An Aura attaching itself moves onto what it could enchant (CR 701.3a,
+/// 303.4j), which the game doesn't check: refused by its type line.
+#[test]
+fn an_aura_attaching_itself_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Wandering Aura"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "Effect::Attach of an Aura or Fortification"
+    );
+}
+
+/// CR 301.6, 301.5b: with Test Fort Maker out, Coral Sword is a
+/// Fortification as well as an Equipment, and still equips a creature;
+/// onto Dryad Arbor, a land, it would fortify, which the game refuses.
+#[test]
+fn a_fortification_attaching_itself_to_a_land_is_refused() {
+    for arbor in [false, true] {
+        let target = if arbor {
+            "Dryad Arbor"
+        } else {
+            "Test Ambusher"
+        };
+        let mut game = deal(
+            &[
+                ("Mountain", 30),
+                ("Coral Sword", 10),
+                ("Test Fort Maker", 10),
+                (target, 10),
+            ],
+            &[("Forest", 60)],
+            &[
+                ("Mountain", 1),
+                ("Coral Sword", 1),
+                ("Test Fort Maker", 1),
+                (target, 1),
+            ],
+        );
+        if arbor {
+            play(&mut game, "Dryad Arbor");
+            my_next_main(&mut game);
+            play(&mut game, "Mountain");
+        } else {
+            play(&mut game, "Mountain");
+            cast(&mut game, "Test Ambusher", None);
+            resolve(&mut game);
+        }
+        cast(&mut game, "Test Fort Maker", None);
+        resolve(&mut game);
+        let creature_id = creature(&game, target).unwrap();
+        cast(&mut game, "Coral Sword", None);
+        let Decision::Targets { .. } = resolve(&mut game) else {
+            panic!("its trigger's target: {:?}", game.decision())
+        };
+        step(
+            &mut game,
+            Answer::Targets(vec![Target::Object(creature_id)]),
+        );
+        step(&mut game, Answer::Act(Action::Pass));
+        let r = game.step(Answer::Act(Action::Pass));
+        if arbor {
+            let Err(Rejected::Refused { refusal, .. }) = r else {
+                panic!("{r:?}")
+            };
+            assert!(refusal.node.contains("Fortification"), "{refusal:?}");
+        } else {
+            assert!(r.is_ok(), "{r:?}");
+            let sword = creature(&game, "Coral Sword").unwrap();
+            assert_eq!(game.attached_to(sword), Some(creature_id));
+        }
+    }
+}
+
+/// CR 701.3a: Test Watchful Blade's "Whenever another creature you
+/// control enters, attach this Equipment to it": onto the creature that
+/// entered, the trigger's own, which then has +1/+1.
+#[test]
+fn an_equipment_attaches_itself_to_the_creature_its_trigger_names() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Test Watchful Blade", 15),
+            ("Test Ambusher", 15),
+        ],
+        &[("Forest", 60)],
+        &[("Test Watchful Blade", 1), ("Test Ambusher", 1)],
+    );
+    cast(&mut game, "Test Watchful Blade", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "its trigger");
+    resolve(&mut game);
+    let blade = creature(&game, "Test Watchful Blade").unwrap();
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    assert_eq!(game.attached_to(blade), Some(ambusher));
+    assert_eq!(pt_of(&game, ambusher), pt(2, 2));
 }
 
 /// CR 103.6b, 603.7, 702.10: Chancellor of the Forge revealed from the

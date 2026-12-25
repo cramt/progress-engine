@@ -442,6 +442,26 @@ fn adds_mana(effects: &[i::Effect]) -> bool {
     finds.0
 }
 
+/// Whether an ability, or one it grants, attaches its own source.
+fn attaches_itself(a: &i::Ability) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut i::Ability) -> bool {
+            true
+        }
+        fn effect(&mut self, e: &mut i::Effect) {
+            self.0 |= matches!(e, i::Effect::Attach { what, .. } if itself(what));
+        }
+    }
+    let mut finds = Finds(false);
+    a.clone().walk(&mut finds);
+    finds.0
+}
+
 /// Whether an ability of the card adds mana and isn't a mana ability the
 /// engine reads as one: Crumbling Vestige's "When this land enters, add
 /// one mana of any color." What such a permanent could produce (CR 106.7)
@@ -587,6 +607,22 @@ pub fn card(card: &Card) -> Result<Lowered, Refusal> {
             i::Ability::Station { at_least, .. } => Some(at_least),
             _ => None,
         };
+        // An Aura or a Fortification attaching itself moves onto what it
+        // could enchant or fortify (CR 701.3a, 303.4j, 301.6), which the
+        // game doesn't check: refused by its type line here, and by what
+        // it is as the instruction resolves too.
+        if ["Aura", "Fortification"].iter().any(|s| {
+            lowered
+                .chars
+                .subtypes
+                .contains(&Subtype::Other((*s).into()))
+        }) && attaches_itself(&ability)
+        {
+            return Err(Refusal::Unlowered {
+                line: line.text.clone(),
+                node: "Effect::Attach of an Aura or Fortification".into(),
+            });
+        }
         lowered
             .ability(ability)
             .map_err(|node| Refusal::Unlowered {
@@ -7874,6 +7910,23 @@ impl<'a> Scope<'a> {
             {
                 Effect::Attach {
                     what: self.obj(what)?,
+                    to: self.obj(to)?,
+                }
+            }
+            // An Equipment's "When this Equipment enters, attach it to
+            // target creature you control": the ability's source, once it
+            // is a new object no longer that permanent (CR 400.7), not
+            // moved. What it is, Equipment or not, is read as it resolves
+            // (CR 701.3b). A spell is no permanent to attach.
+            i::Effect::Attach {
+                what,
+                to: i::Recipient::Objects(to),
+            } if itself(what) && !self.spell => {
+                if graveyard_card(to).is_some() {
+                    return Err("a permanent attached to a card in a graveyard".into());
+                }
+                Effect::Attach {
+                    what: Obj::Itself,
                     to: self.obj(to)?,
                 }
             }

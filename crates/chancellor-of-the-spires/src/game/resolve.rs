@@ -1438,7 +1438,8 @@ impl Game {
                 // CR 701.3a–b: an Equipment moves onto a creature it could
                 // equip, never itself or as a creature (CR 301.5c), nor
                 // onto one with protection from it (CR 702.16d); onto
-                // anything else, or what it is already on, it doesn't move.
+                // anything else it doesn't move. Anything else that isn't
+                // an Aura or a Fortification doesn't move either.
                 Effect::Attach { what, to } => {
                     let (Some(what), Some(to)) = (self.named(&at, what), self.named(&at, to))
                     else {
@@ -1448,14 +1449,39 @@ impl Game {
                     let (Some(w), Some(t)) = (all.get(&what), all.get(&to)) else {
                         continue;
                     };
+                    // CR 701.3b: onto what it is already on, the effect does
+                    // nothing.
+                    if self.battlefield.objects[&what].attached_to == Some(to) {
+                        continue;
+                    }
+                    // CR 301.6: a Fortification moves onto a land it could
+                    // fortify, by rules the game doesn't follow: not "doesn't
+                    // move". Onto anything else it doesn't (CR 301.5b), unless
+                    // it is an Equipment too. An Aura attaching itself is
+                    // refused as its card is read (`lower::card`), and an
+                    // Equipment an effect made an Aura enchants nothing it
+                    // is on, so is put into its graveyard (CR 704.5m).
+                    if w.subtypes.contains(&Subtype::Other("Fortification".into()))
+                        && t.is(CardType::Land)
+                    {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "Attach of a Fortification",
+                                "attaches a Fortification to a land, which the game doesn't \
+                                 follow",
+                            ),
+                        });
+                        return;
+                    }
                     let equips = w.subtypes.contains(&Subtype::Other("Equipment".into()))
                         && !w.is(CardType::Creature)
                         && t.is(CardType::Creature)
                         && !t.protected_from(w);
-                    if equips
-                        && what != to
-                        && self.battlefield.objects[&what].attached_to != Some(to)
-                    {
+                    if equips && what != to {
                         self.battlefield.attach(what, to);
                     }
                 }
