@@ -1047,6 +1047,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     }
                     Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![Post::AttackingAnyOf(v)], ..Filter::default() } })
                 },
+                // Eminence: "if ~ is in the command zone or on the
+                // battlefield" (Edgar Markov), either zone
+                // ([in-command-zone-or-battlefield]).
+                |p| {
+                    p.one_of(&["is", "are"])?;
+                    p.words("in the command zone or on the battlefield")?;
+                    Some(Condition::Or(vec![
+                        Condition::In { what: what.clone(), zone: Zone::CommandZone },
+                        Condition::In { what: what.clone(), zone: Zone::Battlefield },
+                    ]))
+                },
                 |p| { p.one_of(&["is", "are"])?; p.one_of(&["on", "in"])?; let zone = zone(p)?; Some(Condition::In { what: what.clone(), zone }) },
                 // "if this card is exiled" (Senu): in exile ([is-exiled]).
                 |p| {

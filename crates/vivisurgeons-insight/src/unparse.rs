@@ -16152,6 +16152,14 @@ fn condition_said(o: &mut Out, c: &Condition) {
             mana(o, m);
             o.w("kicker");
         }
+        // Eminence ([in-command-zone-or-battlefield]).
+        Condition::Or(v) if matches!(&v[..], [Condition::In { what: a, zone: Zone::CommandZone }, Condition::In { what: b, zone: Zone::Battlefield }] if a == b) => {
+            if let [Condition::In { what, .. }, _] = &v[..] {
+                objects(o, what);
+                o.verb("are", obj_num(what));
+                o.w("in the command zone or on the battlefield");
+            }
+        }
         Condition::Or(v) => {
             // "it entered from your library or was cast from your library":
             // one subject, said once.

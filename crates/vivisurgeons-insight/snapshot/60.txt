@@ -928,7 +928,7 @@ cost: {6}{W}{U}{B}
 > Eminence — As long as The Ur-Sphinx is in the command zone or on the battlefield, other Sphinx spells you cast cost {1} less to cast.
 > Flying
 > Whenever one or more Sphinxes you control attack, each player mills that many cards. For each player, you may cast a card that player milled this way without paying its mana cost.
-= BROKE at "on" after: eminence — as long as ~ is in the command zone or
+= Labelled { label: "eminence", ability: Static([AsLongAs { order: Leading, cond: Or([In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: CommandZone }, In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Battlefield }]), then: [CostChange { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("sphinx")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, by: Mana(["1"]), less: true, per: None }] }]) }
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("sphinx")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Mill { who: Each, n: ThatMany }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }, then: [May { who: You, then: [Cast { verb: Cast, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [MarkedBy { how: Milled, by: That }], or: None } }, payment: Free, dur: Permanent }] }] }], limits: [] }
 

@@ -11250,6 +11250,26 @@ mod round_nine_d {
     }
 
     #[test]
+    fn eminence_is_either_zone() {
+        // Edgar Markov ([in-command-zone-or-battlefield]).
+        let e = trees_of(
+            "Legendary Creature — Vampire Knight",
+            "Eminence — Whenever you cast another Vampire spell, if this creature is in the command zone or on the battlefield, create a 1/1 black Vampire creature token.",
+        );
+        assert!(
+            e.contains("Or([In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: CommandZone }, In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Battlefield }])"),
+            "{e}"
+        );
+        // Near miss: another pair of zones is no eminence and is not read
+        // by this arm.
+        let n = trees_of(
+            "Legendary Creature — Vampire Knight",
+            "Whenever you cast another Vampire spell, if this creature is in the command zone or in your graveyard, create a 1/1 black Vampire creature token.",
+        );
+        assert!(!n.contains("zone: CommandZone }, In {"), "{n}");
+    }
+
+    #[test]
     fn unless_a_player_pays_life() {
         // Carnophage, Tyrannize ([unless-pay-life]).
         let c = trees_of(
