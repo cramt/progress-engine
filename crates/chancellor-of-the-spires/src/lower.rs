@@ -8002,7 +8002,14 @@ impl<'a> Scope<'a> {
             // Forbidden Orchard's "target opponent creates a 1/1 colorless
             // Spirit creature token": the player who creates it owns and
             // controls it (CR 111.2).
-            i::Effect::Create { who, n: k, token } => {
+            i::Effect::Create { who, n: k, token }
+            | i::Effect::CreateNamed {
+                who, n: k, token, ..
+            } => {
+                let given = match e {
+                    i::Effect::CreateNamed { name, .. } => Some(name.as_str()),
+                    _ => None,
+                };
                 let who = match self.who(who)? {
                     w @ (Who::You | Who::Target(_)) => w,
                     _ => return Err(format!("a token created by Player::{}", short(who))),
@@ -8017,15 +8024,18 @@ impl<'a> Scope<'a> {
                 Effect::Create {
                     who,
                     n: self.resolved_amount(k)?,
-                    token: Box::new(token_text(&i::Token {
-                        pt: if x_by_x { None } else { token.pt },
-                        attacking: if chosen {
-                            None
-                        } else {
-                            token.attacking.clone()
+                    token: Box::new(named_token_text(
+                        &i::Token {
+                            pt: if x_by_x { None } else { token.pt },
+                            attacking: if chosen {
+                                None
+                            } else {
+                                token.attacking.clone()
+                            },
+                            ..token.clone()
                         },
-                        ..token.clone()
-                    })?),
+                        given,
+                    )?),
                     size: if x_by_x {
                         Some(self.resolved_amount(&i::Amount::X)?)
                     } else {
@@ -12833,8 +12843,23 @@ fn incubator_token() -> crate::deck::CardText {
 /// "Token" (CR 111.4), its keywords and abilities its rules text, or a
 /// predefined token's (`predefined_token`).
 fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
+    named_token_text(t, None)
+}
+
+/// CR 111.4: the token's name is the one the effect gives it, "a
+/// colorless artifact token named Munitions", or its subtypes and the word
+/// "Token" when none is given. Its quoted abilities are read under that
+/// name, which "this token" is.
+fn named_token_text(t: &i::Token, given: Option<&str>) -> Result<crate::deck::CardText, String> {
+    // CR 111.10: the effect may modify a predefined token's
+    // characteristics, its name among them (Urza's Hot Dog Stand's "Food
+    // tokens named Hot Dog"), which its "this token" still reads.
     if let Some(named) = &t.named {
-        return predefined_token(t, named);
+        let mut text = predefined_token(t, named)?;
+        if let Some(name) = given {
+            text.name = name.to_string();
+        }
+        return Ok(text);
     }
     if t.attacking.is_some() {
         return Err("a token created attacking".into());
@@ -12907,7 +12932,10 @@ fn token_text(t: &i::Token) -> Result<crate::deck::CardText, String> {
     };
     let front: Vec<String> = supertypes.into_iter().chain(types).collect();
     let text = crate::deck::CardText {
-        name: format!("{} Token", subtypes.join(" ")),
+        name: match given {
+            Some(name) => name.to_string(),
+            None => format!("{} Token", subtypes.join(" ")),
+        },
         type_line: if subtypes.is_empty() {
             front.join(" ")
         } else {
@@ -16229,6 +16257,45 @@ fn spends_as_any_type(e: &i::Effect, cards: Slot, scope: &Scope) -> bool {
 mod tests {
     use super::*;
     use crate::model::{CardType, Chars, PlayerId, Supertype};
+
+    /// CR 111.4: a name the effect gives is the token's. CR 111.10: a
+    /// predefined token given one (Urza's Hot Dog Stand's Food "named Hot
+    /// Dog") is still that token, named so.
+    #[test]
+    fn a_token_takes_the_name_its_effect_gives() {
+        let token = |named: Option<&str>| i::Token {
+            tapped: false,
+            pt: None,
+            colors: vec![i::Color::Colorless],
+            types: vec!["artifact".into()],
+            keywords: vec![],
+            abilities: vec![],
+            named: named.map(Into::into),
+            attacking: None,
+        };
+        assert_eq!(
+            named_token_text(&token(None), Some("Munitions"))
+                .unwrap()
+                .name,
+            "Munitions"
+        );
+        let food = i::Token {
+            colors: vec![],
+            types: vec![],
+            named: Some("Food".into()),
+            ..token(None)
+        };
+        let hot_dog = named_token_text(&food, Some("Hot Dog")).unwrap();
+        assert_eq!(hot_dog.name, "Hot Dog");
+        assert_eq!(
+            hot_dog.type_line,
+            named_token_text(&food, None).unwrap().type_line
+        );
+        assert_eq!(
+            hot_dog.oracle,
+            named_token_text(&food, None).unwrap().oracle
+        );
+    }
 
     fn chars(types: &[CardType], supertypes: &[Supertype], subtypes: &[&str]) -> Chars {
         Chars {

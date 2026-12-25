@@ -4226,6 +4226,19 @@ Cemetery Recruitment and Tune Up now stop at "If it's a Zombie card"
 and "If it's a Vehicle", Lie in Wait and Golbez, Crystal Collector at
 that card's power. The replay is unchanged.
 
+Then a token named by the effect that creates it (CR 111.4): Heartstring
+Puller's "create a 2/2 colorless Wizard Soldier creature token named
+Cadet" makes a 2/2 Wizard Soldier named Cadet, not "Wizard Soldier
+Token", and its quoted abilities read "this token" under that name. A
+predefined token given a name keeps its definition (CR 111.10): Urza's
+Hot Dog Stand's "Create two Food tokens named Hot Dog" makes Foods named
+Hot Dog. **That ran 15 more cards, 2,044 of 3,825 (53.4%), 1,745 of
+them whole (45.6%)**: Heartstring Puller, Koma, World-Eater, Doctor
+Doom, Way of the Healer and 11 more, and seven that ran carrying an
+activated ability that names its token now run whole. Weapons Manufacturing's Munitions
+now stop at their own leaves-the-battlefield trigger, Dáin Ironfoot at
+"when you do". The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

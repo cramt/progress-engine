@@ -1706,6 +1706,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Heartstring Puller's trigger on a one-drop.
+        "Cadet Caller" => (
+            "Creature — Human",
+            "{W}",
+            "When this creature enters, create a 2/2 colorless Wizard Soldier creature token named Cadet.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // Phlox's trigger on a one-drop with haste.
         "Counter Scout" => (
             "Creature — Scout",
@@ -42446,4 +42454,28 @@ fn a_creature_dying_to_minus_counters_dies_with_its_plus_counter() {
     }
     assert_eq!(creature(&game, "Countered Bear"), None);
     assert_eq!(game.player(ME).hand().len(), before + 1);
+}
+
+/// CR 111.4: Heartstring Puller's "create a 2/2 colorless Wizard Soldier
+/// creature token named Cadet": the token is named Cadet, and is a 2/2
+/// Wizard Soldier creature all the same.
+#[test]
+fn a_token_named_by_its_effect_has_that_name_and_its_subtypes() {
+    let mut game = deal_both(
+        &[("Plains", 30), ("Cadet Caller", 10)],
+        &[("Island", 40)],
+        &[("Plains", 1), ("Cadet Caller", 1)],
+        &[("Island", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Cadet Caller", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let cadet = creature(&game, "Cadet").expect("a token named Cadet");
+    assert!(game.is_token(cadet));
+    let c = &game.characteristics()[&cadet];
+    assert_eq!(c.pt, Some(pt(2, 2)));
+    assert!(c.is(CardType::Creature));
+    assert_eq!(c.subtypes.len(), 2, "Wizard and Soldier: {:?}", c.subtypes);
+    assert!(c.colors.is_empty());
 }
