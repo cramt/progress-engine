@@ -16242,3 +16242,73 @@ mod round_b136 {
         assert!(!b.contains("RedirectDamage"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod round_b137 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn an_instead_on_its_own_line_restates_the_line_before() {
+        // Summary Judgment ([instead-subject]).
+        let a = trees(
+            "Instant",
+            "Some Card deals 3 damage to target tapped creature.\nAddendum — If you cast this spell during your main phase, it deals 5 damage instead.",
+        );
+        assert!(
+            a.contains("Instead { cond: CastDuring(Main(Yours)), then: [Damage { source: Some(Objects { quant: SelfRef"),
+            "{a}"
+        );
+        // Near miss: an `Instead` after another effect of its own line
+        // restates that effect, never the line before's damage, so its "it"
+        // is not this card.
+        let b = trees(
+            "Instant",
+            "Some Card deals 3 damage to target tapped creature.\nAddendum — Target creature you control gets +1/+0 until end of turn. If you cast this spell during your main phase, it deals 5 damage to any target instead.",
+        );
+        assert!(b.contains("Instead {"), "{b}");
+        assert!(
+            !b.contains("then: [Damage { source: Some(Objects { quant: SelfRef"),
+            "{b}"
+        );
+    }
+
+    #[test]
+    fn the_next_time_binds_its_own_event() {
+        // Aegis of Honor ([next-time-binds-event]).
+        let a = trees(
+            "Enchantment",
+            "{1}: The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that damage to its controller instead.",
+        );
+        assert!(
+            a.contains("effect: [NextTime { event: DealsDamageTo { what: Objects { quant: One")
+                && a.contains("ControllerOf(Objects { quant: Bound(0)")
+                && !a.contains("With {"),
+            "{a}"
+        );
+        // Near miss: a source "of your choice" is chosen as the effect is
+        // created (CR 609.7a), so the ability binds it, not the event.
+        let b = trees(
+            "Enchantment",
+            "{1}: The next time an instant or sorcery spell of your choice would deal damage to you this turn, that spell deals that damage to its controller instead.",
+        );
+        assert!(
+            b.contains("effect: [With { bind: [Objects { quant: One") && b.contains("NextTime"),
+            "{b}"
+        );
+    }
+}

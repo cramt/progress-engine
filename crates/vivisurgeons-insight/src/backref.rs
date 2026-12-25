@@ -1980,29 +1980,22 @@ fn parallel_if_subject(
 /// What the source of the effect an `Instead` replaces settled on, when
 /// `e` is the source of that `Instead`'s own effect.
 fn replaced_subject(
-    ld: &LineData,
+    lds: &[LineData],
     li: usize,
     e: &Ev,
     mentions: &[((usize, usize), Target)],
 ) -> Option<Target> {
+    let ld = &lds[li];
     if !e.subject {
         return None;
     }
     let d = e.effect_frame?;
     let at = e.frames.iter().position(|&f| f == d)?;
-    let (parent, instead) = (*e.frames.get(at.checked_sub(2)?)?, e.frames[at - 1]);
+    let instead = e.frames[at.checked_sub(1)?];
     let frame = &ld.c.frames;
     if frame[instead].kind != Fk::Effect || frame[instead].verb != "Instead" {
         return None;
     }
-    let items = &frame[parent].items;
-    let here = items
-        .iter()
-        .position(|it| matches!(it, Item::Fr(f) if *f == instead))?;
-    let replaced = items[..here].iter().rev().find_map(|it| match it {
-        Item::Fr(f) if frame[*f].kind == Fk::Effect => Some(*f),
-        _ => None,
-    })?;
     // "~ deals 5 damage to target creature. If this spell was kicked, it
     // deals 10 damage divided as you choose among any number of targets
     // instead" (Fight with Fire): dividing it is still dealing damage.
@@ -2013,6 +2006,33 @@ fn replaced_subject(
             v
         }
     }
+    let replaced = at.checked_sub(2).and_then(|p| {
+        let items = &frame[e.frames[p]].items;
+        let here = items
+            .iter()
+            .position(|it| matches!(it, Item::Fr(f) if *f == instead))?;
+        items[..here].iter().rev().find_map(|it| match it {
+            Item::Fr(f) if frame[*f].kind == Fk::Effect => Some(*f),
+            _ => None,
+        })
+    });
+    let Some(replaced) = replaced else {
+        // "~ deals 3 damage to target tapped creature. / Addendum — If you
+        // cast this spell during your main phase, it deals 5 damage
+        // instead." (Summary Judgment): an `Instead` that opens its own
+        // line, with no effect before it, restates the line before's effect
+        // of the same verb ([instead-subject]).
+        let prev = li.checked_sub(1)?;
+        let pf = &lds[prev].c.frames;
+        return mentions.iter().rev().find_map(|((l, i), t)| {
+            let x = &lds[*l].c.evs[*i];
+            (*l == prev
+                && x.subject
+                && x.effect_frame
+                    .is_some_and(|f| deals(&pf[f].verb) == deals(&frame[d].verb)))
+            .then(|| t.clone())
+        });
+    };
     if deals(&frame[replaced].verb) != deals(&frame[d].verb) {
         return None;
     }
@@ -2262,7 +2282,7 @@ fn resolve_one(
     // "~ deals 2 damage to any target. If this spell was kicked, it deals 4
     // damage instead": the subject of a replacement is the subject of the
     // effect it replaces, whatever was said between them ([instead-subject]).
-    if let Some(t) = replaced_subject(ld, li, e, mentions) {
+    if let Some(t) = replaced_subject(lds, li, e, mentions) {
         return (
             Some(t.clone()),
             Class::Determined,

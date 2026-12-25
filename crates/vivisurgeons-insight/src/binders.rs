@@ -97,12 +97,15 @@ pub(crate) fn count_objects<T: Walk + Clone>(x: &T) -> usize {
 
 /// The delayed triggers whose event's objects they bind themselves
 /// ([delayed-binds-event]), and a one-shot replacement, which binds the
-/// object of each event it replaces the same way ([replacement-binds-event]).
-pub(crate) const DELAYED: [&str; 4] = [
+/// object of each event it replaces the same way ([replacement-binds-event]),
+/// "the next time" shield among them ([next-time-binds-event]). The
+/// triggers come first: `DELAYED[..3]` is read as "a delayed trigger".
+pub(crate) const DELAYED: [&str; 5] = [
     "DelayedWhen",
     "DelayedWhenever",
     "DelayedNext",
     "Replacement",
+    "NextTime",
 ];
 
 fn delayed(e: &Effect) -> bool {
@@ -112,6 +115,7 @@ fn delayed(e: &Effect) -> bool {
             | Effect::DelayedWhenever { .. }
             | Effect::DelayedNext { .. }
             | Effect::Replacement { .. }
+            | Effect::NextTime { .. }
     )
 }
 
@@ -124,28 +128,35 @@ fn delayed(e: &Effect) -> bool {
 /// that is described (no reference, no target, which is chosen as the
 /// ability is put on the stack) is bound, whether or not anything refers
 /// to it, so a reader counts the same binders without the resolver.
+/// Not an object "of your choice": "The source is chosen when the effect
+/// is created" (CR 609.7a, Deflecting Palm), so the ability binds it as it
+/// resolves, in a `With` ([next-time-binds-event]).
 pub(crate) fn delayed_binds(o: &Objects) -> bool {
-    matches!(
-        o.quant,
-        Quant::One
-            | Quant::Each
-            | Quant::All
-            | Quant::N(_)
-            | Quant::OneOrMore
-            | Quant::AnyNumber
-            | Quant::Another
-            | Quant::Plural
-            | Quant::Other
-            | Quant::AtLeast(_)
-            | Quant::AtMost(_)
-            | Quant::UpTo(_)
-            | Quant::UpToFromEach(_)
-            | Quant::AnyNumberFromEach
-            | Quant::Next
-            | Quant::NthEachTurn { .. }
-            | Quant::NthDuringTurns { .. }
-            | Quant::NthOfGame { .. }
-    )
+    !o.filter
+        .posts
+        .iter()
+        .any(|p| matches!(p, crate::ast::Post::ChosenBy(_)))
+        && matches!(
+            o.quant,
+            Quant::One
+                | Quant::Each
+                | Quant::All
+                | Quant::N(_)
+                | Quant::OneOrMore
+                | Quant::AnyNumber
+                | Quant::Another
+                | Quant::Plural
+                | Quant::Other
+                | Quant::AtLeast(_)
+                | Quant::AtMost(_)
+                | Quant::UpTo(_)
+                | Quant::UpToFromEach(_)
+                | Quant::AnyNumberFromEach
+                | Quant::Next
+                | Quant::NthEachTurn { .. }
+                | Quant::NthDuringTurns { .. }
+                | Quant::NthOfGame { .. }
+        )
 }
 
 /// Where a binder goes.
@@ -2572,7 +2583,7 @@ impl Visitor for Read {
         match e {
             Effect::With { bind, .. } => self.open(SiteKind::With, bind.len()),
             Effect::ForEach { .. } => self.open(SiteKind::Each, 1),
-            Effect::Replacement { .. } => {
+            Effect::Replacement { .. } | Effect::NextTime { .. } => {
                 self.open(SiteKind::Replaced, 0);
                 *self.events.last_mut().expect("opened") = true;
             }
