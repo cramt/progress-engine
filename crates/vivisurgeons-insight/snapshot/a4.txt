@@ -958,7 +958,7 @@ cost: {2}{B/G}
 > As an additional cost to cast this spell, discard a card or pay {2}.
 > Ward—Discard a card or pay {2}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player discards a card or pays {2}.)
 = Static([AdditionalCost([OneOf([Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }), Mana(Mana(["2"]))])])])
-= BROKE at "{2}" after: ward — discard a card or pay
+= Keywords([Keyword { name: "ward", param: Some(Cost([OneOf([Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }), Mana(Mana(["2"]))])])) }])
 
 ## Towering Titan
 face: Towering Titan

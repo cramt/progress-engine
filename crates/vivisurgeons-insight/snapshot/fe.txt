@@ -597,7 +597,7 @@ cost: {1}{B}
 > This creature gets +1/+0 as long as any player controls a white permanent.
 = Keywords([Keyword { name: "first strike", param: None }])
 = Keywords([Keyword { name: "hexproof", param: Some(Colors([White])) }])
-= BROKE at "controls" after: this creature gets <pt> as long as any player
+= Static([AsLongAs { order: Trailing, cond: PlayerControls(APlayer, Objects { quant: One, filter: Filter { alts: [[Color(White)]], kind: Some(Permanent), posts: [], or: None } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }] }])
 
 ## Knowledge Seeker
 face: Knowledge Seeker

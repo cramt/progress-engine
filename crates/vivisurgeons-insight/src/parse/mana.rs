@@ -156,6 +156,21 @@ pub(super) fn cost(p: &mut P) -> Option<Cost> {
 /// does: "Splice onto Arcane—An opponent gains 5 life".
 pub(super) fn keyword_costs(p: &mut P) -> Option<Vec<Cost>> {
     alt!(p;
+        // "Ward—Discard a card or pay {2}." (Titania, Rugged Rumbler): one
+        // of the costs, each alternative a single cost, as an additional
+        // cost's "or" reads ([keyword-cost-or]).
+        |p| {
+            let mut c = costs(p)?;
+            let mut alts = Vec::new();
+            while let Some(more) = p.attempt(|p| { p.word("or")?; costs(p) }) {
+                alts.push(more);
+            }
+            if alts.is_empty() || c.len() != 1 || alts.iter().any(|a| a.len() != 1) {
+                return None;
+            }
+            c.extend(alts.into_iter().flatten());
+            Some(vec![Cost::OneOf(c)])
+        },
         costs,
         |p| {
             let who = player(p)?;

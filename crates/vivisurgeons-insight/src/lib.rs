@@ -11153,6 +11153,37 @@ mod round_nine_d {
     }
 
     #[test]
+    fn any_player_controls_is_a_player() {
+        // Knight of Grace ([any-player-controls]).
+        let k = trees_of(
+            "Creature — Human Knight",
+            "This creature gets +1/+0 as long as any player controls a black permanent.",
+        );
+        assert!(k.contains("cond: PlayerControls(APlayer, "), "{k}");
+        // Only "any player": "any opponent" is no player noun the rewrite
+        // names, and stays unread.
+        let o = trees_of(
+            "Creature — Human Knight",
+            "This creature gets +1/+0 as long as any opponent controls a black permanent.",
+        );
+        assert!(o.starts_with("[None"), "{o}");
+    }
+
+    #[test]
+    fn keyword_cost_or_is_one_of_single_costs() {
+        // Titania, Rugged Rumbler; Bloodthorn Flail ([keyword-cost-or]).
+        let t = trees_of("Creature — Giant", "Ward—Discard a card or pay {2}.");
+        assert!(t.contains("Cost([OneOf([Discard("), "{t}");
+        // An alternative of several costs is ambiguous: which costs does
+        // "or" join?
+        let n = trees_of(
+            "Creature — Giant",
+            "Ward—Pay {2}, discard a card or pay 3 life.",
+        );
+        assert!(!n.contains("OneOf"), "{n}");
+    }
+
+    #[test]
     fn you_or_a_permanent_targeted_is_two_events() {
         // Unsettled Mariner, Amulet of Safekeeping ([you-or-permanent-targeted]).
         let m = trees_of(

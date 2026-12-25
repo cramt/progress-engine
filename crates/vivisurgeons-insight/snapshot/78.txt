@@ -137,7 +137,7 @@ cost: {B}
 > Equipped creature gets +2/+1.
 > Equip—Pay {3} or discard a card.
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [], per: None }])
-= BROKE at "or" after: equip — pay {3}
+= Keywords([Keyword { name: "equip", param: Some(Cost([OneOf([Mana(Mana(["3"])), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])])) }])
 
 ## Brass Knuckles
 face: Brass Knuckles

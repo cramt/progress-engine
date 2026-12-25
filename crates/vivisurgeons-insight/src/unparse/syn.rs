@@ -2280,6 +2280,13 @@ pub fn each_player_verb(o: &mut Out, singular: &str, plural: &str) {
     );
 }
 
+/// Named rewrite [any-player-controls]: "as long as any player controls a
+/// black permanent" (Knight of Grace) is "as long as a player controls
+/// …": some player does, so the two say one condition.
+pub fn any_player(o: &mut Out) {
+    any_of(o, &["a player", "any player"]);
+}
+
 /// "shuffle", "shuffle your library": a player shuffles only a library
 /// (CR 701.24a), and the one an instruction means is their own.
 pub fn a_any(o: &mut Out) {

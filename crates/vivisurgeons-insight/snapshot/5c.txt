@@ -393,7 +393,7 @@ cost: {2}
 = Triggered { trigger: At(Combat(Yours)), effect: [PutCounters { n: N(1), kind: "charge", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })) }])
 = BROKE at "counters" after: as long as this equipment has four or more
-= BROKE at "or" after: equip — pay {3}
+= Keywords([Keyword { name: "equip", param: Some(Cost([OneOf([Mana(Mana(["3"])), RemoveAnyCounters { n: N(1), from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])])) }])
 
 ## Genju of the Fens
 face: Genju of the Fens

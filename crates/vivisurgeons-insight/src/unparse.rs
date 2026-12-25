@@ -1836,12 +1836,17 @@ fn cost_one(o: &mut Out, c: &Cost) {
             o.w("mana cost reduced by");
             mana(o, less);
         }
+        // "Equip—Pay {3} or discard a card.": a mana alternative is said
+        // with its verb beside another cost's ([keyword-cost-or]).
         Cost::OneOf(v) => {
             for (i, c) in v.iter().enumerate() {
                 if i > 0 {
                     o.w("or");
                 }
-                cost(o, c);
+                match c {
+                    Cost::Mana(_) => cost_said(o, c),
+                    c => cost(o, c),
+                }
             }
         }
         Cost::DiscardHand => o.w("discard your hand"),
@@ -15213,7 +15218,11 @@ fn condition_said(o: &mut Out, c: &Condition) {
             );
         }
         Condition::PlayerControls(p, x) => {
-            player(o, p);
+            if *p == Player::APlayer {
+                syn::any_player(o);
+            } else {
+                player(o, p);
+            }
             o.verb("control", player_num(p));
             objects(o, x);
         }

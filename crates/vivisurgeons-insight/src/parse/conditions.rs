@@ -823,6 +823,9 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             Some(Condition::ControlsMore { who, what, than })
         },
         |p| { let who = player_simple(p)?; p.one_of(&["controls", "control"])?; let o = objects(p)?; Some(Condition::PlayerControls(who, o)) },
+        // "as long as any player controls a black permanent" (Knight of
+        // Grace): some player does, as "a player" ([any-player-controls]).
+        |p| { p.words("any player controls")?; let o = objects(p)?; Some(Condition::PlayerControls(Player::APlayer, o)) },
         |p| { p.words("you cast it from")?; zone(p).map(|zone| Condition::YouCastItFrom { what: antecedent(), zone }) },
         |p| p.words("you cast it").map(|_| Condition::YouCastIt(antecedent())),
         |p| p.words("no spells were cast last turn").map(|_| Condition::NoSpellsCastLastTurn),
