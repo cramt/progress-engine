@@ -3974,6 +3974,26 @@ Machinist's Arsenal; Monk's Fist; Old Hob, Alleycat Blues; Paladin's
 Arms; Retrieve the Esper; Salt Road Skirmish; Samurai's Katana; Warrior's
 Sword; and Wild Hypothesis, all whole but Old Hob.
 
+Then earthbend as an instruction: "Earthbend N" is "Target land you
+control becomes a 0/0 land creature with haste in addition to its other
+types. Put N +1/+1 counters on it. When that land dies or is put into
+exile, return it to the battlefield tapped under your control" (CR
+701.66a), N a number or an X its "where X is" counts. Its last sentence
+is a delayed triggered ability (CR 603.7a) of a kind the engine didn't
+have, waiting on one object leaving the battlefield rather than on a
+step: it triggers once (CR 603.7b), looking back at the land (CR
+603.10a), on the land put into its owner's graveyard or exile, and
+returns the card it became there only if it is still that object (CR
+603.6c, 400.7), past no graveyard lock (CR 101.2). A modal
+double-faced card whose front is an instant or sorcery stays where it is
+(CR 712.11b), and a land returned to a hand stays there. One whose entering asks a choice (Cavern of Souls) is
+refused by name as it returns. **That ran 7 more cards, 1,924 of 3,825
+(50.3%), 1,625 of them whole (42.5%)**: Earth Village Ruffians;
+Earthbending Lesson; Haru, Hidden Talent; Rockalanche; The Boulder,
+Ready to Rumble; The Cave of Two Lovers; and Toph, the First
+Metalbender, all whole, and Ba Sing Se and Rebellious Captives, which
+ran carrying their earthbend abilities, now run whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

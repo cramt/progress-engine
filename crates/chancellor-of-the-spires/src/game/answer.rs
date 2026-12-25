@@ -75,9 +75,11 @@ impl Game {
                         Some(Opening::Reveals(program)) => self.delayed.push_back(Delayed {
                             source: *c,
                             controller: player,
-                            step: TurnStep::Upkeep,
-                            created: self.turn,
-                            next: false,
+                            waits: Waits::Step {
+                                step: TurnStep::Upkeep,
+                                created: self.turn,
+                                next: false,
+                            },
                             program,
                             objects: OrdMap::new(),
                             found: OrdMap::new(),

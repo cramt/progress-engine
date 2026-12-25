@@ -1765,6 +1765,67 @@ impl Game {
         }
     }
 
+    /// Earthbend's "return it to the battlefield tapped under your
+    /// control" (CR 701.66a): the card its land became in the graveyard or
+    /// exile, if it is still that object there (CR 603.6c, 400.7), enters
+    /// tapped under `controller`'s control. A token has ceased to exist
+    /// (CR 111.7), and a card a lock keeps in its graveyard stays (CR
+    /// 101.2). One whose entering asks a choice is refused by name.
+    pub(super) fn return_what_left(
+        &mut self,
+        went: Went,
+        controller: PlayerId,
+    ) -> Result<(), Rejected> {
+        let c = went.card;
+        let owner = self.owner(c);
+        let still = match went.to {
+            WentTo::Graveyard => {
+                self.player(owner).graveyard.contains(&c)
+                    && self.graveyard_stamps.get(&c) == Some(&went.stamp)
+            }
+            WentTo::Exile => {
+                self.exile.contains(&c) && self.exile_stamps.get(&c) == Some(&went.stamp)
+            }
+        };
+        // A token ceased to exist there as state-based actions were
+        // checked before the trigger was put on the stack (CR 704.5d).
+        if !still {
+            return Ok(());
+        }
+        if went.to == WentTo::Graveyard && self.cant_enter_from_graveyard(c)? {
+            return Ok(());
+        }
+        // CR 712.11, 712.11b: a modal double-faced card would enter with
+        // its front face up, and one that is an instant or sorcery stays.
+        if !is_permanent(&self.runs_of(c).lowered.chars) {
+            return Ok(());
+        }
+        let how = self.entering(c, controller);
+        if how.chooses()
+            || self.chooses_as_enters(c, controller)
+            || self.as_copy(c, controller).is_some()
+        {
+            return Err(Rejected::Refused {
+                // A permanent that was on the battlefield face up is known.
+                card: self.face_name(c).unwrap_or("a card").to_string(),
+                refusal: Unrunnable::new(
+                    "earthbend returning a card that chooses as it enters",
+                    "an earthbent land returns, and how it enters asks a choice the game \
+                     can't carry through a delayed trigger yet",
+                ),
+            });
+        }
+        match went.to {
+            WentTo::Graveyard => self.players[owner.0 as usize].graveyard.keep(|x| *x != c),
+            WentTo::Exile => {
+                self.exile.keep(|x| *x != c);
+                self.exiled_with.remove(&c);
+            }
+        }
+        self.arrive(c, controller, true);
+        Ok(())
+    }
+
     /// CR 800.4a: everything the player owns leaves the game. Nothing
     /// changes control yet, so that is everything they control too.
     pub(super) fn leave(&mut self, p: PlayerId) {

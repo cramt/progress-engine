@@ -1301,6 +1301,16 @@ pub struct Resolution {
     pub counters: Vec<(Counter, u32)>,
 }
 
+/// CR 701.66a: what an earthbent land becomes, "a 0/0 land creature
+/// with haste in addition to its other types".
+fn earthbent() -> Vec<Op> {
+    vec![
+        Op::AddTypes([CardType::Land, CardType::Creature].into()),
+        Op::SetBasePt(PtValue::Fixed(pt(0, 0))),
+        Op::Grant(Ability::Keyword(Keyword::Haste)),
+    ]
+}
+
 /// One effect of a spell or an ability, as it resolves.
 pub fn resolution(effect: &i::Effect) -> Result<Resolution, Refusal> {
     let refuse = || Refusal::Unlowered {
@@ -1317,11 +1327,7 @@ pub fn resolution(effect: &i::Effect) -> Result<Resolution, Refusal> {
             n: Some(i::Amount::N(n)),
             ..
         } if name == "earthbend" => Ok(Resolution {
-            ops: vec![
-                Op::AddTypes([CardType::Land, CardType::Creature].into()),
-                Op::SetBasePt(PtValue::Fixed(pt(0, 0))),
-                Op::Grant(Ability::Keyword(Keyword::Haste)),
-            ],
+            ops: earthbent(),
             counters: vec![(Counter::PlusOne, *n)],
         }),
         // "Target creature gets +3/+3 until end of turn."
@@ -3750,6 +3756,22 @@ pub enum Effect {
         next: bool,
         effects: Vec<Effect>,
     },
+    /// Earthbend's "When that land dies or is put into exile, return it to
+    /// the battlefield tapped under your control" (CR 701.66a): a delayed
+    /// triggered ability created as this resolves (CR 603.7a), waiting for
+    /// the object `on` names to leave the battlefield for its owner's
+    /// graveyard or exile, once (CR 603.7b). It names that object (CR
+    /// 603.7c) and its controller is this one's (CR 603.7d–e).
+    WhenDiesOrExiled {
+        on: On,
+        effects: Vec<Effect>,
+    },
+    /// Earthbend's "return it to the battlefield tapped under your
+    /// control": the card the delayed trigger's object became where it
+    /// went, if it is still that object there (CR 603.6c, 400.7), entering
+    /// tapped under the trigger's controller's control. Only
+    /// `WhenDiesOrExiled`'s instructions hold it.
+    ReturnWhatLeftTapped,
     /// Ill-Timed Explosion's "When you do, …" after "you may discard two
     /// cards": a reflexive triggered ability (CR 603.12), created as the
     /// discard is made and triggering on it at once, put on the stack the
@@ -7919,6 +7941,50 @@ impl<'a> Scope<'a> {
                                 CardType::Land,
                             ))])]),
                         },
+                    },
+                ]);
+            }
+            // CR 701.66a: "Target land you control becomes a 0/0 land
+            // creature with haste in addition to its other types. Put N
+            // +1/+1 counters on it. When that land dies or is put into
+            // exile, return it to the battlefield tapped under your
+            // control." The target is the keyword's own.
+            i::Effect::Action {
+                by: None,
+                name,
+                n: Some(k),
+            } if name == "earthbend" => {
+                let n = match k {
+                    i::Amount::N(n) => Amount::N(*n),
+                    i::Amount::X if self.x.is_some() => self.resolved_amount(k)?,
+                    other => return Err(format!("earthbend {}", short(other))),
+                };
+                let land = Objects {
+                    quant: Quant::Target {
+                        n: i::Amount::N(1),
+                        up_to: false,
+                    },
+                    filter: i::Filter {
+                        alts: vec![vec![Adj::Type("land".into())]],
+                        kind: None,
+                        posts: vec![Post::Controller(i::Player::You)],
+                        or: None,
+                    },
+                };
+                let on = On::One(self.obj(&land)?);
+                return Ok(vec![
+                    Effect::Indefinitely {
+                        on: on.clone(),
+                        ops: earthbent(),
+                    },
+                    Effect::PutCounters {
+                        on: on.clone(),
+                        counter: Counter::PlusOne,
+                        n,
+                    },
+                    Effect::WhenDiesOrExiled {
+                        on,
+                        effects: vec![Effect::ReturnWhatLeftTapped],
                     },
                 ]);
             }

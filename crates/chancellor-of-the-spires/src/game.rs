@@ -1313,19 +1313,51 @@ impl TriggerOf {
     }
 }
 
+/// What a delayed triggered ability waits for (CR 603.7a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Waits {
+    Step {
+        step: TurnStep,
+        /// The turn it was created in: it waits for a later one's step,
+        /// unless `next`.
+        created: u32,
+        /// It waits for the next such step to begin, this turn's if it
+        /// hasn't yet (CR 513.2).
+        next: bool,
+    },
+    /// Earthbend's "when that land dies or is put into exile" (CR
+    /// 701.66a): this permanent leaving the battlefield for its owner's
+    /// graveyard or exile, looking back at it (CR 603.10a). Once it has,
+    /// `went` is the card it became there.
+    DiesOrExiled {
+        object: ObjectId,
+        went: Option<Went>,
+    },
+}
+
+/// The card a permanent became in the zone it left the battlefield for,
+/// by the timestamp it got entering it: once it leaves that zone, it is a
+/// new object (CR 400.7), which "return it" doesn't find (CR 603.6c).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Went {
+    card: CardId,
+    to: WentTo,
+    stamp: Timestamp,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum WentTo {
+    Graveyard,
+    Exile,
+}
+
 /// A delayed triggered ability (CR 603.7a): whose, and what it waits for,
 /// its instructions those of the effect that created it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Delayed {
     source: CardId,
     controller: PlayerId,
-    step: TurnStep,
-    /// The turn it was created in: it waits for a later one's step,
-    /// unless `next`.
-    created: u32,
-    /// It waits for the next such step to begin, this turn's if it hasn't
-    /// yet (CR 513.2).
-    next: bool,
+    waits: Waits,
     program: Program,
     /// The objects the instruction that created it had made, which its
     /// own name (CR 603.7c).

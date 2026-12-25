@@ -1577,7 +1577,15 @@ impl Game {
         // was created (CR 513.2).
         if let Event::Begins(step) = &event {
             for (k, d) in self.delayed.iter_mut().enumerate() {
-                if !d.fired && d.step == *step && (d.next || d.created < self.turn) {
+                let Waits::Step {
+                    step: waits,
+                    created,
+                    next,
+                } = d.waits
+                else {
+                    continue;
+                };
+                if !d.fired && waits == *step && (next || created < self.turn) {
                     d.fired = true;
                     triggered.push(Pending {
                         source: d.source,
@@ -1590,6 +1598,48 @@ impl Game {
                         ordered: false,
                         exiled: None,
                     });
+                }
+            }
+        }
+        // CR 701.66a, 603.10a: earthbend's delayed trigger, on its land
+        // put into its owner's graveyard (it died, CR 700.4) or into
+        // exile, wherever a replacement didn't send it instead.
+        if let Event::Left(id) = &event {
+            let card = self.last_known[id].card;
+            let went = match self.died_as.get(id) {
+                Some(stamp) => Some(Went {
+                    card,
+                    to: WentTo::Graveyard,
+                    stamp: *stamp,
+                }),
+                None if self.exile.contains(&card) => Some(Went {
+                    card,
+                    to: WentTo::Exile,
+                    // Every card is stamped as it goes there (`put_in_exile`).
+                    stamp: self.exile_stamps[&card],
+                }),
+                None => None,
+            };
+            if let Some(w) = went {
+                for (k, d) in self.delayed.iter_mut().enumerate() {
+                    let Waits::DiesOrExiled { object, went } = &mut d.waits else {
+                        continue;
+                    };
+                    if !d.fired && *object == *id {
+                        d.fired = true;
+                        *went = Some(w);
+                        triggered.push(Pending {
+                            source: d.source,
+                            object: d.object,
+                            ability: TriggerOf::Delayed(k as u32),
+                            controller: d.controller,
+                            triggering: Some(*id),
+                            amount: None,
+                            player: None,
+                            ordered: false,
+                            exiled: None,
+                        });
+                    }
                 }
             }
         }

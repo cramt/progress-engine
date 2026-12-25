@@ -2462,9 +2462,11 @@ impl Game {
                 } => self.delayed.push_back(Delayed {
                     source: at.what.card(),
                     controller: p,
-                    step,
-                    created: self.turn,
-                    next,
+                    waits: Waits::Step {
+                        step,
+                        created: self.turn,
+                        next,
+                    },
                     program: Program {
                         targets: Vec::new(),
                         effects,
@@ -2482,6 +2484,41 @@ impl Game {
                     object: at.object,
                     fired: false,
                 }),
+                // CR 701.66a, 603.7a: one for the land, which a legal target
+                // still is (CR 608.2b).
+                Effect::WhenDiesOrExiled { on, effects } => {
+                    for object in self.objects_on(&at, &on) {
+                        self.delayed.push_back(Delayed {
+                            source: at.what.card(),
+                            controller: p,
+                            waits: Waits::DiesOrExiled { object, went: None },
+                            program: Program {
+                                targets: Vec::new(),
+                                effects: effects.clone(),
+                            },
+                            objects: OrdMap::new(),
+                            found: OrdMap::new(),
+                            exiled: OrdMap::new(),
+                            object: at.object,
+                            fired: false,
+                        });
+                    }
+                }
+                Effect::ReturnWhatLeftTapped => {
+                    let Instructions::Triggered(_, TriggerOf::Delayed(k)) = at.what else {
+                        unreachable!("only a delayed trigger's instructions hold it")
+                    };
+                    let Waits::DiesOrExiled {
+                        went: Some(went), ..
+                    } = self.delayed[k as usize].waits
+                    else {
+                        unreachable!("it triggered on its object going there")
+                    };
+                    if let Err(r) = self.return_what_left(went, p) {
+                        self.halted = Some(r);
+                        return;
+                    }
+                }
                 // CR 603.12: it triggers on the discard, reveal, sacrifice or
                 // blight just made, and
                 // waits for the next time a player would receive priority

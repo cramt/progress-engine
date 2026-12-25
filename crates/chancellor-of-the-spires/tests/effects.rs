@@ -169,6 +169,23 @@ fn mode(k: u8) -> Modes {
 /// Cards no printed card is, for a branch only they reach.
 fn invented(name: &str) -> Option<CardText> {
     let (type_line, mana_cost, oracle, colors, power) = match name {
+        // Earthbend alone, for nothing, so a test earthbends on its
+        // first turn.
+        "Test Earthbender" => (
+            "Sorcery",
+            "{0}",
+            "Earthbend 1.",
+            vec![Color::Green],
+            None,
+        ),
+        // Graveyard Warden's lock over land cards.
+        "Test Land Warden" => (
+            "Enchantment",
+            "{0}",
+            "Land cards in graveyards can't enter the battlefield.",
+            vec![Color::Black],
+            None,
+        ),
         // Lore counters from an effect, so one event crosses two
         // chapters (CR 715.2c).
         "Test Lore Pump" => (
@@ -40027,4 +40044,327 @@ fn gallant_strike_targets_only_a_creature_with_toughness_four_or_more() {
     pay_all(&mut game, d);
     resolve(&mut game);
     assert_eq!(creature(&game, "Grizzly Bears"), None);
+}
+
+/// Earthbending Lesson cast on my fourth turn, its "Earthbend 4" on one
+/// of my Forests, against an opponent holding `answer` and two of `land`.
+/// Returns the Forest's card and the creature it became.
+fn earthbent_forest(land: &str, answer: &str) -> (Game, CardId, ObjectId) {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Earthbending Lesson", 20)],
+        &[(land, 40), (answer, 20)],
+        &[("Forest", 4), ("Earthbending Lesson", 1)],
+        &[(land, 2), (answer, 1)],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..3 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if in_hand(&game, THEM, land).is_some() {
+            play_as(&mut game, THEM, land);
+        }
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    let forest = creature(&game, "Forest").unwrap();
+    let card = game.permanents()[&forest].card;
+    cast(
+        &mut game,
+        "Earthbending Lesson",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    (game, card, forest)
+}
+
+fn on_the_battlefield(game: &Game, card: CardId) -> Option<ObjectId> {
+    game.permanents()
+        .iter()
+        .find(|(_, p)| p.card == card)
+        .map(|(id, _)| *id)
+}
+
+/// CR 701.66a: earthbent, the Forest is a 0/0 land creature with haste
+/// and four +1/+1 counters. Doom Blade kills it, and earthbend's delayed
+/// trigger returns it tapped under my control: a new object (CR 400.7),
+/// a Forest and no creature, with no counters.
+#[test]
+fn an_earthbent_land_that_dies_returns_tapped() {
+    let (mut game, card, forest) = earthbent_forest("Swamp", "Doom Blade");
+    let chars = &game.characteristics()[&forest];
+    assert!(chars.is(CardType::Land) && chars.is(CardType::Creature));
+    assert!(chars.has(chancellor_of_the_spires::model::Keyword::Haste));
+    assert_eq!(chars.pt, Some(pt(4, 4)));
+    assert_eq!(game.counters_on(forest, &Counter::PlusOne), 4);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Doom Blade",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    assert!(on_the_battlefield(&game, card).is_none(), "it died");
+    assert_eq!(game.stack().len(), 1, "earthbend's delayed trigger");
+    resolve(&mut game);
+    let back = on_the_battlefield(&game, card).expect("returned");
+    assert_ne!(back, forest);
+    assert!(game.permanents()[&back].tapped);
+    let chars = &game.characteristics()[&back];
+    assert_eq!(chars.controller, ME);
+    assert!(chars.is(CardType::Land) && !chars.is(CardType::Creature));
+    assert_eq!(game.counters_on(back, &Counter::PlusOne), 0);
+    assert!(!game.player(ME).graveyard().contains(&card));
+}
+
+/// CR 701.66a: exiled by Swords to Plowshares, it returns from exile
+/// tapped too, and its controller gained its power, 4, first.
+#[test]
+fn an_earthbent_land_that_is_exiled_returns_tapped() {
+    let (mut game, card, forest) = earthbent_forest("Plains", "Swords to Plowshares");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Swords to Plowshares",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    assert!(game.exile().contains(&card));
+    assert_eq!(game.player(ME).life(), 24);
+    assert_eq!(game.stack().len(), 1, "earthbend's delayed trigger");
+    resolve(&mut game);
+    let back = on_the_battlefield(&game, card).expect("returned");
+    assert!(game.permanents()[&back].tapped);
+    assert!(!game.exile().contains(&card));
+    assert!(!game.characteristics()[&back].is(CardType::Creature));
+}
+
+/// CR 701.66a, 603.7b: returned to my hand, the land neither died nor was
+/// exiled, so the delayed trigger waits on and never returns it.
+#[test]
+fn an_earthbent_land_returned_to_hand_stays_there() {
+    let (mut game, card, forest) = earthbent_forest("Island", "Unsummon");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Unsummon",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "nothing triggered");
+    assert!(game.player(ME).hand().contains(&card));
+    assert!(on_the_battlefield(&game, card).is_none());
+}
+
+/// CR 701.66a: earthbend's target is a land its controller controls,
+/// never an opponent's.
+#[test]
+fn earthbend_cant_target_an_opponents_land() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Earthbending Lesson", 20)],
+        &[("Swamp", 40)],
+        &[("Forest", 4), ("Earthbending Lesson", 1)],
+        &[("Swamp", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    let swamp = creature(&game, "Swamp").unwrap();
+    let c = in_hand(&game, ME, "Earthbending Lesson").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(c)));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    assert!(matches!(
+        game.step(Answer::Targets(vec![Target::Object(swamp)])),
+        Err(Rejected::Illegal(_))
+    ));
+}
+
+/// My first turn's land earthbent by Test Earthbender, with `also` on the
+/// battlefield before it, against an opponent who has `answers` and three
+/// Swamps by their third turn, when it is theirs. Returns the land's card
+/// and the creature it became.
+fn earthbent_first(
+    land: &str,
+    also: &[&str],
+    answers: &[(&str, usize)],
+) -> Result<(Game, CardId, ObjectId), Rejected> {
+    let mine: Vec<(&str, usize)> = [(land, 30), ("Test Earthbender", 5)]
+        .into_iter()
+        .chain(also.iter().map(|a| (*a, 5)))
+        .collect();
+    let wants: Vec<(&str, usize)> = [(land, 1), ("Test Earthbender", 1)]
+        .into_iter()
+        .chain(also.iter().map(|a| (*a, 1)))
+        .collect();
+    let theirs: Vec<(&str, usize)> = [("Swamp", 40)]
+        .into_iter()
+        .chain(answers.iter().map(|(a, _)| (*a, 10)))
+        .collect();
+    let they_want: Vec<(&str, usize)> = [("Swamp", 3)]
+        .into_iter()
+        .chain(answers.iter().copied())
+        .collect();
+    let mut game = deal_both(&mine, &theirs, &wants, &they_want);
+    let c = in_hand(&game, ME, land).expect("in hand");
+    game.step(Answer::Act(Action::PlayLand(c)))?;
+    for a in also {
+        cast(&mut game, a, None);
+        resolve(&mut game);
+    }
+    let it = creature(&game, land).unwrap();
+    let card = game.permanents()[&it].card;
+    cast(
+        &mut game,
+        "Test Earthbender",
+        Some(vec![Target::Object(it)]),
+    );
+    resolve(&mut game);
+    for k in 0..3 {
+        if k > 0 {
+            pass_until(&mut game, ME, Step::PrecombatMain);
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Swamp");
+    }
+    Ok((game, card, it))
+}
+
+/// CR 603.7c, 400.7: Cremate exiles the dead land from my graveyard
+/// before the delayed trigger resolves, and it is a new object in exile,
+/// which "return it" doesn't find.
+#[test]
+fn an_earthbent_land_gone_from_the_graveyard_doesnt_return() {
+    let (mut game, card, forest) =
+        earthbent_first("Forest", &[], &[("Doom Blade", 1), ("Cremate", 1)]).unwrap();
+    cast_as(
+        &mut game,
+        THEM,
+        "Doom Blade",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "earthbend's delayed trigger");
+    cast_as(&mut game, THEM, "Cremate", Some(vec![Target::Card(card)]));
+    resolve(&mut game);
+    assert!(game.exile().contains(&card));
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert!(game.exile().contains(&card));
+    assert!(on_the_battlefield(&game, card).is_none());
+}
+
+/// CR 101.2: a lock on land cards in graveyards keeps the dead land
+/// there.
+#[test]
+fn an_earthbent_land_doesnt_return_past_a_graveyard_lock() {
+    let (mut game, card, forest) =
+        earthbent_first("Forest", &["Test Land Warden"], &[("Doom Blade", 1)]).unwrap();
+    cast_as(
+        &mut game,
+        THEM,
+        "Doom Blade",
+        Some(vec![Target::Object(forest)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert!(game.player(ME).graveyard().contains(&card));
+    assert!(on_the_battlefield(&game, card).is_none());
+}
+
+/// Cavern of Souls chooses a creature type as it enters (CR 614.12),
+/// which earthbend's return can't stop to ask: refused by name.
+#[test]
+fn an_earthbent_land_that_chooses_as_it_enters_is_refused() {
+    let mut game = deal_both(
+        &[("Cavern of Souls", 30), ("Test Earthbender", 5)],
+        &[("Swamp", 40), ("Doom Blade", 10)],
+        &[("Cavern of Souls", 1), ("Test Earthbender", 1)],
+        &[("Swamp", 2), ("Doom Blade", 1)],
+    );
+    let c = in_hand(&game, ME, "Cavern of Souls").unwrap();
+    let d = step(&mut game, Answer::Act(Action::PlayLand(c)));
+    let Decision::ChooseCreatureType { .. } = d else {
+        panic!("{d:?}")
+    };
+    step(&mut game, Answer::CreatureType("Goblin".into()));
+    let cavern = creature(&game, "Cavern of Souls").unwrap();
+    cast(
+        &mut game,
+        "Test Earthbender",
+        Some(vec![Target::Object(cavern)]),
+    );
+    resolve(&mut game);
+    for k in 0..2 {
+        if k > 0 {
+            pass_until(&mut game, ME, Step::PrecombatMain);
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Swamp");
+    }
+    cast_as(
+        &mut game,
+        THEM,
+        "Doom Blade",
+        Some(vec![Target::Object(cavern)]),
+    );
+    let e = loop {
+        match game.step(Answer::Act(Action::Pass)) {
+            Ok(_) => assert!(!game.stack().is_empty(), "never refused"),
+            Err(e) => break e,
+        }
+    };
+    assert!(
+        e.to_string()
+            .contains("can't carry through a delayed trigger"),
+        "{e}"
+    );
+}
+
+/// CR 712.11b: Pelakka Caverns, earthbent and killed, would return front
+/// face up as Pelakka Predation, a sorcery, so the card stays in the
+/// graveyard.
+#[test]
+fn an_earthbent_land_face_whose_front_is_a_sorcery_stays_in_the_graveyard() {
+    const PELAKKA: &str = "Pelakka Predation // Pelakka Caverns";
+    let mut game = deal_both(
+        &[(PELAKKA, 30), ("Test Earthbender", 5)],
+        &[("Swamp", 40), ("Doom Blade", 10)],
+        &[(PELAKKA, 1), ("Test Earthbender", 1)],
+        &[("Swamp", 2), ("Doom Blade", 1)],
+    );
+    let card = in_hand(&game, ME, PELAKKA).unwrap();
+    step(&mut game, Answer::Act(Action::PlayBack(card)));
+    let caverns = on_the_battlefield(&game, card).unwrap();
+    cast(
+        &mut game,
+        "Test Earthbender",
+        Some(vec![Target::Object(caverns)]),
+    );
+    resolve(&mut game);
+    assert!(game.characteristics()[&caverns].is(CardType::Creature));
+    for k in 0..2 {
+        if k > 0 {
+            pass_until(&mut game, ME, Step::PrecombatMain);
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Swamp");
+    }
+    cast_as(
+        &mut game,
+        THEM,
+        "Doom Blade",
+        Some(vec![Target::Object(caverns)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "earthbend's delayed trigger");
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert!(on_the_battlefield(&game, card).is_none());
+    assert!(game.player(ME).graveyard().contains(&card));
 }
