@@ -58,7 +58,7 @@ type: Artifact — Equipment
 cost: {3}
 > Equipped creature gets +2/+2, has flying, and is a white Angel in addition to its other colors and types.
 > Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
-= BROKE at "colors" after: equipped creature gets <pt> , has flying , and is a white angel in addition to its other
+= Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }, Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }, AlsoIs { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, types: Listed([Color(White), Subtype("angel")]) }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["4"]))])) }])
 
 ## Anya, Merciless Angel

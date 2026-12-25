@@ -2362,7 +2362,15 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             p.one_of(&["is", "are"])?;
             p.attempt(|p| p.one_of(&["a", "an"]));
             let types = group(p)?;
-            p.one_of(&["in addition to its other types", "in addition to their other types", "in addition to its other creature types", "in addition to their other creature types"])?;
+            // "is a black Zombie in addition to its other colors and types"
+            // (Ghoulflesh): a color is added only where its colors are kept
+            // too; said with "its other types" alone it would replace them
+            // (CR 105.3), which `AlsoIs` can't say ([also-is-color]).
+            if types.iter().any(|a| matches!(a, Adj::Color(_))) {
+                p.one_of(&["in addition to its other colors and types", "in addition to their other colors and types"])?;
+            } else {
+                p.one_of(&["in addition to its other types", "in addition to their other types", "in addition to its other creature types", "in addition to their other creature types"])?;
+            }
             Some(vec![Static::AlsoIs { what: what.clone(), types: TypeSet::Listed(types) }])
         },
         // "is an Insect artifact creature with base power and toughness 0/1",

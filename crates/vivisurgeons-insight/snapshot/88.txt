@@ -313,7 +313,7 @@ cost: {B}
 > Enchant creature
 > Enchanted creature gets -1/-1 and is a black Zombie in addition to its other colors and types.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "colors" after: enchanted creature gets <pt> and is a black zombie in addition to its other
+= Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), has: [], per: None }, AlsoIs { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, types: Listed([Color(Black), Subtype("zombie")]) }])
 
 ## Gilded Scuttler
 face: Gilded Scuttler

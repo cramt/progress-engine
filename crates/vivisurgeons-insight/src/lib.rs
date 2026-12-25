@@ -5692,6 +5692,28 @@ mod round_nine_d {
         assert!(s.contains("If { order: Trailing, cond: AmountIs"), "{s}");
     }
 
+    /// Ghoulflesh: "is a black Zombie in addition to its other colors and
+    /// types" adds the color and the type ([also-is-color]).
+    #[test]
+    fn also_is_a_color_and_a_type() {
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "Enchanted creature gets -1/-1 and is a black Zombie in addition to its other colors and types.",
+        );
+        assert!(
+            s.contains("AlsoIs { what: Objects { quant: Enchanted")
+                && s.contains("types: Listed([Color(Black), Subtype(\"zombie\")])"),
+            "{s}"
+        );
+        // Near miss: with "its other types" alone the color would replace
+        // its colors (CR 105.3), which `AlsoIs` can't say.
+        let s = bound_tree(
+            "Enchantment — Aura",
+            "Enchanted creature gets -1/-1 and is a black Zombie in addition to its other types.",
+        );
+        assert!(!s.contains("AlsoIs"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]

@@ -17312,7 +17312,14 @@ fn static_predicate(o: &mut Out, s: &Static) {
             if supertypes {
                 return;
             }
-            if land_types {
+            // A color in `AlsoIs` is added to its colors ([also-is-color]).
+            let colored =
+                matches!(types, TypeSet::Listed(v) if v.iter().any(|a| matches!(a, Adj::Color(_))));
+            if colored {
+                o.w("in addition to");
+                syn::its(o);
+                o.w("other colors and types");
+            } else if land_types {
                 syn::other_land_types(o);
             } else if creature_types {
                 syn::other_creature_types(o);
