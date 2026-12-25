@@ -459,7 +459,7 @@ cost: {3}{B}
 > As long as there are three or more different kinds of counters among creatures you control, this creature gets +2/+4.
 > You may cast this card from your graveyard. If you do, it enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
 = BROKE at "kinds" after: as long as there are three or more different
-= BROKE at "do" after: you may cast this card from your graveyard . if you
+= Static([PermissionRules { permissions: [PlayFrom { verb: Cast, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) }], spell: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "finality" }] }])
 
 ## Incisor Glider
 face: Incisor Glider

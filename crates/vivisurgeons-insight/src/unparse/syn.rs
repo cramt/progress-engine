@@ -1006,6 +1006,14 @@ pub fn opponents_you_have(o: &mut Out, n: Num) {
     alt(o, vec![plain, had]);
 }
 
+/// Named rewrite [if-you-do-cast-this-way]: "You may cast this card from
+/// your graveyard. If you do, it enters with a finality counter on it"
+/// (Hundred-Battle Veteran) is "If you cast this card this way, …": the
+/// "do" is the cast the permission before it allows.
+pub fn if_you_do_cast_this_way(o: &mut Out, full: Out) {
+    alt(o, vec![full, of("you do")]);
+}
+
 pub fn position(o: &mut Out, before: Out, after: Out) {
     alt(o, vec![before, after]);
 }

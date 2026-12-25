@@ -15715,6 +15715,18 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 player(o, who);
                 o.w("lost life this way");
             }
+            // "You may cast this card from your graveyard. If you do, …"
+            // ([if-you-do-cast-this-way]).
+            Event::Casts {
+                who: Player::You,
+                what,
+            } if what.quant == Quant::SelfRef => {
+                let full = out(|o| {
+                    event(o, e);
+                    o.w("this way");
+                });
+                syn::if_you_do_cast_this_way(o, full);
+            }
             e => {
                 event(o, e);
                 o.w("this way");

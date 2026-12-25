@@ -820,7 +820,7 @@ cost: {B}
 > This creature can't block.
 > You may cast this card from your graveyard. If you do, it enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
-= BROKE at "do" after: you may cast this card from your graveyard . if you
+= Static([PermissionRules { permissions: [PlayFrom { verb: Cast, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) }], spell: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "finality" }] }])
 
 ## Storm Herald
 face: Storm Herald

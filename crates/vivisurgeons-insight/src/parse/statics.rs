@@ -2534,9 +2534,59 @@ pub(super) fn statics(p: &mut P) -> Option<Vec<Static>> {
     let mut v = Vec::new();
     while let Some(s) = p.attempt(static_sentence) {
         v.extend(s);
+        if let Some(s) = p.attempt(|p| cast_this_way_enters(p, &v)) {
+            v.push(s);
+        }
     }
     static_permission_rules(&mut v);
     (!v.is_empty()).then_some(v)
+}
+
+/// "You may cast this card from your graveyard. If you do, it enters with
+/// a finality counter on it" (Hundred-Battle Veteran): "If you do" right
+/// after a permission to cast this card is "If you cast this card this
+/// way", a rule for the spell cast through it, which
+/// `static_permission_rules` folds ([if-you-do-cast-this-way]). Only an
+/// enters-with rule of this card follows it.
+fn cast_this_way_enters(p: &mut P, v: &[Static]) -> Option<Static> {
+    let this = Objects {
+        quant: Quant::SelfRef,
+        filter: Filter::default(),
+    };
+    let permits_this = |s: &Static| match s {
+        Static::PlayFrom {
+            verb: CastVerb::Cast,
+            what,
+            ..
+        }
+        | Static::CastPaying { what, .. } => what.quant == Quant::SelfRef,
+        _ => false,
+    };
+    if !v.last().is_some_and(permits_this) {
+        return None;
+    }
+    p.words("if you do ,")?;
+    let rule = match &static_sentence(p)?[..] {
+        [Static::EntersWithCounters { what, n, kind }]
+            if matches!(what.quant, Quant::SelfRef | Quant::Unresolved(_))
+                && what.filter == Filter::default() =>
+        {
+            Static::EntersWithCounters {
+                what: this.clone(),
+                n: n.clone(),
+                kind: kind.clone(),
+            }
+        }
+        _ => return None,
+    };
+    Some(Static::If {
+        order: ClauseOrder::Leading,
+        cond: Condition::ThisWay(Box::new(Event::Casts {
+            who: Player::You,
+            what: this,
+        })),
+        then: vec![rule],
+    })
 }
 
 /// "can't cast spells or play lands with a name originally printed in …"

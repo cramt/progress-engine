@@ -5728,6 +5728,28 @@ mod round_nine_d {
         assert!(!s.contains("DamageCantBePrevented"), "{s}");
     }
 
+    /// Hundred-Battle Veteran: "If you do" after a permission to cast this
+    /// card is the rule for that cast ([if-you-do-cast-this-way]).
+    #[test]
+    fn if_you_do_after_a_cast_permission() {
+        let s = bound_tree(
+            "Creature",
+            "You may cast this card from your graveyard. If you do, it enters with a finality counter on it.",
+        );
+        assert!(s.contains("PermissionRules { permissions: [PlayFrom { verb: Cast, what: Objects { quant: SelfRef"), "{s}");
+        assert!(
+            s.contains("rules: [EntersWithCounters { what: Objects { quant: SelfRef"),
+            "{s}"
+        );
+        // Near miss: after a permission for other spells, "If you do" names
+        // no one cast, so the line is refused.
+        let s = bound_tree(
+            "Creature",
+            "You may cast creature spells from your graveyard. If you do, it enters with a finality counter on it.",
+        );
+        assert!(!s.contains("PermissionRules"), "{s}");
+    }
+
     /// Locke, Treasure Hunter: "cast a spell from among those cards" after
     /// "create a Treasure token" casts from the milled cards, never the
     /// token ([cast-from-among-cards]).
