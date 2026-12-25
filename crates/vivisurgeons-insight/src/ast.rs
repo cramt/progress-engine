@@ -900,11 +900,6 @@ pub enum Player {
     /// "that attacking player": the player whose attack the trigger saw,
     /// where "that opponent" is the one attacked (Combat Calligrapher).
     AttackingPlayer,
-    /// "each player who searched a library this way".
-    DidThisWay {
-        who: Box<Player>,
-        did: Box<Event>,
-    },
     /// "up to one target player": a target the controller may leave unchosen.
     UpToOneTarget,
     /// "any number of target players' graveyards".

@@ -510,7 +510,7 @@ face: Kwain, Itinerant Meddler
 type: Legendary Creature — Rabbit Wizard
 cost: {W}{U}
 > {T}: Each player may draw a card, then each player who drew a card this way gains 1 life.
-= Activated { cost: [Tap], effect: [May { who: Each, then: [Draw { who: Each, n: N(1) }] }, GainLife { who: DidThisWay { who: Each, did: Draws(That) }, n: N(1) }], limits: [] }
+= Activated { cost: [Tap], effect: [May { who: Each, then: [Draw { who: Each, n: N(1) }] }, GainLife { who: Who { who: Each, posts: [DidThisWay(Draws(That))] }, n: N(1) }], limits: [] }
 
 ## Llanowar Envoy
 face: Llanowar Envoy

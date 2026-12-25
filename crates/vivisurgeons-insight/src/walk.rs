@@ -2526,10 +2526,6 @@ impl Walk for Player {
                 Walk::walk(&mut **who, v);
                 Walk::walk(&mut **attacked, v);
             }
-            Player::DidThisWay { who, did } => {
-                Walk::walk(&mut **who, v);
-                Walk::walk(&mut **did, v);
-            }
             Player::OneOf(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);

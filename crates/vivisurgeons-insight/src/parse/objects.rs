@@ -129,7 +129,7 @@ fn player_read(p: &mut P) -> Option<Player> {
             p.word("who")?;
             let did = did(p, Player::That)?;
             p.words("this way")?;
-            Some(Player::DidThisWay { who: Box::new(who), did: Box::new(did) })
+            Some(Player::Who { who: Box::new(who), posts: vec![Post::DidThisWay(Box::new(did))] })
         },
         |p| p.words("each player").map(|_| Player::Each),
         |p| p.words("each opponent").map(|_| Player::EachOpponent),

@@ -2778,12 +2778,6 @@ fn player(o: &mut Out, p: &Player) {
             o.w("attacking");
             player(o, attacked);
         }
-        Player::DidThisWay { who, did: e } => {
-            player(o, who);
-            o.w("who");
-            did(o, e);
-            o.w("this way");
-        }
         Player::OneOf(v) => {
             for (i, q) in v.iter().enumerate() {
                 if i > 0 {
