@@ -820,8 +820,7 @@ impl Game {
             ) if self.payments(player, &owed).contains(pay) => match self.pay_life(player, *pay) {
                 Payment::Mana(a) => self.activate(player, a),
                 Payment::Spend(spent) => {
-                    let pool = &mut self.players[player.0 as usize].pool;
-                    *pool = pool.minus(&spent);
+                    self.players[player.0 as usize].spend(&spent);
                     self.declare_attackers(player, &declared, &exerted);
                 }
                 Payment::Cancel => self.waiting = Waiting::Attackers { player },
@@ -1615,8 +1614,7 @@ impl Game {
                 match self.pay_life(player, *pay) {
                     Payment::Mana(a) => self.activate(player, a),
                     Payment::Spend(spent) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.players[player.0 as usize].spend(&spent);
                         follow(&mut at, pays_for);
                         self.follow(at);
                     }
@@ -1682,8 +1680,7 @@ impl Game {
                 match self.pay_life(player, *pay) {
                     Payment::Mana(a) => self.activate(player, a),
                     Payment::Spend(spent) => {
-                        let pool = &mut self.players[player.0 as usize].pool;
-                        *pool = pool.minus(&spent);
+                        self.players[player.0 as usize].spend(&spent);
                         at.paid.get_or_insert_with(Default::default).x = Some(x);
                         at.next.push(0);
                         self.follow(at);

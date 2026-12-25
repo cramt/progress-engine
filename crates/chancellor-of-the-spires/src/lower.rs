@@ -3802,6 +3802,12 @@ pub enum Effect {
     /// "Add one mana of any color": the one its controller chooses of
     /// these, as it resolves (CR 106.3, 608.2d).
     AddManaOf(Vec<crate::mana::ManaPool>),
+    /// Firebending's "add {R}. Until end of combat, you don't lose this
+    /// mana as steps and phases end": the mana the `AddMana` before it
+    /// added stays in its controller's pool as each combat step ends,
+    /// until the effect expires as the combat phase does (CR 500.5,
+    /// 500.5a).
+    KeepManaUntilEndOfCombat(crate::mana::ManaPool),
     /// CR 122.1, 122.6: Blast Zone's X counted as it resolves.
     PutCounters {
         on: On,
@@ -11491,6 +11497,28 @@ impl<'a> Scope<'a> {
         let mut out = Vec::new();
         let mut k = 0;
         while k < effects.len() {
+            // "Add {R}{R}. Until end of combat, you don't lose this mana
+            // as steps and phases end": "this mana" is what the add just
+            // before put in the pool.
+            if matches!(effects[k], i::Effect::AddMana(_))
+                && matches!(effects.get(k + 1), Some(i::Effect::During {
+                    dur: i::Duration::UntilEndOfCombat,
+                    then,
+                }) if matches!(then.as_slice(), [i::Effect::KeepsMana {
+                    who: i::Player::You,
+                    mana: i::KeptMana::This,
+                }]))
+            {
+                let add = self.effect(&effects[k])?;
+                let [Effect::AddMana(m)] = add.as_slice() else {
+                    return Err("mana kept until end of combat of other than one fixed add".into());
+                };
+                let m = *m;
+                out.extend(add);
+                out.push(Effect::KeepManaUntilEndOfCombat(m));
+                k += 2;
+                continue;
+            }
             // Pillar of Flame's "~ deals 2 damage to any target. If a
             // creature dealt damage this way would die this turn, exile it
             // instead.": a replacement effect (CR 614.1a) until cleanup (CR
@@ -13469,6 +13497,46 @@ pub fn mobilize(k: &i::Keyword) -> Option<Result<Triggered, String>> {
         }) => triggered(&[], &trigger, &effect, &limits),
         Ok(other) => Err(format!("mobilize read as {}", short(&other))),
         Err(b) => Err(format!("mobilize unread at {}", b.at)),
+    })
+}
+
+/// CR 702.189a: "Firebending N" means "Whenever this creature attacks,
+/// add N {R}. Until end of combat, you don't lose this mana as steps and
+/// phases end." Read through Insight in those words, N red mana symbols.
+/// `None` if the keyword isn't firebending; a refusal for an N that isn't
+/// a number ("Firebending X, where X is …").
+pub fn firebending(k: &i::Keyword) -> Option<Result<Triggered, String>> {
+    if !k.name.eq_ignore_ascii_case("firebending") {
+        return None;
+    }
+    let Some(i::KeywordParam::N(i::Amount::N(n))) = &k.param else {
+        return Some(Err("firebending of other than a number".into()));
+    };
+    if !(1..=20).contains(n) {
+        return Some(Err(format!("firebending {n}")));
+    }
+    let means = format!(
+        "Whenever this creature attacks, add {}. Until end of combat, you don't lose this mana \
+         as steps and phases end.",
+        "{R}".repeat(*n as usize)
+    );
+    let face = Face {
+        name: "Firebending",
+        type_line: "Creature",
+        text: &means,
+    };
+    let mut lines = read_face(&face, "Firebending");
+    if lines.len() != 1 {
+        return Some(Err("firebending read as several lines".into()));
+    }
+    Some(match lines.remove(0).parsed {
+        Ok(i::Ability::Triggered {
+            trigger,
+            effect,
+            limits,
+        }) => triggered(&[], &trigger, &effect, &limits),
+        Ok(other) => Err(format!("firebending read as {}", short(&other))),
+        Err(b) => Err(format!("firebending unread at {}", b.at)),
     })
 }
 

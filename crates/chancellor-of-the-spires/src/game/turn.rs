@@ -972,7 +972,7 @@ impl Game {
         // (CR 514.3a).
         let next = match self.step {
             Step::Cleanup => {
-                self.empty_pools();
+                self.empty_pools(Step::Cleanup);
                 Some(Step::Cleanup)
             }
             step => self.after(step),
@@ -985,7 +985,7 @@ impl Game {
     /// Empty the pools as `step` ends (CR 500.5) and say which step is
     /// next, beginning the next turn after cleanup and returning `None`.
     pub(super) fn after(&mut self, step: Step) -> Option<Step> {
-        self.empty_pools();
+        self.empty_pools(step);
         // CR 511.3.
         if step == Step::EndOfCombat {
             self.combat = None;
@@ -1040,9 +1040,17 @@ impl Game {
         }
     }
 
-    pub(super) fn empty_pools(&mut self) {
+    /// CR 500.5: as `ending` ends, effects lasting until then expire, then
+    /// each pool empties of all but what an effect still keeps, what
+    /// `Player::spend` left of it.
+    pub(super) fn empty_pools(&mut self, ending: Step) {
         for p in &mut self.players {
-            p.pool = ManaPool::default();
+            // CR 500.5a: "until end of combat" ends with the combat phase.
+            if ending == Step::EndOfCombat {
+                p.kept_mana = ManaPool::default();
+            }
+            p.kept_mana = p.kept_mana.common(&p.pool);
+            p.pool = p.kept_mana;
             p.held.clear();
         }
     }
@@ -1839,6 +1847,7 @@ impl Game {
         player.graveyard.clear();
         player.pool = ManaPool::default();
         player.held.clear();
+        player.kept_mana = ManaPool::default();
         self.command.keep(|c| !owned(c));
         self.exile.keep(|c| !owned(c));
         self.commanders_moved.keep(|c| !owned(c));

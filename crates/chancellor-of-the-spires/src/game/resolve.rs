@@ -2513,6 +2513,25 @@ impl Game {
                 }
                 // CR 106.3.
                 Effect::AddMana(mana) => self.players[p.0 as usize].pool.add_all(&mana),
+                // CR 500.5: kept as each step of this combat ends. With no
+                // combat there is no "until end of combat" the engine
+                // knows the end of.
+                Effect::KeepManaUntilEndOfCombat(mana) => {
+                    if self.combat.is_none() {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "mana kept until end of combat outside combat",
+                                "keeps mana until end of combat while there is no combat",
+                            ),
+                        });
+                        return;
+                    }
+                    self.players[p.0 as usize].kept_mana.add_all(&mana);
+                }
                 Effect::AddManaOf(options) => {
                     self.waiting = Waiting::ChooseMana {
                         player: p,

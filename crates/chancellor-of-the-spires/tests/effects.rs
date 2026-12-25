@@ -211,6 +211,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Firebending's kept mana at sorcery speed, with no combat, and
+        // a firebending past what the engine spells.
+        "Test Ember Rite" => (
+            "Sorcery",
+            "{0}",
+            "Add {R}. Until end of combat, you don't lose this mana as steps and phases end.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Blaze Host" => (
+            "Creature — Human",
+            "{0}",
+            "Firebending 25",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
         // A mobilize past the words the engine spells it with.
         "Test Horde" => (
             "Creature — Goblin",
@@ -10827,6 +10843,149 @@ fn mobilize_makes_warriors_attacking_that_are_sacrificed_at_the_end_step() {
     resolve(&mut game);
     assert!(warriors.iter().all(|w| !game.permanents().contains_key(w)));
     assert!(creature(&game, "Dalkovan Packbeasts").is_some());
+}
+
+/// Pass, blocking nothing, until I have priority in step `s` of my turn.
+fn pass_to_my(game: &mut Game, s: Step) {
+    while !(game.step_now() == s
+        && matches!(game.decision(), Decision::Priority { player, .. } if player == ME))
+    {
+        match game.decision() {
+            Decision::Blockers { .. } => step(game, Answer::Block(vec![])),
+            _ => step(game, Answer::Act(Action::Pass)),
+        };
+    }
+}
+
+/// CR 702.189a, 500.5, 500.5a: Fire Sages' firebending 1 adds {R} as it
+/// attacks, kept as each step of combat ends; a Mountain's {R} tapped
+/// beside it is lost as the declare attackers step ends, the
+/// firebending's stays until the combat phase ends. Spent on a Lightning
+/// Bolt in the combat damage step, none comes back as that step ends.
+#[test]
+fn firebending_mana_lasts_until_end_of_combat() {
+    for bolt in [false, true] {
+        firebending_through_combat(bolt);
+    }
+}
+
+fn red(game: &Game) -> u32 {
+    game.player(ME).pool().get(Mana::Red)
+}
+
+/// Fire Sages attacking on my third turn, its firebending resolved, with
+/// a Mountain untapped and a Lightning Bolt in hand.
+fn fire_sages_attacked() -> Game {
+    let mut game = deal(
+        &[("Mountain", 30), ("Fire Sages", 20), ("Lightning Bolt", 10)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Fire Sages", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Fire Sages", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let sages = creature(&game, "Fire Sages").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(sages, THEM)]));
+    assert_eq!(game.stack().len(), 1, "firebending, for the attack");
+    resolve(&mut game);
+    assert_eq!(red(&game), 1);
+    game
+}
+
+fn tap_the_mountain(game: &mut Game) {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let tap = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.adds.to_string() == "{R}"))
+        .copied()
+        .expect("the untapped Mountain");
+    step(game, Answer::Act(tap));
+}
+
+/// The firebending's {R} spent on a Lightning Bolt, then a Mountain's
+/// {R} added in the same step: the one kept was spent, so the Mountain's
+/// is lost as the step ends.
+#[test]
+fn firebending_mana_spent_isnt_kept_by_mana_added_after() {
+    let mut game = fire_sages_attacked();
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    assert_eq!(red(&game), 0, "spent on the Bolt");
+    tap_the_mountain(&mut game);
+    assert_eq!(red(&game), 1);
+    resolve(&mut game);
+    pass_to_my(&mut game, Step::DeclareBlockers);
+    assert_eq!(red(&game), 0, "the Mountain's, lost");
+}
+
+fn firebending_through_combat(bolt: bool) {
+    let mut game = fire_sages_attacked();
+    tap_the_mountain(&mut game);
+    assert_eq!(red(&game), 2);
+    pass_to_my(&mut game, Step::DeclareBlockers);
+    assert_eq!(red(&game), 1, "the Mountain's lost, the firebending's kept");
+    pass_to_my(&mut game, Step::CombatDamage);
+    assert_eq!(red(&game), 1);
+    assert_eq!(game.player(THEM).life(), 18);
+    if bolt {
+        cast(
+            &mut game,
+            "Lightning Bolt",
+            Some(vec![Target::Player(THEM)]),
+        );
+        assert_eq!(red(&game), 0, "spent on the Bolt");
+        resolve(&mut game);
+        assert_eq!(game.player(THEM).life(), 15);
+        pass_to_my(&mut game, Step::EndOfCombat);
+        assert_eq!(red(&game), 0, "none kept that was spent");
+    } else {
+        pass_to_my(&mut game, Step::EndOfCombat);
+        assert_eq!(red(&game), 1);
+        pass_to_my(&mut game, Step::PostcombatMain);
+        assert_eq!(red(&game), 0, "lost as the combat phase ended");
+    }
+}
+
+/// Firebending's kept mana from a sorcery, with no combat whose end it
+/// would last until, is refused by name as it resolves.
+#[test]
+fn mana_kept_until_end_of_combat_outside_combat_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Test Ember Rite", 30)],
+        &[("Forest", 60)],
+        &[("Test Ember Rite", 1)],
+    );
+    cast(&mut game, "Test Ember Rite", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let r = game.step(Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = r else {
+        panic!("{r:?}")
+    };
+    assert!(refusal.node.contains("outside combat"), "{refusal:?}");
+}
+
+/// Firebending Student's "Firebending X, where X is this creature's
+/// power" is refused by name where it is read, and so is a firebending
+/// past twenty.
+#[test]
+fn firebending_of_other_than_a_small_number_is_refused() {
+    for (name, node) in [
+        ("Firebending Student", "firebending of other than a number"),
+        ("Test Blaze Host", "firebending 25"),
+    ] {
+        let (refusal, _) = Game::reads(&card(name));
+        assert_eq!(refusal.expect("refused").node, node);
+    }
 }
 
 /// Avenger of the Fallen's "Mobilize X, where X is the number of creature

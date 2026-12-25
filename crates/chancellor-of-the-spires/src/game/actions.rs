@@ -2170,7 +2170,7 @@ impl Game {
                 player.held.remove(&k);
             }
         }
-        player.pool = player.pool.minus(&left);
+        player.spend(&left);
         if uncounterable {
             self.spent_uncounterable.insert(spell);
         }

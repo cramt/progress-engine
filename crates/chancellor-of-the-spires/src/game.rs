@@ -989,6 +989,9 @@ pub struct Player {
     /// The mana in their pool that may be spent only as the ability that
     /// made it says, by what it may pay for (CR 106.6).
     held: BTreeMap<SpendKey, ManaPool>,
+    /// Of their pool, the mana an effect keeps as each step of this
+    /// combat ends (CR 500.5): firebending's.
+    kept_mana: ManaPool,
     lands_played: u32,
     /// CR 704.5b: drew from an empty library since state-based actions
     /// were last checked.
@@ -1034,6 +1037,15 @@ pub struct Player {
 }
 
 impl Player {
+    /// `m` taken out of the pool of unrestricted mana. Kept mana is of
+    /// the same types as the rest, so what is spent is taken to be the
+    /// rest first, as the player spending it would choose, and the kept
+    /// shrinks only to what is left: mana added after can't become kept.
+    fn spend(&mut self, m: &ManaPool) {
+        self.pool = self.pool.minus(m);
+        self.kept_mana = self.kept_mana.common(&self.pool);
+    }
+
     pub fn life(&self) -> i32 {
         self.life
     }
@@ -3875,6 +3887,7 @@ impl Game {
                 graveyard: Vector::new(),
                 pool: ManaPool::default(),
                 held: BTreeMap::new(),
+                kept_mana: ManaPool::default(),
                 lands_played: 0,
                 drew_from_empty: false,
                 turn_began: None,
@@ -6063,7 +6076,10 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         }
                     } else if let Some(t) = lower::keyword_trigger(k) {
                         runs.triggered.insert(n, t);
-                    } else if let Some(t) = lower::job_select(k).or_else(|| lower::mobilize(k)) {
+                    } else if let Some(t) = lower::job_select(k)
+                        .or_else(|| lower::mobilize(k))
+                        .or_else(|| lower::firebending(k))
+                    {
                         let t = t.map_err(|node| {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
                         })?;

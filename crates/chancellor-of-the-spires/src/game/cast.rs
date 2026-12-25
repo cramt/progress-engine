@@ -1840,7 +1840,7 @@ impl Game {
             }
         };
         let player = &mut self.players[p.0 as usize];
-        player.pool = player.pool.minus(&a.pays);
+        player.spend(&a.pays);
         match held {
             None => player.pool.add_all(&a.adds),
             Some((key, made, extra)) => {

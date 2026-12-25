@@ -4032,6 +4032,24 @@ Effort; and Zurgo's Vanguard, all whole. The full replay follows 182,267
 lines (from 181,248), 531 games to the end (from 527); the milestone's
 games are unchanged.
 
+Then mana that lasts until end of combat. Firebending is read as what
+it means: "Whenever this creature attacks, add N {R}. Until end of
+combat, you don't lose this mana as steps and phases end" (CR
+702.189a), N a number; "Firebending X, where X is …" is refused by name.
+"This mana" is the mana the add just before it made. Each player's pool
+holds, beside its mana, how much of it an effect keeps. As each step
+ends, effects lasting until then expire, then the pool empties of all
+but the kept (CR 500.5), and "until end of combat" expires as the combat
+phase does (CR 500.5a). Kept mana is of the same types as the rest, so
+mana spent is taken to be the rest first, as its player would choose,
+and the kept shrinks only to what is left as it is spent: mana added
+after it is spent is still lost. Kept with no combat, it is refused by
+name. **That ran 9 more cards, 1,955 of 3,825 (51.1%), 1,653 of them
+whole (43.2%)**: Azula, On the Hunt; Fire Nation Attacks; Fire Sages;
+Jeong Jeong, the Deserter; Rough Rhino Cavalry; Tundra Tank; Uncle Iroh;
+Vindictive Warden; and Zuko, Exiled Prince, all whole but Jeong Jeong,
+Tundra Tank and Zuko, which carry an activated ability or crew.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
