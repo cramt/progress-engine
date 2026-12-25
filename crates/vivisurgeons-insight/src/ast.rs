@@ -281,7 +281,9 @@ pub enum KeywordParam {
     Colors(Vec<Color>),
     /// "protection from each color that's not in your commander's color identity".
     ColorsNotIn(Palette),
-    /// "protection from the color of your choice".
+    /// "protection from the color of your choice", "… the chosen color",
+    /// "hexproof from each of its colors" (`ColorsOf(Itself)`, each
+    /// object's own, [from-its-colors]): from each color of the palette.
     Color(Palette),
     /// "protection from that player", "… the chosen player": CR 702.16k,
     /// from everything that player controls, and owns but no one else

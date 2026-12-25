@@ -324,7 +324,7 @@ face: Earnest Fellowship
 type: Enchantment
 cost: {1}{W}
 > Each creature has protection from each of its colors.
-= BROKE at "colors" after: each creature has protection from each of its
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "protection", param: Some(Color(ColorsOf(Objects { quant: Itself, filter: Filter { alts: [], kind: None, posts: [], or: None } }))) }], per: None }])
 
 ## Eidolon of Rhetoric
 face: Eidolon of Rhetoric

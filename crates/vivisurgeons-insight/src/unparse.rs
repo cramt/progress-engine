@@ -1378,6 +1378,7 @@ fn keyword(o: &mut Out, k: &Keyword) {
             o.w(match pal {
                 Palette::Chosen => "from the chosen color",
                 Palette::That => "from that color",
+                Palette::ColorsOf(_) => "from each of its colors",
                 _ => "from the color of your choice",
             });
         }

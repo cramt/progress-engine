@@ -5767,6 +5767,26 @@ mod round_nine_d {
         assert!(!s.contains("ThatDamage"), "{s}");
     }
 
+    /// Tam, Mindful First-Year: "hexproof from each of its colors" is from
+    /// each creature's own colors ([from-its-colors]).
+    #[test]
+    fn hexproof_from_each_of_its_colors() {
+        let s = bound_tree(
+            "Creature",
+            "Each other creature you control has hexproof from each of its colors.",
+        );
+        assert!(
+            s.contains("param: Some(Color(ColorsOf(Objects { quant: Itself"),
+            "{s}"
+        );
+        // Near miss: another palette after "each" is not its own colors.
+        let s = bound_tree(
+            "Creature",
+            "Each other creature you control has hexproof from each of their colors.",
+        );
+        assert!(!s.contains("ColorsOf"), "{s}");
+    }
+
     /// Locke, Treasure Hunter: "cast a spell from among those cards" after
     /// "create a Treasure token" casts from the milled cards, never the
     /// token ([cast-from-among-cards]).

@@ -58,6 +58,9 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             if let Some(pal) = p.attempt(|p| alt!(p;
                 |p| p.words("the chosen color").map(|_| Palette::Chosen),
                 |p| p.words("that color").map(|_| Palette::That),
+                // "hexproof from each of its colors" (Tam, Mindful
+                // First-Year): each object's own ([from-its-colors]).
+                |p| p.words("each of its colors").map(|_| Palette::ColorsOf(Box::new(Objects { quant: Quant::Itself, filter: Filter::default() }))),
             )) {
                 return Some(Keyword { name: "protection".into(), param: Some(KeywordParam::Color(pal)) });
             }
@@ -120,6 +123,9 @@ pub(super) fn keyword(p: &mut P) -> Option<Keyword> {
             if let Some(pal) = p.attempt(|p| alt!(p;
                 |p| p.words("the chosen color").map(|_| Palette::Chosen),
                 |p| p.words("that color").map(|_| Palette::That),
+                // "hexproof from each of its colors" (Tam, Mindful
+                // First-Year): each object's own ([from-its-colors]).
+                |p| p.words("each of its colors").map(|_| Palette::ColorsOf(Box::new(Objects { quant: Quant::Itself, filter: Filter::default() }))),
             )) {
                 return Some(Keyword { name: "hexproof".into(), param: Some(KeywordParam::Color(pal)) });
             }
