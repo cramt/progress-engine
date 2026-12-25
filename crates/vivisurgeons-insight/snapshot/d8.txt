@@ -497,7 +497,7 @@ face: Infernal Vessel
 type: Creature — Human Cleric
 cost: {2}{B}
 > When this creature dies, if it wasn't a Demon, return it to the battlefield under its owner's control with two +1/+1 counters on it. It's a Demon in addition to its other types.
-= BROKE at "demon" after: when this creature dies , if it wasn't a
+= Triggered { trigger: InterveningIf(When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Past(Not(Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Subtype("demon")]], kind: None, posts: [], or: None } }))), effect: [EntersWith { effect: Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }, n: N(2), kind: "+1/+1" }, IsNow { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Subtype("demon")], keeps: OtherTypes, pt: None, gains: [], abilities: [] }], limits: [] }
 
 ## Invasive Species
 face: Invasive Species

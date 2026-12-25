@@ -91,7 +91,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3531/3812 (92.6%) | 7313/7603 (96.2%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3533/3812 (92.7%) | 7315/7603 (96.2%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 188/554 (33.9%) | 853/1235 (69.1%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
 | All of Standard | 4918/5452 (90.2%) | 10411/10969 (94.9%) | |
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3742/3742 (100%) |
-| All parsed abilities | 54882/54901 (99.97%) |
+| All parsed abilities | 54888/54907 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

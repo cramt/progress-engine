@@ -543,8 +543,8 @@ type: Sorcery
 cost: {1}{R}
 > As an additional cost to cast this spell, discard a card.
 > Draw two cards. If the discarded card wasn't a land card, Grab the Prize deals 2 damage to each opponent.
-= Static([AdditionalCost([Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })])])
-= BROKE at "land" after: draw two cards . if the discarded card wasn't a
+= Let { bind: [/* discarded */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }], ability: Static([AdditionalCost([Discard(Objects { quant: Introduced(0) /* discarded */, filter: Filter { alts: [], kind: None, posts: [], or: None } })])]) }
+= Spell([Draw { who: You, n: N(2) }, If { order: Leading, cond: Past(Not(Is { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Discarded)], or: None } }, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None } })), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)], unpreventable: false }] }])
 
 ## Gwaihir, Greatest of the Eagles
 face: Gwaihir, Greatest of the Eagles

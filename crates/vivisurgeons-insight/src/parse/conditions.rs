@@ -1015,11 +1015,15 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![Post::OfChosenType], ..Filter::default() } })
                 },
                 // "if this land isn't a creature": the present test, negated.
+                // "if it wasn't a Demon" (Infernal Vessel), "if it wasn't
+                // blocking": the test as it was, as "if it was a creature"
+                // reads ([was-not-past]).
                 |p| {
-                    p.one_of(&["isn't", "aren't"])?;
+                    let past = matches!(p.one_of(&["isn't", "aren't", "wasn't", "weren't"])?, "wasn't" | "weren't");
                     p.attempt(|p| p.one_of(&["a", "an"]));
                     let f = filter(p)?;
-                    Some(Condition::Not(Box::new(Condition::Is { what: what.clone(), filter: f })))
+                    let c = Condition::Not(Box::new(Condition::Is { what: what.clone(), filter: f }));
+                    Some(if past { Condition::Past(Box::new(c)) } else { c })
                 },
                 // "two or more of those creatures are attacking you and/or
                 // planeswalkers you control".

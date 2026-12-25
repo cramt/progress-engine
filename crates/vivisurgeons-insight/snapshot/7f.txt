@@ -791,7 +791,7 @@ face: Prophesied End
 type: Instant
 cost: {1}{W}
 > Destroy target creature. If it wasn't attacking, its controller draws a card.
-= BROKE at "attacking" after: destroy target creature . if it wasn't
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Destroy { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }, If { order: Leading, cond: Past(Not(Is { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Attacking)]], kind: None, posts: [], or: None } })), then: [Draw { who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1) }] }]) }
 
 ## Psychomancer
 face: Psychomancer

@@ -5807,6 +5807,28 @@ mod round_nine_d {
         assert!(!s.contains("FirstTimeEachTurn"), "{s}");
     }
 
+    /// Infernal Vessel, Guildsworn Prowler: "if it wasn't a Demon", "if it
+    /// wasn't blocking" test the object as it was ([was-not-past]).
+    #[test]
+    fn wasnt_is_the_past_test_negated() {
+        let s = bound_tree(
+            "Creature",
+            "When this creature dies, if it wasn't blocking, draw a card.",
+        );
+        assert!(
+            s.contains("Past(Not(Is { what: Objects { quant: SelfRef")
+                && s.contains("alts: [[State(Blocking)]]"),
+            "{s}"
+        );
+        // Near miss: "sacrificed" is no quality the object had, and the
+        // arm's filter refuses it.
+        let s = bound_tree(
+            "Creature",
+            "When this creature dies, if it wasn't sacrificed, draw a card.",
+        );
+        assert!(!s.contains("Past(Not(Is"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]
