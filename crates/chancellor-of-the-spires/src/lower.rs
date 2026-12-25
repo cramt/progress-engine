@@ -3555,6 +3555,14 @@ pub enum Effect {
     /// ability's source, if it is still in its owner's graveyard. Such an
     /// ability functions only there (CR 113.6m, `Triggered::from_graveyard`).
     SelfFromGraveyardToHand,
+    /// Reassembling Skeleton's "Return this card from your graveyard to the
+    /// battlefield tapped": the ability's source, if it is still in its
+    /// owner's graveyard, entering under the control of the player
+    /// following the instruction (CR 110.2a). It too functions only there
+    /// (CR 113.6m).
+    SelfFromGraveyardToBattlefield {
+        tapped: bool,
+    },
     /// "This creature becomes prepared": the ability's source, if it is
     /// still the permanent it was, gets the designation, as long as it has
     /// a prepare spell and hasn't it already (CR 723.3a).
@@ -5059,7 +5067,7 @@ impl Triggered {
 /// so the ability functions only there (CR 113.6m).
 fn moves_itself_from_graveyard(effects: &[Effect]) -> bool {
     effects.iter().any(|e| match e {
-        Effect::SelfFromGraveyardToHand => true,
+        Effect::SelfFromGraveyardToHand | Effect::SelfFromGraveyardToBattlefield { .. } => true,
         Effect::May(_, then) | Effect::MayPayMana { then, .. } => moves_itself_from_graveyard(then),
         _ => false,
     })
@@ -8714,6 +8722,23 @@ impl<'a> Scope<'a> {
                     }) =>
             {
                 Effect::SelfFromGraveyardToHand
+            }
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Battlefield,
+                tapped,
+                transformed: false,
+                under: None,
+                order: None,
+            } if what.quant == Quant::SelfRef
+                && what.filter
+                    == (i::Filter {
+                        posts: vec![Post::In(i::Zone::Graveyard(i::Player::You))],
+                        ..i::Filter::default()
+                    }) =>
+            {
+                Effect::SelfFromGraveyardToBattlefield { tapped: *tapped }
             }
             i::Effect::Move {
                 what,
@@ -13358,7 +13383,10 @@ fn activated_with(
         }
         // Its card, once it has left the graveyard, is a new object (CR
         // 400.7), and the game resolves the ability as doing nothing then.
-        if effects != [Effect::SelfFromGraveyardToHand] {
+        if !matches!(
+            effects.as_slice(),
+            [Effect::SelfFromGraveyardToHand | Effect::SelfFromGraveyardToBattlefield { .. }]
+        ) {
             return Err(
                 "an activated ability from a graveyard doing more than returning its card".into(),
             );

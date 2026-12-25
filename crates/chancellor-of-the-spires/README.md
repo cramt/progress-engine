@@ -482,7 +482,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**56 of Loam's 90 distinct cards are played or cast and resolved, 46 of
+**56 of Loam's 90 distinct cards are played or cast and resolved, 47 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -526,7 +526,9 @@ loyalty, their loyalty abilities carried, 52, 2026-12-19, 53 the same
 day, 54, 2026-12-20, and Lumra, Bellow of the Woods, since its "Then
 return all land cards from your graveyard to the battlefield tapped"
 runs, 55 and 45 whole, 2026-12-21, and Stock Up, since "Put two of them
-into your hand" chooses that many, 56 and 46 whole, 2026-12-24:
+into your hand" chooses that many, 56 and 46 whole, 2026-12-24, and
+Drownyard Temple, since "{3}: Return this card from your graveyard to the
+battlefield tapped." works from a graveyard, 56 and 47 whole, 2026-12-25:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card and playing
@@ -4193,6 +4195,19 @@ Garuda; Super Villain Lockup; and U.S.S. Excelsior, Cutting Edge, whole,
 and Sunstar Chaplain, which carries an activated ability. The replay's
 Swift Response, "Destroy target tapped creature.", now runs, and its
 game goes to the end: 367 of the 500.
+
+Then a card returning itself from its graveyard to the battlefield.
+Reassembling Skeleton's "{1}{B}: Return this card from your graveyard
+to the battlefield tapped." moves its own card out of the graveyard, so
+it functions only there (CR 113.6m), as Squee's return to the hand
+does, and the card enters under the control of the player following
+the instruction (CR 110.2a), unless it has left the graveyard by then.
+**That ran 3 more cards whole, 2,027 of 3,825 (53.0%), 1,722 of them
+whole (45.0%)**: Reassembling Skeleton, Teacher's Pest and Tunnel Rats,
+whose abilities were carried until then. Darklight Phoenix and Flamewake
+Phoenix now stop at their intervening "if", which the graveyard's scan
+doesn't read. Loam's Drownyard Temple runs whole: 47 of its 56. The
+replay is unchanged.
 
 ## Speed
 

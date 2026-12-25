@@ -1649,6 +1649,40 @@ impl Game {
                         player.hand.push_back(card);
                     }
                 }
+                // No longer in its graveyard: it has entered, and the arm
+                // runs again as the instructions resume, or it left.
+                Effect::SelfFromGraveyardToBattlefield { tapped } => {
+                    let card = at.what.card();
+                    if !self.player(self.owner(card)).graveyard.contains(&card) {
+                        self.entered();
+                        continue;
+                    }
+                    // CR 101.2: a lock saying it can't enter leaves it there.
+                    match self.cant_enter_from_graveyard(card) {
+                        Ok(false) => {}
+                        Ok(true) => {
+                            self.entered();
+                            continue;
+                        }
+                        Err(r) => {
+                            self.halted = Some(r);
+                            return;
+                        }
+                    }
+                    if let Some(r) =
+                        self.refuse_from_graveyard(card, p, "SelfFromGraveyardToBattlefield")
+                    {
+                        self.halted = Some(r);
+                        return;
+                    }
+                    let owner = self.owner(card);
+                    self.players[owner.0 as usize]
+                        .graveyard
+                        .keep(|x| *x != card);
+                    self.entering.get_or_insert_with(Vec::new);
+                    self.enter(card, p, tapped, Then::Resume(Box::new(here)));
+                    return;
+                }
                 // CR 508.4, 508.4d, 802.2: its owner puts it onto the
                 // battlefield attacking a defending player, each of the
                 // attacking player's opponents still in the game, and it

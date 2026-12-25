@@ -4176,6 +4176,76 @@ fn squee_returns_from_the_graveyard_at_my_upkeep() {
     assert!(game.player(ME).graveyard().is_empty());
 }
 
+/// CR 113.6m, 110.2a: Reassembling Skeleton's "{1}{B}: Return this card
+/// from your graveyard to the battlefield tapped." functions only in my
+/// graveyard. Once Bolted there, it returns tapped under my control, its
+/// card staying put until the ability resolves; activated twice, the
+/// second finds its card a new object on the battlefield (CR 400.7) and
+/// returns nothing.
+#[test]
+fn reassembling_skeleton_returns_from_my_graveyard_tapped() {
+    let mut game = deal_both(
+        &[("Swamp", 30), ("Reassembling Skeleton", 30)],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Swamp", 4), ("Reassembling Skeleton", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let skeleton = in_hand(&game, ME, "Reassembling Skeleton").expect("dealt");
+    cast(&mut game, "Reassembling Skeleton", None);
+    resolve(&mut game);
+    let on = creature(&game, "Reassembling Skeleton").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(on)]),
+    );
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&skeleton));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    assert!(offers_from_graveyard(&game, skeleton), "in my graveyard");
+    for _ in 0..2 {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            unreachable!()
+        };
+        let a = *actions
+            .iter()
+            .find(|a| matches!(a, Action::ActivateFromGraveyard(c, _) if *c == skeleton))
+            .unwrap();
+        let d = step(&mut game, Answer::Act(a));
+        pay_all(&mut game, d);
+    }
+    assert_eq!(game.stack().len(), 2);
+    assert!(
+        game.player(ME).graveyard().contains(&skeleton),
+        "until one resolves"
+    );
+    resolve(&mut game);
+    assert!(!game.player(ME).graveyard().contains(&skeleton));
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    let skeletons = game
+        .permanents()
+        .values()
+        .filter(|p| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Reassembling Skeleton")
+        })
+        .count();
+    assert_eq!(skeletons, 1);
+    let back = creature(&game, "Reassembling Skeleton").expect("returned");
+    assert!(game.permanents()[&back].tapped, "tapped");
+    assert_eq!(game.characteristics()[&back].controller, ME);
+}
+
 /// Whether `c` is offered to be cast for its mana cost now.
 fn offered_cast(game: &Game, c: CardId) -> bool {
     matches!(game.decision(), Decision::Priority { actions, .. }
