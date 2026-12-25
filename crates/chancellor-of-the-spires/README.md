@@ -3914,6 +3914,15 @@ in a graveyard stay refused. **That ran 2 more cards, 1,878 of 3,825
 Engineering, both whole. The full replay follows 180,613 lines, from
 180,600.
 
+Then "if it's your turn" and "if it's not your turn", said of the
+instructions after them: its controller is or isn't the active player,
+"the player whose turn it is" (CR 102.1, 109.5), checked as the
+instruction is followed (CR 608.2c). A plain "if" now takes any check an
+"instead" already reads (the controller's life, a spell cast from a
+graveyard) the same way. **That ran 2 more cards, 1,880 of 3,825
+(49.2%), 1,580 of them whole (41.3%)**: Rapier Wit and Zealous Display,
+both whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

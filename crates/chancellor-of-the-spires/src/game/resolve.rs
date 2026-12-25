@@ -3840,6 +3840,7 @@ impl Game {
                         lower::Check::CardsInYourGraveyard(count) => {
                             count.holds(self.player(p).graveyard.len() as u32)
                         }
+                        lower::Check::YourTurn => self.active == p,
                         lower::Check::CastFromGraveyard => match at.what {
                             Instructions::Spell { from_graveyard, .. } => from_graveyard,
                             _ => {

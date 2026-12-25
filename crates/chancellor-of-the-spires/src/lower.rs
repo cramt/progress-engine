@@ -2947,8 +2947,9 @@ pub enum ThisTurn {
     YouAttacked,
 }
 
-/// What an "instead" asks of the game as its spell resolves, other than
-/// kicker and what happened this turn: the instruction before it is
+/// What an "instead", or an "if" said of the instructions after it, asks
+/// of the game as its spell or ability resolves, other than kicker and
+/// what happened this turn: the instruction before an "instead" is
 /// replaced when it holds (CR 614.1a, 608.2c).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Check {
@@ -2962,6 +2963,9 @@ pub enum Check {
     /// (an ability word, CR 207.2c): the cards in its controller's
     /// graveyard counted, a hidden one a card all the same.
     CardsInYourGraveyard(Count),
+    /// Rapier Wit's "If it's your turn": its controller is the active
+    /// player, the player whose turn it is (CR 102.1, 109.5).
+    YourTurn,
 }
 
 /// An end of a library a card is put on.
@@ -10287,6 +10291,24 @@ impl<'a> Scope<'a> {
                     then: self.effects(then)?,
                 }
             }
+            // Rapier Wit's "If it's your turn, put a stun counter on it",
+            // Zealous Display's "If it's not your turn, untap those
+            // creatures", Retrieve the Esper's "If this spell was cast from a
+            // graveyard": checked as the instruction is followed (CR
+            // 608.2c), the instructions after it followed only if it holds.
+            i::Effect::If { cond, then, .. }
+                if check(cond).is_some() || matches!(cond, i::Condition::NotYourTurn) =>
+            {
+                let (check, holds) = match cond {
+                    i::Condition::NotYourTurn => (Check::YourTurn, false),
+                    c => (check(c).expect("matched"), true),
+                };
+                Effect::IfCheck {
+                    check,
+                    holds,
+                    then: self.effects(then)?,
+                }
+            }
             i::Effect::If {
                 cond: i::Condition::YouControl(o),
                 then,
@@ -14258,10 +14280,11 @@ fn mark_blind(effects: &mut [Effect], slot: Slot) {
     }
 }
 
-/// What an "instead" asks of the game as its spell resolves, `None` if
-/// it asks something the engine doesn't check.
+/// What an "instead" or an "if" asks of the game as its spell or ability
+/// resolves, `None` if it asks something the engine doesn't check.
 fn check(cond: &i::Condition) -> Option<Check> {
     match cond {
+        i::Condition::ItsYourTurn => Some(Check::YourTurn),
         i::Condition::PlayerHas {
             who: i::Player::You,
             op: i::Op::Le,

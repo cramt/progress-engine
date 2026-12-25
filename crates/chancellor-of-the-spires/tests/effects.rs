@@ -39460,3 +39460,83 @@ fn casting_the_cards_a_mass_instruction_exiled_is_refused() {
         "a card cast from exile of the permanents an instruction acted on"
     );
 }
+
+/// Savannah Lions out since my first turn, my third turn's main phase
+/// with three Plains untapped, Zealous Display and Rapier Wit in hand.
+fn lions_and_two_instants() -> (Game, ObjectId) {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Zealous Display", 10),
+            ("Rapier Wit", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Plains", 3),
+            ("Savannah Lions", 1),
+            ("Zealous Display", 1),
+            ("Rapier Wit", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    (game, lions)
+}
+
+/// Their upkeep, with me holding priority after they pass.
+fn my_priority_in_their_upkeep(game: &mut Game) {
+    pass_until(game, THEM, Step::Upkeep);
+    let d = step(game, Answer::Act(Action::Pass));
+    assert!(
+        matches!(d, Decision::Priority { player, .. } if player == ME),
+        "{d:?}"
+    );
+}
+
+/// CR 102.1, 109.5, 608.2c: Zealous Display's "Creatures you control get
+/// +2/+0 until end of turn. If it's not your turn, untap those creatures."
+/// cast after my Lions attacked leaves them tapped on my turn, and untaps
+/// them on theirs.
+#[test]
+fn zealous_display_untaps_those_creatures_only_on_another_players_turn() {
+    let (mut game, lions) = lions_and_two_instants();
+    let (_, defenders) = to_attackers(&mut game);
+    assert_eq!(defenders, vec![THEM]);
+    step(&mut game, Answer::Attack(vec![(lions, THEM)]));
+    through_combat(&mut game);
+    let mut theirs = game.clone();
+    cast(&mut game, "Zealous Display", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, lions), pt(4, 1));
+    assert!(game.permanents()[&lions].tapped, "my turn: not untapped");
+    my_priority_in_their_upkeep(&mut theirs);
+    assert!(theirs.permanents()[&lions].tapped);
+    cast(&mut theirs, "Zealous Display", None);
+    resolve(&mut theirs);
+    assert_eq!(pt_of(&theirs, lions), pt(4, 1));
+    assert!(!theirs.permanents()[&lions].tapped, "their turn: untapped");
+}
+
+/// CR 102.1, 109.5: Rapier Wit's "Tap target creature. If it's your turn,
+/// put a stun counter on it." stuns on my turn and only taps on theirs.
+#[test]
+fn rapier_wit_stuns_only_on_its_controllers_turn() {
+    let (mut game, lions) = lions_and_two_instants();
+    let mut theirs = game.clone();
+    cast(&mut game, "Rapier Wit", Some(vec![Target::Object(lions)]));
+    resolve(&mut game);
+    assert!(game.permanents()[&lions].tapped);
+    assert_eq!(game.counters_on(lions, &Counter::Stun), 1);
+    my_priority_in_their_upkeep(&mut theirs);
+    cast(&mut theirs, "Rapier Wit", Some(vec![Target::Object(lions)]));
+    resolve(&mut theirs);
+    assert!(theirs.permanents()[&lions].tapped);
+    assert_eq!(theirs.counters_on(lions, &Counter::Stun), 0);
+}
