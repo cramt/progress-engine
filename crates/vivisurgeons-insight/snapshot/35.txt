@@ -164,7 +164,7 @@ face: Chandra's Magmutt
 type: Creature — Elemental Dog
 cost: {1}{R}
 > {T}: This creature deals 1 damage to target player or planeswalker.
-= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(Target), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])], unpreventable: false }], limits: [] }
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(Target), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Charging Tuskodon
 face: Charging Tuskodon
@@ -401,7 +401,7 @@ face: Frost Bite
 type: Snow Instant
 cost: {R}
 > Frost Bite deals 2 damage to target creature or planeswalker. If you control three or more snow permanents, it deals 3 damage instead.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } })], unpreventable: false }, Instead { cond: YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Supertype("snow")]], kind: Some(Permanent), posts: [], or: None } }), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Same], unpreventable: false }] }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }, Instead { cond: YouControl(Objects { quant: AtLeast(N(3)), filter: Filter { alts: [[Supertype("snow")]], kind: Some(Permanent), posts: [], or: None } }), then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Same], unpreventable: false, excess_to: None }] }])
 
 ## Furnace Host Charger
 face: Furnace Host Charger
@@ -437,7 +437,7 @@ cost: {1}{R}{R}
 > When this Aura leaves the battlefield, it deals 1 damage to each Goblin creature.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })) }])
 = Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, filter: Filter { alts: [[Supertype("basic"), Subtype("mountain")]], kind: None, posts: [], or: None } }, then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("goblin"), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), has: [], per: None }] }])
-= Triggered { trigger: When(Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Subtype("goblin"), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] }
+= Triggered { trigger: When(Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Subtype("goblin"), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Greatbow Doyen
 face: Greatbow Doyen
@@ -446,7 +446,7 @@ cost: {4}{G}
 > Other Archer creatures you control get +1/+1.
 > Whenever an Archer you control deals damage to a creature, that Archer deals that much damage to that creature's controller.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("archer"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("archer")]], kind: None, posts: [Controller(You)], or: None } }, /* trigger2 */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(DealsDamageTo { what: Objects { quant: Introduced(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Objects(Objects { quant: Introduced(0) /* trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }), effect: [Damage { source: Some(Objects { quant: Bound(1) /* trigger */, filter: Filter { alts: [[Subtype("archer")]], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(ControllerOf(Objects { quant: Bound(0) /* trigger2 */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))], unpreventable: false }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("archer")]], kind: None, posts: [Controller(You)], or: None } }, /* trigger2 */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(DealsDamageTo { what: Objects { quant: Introduced(1) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Objects(Objects { quant: Introduced(0) /* trigger2 */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }), effect: [Damage { source: Some(Objects { quant: Bound(1) /* trigger */, filter: Filter { alts: [[Subtype("archer")]], kind: None, posts: [], or: None } }), n: ThatMany, to: [Player(ControllerOf(Objects { quant: Bound(0) /* trigger2 */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))], unpreventable: false, excess_to: None }], limits: [] } }
 
 ## Gruesome Deformity
 face: Gruesome Deformity
@@ -533,7 +533,7 @@ cost: {B}{R}{G}
 > • Exile target player's graveyard.
 > • Jund Charm deals 2 damage to each creature.
 > • Put two +1/+1 counters on target creature.
-= Spell([Modal { choose: One, modes: [[ExileZone(Graveyard(Target))], [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false }], [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }]] }])
+= Spell([Modal { choose: One, modes: [[ExileZone(Graveyard(Target))], [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }]] }])
 
 ## K't'inga-Class Battle Cruiser
 face: K't'inga-Class Battle Cruiser
@@ -639,7 +639,7 @@ cost: {2}{B}{B}
 > Enchant creature
 > At the beginning of the upkeep of enchanted creature's controller, that player may pay {3}. If they don't, this Aura deals 2 damage to that player and you tap that creature.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= Let { bind: [/* trigger */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))), effect: [May { who: That, then: [Pay { who: That, cost: [Mana(Mana(["3"]))] }] }, IfYouDont([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)], unpreventable: false }, Tap(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: At(Upkeep(ControllersOf(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))), effect: [May { who: That, then: [Pay { who: That, cost: [Mana(Mana(["3"]))] }] }, IfYouDont([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)], unpreventable: false, excess_to: None }, Tap(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])], limits: [] } }
 
 ## Mold Adder
 face: Mold Adder
@@ -815,14 +815,14 @@ face: Pyroclastic Hellion
 type: Creature — Hellion
 cost: {4}{R}
 > When this creature enters, you may return a land you control to its owner's hand. When you do, this creature deals 2 damage to each opponent.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }, WhenYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)], unpreventable: false }])], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }, WhenYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(EachOpponent)], unpreventable: false, excess_to: None }])], limits: [] }
 
 ## Raking Canopy
 face: Raking Canopy
 type: Enchantment
 cost: {1}{G}{G}
 > Whenever a creature with flying attacks you, this enchantment deals 4 damage to it.
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }], ability: Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }], ability: Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] } }
 
 ## Reave Soul
 face: Reave Soul
@@ -885,7 +885,7 @@ face: Scalding Viper
 type: Creature — Elemental Snake
 cost: {1}{R}
 > Whenever an opponent casts a spell with mana value 3 or less, this creature deals 1 damage to that player.
-= Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(That)], unpreventable: false }], limits: [] }
+= Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) })], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Player(That)], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Scalding Viper // Steam Clean
 face: Steam Clean
@@ -911,7 +911,7 @@ face: Seismic Shudder
 type: Instant
 cost: {1}{R}
 > Seismic Shudder deals 1 damage to each creature without flying.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithoutKeyword("flying")], or: None } })], unpreventable: false }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithoutKeyword("flying")], or: None } })], unpreventable: false, excess_to: None }])
 
 ## Serpent-Blade Assailant
 face: Serpent-Blade Assailant

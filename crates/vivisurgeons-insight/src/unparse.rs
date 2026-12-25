@@ -9089,6 +9089,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
             n,
             to,
             unpreventable,
+            excess_to,
         } => per(n).map(|(k, a)| {
             (
                 Effect::Damage {
@@ -9096,6 +9097,7 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
                     n: unit(k),
                     to: to.clone(),
                     unpreventable: *unpreventable,
+                    excess_to: excess_to.clone(),
                 },
                 a,
             )
@@ -9288,10 +9290,17 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             n,
             to,
             unpreventable,
+            excess_to,
         } => {
             damage(o, source, n, to, cx);
             if *unpreventable {
                 syn::damage_unpreventable(o);
+            }
+            // [excess-dealt-instead]: its own sentence after the damage.
+            if let Some(t) = excess_to {
+                o.w(". excess damage is dealt to");
+                recipients(o, t);
+                o.w("instead");
             }
         }
         Effect::Destroy { what, no_regen } => {
@@ -9813,6 +9822,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     n: Amount::ThatMany,
                     to: to.clone(),
                     unpreventable: false,
+                    excess_to: None,
                 }],
             };
             o.w("if damage is prevented this way,");

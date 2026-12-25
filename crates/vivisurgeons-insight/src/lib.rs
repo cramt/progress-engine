@@ -15303,14 +15303,17 @@ mod round_b124 {
             "Instant",
             "This spell deals 5 damage to target creature. The damage can't be prevented.",
         );
-        assert!(a.contains("unpreventable: true }])"), "{a}");
+        assert!(
+            a.contains("unpreventable: true, excess_to: None }])"),
+            "{a}"
+        );
         let b = trees(
             "Sorcery",
             "This spell deals 4 damage to any target.\nIf you attacked this turn, instead this spell deals 5 damage to that permanent or player and the damage can't be prevented.",
         );
         assert!(
             b.contains("Instead { cond: YouAttackedThisTurn, then: [Damage {")
-                && b.contains("unpreventable: true }] }"),
+                && b.contains("unpreventable: true, excess_to: None }] }"),
             "{b}"
         );
         // Near miss: with no damage before it, the sentence is no lasting

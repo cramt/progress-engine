@@ -32,7 +32,7 @@ face: Ankh of Mishra
 type: Artifact
 cost: {2}
 > Whenever a land enters, this artifact deals 2 damage to that land's controller.
-= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }))], unpreventable: false }], limits: [] } }
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(ControllerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }))], unpreventable: false, excess_to: None }], limits: [] } }
 
 ## Annoyed Altisaur
 face: Annoyed Altisaur
@@ -58,7 +58,7 @@ type: Artifact Creature — Soldier
 cost: {W}
 > {T}, Remove X +1/+1 counters from this creature: It deals X damage to target attacking or blocking creature.
 > Modular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1 counters on target artifact creature.)
-= Activated { cost: [Tap, RemoveCounters { n: X, kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] }
+= Activated { cost: [Tap, RemoveCounters { n: X, kind: "+1/+1", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] }
 = Keywords([Keyword { name: "modular", param: Some(N(N(1))) }])
 
 ## Assembly-Worker
@@ -282,7 +282,7 @@ face: Dong Zhou, the Tyrant
 type: Legendary Creature — Human Soldier
 cost: {4}{R}
 > When Dong Zhou enters, target creature an opponent controls deals damage equal to its power to that player.
-= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Player(That)], unpreventable: false }], limits: [] } }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Damage { source: Some(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: PowerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), to: [Player(That)], unpreventable: false, excess_to: None }], limits: [] } }
 
 ## Dragon Wings
 face: Dragon Wings
@@ -390,7 +390,7 @@ face: Feed the Flames
 type: Instant
 cost: {3}{R}
 > Feed the Flames deals 5 damage to target creature. If that creature would die this turn, exile it instead.
-= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false }, During { dur: ThisTurn, then: [Replacement { event: Dies(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), instead: [Exile(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }]) }
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(5), to: [Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }, During { dur: ThisTurn, then: [Replacement { event: Dies(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), instead: [Exile(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }]) }
 
 ## Firebird, Blazing Ranger
 face: Firebird, Blazing Ranger
@@ -477,7 +477,7 @@ face: Heavy Ballista
 type: Creature — Human Soldier
 cost: {3}{W}
 > {T}: This creature deals 2 damage to target attacking or blocking creature.
-= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] }
+= Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(AttackingOrBlocking), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Hell Swarm
 face: Hell Swarm
@@ -584,7 +584,7 @@ type: Artifact — Equipment
 cost: {2}
 > Equipped creature gets +2/+0 and has "Whenever this creature becomes the target of a spell, this creature deals 2 damage to any target."
 > Equip {2}
-= Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }, HasAbility { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(BecomesTarget { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }) }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] } }])
+= Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), has: [], per: None }, HasAbility { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: When(BecomesTarget { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }) }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] } }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Locke Cole
@@ -655,7 +655,7 @@ face: Monsoon
 type: Enchantment
 cost: {2}{R}{G}
 > At the beginning of each player's end step, tap all untapped Islands that player controls and this enchantment deals X damage to the player, where X is the number of Islands tapped this way.
-= Triggered { trigger: At(EndStep(Each)), effect: [Where { then: [Tap(Objects { quant: All, filter: Filter { alts: [[State(Untapped), Subtype("island")]], kind: None, posts: [Controller(That)], or: None } }), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })], unpreventable: false }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [Marked(Tapped)], or: None } }) }], limits: [] }
+= Triggered { trigger: At(EndStep(Each)), effect: [Where { then: [Tap(Objects { quant: All, filter: Filter { alts: [[State(Untapped), Subtype("island")]], kind: None, posts: [Controller(That)], or: None } }), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })], unpreventable: false, excess_to: None }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [Marked(Tapped)], or: None } }) }], limits: [] }
 
 ## Nadier's Nightblade
 face: Nadier's Nightblade
@@ -732,7 +732,7 @@ face: Perilous Myr
 type: Artifact Creature — Phyrexian Myr
 cost: {2}
 > When this creature dies, it deals 2 damage to any target.
-= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false }], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Pinnacle Monk // Mystic Peak
 face: Pinnacle Monk
@@ -862,7 +862,7 @@ face: Skyreaping
 type: Sorcery
 cost: {1}{G}
 > Skyreaping deals damage to each creature with flying equal to your devotion to green. (Each {G} in the mana costs of permanents you control counts toward your devotion to green.)
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Devotion { who: You, to: Listed([Green]) }, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } })], unpreventable: false }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Devotion { who: You, to: Listed([Green]) }, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } })], unpreventable: false, excess_to: None }])
 
 ## Slith Ascendant
 face: Slith Ascendant
@@ -925,7 +925,7 @@ face: Thought Hemorrhage
 type: Sorcery
 cost: {2}{B}{R}
 > Choose a nonland card name. Target player reveals their hand. Thought Hemorrhage deals 3 damage to that player for each card with the chosen name revealed this way. Search that player's graveyard, hand, and library for all cards with that name and exile them. Then that player shuffles.
-= Spell([Choose(CardName(Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None })), RevealHand(Target), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [WithChosenName, Marked(Revealed)], or: None } })), to: [Player(That)], unpreventable: false }, With { bind: [/* found */ Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [WithThatName], or: None } }], then: [Search { who: You, zones: [Graveyard(That), Hand(That), Library(That)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Exile(Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Shuffle(That)] }])
+= Spell([Choose(CardName(Filter { alts: [[Non("land")]], kind: Some(Card), posts: [], or: None })), RevealHand(Target), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: Thrice(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [WithChosenName, Marked(Revealed)], or: None } })), to: [Player(That)], unpreventable: false, excess_to: None }, With { bind: [/* found */ Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [WithThatName], or: None } }], then: [Search { who: You, zones: [Graveyard(That), Hand(That), Library(That)], either: false, what: Objects { quant: Introduced(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, and: [] }, Exile(Objects { quant: Bound(0) /* found */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Shuffle(That)] }])
 
 ## Three Dog, Galaxy News DJ
 face: Three Dog, Galaxy News DJ
@@ -939,7 +939,7 @@ face: Thumbscrews
 type: Artifact
 cost: {2}
 > At the beginning of your upkeep, if you have five or more cards in hand, this artifact deals 1 damage to target opponent or planeswalker.
-= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Ge, n: 5, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(TargetOpponent), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])], unpreventable: false }], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), PlayerHas { who: You, op: Ge, n: 5, what: CardsInHand }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Or([Player(TargetOpponent), Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [], or: None } })])], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Tinybones, Bauble Burglar
 face: Tinybones, Bauble Burglar
@@ -1021,7 +1021,7 @@ face: Typhoon
 type: Sorcery
 cost: {2}{G}
 > Typhoon deals damage to each opponent equal to the number of Islands that player controls.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [Controller(That)], or: None } }), to: [Player(EachOpponent)], unpreventable: false }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("island")]], kind: None, posts: [Controller(That)], or: None } }), to: [Player(EachOpponent)], unpreventable: false, excess_to: None }])
 
 ## Umbilicus
 face: Umbilicus
@@ -1080,7 +1080,7 @@ cost: {4}{R}
 > Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
 > Volcanic Torrent deals X damage to each creature and planeswalker your opponents control, where X is the number of spells you've cast this turn.
 = Keywords([Keyword { name: "cascade", param: None }])
-= Spell([Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(EachOpponent)], or: None } })], unpreventable: false }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastThisTurn(You)], or: None } }) }])
+= Spell([Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: Each, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(EachOpponent)], or: None } })], unpreventable: false, excess_to: None }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [CastThisTurn(You)], or: None } }) }])
 
 ## Wall of Opposition
 face: Wall of Opposition
@@ -1105,7 +1105,7 @@ face: Warpath
 type: Instant
 cost: {3}{R}
 > Warpath deals 3 damage to each blocking creature and each blocked creature.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [], or: None } }), Objects(Objects { quant: Each, filter: Filter { alts: [[State(Blocked), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false }])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [], or: None } }), Objects(Objects { quant: Each, filter: Filter { alts: [[State(Blocked), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }])
 
 ## Well-Laid Plans
 face: Well-Laid Plans

@@ -868,13 +868,24 @@ impl Walk for Effect {
                 Walk::walk(who, v);
                 Walk::walk(n, v);
             }
-            Effect::Damage { source, n, to, .. } => {
+            Effect::Damage {
+                source,
+                n,
+                to,
+                excess_to,
+                ..
+            } => {
                 if let Some(x0) = (source).as_mut() {
                     Walk::walk(x0, v);
                 }
                 Walk::walk(n, v);
                 for x0 in (to).iter_mut() {
                     Walk::walk(x0, v);
+                }
+                if let Some(x0) = (excess_to).as_mut() {
+                    for x1 in (x0).iter_mut() {
+                        Walk::walk(x1, v);
+                    }
                 }
             }
             Effect::Destroy { what, .. } => {

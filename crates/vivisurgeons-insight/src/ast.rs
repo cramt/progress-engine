@@ -2097,6 +2097,11 @@ pub enum Effect {
         /// effects apply to it but prevent none of it (CR 615.12,
         /// [damage-cant-be-prevented]).
         unpreventable: bool,
+        /// "Excess damage is dealt to that creature's controller instead."
+        /// (Flame Spill): the damage event itself is modified so that what
+        /// is beyond lethal goes to these recipients (CR 120.4a,
+        /// [excess-dealt-instead]).
+        excess_to: Option<Vec<Recipient>>,
     },
     Destroy {
         what: Objects,
