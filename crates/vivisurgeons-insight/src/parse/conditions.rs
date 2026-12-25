@@ -1088,11 +1088,16 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 // "this enchantment has seven or more quest counters on it",
                 // "it has two or fewer oil counters on it" (Evolved
                 // Spinoderm, Faithbound Judge: [fewer-counters-on]).
+                // "if this creature has fewer than three +1/+1 counters on
+                // it" (Runaway Steam-Kin), "has exactly four +1/+1 counters
+                // on it" (Ayara's Oathsworn): the same count, below or at N.
                 |p| {
                     p.one_of(&["has", "have"])?;
-                    let value = number(p)?;
-                    p.word("or")?;
-                    let op = alt!(p; |p| p.word("more").map(|_| Op::Ge), |p| p.word("fewer").map(|_| Op::Le))?;
+                    let (value, op) = alt!(p;
+                        |p| { let n = number(p)?; p.word("or")?; let op = alt!(p; |p| p.word("more").map(|_| Op::Ge), |p| p.word("fewer").map(|_| Op::Le))?; Some((n, op)) },
+                        |p| { p.words("fewer than")?; Some((number(p)?, Op::Lt)) },
+                        |p| { p.word("exactly")?; Some((number(p)?, Op::Eq)) },
+                    )?;
                     let kind = counter_kind(p)?;
                     p.words("counters on it")?;
                     let counters = Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Counter(Some(kind))), posts: vec![Post::On(Box::new(what.clone()))], ..Filter::default() } };

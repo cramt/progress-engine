@@ -16952,35 +16952,43 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 }
             }
         }
-        Amount::CountOf(x)
-            if matches!(op, Op::Ge | Op::Le) && matches!(x.filter.kind, Some(Noun::Counter(_))) =>
-        {
+        Amount::CountOf(x) if matches!(x.filter.kind, Some(Noun::Counter(_))) => {
             // "two or fewer oil counters on it" (Evolved Spinoderm) is the
-            // same count bounded from above ([fewer-counters-on]).
-            let bound = if op == Op::Ge { "or more" } else { "or fewer" };
+            // same count bounded from above, "fewer than three" (Runaway
+            // Steam-Kin) below N, "exactly four" (Ayara's Oathsworn) at it
+            // ([fewer-counters-on]).
+            let (before, after) = match op {
+                Op::Ge => ("", "or more"),
+                Op::Le => ("", "or fewer"),
+                Op::Lt => ("fewer than", ""),
+                Op::Eq => ("exactly", ""),
+                Op::Gt => ("more than", ""),
+            };
+            let bounded = |o: &mut Out| {
+                o.w(before);
+                amount(o, value);
+                o.w(after);
+            };
             if let (Some(Post::On(on)), Some(Noun::Counter(Some(k)))) =
                 (x.filter.posts.first(), &x.filter.kind)
             {
                 let has = out(|o| {
                     objects(o, on);
                     o.verb("have", obj_num(on));
-                    amount(o, value);
-                    o.w(bound);
+                    bounded(o);
                     counter_kind(o, k);
                     o.w("counters on it");
                 });
                 let there_are = out(|o| {
                     o.w("there are");
-                    amount(o, value);
-                    o.w(bound);
+                    bounded(o);
                     filter(o, &x.filter, Num::Pl);
                 });
                 syn::counters_on(o, has, there_are);
             } else {
                 // "there are twenty or more counters on it": of any kind.
                 o.w("there are");
-                amount(o, value);
-                o.w(bound);
+                bounded(o);
                 filter(o, &x.filter, Num::Pl);
             }
         }

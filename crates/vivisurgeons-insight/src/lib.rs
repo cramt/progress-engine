@@ -16311,4 +16311,28 @@ mod round_b137 {
             "{b}"
         );
     }
+
+    #[test]
+    fn fewer_than_and_exactly_n_counters_on_it() {
+        // Runaway Steam-Kin, Ayara's Oathsworn ([fewer-counters-on]).
+        let a = trees(
+            "Creature — Elemental",
+            "Whenever you cast a red spell, if this creature has fewer than three +1/+1 counters on it, put a +1/+1 counter on this creature.",
+        );
+        assert!(a.contains("op: Lt, value: N(3)"), "{a}");
+        let b = trees(
+            "Creature — Human Knight",
+            "Whenever this creature deals combat damage to a player, if it has fewer than four +1/+1 counters on it, put a +1/+1 counter on it. Then if it has exactly four +1/+1 counters on it, search your library for a card, put it into your hand, then shuffle.",
+        );
+        assert!(
+            b.contains("op: Lt, value: N(4)") && b.contains("op: Eq, value: N(4)"),
+            "{b}"
+        );
+        // Near miss: counters on another object are not this arm's.
+        let c = trees(
+            "Creature — Elemental",
+            "Whenever you cast a red spell, if this creature has fewer than three +1/+1 counters on target creature, put a +1/+1 counter on this creature.",
+        );
+        assert!(!c.contains("op: Lt"), "{c}");
+    }
 }
