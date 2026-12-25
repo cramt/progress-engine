@@ -15418,6 +15418,28 @@ mod round_b126 {
     }
 
     #[test]
+    fn for_each_kind_of_counter() {
+        // Powerful Broker ([for-each-counter-kind]).
+        let a = trees(
+            "Creature — Human",
+            "{T}: For each kind of counter on target permanent or player, give that permanent or player another counter of that kind. Activate only as a sorcery.",
+        );
+        assert!(
+            a.contains("ForEachCounterKind { on: Objects { quant: Introduced(0)")
+                && a.contains(
+                    "then: [PutCounters { n: N(1), kind: Chosen, on: Objects { quant: Bound(0)"
+                ),
+            "{a}"
+        );
+        // Near miss: "of that kind" with no kind said before it.
+        let b = trees(
+            "Creature — Human",
+            "Whenever you attack, give target creature another counter of that kind.",
+        );
+        assert!(b == "[None]", "{b}");
+    }
+
+    #[test]
     fn pay_to_end_this_effect() {
         // Tempting Licid ([pay-to-end-effect]).
         let a = trees(

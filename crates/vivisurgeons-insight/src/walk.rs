@@ -1768,6 +1768,12 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::ForEachCounterKind { on, then } => {
+                Walk::walk(on, v);
+                for x0 in (then).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             Effect::Clash(f0) => {
                 Walk::walk(f0, v);
             }

@@ -1164,6 +1164,15 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.words("for each card type ,")?;
             Some(vec![Effect::ForEachCardType(clauses(p)?)])
         },
+        // "For each kind of counter on target permanent or player, give
+        // that permanent or player another counter of that kind" (Powerful
+        // Broker) ([for-each-counter-kind]).
+        |p| {
+            p.words("for each kind of counter on")?;
+            let on = objects(p)?;
+            p.tok(&Tok::Comma)?;
+            Some(vec![Effect::ForEachCounterKind { on, then: clauses(p)? }])
+        },
         |p| {
             p.one_of(&["if you don't", "if they don't", "if that player doesn't", "if the player doesn't", "if no one does", "if no player does"])?;
             p.tok(&Tok::Comma)?;

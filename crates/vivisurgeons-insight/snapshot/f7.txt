@@ -333,7 +333,7 @@ face: Exotic Pets
 type: Instant
 cost: {1}{W}{U}
 > Create two 1/1 blue Fish creature tokens with "This token can't be blocked." Then for each kind of counter among creatures you control, put a counter of that kind on either of those tokens.
-= BROKE at "of" after: create two <pt> blue fish creature tokens with " this token can't be blocked . " then for each kind
+= BROKE at "among" after: create two <pt> blue fish creature tokens with " this token can't be blocked . " then for each kind of counter
 
 ## Ezio, Blade of Vengeance
 face: Ezio, Blade of Vengeance

@@ -226,7 +226,7 @@ face: Dramatist's Puppet
 type: Artifact Creature — Construct
 cost: {4}
 > When this creature enters, for each kind of counter on target permanent, put another counter of that kind on it or remove one from it.
-= BROKE at "of" after: when this creature enters , for each kind
+= BROKE at "from" after: when this creature enters , for each kind of counter on target permanent , put another counter of that kind on it or remove one
 
 ## Dwarven Pony
 face: Dwarven Pony

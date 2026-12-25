@@ -9367,10 +9367,18 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             kind: CounterKind::Chosen,
             on,
         } => {
-            o.w("put");
-            syn::chosen_counter(o, true);
-            o.w("on");
-            objects(o, on);
+            let put = out(|o| {
+                o.w("put");
+                syn::chosen_counter(o, true);
+                o.w("on");
+                objects(o, on);
+            });
+            let give = out(|o| {
+                o.w("give");
+                objects(o, on);
+                o.w("another counter of that kind");
+            });
+            syn::put_or_give_counter(o, put, give);
         }
         Effect::PutCounters { n, kind, on } => {
             o.w("put");
@@ -12270,6 +12278,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::ForEachCardType(then) => {
             o.w("for each card type,");
+            clauses(o, then, cx);
+        }
+        Effect::ForEachCounterKind { on, then } => {
+            o.w("for each kind of counter on");
+            objects(o, on);
+            o.w(",");
             clauses(o, then, cx);
         }
         Effect::FlipCoin => o.w("flip a coin"),

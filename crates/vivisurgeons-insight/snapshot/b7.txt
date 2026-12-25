@@ -634,7 +634,7 @@ cost: {1}{G}{G}
 > Trample
 > When this creature enters or dies, for each kind of counter on target permanent or player, give that permanent or player another counter of that kind.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "of" after: when this creature enters or dies , for each kind
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } }], ability: Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [ForEachCounterKind { on: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [PutCounters { n: N(1), kind: Chosen, on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } } }] }], limits: [] } }
 
 ## Moira and Teshar
 face: Moira and Teshar

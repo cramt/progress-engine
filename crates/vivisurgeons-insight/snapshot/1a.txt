@@ -125,7 +125,7 @@ cost: {5}{G}
 > Trample
 > When this creature enters, for each kind of counter on permanents you control, you may put your choice of a +1/+1 counter or a counter of that kind on this creature.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "of" after: when this creature enters , for each kind
+= BROKE at "counter" after: when this creature enters , for each kind of counter on permanents you control , you may put your choice of a <pt> counter or a
 
 ## Bulwark Ox
 face: Bulwark Ox

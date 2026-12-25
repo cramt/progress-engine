@@ -3012,6 +3012,14 @@ pub enum Effect {
     /// "For each card type, …": once per card type (CR 205.2a), with "that
     /// type" bound to it.
     ForEachCardType(Vec<Effect>),
+    /// "For each kind of counter on target permanent or player, give that
+    /// permanent or player another counter of that kind" (Powerful Broker):
+    /// once per kind of counter on `on` (CR 122.1), "of that kind"
+    /// (`CounterKind::Chosen`) the pass's kind ([for-each-counter-kind]).
+    ForEachCounterKind {
+        on: Objects,
+        then: Vec<Effect>,
+    },
     FlipCoin,
     /// "Clash with an opponent": choose an opponent, and you and they each
     /// clash (CR 701.30b); `Condition::WonClash` reads who won ([clash]).

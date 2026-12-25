@@ -2131,6 +2131,21 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let on = objects(p)?;
             Some(Effect::PutCounters { n: Amount::N(1), kind: CounterKind::Chosen, on })
         },
+        // "give that permanent or player another counter of that kind"
+        // (Animation Module, Powerful Broker): "give" says "put … on" of
+        // an object that may be a player ([for-each-counter-kind]).
+        // Only after the line has said the kind: "choose a counter" or
+        // "for each kind of counter".
+        |p| {
+            let said = p.t[..p.i].windows(3).any(|w| {
+                matches!(w, [Tok::Word(a), Tok::Word(b), Tok::Word(c)]
+                    if (a == "kind" && b == "of" && c == "counter") || (a == "choose" && b == "a" && c == "counter"))
+            });
+            p.verb("give")?;
+            let on = objects(p)?;
+            p.words("another counter of that kind")?;
+            said.then_some(Effect::PutCounters { n: Amount::N(1), kind: CounterKind::Chosen, on })
+        },
         |p| {
             p.words("remove that counter from")?;
             let from = objects(p)?;

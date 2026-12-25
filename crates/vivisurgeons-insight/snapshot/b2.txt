@@ -653,7 +653,7 @@ face: Quarry Hauler
 type: Creature — Camel
 cost: {3}{G}
 > When this creature enters, for each kind of counter on target permanent, put another counter of that kind on it or remove one from it.
-= BROKE at "of" after: when this creature enters , for each kind
+= BROKE at "from" after: when this creature enters , for each kind of counter on target permanent , put another counter of that kind on it or remove one
 
 ## Razorkin Hordecaller
 face: Razorkin Hordecaller

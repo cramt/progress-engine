@@ -599,6 +599,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::BecomesSized { .. }
         | Effect::KeywordCostIs { .. }
         | Effect::ForEachCardType(_)
+        | Effect::ForEachCounterKind { .. }
         | Effect::FlipCoin
         | Effect::Clash(_)
         | Effect::CostChange { .. }

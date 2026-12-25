@@ -347,6 +347,13 @@ pub fn as_it_attacks(o: &mut Out) {
 /// "a creature dealt damage this turn", "target creature that was dealt
 /// damage this turn", "opponents who were dealt combat damage this
 /// turn": the same filter, with or without the relative clause.
+/// [for-each-counter-kind]: one more counter of the chosen kind, "put
+/// another counter of that kind on X" or "give X another counter of that
+/// kind" (Animation Module, Powerful Broker), the same act.
+pub fn put_or_give_counter(o: &mut Out, put: Out, give: Out) {
+    alt(o, vec![put, give]);
+}
+
 /// [static-otherwise]: a static for the negation of the trailing condition
 /// of the static before it is said "Otherwise, …" (Gift of Fangs), Oracle's
 /// shorthand for "as long as it isn't a Vampire, …".
