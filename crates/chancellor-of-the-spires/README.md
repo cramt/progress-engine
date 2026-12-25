@@ -3947,6 +3947,17 @@ Man Armor; Meltstrider's Gear; Pirate's Cutlass; Squire's Lightblade;
 Stolen Stark Tech; Super Suit; and Twin Blades, all whole but Iron Man
 Armor.
 
+Then "tokens" and "permanents" in a static's filter, Gideon's Memorial's
+"Creature tokens you control get +1/+0 and have vigilance" and The Walls
+of Ba Sing Se's "Other permanents you control have indestructible": the
+static applies to the permanents on the battlefield (CR 110.1, 611.3a),
+every one of them for "permanents" and only the tokens for "tokens" (CR
+111.1), by whatever else its filter says. **That ran 5 more cards, 1,900
+of 3,825 (49.7%), 1,599 of them whole (41.8%)**: A Realm Reborn;
+Gideon's Memorial; Okoye, Dora Milaje Leader; Starry-Eyed Skyrider; and
+The Walls of Ba Sing Se, all whole but Gideon's Memorial. The full
+replay follows 180,758 lines, from 180,621.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

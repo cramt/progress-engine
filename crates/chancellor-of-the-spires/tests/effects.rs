@@ -2502,6 +2502,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Gideon's Memorial's anthem alone, for nothing.
+        "Test Token Banner" => (
+            "Enchantment",
+            "{0}",
+            "Creature tokens you control get +1/+1.\nTokens you control have vigilance.",
+            vec![Color::White],
+            None,
+        ),
+        // The Walls of Ba Sing Se's static on an enchantment for nothing.
+        "Test Bastion" => (
+            "Enchantment",
+            "{0}",
+            "Other permanents you control have indestructible.",
+            vec![Color::White],
+            None,
+        ),
         // Artifacts made Fortifications: an Equipment that is one too.
         "Test Fort Maker" => (
             "Enchantment",
@@ -10532,6 +10548,83 @@ fn an_equipment_attaches_itself_to_the_creature_its_trigger_names() {
     let ambusher = creature(&game, "Test Ambusher").unwrap();
     assert_eq!(game.attached_to(blade), Some(ambusher));
     assert_eq!(pt_of(&game, ambusher), pt(2, 2));
+}
+
+/// CR 111.1, 611.3a: Test Token Banner's "Creature tokens you control
+/// get +1/+1" and "Tokens you control have vigilance" make Raise the
+/// Alarm's Soldiers 2/2 with vigilance and leave Test Ambusher, a card,
+/// 1/1 without.
+#[test]
+fn creature_tokens_you_control_are_only_the_tokens() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Test Token Banner", 10),
+            ("Test Ambusher", 10),
+            ("Raise the Alarm", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Test Token Banner", 1),
+            ("Test Ambusher", 1),
+            ("Raise the Alarm", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Token Banner", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Raise the Alarm", None);
+    resolve(&mut game);
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    assert_eq!(pt_of(&game, ambusher), pt(1, 1));
+    let tokens: Vec<_> = game
+        .permanents()
+        .keys()
+        .copied()
+        .filter(|id| game.is_token(*id))
+        .collect();
+    assert_eq!(tokens.len(), 2);
+    let chars = game.characteristics();
+    for t in tokens {
+        assert_eq!(pt_of(&game, t), pt(2, 2));
+        assert!(chars[&t].has(chancellor_of_the_spires::model::Keyword::Vigilance));
+    }
+    assert!(!chars[&ambusher].has(chancellor_of_the_spires::model::Keyword::Vigilance));
+}
+
+/// CR 110.1, 611.3a: Test Bastion's "Other permanents you control have
+/// indestructible" gives it to my land and my creature, not to itself or
+/// to their land.
+#[test]
+fn other_permanents_you_control_are_every_kind_of_permanent() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal_both(
+        &[("Plains", 30), ("Test Bastion", 10), ("Test Ambusher", 10)],
+        &[("Forest", 60)],
+        &[("Plains", 1), ("Test Bastion", 1), ("Test Ambusher", 1)],
+        &[("Forest", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Bastion", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    let chars = game.characteristics();
+    let has = |name: &str| {
+        let id = creature(&game, name).unwrap();
+        chars[&id].has(Keyword::Indestructible)
+    };
+    assert!(has("Plains"));
+    assert!(has("Test Ambusher"));
+    assert!(!has("Test Bastion"));
+    assert!(!has("Forest"));
 }
 
 /// CR 103.6b, 603.7, 702.10: Chancellor of the Forge revealed from the

@@ -321,6 +321,9 @@ pub enum Pred {
     DefendingControls,
     /// "nontoken": a card or a copy of one, not a token (CR 111.1).
     Nontoken,
+    /// "tokens": a token (CR 111.1). Only a static's filter says it, read
+    /// against the battlefield, where tokens are.
+    Token,
     /// "enchanted creature", "equipped creature": what the source is attached to.
     AttachedTo,
     /// "with mana value 3 or less" (CR 202.3).
@@ -469,6 +472,9 @@ impl Filter {
             Pred::Pt(stat, cmp, n) => pt_holds(c, *stat, *cmp, *n),
             Pred::HasKeyword(k) => c.has(*k),
             Pred::LacksKeyword(k) => !c.has(*k),
+            Pred::Token => {
+                unreachable!("only a static's filter says \"tokens\", read on the battlefield")
+            }
             _ => false,
         })
     }
@@ -489,6 +495,7 @@ impl Filter {
                 .source_chosen
                 .is_some_and(|t| s.chars.subtypes.contains(t)),
             Pred::Nontoken => !s.token,
+            Pred::Token => s.token,
             Pred::ManaValue(cmp, n) => cmp.holds(s.chars.mana_value, *n),
             Pred::Attacking => s.attacking,
             Pred::AttackingOrBlocking => s.attacking || s.blocking,

@@ -2063,7 +2063,7 @@ fn static_ability(
             continue;
         }
         let (what, part_ops) = static_part(part, granted)?;
-        let f = objects(resolve(what, scope)?)?;
+        let f = static_objects(resolve(what, scope)?)?;
         if filter.as_ref().is_some_and(|g| *g != f) {
             return Err("parts over different objects".into());
         }
@@ -2084,6 +2084,34 @@ fn static_ability(
         ops,
         condition: None,
     })
+}
+
+/// The permanents a static ability's effect applies to (CR 611.3a), read
+/// on the battlefield: "permanents" are any of them, and "tokens" those
+/// that are tokens (CR 111.1), by whatever else the filter says.
+fn static_objects(o: &Objects) -> Result<Filter, String> {
+    let token = o.filter.kind == Some(i::Noun::Token);
+    let filter = if token {
+        i::Filter {
+            kind: None,
+            alts: if o.filter.alts.is_empty() {
+                vec![vec![]]
+            } else {
+                o.filter.alts.clone()
+            },
+            ..o.filter.clone()
+        }
+    } else {
+        of_permanents(&o.filter).ok_or("a filter over a kind of object")?
+    };
+    let mut f = objects(&Objects {
+        quant: o.quant.clone(),
+        filter,
+    })?;
+    if token {
+        f.0.push(Pred::Token);
+    }
+    Ok(f)
 }
 
 /// What an "as long as" says, read from the ability's source as it applies
