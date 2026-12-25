@@ -39540,3 +39540,56 @@ fn rapier_wit_stuns_only_on_its_controllers_turn() {
     assert!(theirs.permanents()[&lions].tapped);
     assert_eq!(theirs.counters_on(lions, &Counter::Stun), 0);
 }
+
+/// CR 208.1, 601.2c: Gallant Strike's "Destroy target creature with
+/// toughness 4 or greater" can't target a 2/2 Grizzly Bears, and can once
+/// Giant Growth makes it 5/5, as the layers make it; it destroys it.
+#[test]
+fn gallant_strike_targets_only_a_creature_with_toughness_four_or_more() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Plains", 20),
+            ("Grizzly Bears", 10),
+            ("Giant Growth", 5),
+            ("Gallant Strike", 5),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 2),
+            ("Plains", 2),
+            ("Grizzly Bears", 1),
+            ("Giant Growth", 1),
+            ("Gallant Strike", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let strike = in_hand(&game, ME, "Gallant Strike").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(
+        !actions.contains(&Action::Cast(strike)),
+        "no creature with toughness 4 or greater"
+    );
+    cast(&mut game, "Giant Growth", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bears), pt(5, 5));
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(Action::Cast(strike))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Object(bears)]]);
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(bears)]));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(creature(&game, "Grizzly Bears"), None);
+}

@@ -3923,6 +3923,16 @@ graveyard) the same way. **That ran 2 more cards, 1,880 of 3,825
 (49.2%), 1,580 of them whole (41.3%)**: Rapier Wit and Zealous Display,
 both whole.
 
+Then toughness in a filter, Gallant Strike's "Destroy target creature
+with toughness 4 or greater": compared as the layers make it, as power
+already was (CR 208.1), and nothing for a noncreature (CR 208.3). Every
+refusal that kept a static or a layer 7c count from reading power now
+keeps it from reading toughness too. **That ran 1 more card, 1,881 of
+3,825 (49.2%), 1,582 of them whole (41.4%)**: Gallant Strike, whole,
+and Baxter Building's "Activate only if you control a creature with
+toughness 4 or greater" is no longer carried. Valorous Stance's and
+Surgical Precision's destroy modes read too.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

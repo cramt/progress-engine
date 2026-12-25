@@ -337,10 +337,11 @@ pub enum Pred {
     /// Not this object: an activated ability's "another", once it is
     /// activated and its source is known (`Filter::other_than`).
     NotObject(ObjectId),
-    /// "with power 4 or greater": a creature's power, as the layers make
-    /// it (CR 208.1). Layer 7 changes it, so no static's filter reads it
-    /// (`lower` refuses one), which keeps layer 7 free of dependencies.
-    Power(Cmp, u32),
+    /// "with power 4 or greater", Gallant Strike's "with toughness 4 or
+    /// greater": a creature's power or toughness, as the layers make it
+    /// (CR 208.1). Layer 7 changes them, so no static's filter reads one
+    /// (`lower` refuses it), which keeps layer 7 free of dependencies.
+    Pt(PtStat, Cmp, u32),
     /// "with flying": has the keyword among its abilities as the layers
     /// make them (CR 613.1f), or a card's own (CR 109.3).
     HasKeyword(Keyword),
@@ -390,10 +391,23 @@ impl Cmp {
     }
 }
 
-/// "with power 2 or less": an object with no power matches no such filter
-/// (CR 208.3), and a negative power is compared as it is (CR 107.1b).
-fn power_holds(c: &Chars, cmp: Cmp, n: u32) -> bool {
-    c.pt.is_some_and(|p| cmp.holds_signed(p.power.into(), n.into()))
+/// Which of a creature's two numbers a filter compares (CR 208.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PtStat {
+    Power,
+    Toughness,
+}
+
+/// "with power 2 or less": an object with neither number matches no such
+/// filter (CR 208.3), and a negative one is compared as it is (CR 107.1b).
+fn pt_holds(c: &Chars, stat: PtStat, cmp: Cmp, n: u32) -> bool {
+    c.pt.is_some_and(|p| {
+        let v = match stat {
+            PtStat::Power => p.power,
+            PtStat::Toughness => p.toughness,
+        };
+        cmp.holds_signed(v.into(), n.into())
+    })
 }
 
 /// What a static ability applies to, re-read whenever it applies: every
@@ -452,7 +466,7 @@ impl Filter {
             Pred::IsNot(prop) => !prop.of(c),
             Pred::IsAny(props) => props.iter().any(|p| p.of(c)),
             Pred::ManaValue(cmp, n) => cmp.holds(c.mana_value, *n),
-            Pred::Power(cmp, n) => power_holds(c, *cmp, *n),
+            Pred::Pt(stat, cmp, n) => pt_holds(c, *stat, *cmp, *n),
             Pred::HasKeyword(k) => c.has(*k),
             Pred::LacksKeyword(k) => !c.has(*k),
             _ => false,
@@ -478,7 +492,7 @@ impl Filter {
             Pred::ManaValue(cmp, n) => cmp.holds(s.chars.mana_value, *n),
             Pred::Attacking => s.attacking,
             Pred::AttackingOrBlocking => s.attacking || s.blocking,
-            Pred::Power(cmp, n) => power_holds(s.chars, *cmp, *n),
+            Pred::Pt(stat, cmp, n) => pt_holds(s.chars, *stat, *cmp, *n),
             Pred::HasKeyword(k) => s.chars.has(*k),
             Pred::LacksKeyword(k) => !s.chars.has(*k),
             Pred::Counter(_) => {
@@ -1205,17 +1219,32 @@ mod tests {
     /// takes a 4 and not a 3.
     #[test]
     fn a_power_filter_compares_a_negative_power_as_it_is() {
-        let zero = Filter(vec![Pred::Power(Cmp::Eq, 0)]);
-        let at_most_two = Filter(vec![Pred::Power(Cmp::AtMost, 2)]);
+        let zero = Filter(vec![Pred::Pt(PtStat::Power, Cmp::Eq, 0)]);
+        let at_most_two = Filter(vec![Pred::Pt(PtStat::Power, Cmp::AtMost, 2)]);
         assert!(!zero.matches_card(&creature(-1)));
         assert!(zero.matches_card(&creature(0)));
         assert!(at_most_two.matches_card(&creature(-1)));
         assert!(!at_most_two.matches_card(&creature(3)));
-        assert!(Filter(vec![Pred::Power(Cmp::AtLeast, 4)]).matches_card(&creature(4)));
-        assert!(!Filter(vec![Pred::Power(Cmp::AtLeast, 4)]).matches_card(&creature(3)));
+        assert!(Filter(vec![Pred::Pt(PtStat::Power, Cmp::AtLeast, 4)]).matches_card(&creature(4)));
+        assert!(!Filter(vec![Pred::Pt(PtStat::Power, Cmp::AtLeast, 4)]).matches_card(&creature(3)));
         let mut rock = creature(0);
         rock.types = BTreeSet::from([CardType::Artifact]);
         rock.pt = None;
         assert!(!at_most_two.matches_card(&rock));
+    }
+
+    /// CR 208.1: "with toughness 4 or greater" compares toughness, not
+    /// power: a 4/1 hasn't it, a 1/4 has.
+    #[test]
+    fn a_toughness_filter_compares_toughness_not_power() {
+        let tough = Filter(vec![Pred::Pt(PtStat::Toughness, Cmp::AtLeast, 4)]);
+        assert!(!tough.matches_card(&creature(4)));
+        let mut wall = creature(1);
+        wall.pt = Some(Pt {
+            power: 1,
+            toughness: 4,
+        });
+        assert!(tough.matches_card(&wall));
+        assert!(!Filter(vec![Pred::Pt(PtStat::Power, Cmp::AtLeast, 4)]).matches_card(&wall));
     }
 }

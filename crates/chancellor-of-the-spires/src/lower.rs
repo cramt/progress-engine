@@ -2038,9 +2038,9 @@ fn static_ability(
         return Err("a characteristic and a rule in one ability".into());
     }
     let filter = filter.ok_or("an empty static ability")?;
-    // Layer 7 changes power, so a static reading it would depend on
+    // Layer 7 changes power and toughness, so a static reading one would depend on
     // layer 7's effects, which `Layer::has_dependencies` says none does.
-    if filter.0.iter().any(|p| matches!(p, Pred::Power(..))) {
+    if filter.0.iter().any(|p| matches!(p, Pred::Pt(..))) {
         return Err("a static over power".into());
     }
     Ok(StaticAbility {
@@ -2060,7 +2060,7 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
             if c.any_of
                 .iter()
                 .flat_map(|f| &f.0)
-                .any(|p| matches!(p, Pred::Power(..)))
+                .any(|p| matches!(p, Pred::Pt(..)))
             {
                 return Err("a static's condition over power".into());
             }
@@ -2073,7 +2073,7 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
             if c.any_of
                 .iter()
                 .flat_map(|f| &f.0)
-                .any(|p| matches!(p, Pred::Power(..)))
+                .any(|p| matches!(p, Pred::Pt(..)))
             {
                 return Err("a static's condition over power".into());
             }
@@ -2242,9 +2242,9 @@ fn static_part<'a>(
                 _ => defined(per)?,
             };
             // Counted inside layer 7c, a count of permanents by their power
-            // would read it half applied.
+            // or toughness would read it half applied.
             if let DefinedCount::Permanents(f) = &count {
-                if f.0.iter().any(|p| matches!(p, Pred::Power(..))) {
+                if f.0.iter().any(|p| matches!(p, Pred::Pt(..))) {
                     return Err("a bonus for each permanent with a power".into());
                 }
             }
@@ -2280,7 +2280,7 @@ fn static_part<'a>(
             }
             let count = defined(x)?;
             if let DefinedCount::Permanents(f) = &count {
-                if f.0.iter().any(|p| matches!(p, Pred::Power(..))) {
+                if f.0.iter().any(|p| matches!(p, Pred::Pt(..))) {
                     return Err("a bonus for each permanent with a power".into());
                 }
             }
@@ -2736,13 +2736,14 @@ fn objects(o: &Objects) -> Result<Filter, String> {
                 Pred::OpponentsControl
             }
             Post::With(i::Compare {
-                stat: stat @ (i::Stat::Power | i::Stat::ManaValue),
+                stat: stat @ (i::Stat::Power | i::Stat::Toughness | i::Stat::ManaValue),
                 op,
                 value: i::Amount::N(v),
             }) => {
                 let cmp = cmp(*op);
                 match stat {
-                    i::Stat::Power => Pred::Power(cmp, *v),
+                    i::Stat::Power => Pred::Pt(PtStat::Power, cmp, *v),
+                    i::Stat::Toughness => Pred::Pt(PtStat::Toughness, cmp, *v),
                     _ => Pred::ManaValue(cmp, *v),
                 }
             }
@@ -12088,9 +12089,9 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
                 | Pred::YouControl
                 | Pred::OpponentsControl
                 | Pred::ManaValue(..)
-                // The target's own power as it is chosen and again as it
+                // The target's own power or toughness as it is chosen and again as it
                 // resolves (CR 601.2c, 608.2b), never the source's.
-                | Pred::Power(..)
+                | Pred::Pt(..)
                 | Pred::HasKeyword(_)
                 | Pred::LacksKeyword(_)
                 // Read from combat, not from the source (CR 508.1k).
@@ -13475,7 +13476,7 @@ fn permanents_paid(o: &Objects) -> Result<(u32, Filter), String> {
                 | Pred::YouControl
                 | Pred::Nontoken
                 | Pred::ManaValue(..)
-                | Pred::Power(..)
+                | Pred::Pt(..)
                 | Pred::Attacking
         )
     }) {
