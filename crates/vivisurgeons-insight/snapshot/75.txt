@@ -510,7 +510,7 @@ face: Jumbo Cactuar
 type: Creature — Plant
 cost: {5}{G}{G}
 > 10,000 Needles — Whenever this creature attacks, it gets +9999/+0 until end of turn.
-= BROKE at "," after: 10
+= Labelled { label: "10000 needles", ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(9999), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Kaya, Geist Hunter
 face: Kaya, Geist Hunter

@@ -436,6 +436,23 @@ fn numeric(cs: &[char], i: usize) -> Option<(Tok, usize)> {
     if j < cs.len() && cs[j].is_alphanumeric() {
         return None;
     }
+    // "10,000 Needles", "1,000 life": a comma between groups of three
+    // digits is one number, as printed; "1, 2, or 3" has a space.
+    if let (PtPart::N(n), false) = (power, signed) {
+        let mut n = n as u32;
+        let mut j = j;
+        let group = |k: usize| {
+            cs.get(k) == Some(&',')
+                && (k + 1..k + 4).all(|d| cs.get(d).is_some_and(char::is_ascii_digit))
+                && !cs.get(k + 4).is_some_and(|c| c.is_alphanumeric())
+        };
+        while group(j) {
+            let g: u32 = cs[j + 1..j + 4].iter().collect::<String>().parse().ok()?;
+            n = n.checked_mul(1000)?.checked_add(g)?;
+            j += 4;
+        }
+        return Some((Tok::Num(n), j));
+    }
     match (power, signed) {
         (PtPart::N(n), true) => Some((Tok::Signed(Signed::N(n)), j)),
         (PtPart::X, true) => Some((Tok::Signed(Signed::PlusX), j)),
@@ -448,6 +465,24 @@ fn numeric(cs: &[char], i: usize) -> Option<(Tok, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// [digit-groups] (b129): "10,000 Needles" (Jumbo Cactuar) is one
+    /// number.
+    #[test]
+    fn a_comma_between_digit_groups_is_one_number() {
+        assert_eq!(lex("10,000 needles")[0], Tok::Num(10000));
+        assert_eq!(lex("loses 1,000,000 life")[1], Tok::Num(1_000_000));
+        // Near misses: a list of numbers, and a comma before other than
+        // three digits.
+        assert_eq!(
+            lex("1,2, or 3")[..3],
+            [Tok::Num(1), Tok::Comma, Tok::Num(2)]
+        );
+        assert_eq!(
+            lex("1,0000 life")[..3],
+            [Tok::Num(1), Tok::Comma, Tok::Num(0)]
+        );
+    }
 
     #[test]
     fn reminder_text_is_dropped_and_the_name_is_self() {

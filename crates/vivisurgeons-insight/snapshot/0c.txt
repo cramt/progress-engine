@@ -944,7 +944,7 @@ cost: {1}
 > When there are 1,000 or more time counters on The Millennium Calendar, sacrifice it and each opponent loses 1,000 life.
 = BROKE at "during" after: whenever you untap one or more permanents
 = Activated { cost: [Mana(Mana(["2"])), Tap], effect: [DoubleCounters { kind: Some("time"), on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "," after: when there are 1
+= Triggered { trigger: State(AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("time"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(1000) }), effect: [Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, LoseLife { who: EachOpponent, n: N(1000) }], limits: [] }
 
 ## Thieving Magpie
 face: Thieving Magpie

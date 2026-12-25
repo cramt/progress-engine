@@ -14903,4 +14903,20 @@ mod round_b129 {
         );
         assert!(!c.contains("EntersAttacking"), "{c}");
     }
+
+    #[test]
+    fn a_flavour_word_may_open_with_a_number() {
+        // Jumbo Cactuar ([digit-groups], b129).
+        let a = trees(
+            "Creature — Cactuar",
+            "10,000 Needles — Whenever this creature attacks, it gets +9999/+0 until end of turn.",
+        );
+        assert!(a.contains("Labelled { label: \"10000 needles\""), "{a}");
+        // Near miss: "1 or 2 —" is a die's row, not a label.
+        let b = trees(
+            "Sorcery",
+            "Roll a d4.\n1 or 2 — Draw a card.\n3 or 4 — Draw two cards.",
+        );
+        assert!(!b.contains("Labelled"), "{b}");
+    }
 }

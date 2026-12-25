@@ -1093,6 +1093,16 @@ pub(super) fn flavour_label(p: &mut P) -> Option<String> {
                 label.push(crate::show(p.peek()?));
                 p.bump();
             }
+            // "10,000 Needles —" (Jumbo Cactuar): a flavour word may open
+            // with a number, when a word follows it; "1 or 2 —" and "9 or
+            // less |" are a die's rows.
+            Tok::Num(_)
+                if label.is_empty()
+                    && matches!(p.t.get(p.i + 1), Some(Tok::Word(w)) if w != "or") =>
+            {
+                label.push(crate::show(p.peek()?));
+                p.bump();
+            }
             // "Shiva's Aid", "Do You Like Squirrels?": the possessive and the
             // mark close up on the word before, as printed.
             Tok::Possessive | Tok::Other('!' | '?') => {
