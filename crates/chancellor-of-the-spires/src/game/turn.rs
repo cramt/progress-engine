@@ -1232,7 +1232,10 @@ impl Game {
             if elsewhere {
                 for p in &mut self.players {
                     p.hand.keep(|c| !gone(c));
-                    p.graveyard.keep(|c| !gone(c));
+                    let _ = p
+                        .graveyard
+                        .take(gone)
+                        .unannounced("a token or a copy of a card, which is no card");
                     p.library.keep(|c| !gone(c));
                 }
                 self.exile.keep(|c| !gone(c));
@@ -1828,7 +1831,10 @@ impl Game {
             });
         }
         match went.to {
-            WentTo::Graveyard => self.players[owner.0 as usize].graveyard.keep(|x| *x != c),
+            WentTo::Graveyard => {
+                let left = self.players[owner.0 as usize].graveyard.take_card(c);
+                self.left_graveyard(owner, left);
+            }
             WentTo::Exile => {
                 self.exile.keep(|x| *x != c);
                 self.exiled_with.remove(&c);
@@ -1848,7 +1854,10 @@ impl Game {
         player.drew_from_empty = false;
         player.library.clear();
         player.hand.clear();
-        player.graveyard.clear();
+        let _ = player
+            .graveyard
+            .take_all()
+            .unannounced("its owner leaves the game, their graveyard with them");
         player.pool = ManaPool::default();
         player.held.clear();
         player.kept_mana = ManaPool::default();

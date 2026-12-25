@@ -675,9 +675,9 @@ impl Game {
                             return;
                         }
                         let owner = self.owner(c);
-                        let graveyard = &mut self.players[owner.0 as usize].graveyard;
-                        if graveyard.contains(&c) {
-                            graveyard.keep(|x| *x != c);
+                        if self.players[owner.0 as usize].graveyard.contains(&c) {
+                            let left = self.players[owner.0 as usize].graveyard.take_card(c);
+                            self.left_graveyard(owner, left);
                             self.entering.get_or_insert_with(Vec::new);
                             self.enter(c, p, tapped, Then::Resume(Box::new(here)));
                             return;
@@ -759,6 +759,9 @@ impl Game {
                             }
                             cards.push(c);
                         }
+                        // They leave together, announced before the
+                        // first enters (CR 603.2c, 603.10a).
+                        self.left_graveyard_together(&cards);
                         at.found.insert(into, cards);
                         self.entering.get_or_insert_with(Vec::new);
                     }
@@ -777,7 +780,10 @@ impl Game {
                         .expect("bound above")
                         .retain(|x| *x != c);
                     let owner = self.owner(c);
-                    self.players[owner.0 as usize].graveyard.keep(|x| *x != c);
+                    let _ = self.players[owner.0 as usize]
+                        .graveyard
+                        .take_card(c)
+                        .announced_before();
                     self.enter(c, p, tapped, Then::Resume(Box::new(again)));
                     return;
                 }
@@ -952,12 +958,13 @@ impl Game {
                             });
                         continue;
                     }
-                    let gone = std::mem::take(&mut self.players[q.0 as usize].graveyard);
+                    let left = self.players[q.0 as usize].graveyard.take_all();
+                    let gone = self.left_graveyard(q, left);
                     for c in &gone {
                         self.graveyard_stamps.remove(c);
                     }
                     let mut library = std::mem::take(&mut self.players[q.0 as usize].library);
-                    library.append(gone);
+                    library.append(gone.into_iter().collect());
                     self.rng.shuffle(&mut library);
                     self.players[q.0 as usize].library = library;
                     self.shuffled += 1;
@@ -994,8 +1001,10 @@ impl Game {
                             });
                         continue;
                     }
-                    let player = &mut self.players[q.0 as usize];
-                    player.graveyard.keep(|c| !cards.contains(c));
+                    let left = self.players[q.0 as usize]
+                        .graveyard
+                        .take(|c| cards.contains(c));
+                    let cards = self.left_graveyard(q, left);
                     for c in &cards {
                         self.graveyard_stamps.remove(c);
                     }
@@ -1164,8 +1173,9 @@ impl Game {
                 }
                 Effect::ExileGraveyard { who: w, into } => {
                     let Some(q) = who(w) else { continue };
-                    let cards = std::mem::take(&mut self.players[q.0 as usize].graveyard);
-                    at.found.insert(into, cards.iter().copied().collect());
+                    let left = self.players[q.0 as usize].graveyard.take_all();
+                    let cards = self.left_graveyard(q, left);
+                    at.found.insert(into, cards.clone());
                     let linked = (!matches!(at.what, Instructions::Spell { .. }))
                         .then_some(at.object)
                         .flatten();
@@ -1188,10 +1198,11 @@ impl Game {
                         })
                         .filter(|q| !self.player(*q).left)
                         .collect();
-                    let cards: Vec<CardId> = exiled
-                        .iter()
-                        .flat_map(|q| std::mem::take(&mut self.players[q.0 as usize].graveyard))
-                        .collect();
+                    let mut cards: Vec<CardId> = Vec::new();
+                    for q in exiled {
+                        let left = self.players[q.0 as usize].graveyard.take_all();
+                        cards.extend(self.left_graveyard(q, left));
+                    }
                     at.found.insert(into, cards.to_vec());
                     let linked = (!matches!(at.what, Instructions::Spell { .. }))
                         .then_some(at.object)
@@ -1368,8 +1379,9 @@ impl Game {
                     // battlefield knows.
                     if let lower::On::One(Obj::Target(s)) = on {
                         if let Some(Target::Card(c)) = at.targets[s] {
-                            for player in &mut self.players {
-                                player.graveyard.keep(|g| *g != c);
+                            for q in 0..self.players.len() {
+                                let left = self.players[q].graveyard.take_card(c);
+                                self.left_graveyard(PlayerId(q as u8), left);
                             }
                             self.put_in_exile(c);
                             exiled.push(c);
@@ -1584,9 +1596,9 @@ impl Game {
                             });
                             return;
                         }
-                        let player = &mut self.players[owner.0 as usize];
-                        player.graveyard.keep(|x| *x != c);
-                        player.hand.push_back(c);
+                        let left = self.players[owner.0 as usize].graveyard.take_card(c);
+                        self.left_graveyard(owner, left);
+                        self.players[owner.0 as usize].hand.push_back(c);
                         self.returned += 1;
                     }
                 }
@@ -1594,27 +1606,44 @@ impl Game {
                 // illegal, and the card isn't moved. A commander may go to
                 // the command zone instead (CR 903.9b), a choice the engine
                 // doesn't ask: refused, as from the battlefield.
-                Effect::FromGraveyardToHand(slot) => {
-                    if let Some(Target::Card(c)) = at.targets[slot] {
-                        let owner = self.owner(c);
-                        let there = self.players[owner.0 as usize].graveyard.contains(&c);
-                        if there && self.cards[c.0 as usize].commander {
-                            self.unknowable.borrow_mut().get_or_insert_with(|| {
-                                Rejected::Refused {
-                                    card: self
-                                        .face_name(at.what.card())
-                                        .unwrap_or("an instruction")
-                                        .to_string(),
-                                    refusal: Unrunnable::new(
-                                        "a commander put into a hand",
-                                        "puts a commander into its owner's hand, which its owner may replace",
-                                    ),
-                                }
-                            });
-                        } else if there {
-                            let player = &mut self.players[owner.0 as usize];
-                            player.graveyard.keep(|x| *x != c);
-                            player.hand.push_back(c);
+                Effect::FromGraveyardToHand(slots) => {
+                    // An empty "up to" slot, or a target that has left,
+                    // is no card to move (CR 608.2b).
+                    let cards: Vec<CardId> = slots
+                        .iter()
+                        .filter_map(|s| match at.targets[*s] {
+                            Some(Target::Card(c)) => Some(c),
+                            _ => None,
+                        })
+                        .filter(|c| self.player(self.owner(*c)).graveyard.contains(c))
+                        .collect();
+                    if cards.iter().any(|c| self.cards[c.0 as usize].commander) {
+                        self.unknowable.borrow_mut().get_or_insert_with(|| {
+                            Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a commander put into a hand",
+                                    "puts a commander into its owner's hand, which its owner may replace",
+                                ),
+                            }
+                        });
+                        continue;
+                    }
+                    // All from one graveyard, the hand's owner's (lowered
+                    // so): one event.
+                    let mut by_owner: BTreeMap<PlayerId, Vec<CardId>> = BTreeMap::new();
+                    for c in cards {
+                        by_owner.entry(self.owner(c)).or_default().push(c);
+                    }
+                    for (owner, cards) in by_owner {
+                        let left = self.players[owner.0 as usize]
+                            .graveyard
+                            .take(|c| cards.contains(c));
+                        for c in self.left_graveyard(owner, left) {
+                            self.players[owner.0 as usize].hand.push_back(c);
                             self.returned += 1;
                         }
                     }
@@ -1643,10 +1672,10 @@ impl Game {
                 Effect::SelfFromGraveyardToHand => {
                     let card = at.what.card();
                     let owner = self.owner(card);
-                    let player = &mut self.players[owner.0 as usize];
-                    if player.graveyard.contains(&card) {
-                        player.graveyard.keep(|c| *c != card);
-                        player.hand.push_back(card);
+                    if self.players[owner.0 as usize].graveyard.contains(&card) {
+                        let left = self.players[owner.0 as usize].graveyard.take_card(card);
+                        self.left_graveyard(owner, left);
+                        self.players[owner.0 as usize].hand.push_back(card);
                     }
                 }
                 // No longer in its graveyard: it has entered, and the arm
@@ -1676,9 +1705,8 @@ impl Game {
                         return;
                     }
                     let owner = self.owner(card);
-                    self.players[owner.0 as usize]
-                        .graveyard
-                        .keep(|x| *x != card);
+                    let left = self.players[owner.0 as usize].graveyard.take_card(card);
+                    self.left_graveyard(owner, left);
                     self.entering.get_or_insert_with(Vec::new);
                     self.enter(card, p, tapped, Then::Resume(Box::new(here)));
                     return;
@@ -1793,9 +1821,8 @@ impl Game {
                             ));
                             return;
                         }
-                        self.players[owner.0 as usize]
-                            .graveyard
-                            .keep(|c| *c != card);
+                        let left = self.players[owner.0 as usize].graveyard.take_card(card);
+                        self.left_graveyard(owner, left);
                         let outer = self.entering.is_some();
                         let before = self.entering.get_or_insert_with(Vec::new).len();
                         self.arrive_with(card, owner, tapped, None, None, counter.map(|c| (c, 1)));
@@ -3767,7 +3794,7 @@ impl Game {
                     };
                     // A hidden card of their graveyard may be one of the
                     // name, which everyone would see (CR 400.2).
-                    let graveyard = self.player(q).graveyard.clone();
+                    let graveyard = (*self.player(q).graveyard).clone();
                     if self.unread(
                         graveyard,
                         self.face_name(at.what.card()).unwrap_or("an instruction"),
@@ -3920,9 +3947,8 @@ impl Game {
                         continue;
                     }
                     let owner = self.owner(card);
-                    self.players[owner.0 as usize]
-                        .graveyard
-                        .keep(|c| *c != card);
+                    let left = self.players[owner.0 as usize].graveyard.take_card(card);
+                    self.left_graveyard(owner, left);
                     self.put_in_exile(card);
                 }
                 // CR 400.7j, 110.2a: the card `ExileDied` exiled in the same

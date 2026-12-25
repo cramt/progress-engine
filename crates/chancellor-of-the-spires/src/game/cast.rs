@@ -193,7 +193,8 @@ impl Game {
                     mode: None,
                     seq: self.abilities,
                 });
-                self.players[p.0 as usize].graveyard.keep(|c| *c != card);
+                let left = self.players[p.0 as usize].graveyard.take_card(card);
+                self.left_graveyard(p, left);
                 self.put_in_exile(card);
                 self.pay_ability(p, card, None, def.cost.mana);
             }
@@ -840,9 +841,12 @@ impl Game {
             self.evoked.insert(card);
         }
         let from_graveyard = self.players.iter().any(|q| q.graveyard.contains(&card));
-        let player = &mut self.players[p.0 as usize];
-        player.hand.keep(|c| *c != card);
-        player.graveyard.keep(|c| *c != card);
+        self.players[p.0 as usize].hand.keep(|c| *c != card);
+        // CR 601.2a: cast from a graveyard, its owner's (CR 404.1), it
+        // leaves it as the cast begins.
+        let owner = self.owner(card);
+        let left = self.players[owner.0 as usize].graveyard.take_card(card);
+        self.left_graveyard(owner, left);
         self.push_spell(StackObject::Spell {
             card,
             controller: p,

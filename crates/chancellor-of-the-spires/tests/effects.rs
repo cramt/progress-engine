@@ -1706,6 +1706,52 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Ark of Hunger's trigger, and Along the Crooked Way's, on
+        // free creatures, with a free mill and a free graveyard exile to
+        // fire them.
+        "Yard Watcher" => (
+            "Creature — Spirit",
+            "{0}",
+            "Whenever one or more cards leave your graveyard, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Grave Counter" => (
+            "Creature — Spirit",
+            "{0}",
+            "Whenever a creature card leaves your graveyard, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Free Mill" => ("Sorcery", "{0}", "Mill four cards.", vec![], None),
+        "Free Bog" => (
+            "Sorcery",
+            "{0}",
+            "Exile target player's graveyard.",
+            vec![],
+            None,
+        ),
+        "Free Recall" => (
+            "Sorcery",
+            "{0}",
+            "Return up to two target creature cards from your graveyard to your hand.",
+            vec![],
+            None,
+        ),
+        "Free Kill" => (
+            "Sorcery",
+            "{0}",
+            "Destroy target creature. Exile target player's graveyard.",
+            vec![],
+            None,
+        ),
+        "Free Raise" => (
+            "Sorcery",
+            "{0}",
+            "Return target creature card from your graveyard to the battlefield.",
+            vec![],
+            None,
+        ),
         // Heartstring Puller's trigger on a one-drop.
         "Cadet Caller" => (
             "Creature — Human",
@@ -42478,4 +42524,226 @@ fn a_token_named_by_its_effect_has_that_name_and_its_subtypes() {
     assert!(c.is(CardType::Creature));
     assert_eq!(c.subtypes.len(), 2, "Wizard and Soldier: {:?}", c.subtypes);
     assert!(c.colors.is_empty());
+}
+
+/// CR 603.2c: "one or more cards leave your graveyard" triggers once for
+/// the event, "a creature card leaves" once for each creature card of it,
+/// by the card's own characteristics: Free Bog exiles four Grizzly Bears
+/// and Free Mill, a sorcery, in one event.
+#[test]
+fn cards_leaving_a_graveyard_together_trigger_once_or_once_each() {
+    let mut game = deal_both(
+        &[
+            ("Yard Watcher", 1),
+            ("Grave Counter", 1),
+            ("Free Mill", 1),
+            ("Free Bog", 1),
+            ("Grizzly Bears", 8),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Yard Watcher", 1),
+            ("Grave Counter", 1),
+            ("Free Mill", 1),
+            ("Free Bog", 1),
+        ],
+        &[("Island", 1)],
+    );
+    for c in ["Yard Watcher", "Grave Counter", "Free Mill"] {
+        cast(&mut game, c, None);
+        resolve(&mut game);
+    }
+    assert_eq!(
+        game.player(ME).graveyard().len(),
+        5,
+        "four milled and the mill"
+    );
+    assert_eq!(game.player(ME).life(), 20, "nothing has left the graveyard");
+    cast(&mut game, "Free Bog", Some(vec![Target::Player(ME)]));
+    let Decision::Order { triggers, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let names: Vec<&str> = triggers
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "Yard Watcher",
+            "Grave Counter",
+            "Grave Counter",
+            "Grave Counter",
+            "Grave Counter"
+        ]
+    );
+    step(&mut game, Answer::Order((0..triggers.len()).collect()));
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    assert!(game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .all(|c| game.card(*c).unwrap().name == "Free Bog"));
+    assert_eq!(
+        game.player(ME).life(),
+        25,
+        "once for the event, once for each of the four Bears"
+    );
+}
+
+/// CR 603.10a: the trigger looks back in time, so a Yard Watcher put
+/// onto the battlefield from the graveyard didn't see itself leave it,
+/// and one already there sees the next leave.
+#[test]
+fn a_card_leaving_a_graveyard_for_the_battlefield_doesnt_see_itself_leave() {
+    let mut game = deal_both(
+        &[("Free Mill", 1), ("Free Raise", 2), ("Yard Watcher", 37)],
+        &[("Island", 40)],
+        &[("Free Mill", 1), ("Free Raise", 2)],
+        &[("Island", 1)],
+    );
+    cast(&mut game, "Free Mill", None);
+    resolve(&mut game);
+    let watchers = |game: &Game| -> Vec<CardId> {
+        game.player(ME)
+            .graveyard()
+            .iter()
+            .copied()
+            .filter(|c| game.card(*c).unwrap().name == "Yard Watcher")
+            .collect()
+    };
+    let first = watchers(&game)[0];
+    cast(&mut game, "Free Raise", Some(vec![Target::Card(first)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Yard Watcher").is_some(), "returned");
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(
+        game.player(ME).life(),
+        20,
+        "it wasn't on the battlefield to see it"
+    );
+    let second = watchers(&game)[0];
+    cast(&mut game, "Free Raise", Some(vec![Target::Card(second)]));
+    resolve(&mut game);
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    assert_eq!(game.player(ME).life(), 21, "the first saw the second leave");
+}
+
+/// "Your graveyard" is the ability's controller's: an opponent's cards
+/// leaving theirs trigger nothing of mine.
+#[test]
+fn cards_leaving_an_opponents_graveyard_dont_trigger_yours() {
+    let mut game = deal_both(
+        &[("Yard Watcher", 1), ("Island", 39)],
+        &[("Free Mill", 1), ("Free Bog", 1), ("Grizzly Bears", 38)],
+        &[("Yard Watcher", 1)],
+        &[("Free Mill", 1), ("Free Bog", 1)],
+    );
+    cast(&mut game, "Yard Watcher", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Free Mill", None);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).graveyard().len(), 5);
+    cast_as(
+        &mut game,
+        THEM,
+        "Free Bog",
+        Some(vec![Target::Player(THEM)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).graveyard().len(), 1, "only Free Bog");
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.player(ME).life(), 20);
+}
+
+/// CR 603.2c: two targets of one "return up to two target creature cards"
+/// leave the graveyard together, one event, so "one or more" triggers
+/// once and "a creature card" twice.
+#[test]
+fn two_targets_returned_to_a_hand_together_leave_in_one_event() {
+    let mut game = deal_both(
+        &[
+            ("Yard Watcher", 1),
+            ("Grave Counter", 1),
+            ("Free Mill", 1),
+            ("Free Recall", 1),
+            ("Grizzly Bears", 8),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Yard Watcher", 1),
+            ("Grave Counter", 1),
+            ("Free Mill", 1),
+            ("Free Recall", 1),
+        ],
+        &[("Island", 1)],
+    );
+    for c in ["Yard Watcher", "Grave Counter", "Free Mill"] {
+        cast(&mut game, c, None);
+        resolve(&mut game);
+    }
+    let bears: Vec<Target> = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .filter(|c| game.card(**c).unwrap().name == "Grizzly Bears")
+        .take(2)
+        .map(|c| Target::Card(*c))
+        .collect();
+    cast(&mut game, "Free Recall", Some(bears));
+    let Decision::Order { triggers, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(triggers.len(), 3, "once, and once for each Bears");
+    step(&mut game, Answer::Order((0..triggers.len()).collect()));
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    assert_eq!(game.player(ME).life(), 23);
+}
+
+/// CR 108.2b: a token is no card. A Cadet destroyed and exiled with its
+/// owner's graveyard by one spell, before state-based actions see it
+/// there, leaves no card from it.
+#[test]
+fn a_token_leaving_a_graveyard_is_no_card_leaving_it() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 1),
+            ("Cadet Caller", 1),
+            ("Yard Watcher", 1),
+            ("Free Kill", 1),
+            ("Island", 8),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Plains", 1),
+            ("Cadet Caller", 1),
+            ("Yard Watcher", 1),
+            ("Free Kill", 1),
+        ],
+        &[("Island", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Cadet Caller", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    cast(&mut game, "Yard Watcher", None);
+    resolve(&mut game);
+    let cadet = creature(&game, "Cadet").expect("a Cadet");
+    assert!(game.player(ME).graveyard().is_empty());
+    cast(
+        &mut game,
+        "Free Kill",
+        Some(vec![Target::Object(cadet), Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Cadet").is_none(), "destroyed");
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.player(ME).life(), 20);
 }

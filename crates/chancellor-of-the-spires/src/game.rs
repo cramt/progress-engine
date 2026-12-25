@@ -997,7 +997,7 @@ pub struct Player {
     /// The top is the front.
     library: Vector<CardId>,
     hand: Vector<CardId>,
-    graveyard: Vector<CardId>,
+    graveyard: graveyard::Graveyard,
     /// The mana in their pool that may pay for anything.
     pool: ManaPool,
     /// The mana in their pool that may be spent only as the ability that
@@ -1705,6 +1705,13 @@ enum Event {
         player: PlayerId,
         card: CardId,
         cycled: bool,
+    },
+    /// These cards left this player's graveyard together, one event (CR
+    /// 603.2c), announced as they leave, before any arrives where it goes,
+    /// since the triggers on it look back in time (CR 603.10a).
+    LeftGraveyard {
+        player: PlayerId,
+        cards: Vec<CardId>,
     },
     /// This permanent became tapped (CR 701.26a).
     BecameTapped(ObjectId),
@@ -3937,7 +3944,7 @@ impl Game {
                 starting_life,
                 library,
                 hand: Vector::new(),
-                graveyard: Vector::new(),
+                graveyard: graveyard::Graveyard::default(),
                 pool: ManaPool::default(),
                 held: BTreeMap::new(),
                 kept_mana: ManaPool::default(),
@@ -5183,6 +5190,41 @@ impl Game {
             self.put_into_graveyard(owner, c, Left::Library);
             self.milled.push_back(c);
             self.milled_now.push_back(c);
+        }
+    }
+
+    /// Cards that left `owner`'s graveyard together, announced as they
+    /// leave (CR 603.2c, 603.10a), returned for wherever they go. A token
+    /// among them, there until state-based actions are checked, is no card
+    /// (CR 108.2b), nor is a copy of one (CR 109.1).
+    fn left_graveyard(&mut self, owner: PlayerId, left: graveyard::LeftGraveyard) -> Vec<CardId> {
+        let cards = left.into_announced();
+        self.announce_left(owner, &cards);
+        cards
+    }
+
+    fn announce_left(&mut self, player: PlayerId, cards: &[CardId]) {
+        let cards: Vec<CardId> = cards
+            .iter()
+            .copied()
+            .filter(|c| self.cards[c.0 as usize].made == Made::Card)
+            .collect();
+        if !cards.is_empty() {
+            self.trigger_on(Event::LeftGraveyard { player, cards });
+        }
+    }
+
+    /// Replenish's cards, put onto the battlefield together but taken out
+    /// of their graveyards one at a time as each enters: announced here,
+    /// one event for each owner's graveyard, before any has entered (CR
+    /// 603.2c, 603.10a). Each is taken out later as `announced_before`.
+    fn left_graveyard_together(&mut self, cards: &[CardId]) {
+        let mut by_owner: BTreeMap<PlayerId, Vec<CardId>> = BTreeMap::new();
+        for c in cards {
+            by_owner.entry(self.owner(*c)).or_default().push(*c);
+        }
+        for (player, cards) in by_owner {
+            self.announce_left(player, &cards);
         }
     }
 
@@ -7389,6 +7431,7 @@ mod cast;
 mod combat;
 mod decision;
 mod enter;
+mod graveyard;
 mod plan;
 mod resolve;
 mod triggers;

@@ -4239,6 +4239,24 @@ activated ability that names its token now run whole. Weapons Manufacturing's Mu
 now stop at their own leaves-the-battlefield trigger, Dáin Ironfoot at
 "when you do". The replay is unchanged.
 
+Then cards leaving a graveyard as a trigger event. Ark of Hunger's
+"Whenever one or more cards leave your graveyard" triggers once for each
+event, however many cards leave in it (CR 603.2c); Hologram Stalker's
+"Whenever a card leaves your graveyard" once for each card the filter
+matches, by the card's own characteristics. Both look back in time (CR
+603.10a): the event is announced as the cards leave, before they arrive
+anywhere, so a Spirit Mascot returned from the graveyard doesn't see
+itself leave. A token is no card (CR 108.2b), and the two targets of
+Fight On!'s "Return up to two target creature cards from your graveyard
+to your hand" leave together, as one event. Every way out of a graveyard
+goes through one type, which hands back the cards that left only for
+the game to announce, so a way out added later can't skip the event
+without clippy failing. **That ran 13 more cards, 2,057 of 3,825
+(53.8%), 1,756 of them whole (45.9%)**: Ark of Hunger, Spirit Mascot,
+Hologram Stalker, Kishla Skimmer and 9 more. Dredger's Insight stops at
+its milled cards and Along the Crooked Way at amass. The replay is
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

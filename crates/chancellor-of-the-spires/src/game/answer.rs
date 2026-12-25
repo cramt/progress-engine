@@ -972,9 +972,8 @@ impl Game {
             ) => {
                 self.commanders_moved.keep(|c| *c != card);
                 if *to_command {
-                    self.players[owner.0 as usize]
-                        .graveyard
-                        .keep(|c| *c != card);
+                    let left = self.players[owner.0 as usize].graveyard.take_card(card);
+                    self.left_graveyard(owner, left);
                     self.exile.keep(|c| *c != card);
                     self.command.push_back(card);
                 }
@@ -1567,8 +1566,10 @@ impl Game {
                     // CR 701.9a.
                     lower::PaidWith::Discard => self.discard(player, chosen),
                     lower::PaidWith::ExileFromGraveyard => {
-                        let p = &mut self.players[player.0 as usize];
-                        p.graveyard.keep(|c| !chosen.contains(c));
+                        let left = self.players[player.0 as usize]
+                            .graveyard
+                            .take(|c| chosen.contains(c));
+                        self.left_graveyard(player, left);
                         for c in chosen {
                             self.put_in_exile(*c);
                         }
@@ -1971,13 +1972,20 @@ impl Game {
                     .then_some(resume.object)
                     .flatten();
                 let mut from_hand = 0;
+                // Exiled together: the graveyard's cards leave as one event.
+                let left = self.players[whose.0 as usize].graveyard.take(|x| {
+                    taken
+                        .iter()
+                        .any(|(c, zone, _)| c == x && matches!(zone, In::Graveyard))
+                });
+                self.left_graveyard(whose, left);
                 for (c, zone, face) in taken {
                     if let Some(face) = face {
                         self.cards[c.0 as usize].face = face;
                     }
                     let player = &mut self.players[whose.0 as usize];
                     match zone {
-                        In::Graveyard => player.graveyard.keep(|x| *x != c),
+                        In::Graveyard => {}
                         In::Hand => {
                             player.hand.keep(|x| *x != c);
                             from_hand += 1;
@@ -2054,8 +2062,11 @@ impl Game {
                 if total < n {
                     return Err(Rejected::Illegal(answer));
                 }
+                let left = self.players[player.0 as usize]
+                    .graveyard
+                    .take(|g| cards.contains(g));
+                self.left_graveyard(player, left);
                 for c in cards {
-                    self.players[player.0 as usize].graveyard.keep(|g| g != c);
                     self.put_in_exile(*c);
                 }
                 self.follow(resume);

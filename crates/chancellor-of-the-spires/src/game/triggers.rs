@@ -1056,6 +1056,45 @@ impl Game {
                                 };
                             matches.then_some((None, None)).into_iter().collect()
                         }
+                        (
+                            TriggerEvent::LeftGraveyard { cards, at_once },
+                            Event::LeftGraveyard {
+                                player,
+                                cards: left,
+                            },
+                        ) if *player == chars.controller => {
+                            let mut matched = 0;
+                            for card in left {
+                                let matches = match self
+                                    .known(*card)
+                                    .and_then(|k| k.printed.as_ref())
+                                {
+                                    Some(c) => cards.matches(c),
+                                    // Any card at all asks nothing of it.
+                                    None if cards.0 == [crate::model::Filter::default()] => true,
+                                    None => {
+                                        self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                            Rejected::Refused {
+                                                card: self
+                                                    .face_name(*card)
+                                                    .unwrap_or("a card")
+                                                    .to_string(),
+                                                refusal: Unrunnable::new(
+                                                    "a card leaving a graveyard the engine can't read",
+                                                    "a card left a graveyard whose characteristics the \
+                                                     engine doesn't know, and a triggered ability asks \
+                                                     what kind of card it is",
+                                                ),
+                                            }
+                                        });
+                                        false
+                                    }
+                                };
+                                matched += u32::from(matches);
+                            }
+                            let times = if *at_once { matched.min(1) } else { matched };
+                            (0..times).map(|_| (None, None)).collect()
+                        }
                         (TriggerEvent::LosesLife(by), Event::LostLife { player, amount }) => {
                             let lost = match by {
                                 lower::CastBy::Anyone => true,

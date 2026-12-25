@@ -3304,10 +3304,12 @@ pub enum Effect {
         into: Slot,
     },
     /// Raise Dead's "Return target creature card from your graveyard to
-    /// your hand": the card targeted in that slot, if it is still there
-    /// (CR 608.2b), put into its owner's hand, who is the one following
-    /// the instruction.
-    FromGraveyardToHand(usize),
+    /// your hand", Fight On!'s "up to two target creature cards": the
+    /// cards targeted in those slots of one word "target", each if it is
+    /// still there (CR 608.2b), put into its owner's hand, who is the one
+    /// following the instruction. They leave the graveyard together (CR
+    /// 603.2c).
+    FromGraveyardToHand(Vec<usize>),
     /// Inspiration from Beyond's "return an instant or sorcery card from
     /// your graveyard to your hand", no target: the controller chooses
     /// one of the cards of their graveyard the filter matches as it
@@ -4804,6 +4806,13 @@ pub enum TriggerEvent {
     /// characteristics, once for each card (CR 701.9a, 603.2c), "that
     /// player" the one who discarded. Cycling discards too (CR 702.29a).
     Discards { by: CastBy, cards: CardFilter },
+    /// Ark of Hunger's "Whenever one or more cards leave your graveyard",
+    /// Along the Crooked Way's "Whenever a creature card leaves your
+    /// graveyard": cards the filter matches, by their own characteristics,
+    /// leave the graveyard of the ability's controller. Once for the event
+    /// if `at_once` ("one or more"), else once for each card (CR 603.2c),
+    /// looking back in time (CR 603.10a).
+    LeftGraveyard { cards: CardFilter, at_once: bool },
     /// "Whenever you cycle another card": a player `by` names cycles a
     /// card the filter matches, the discard paying the cost. With
     /// `Discards` in an "or" it is the one event (CR 702.29d).
@@ -6064,6 +6073,29 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             what,
             from: i::Zone::Battlefield,
         } if itself(what) => TriggerEvent::LeavesItself,
+        i::Event::Leaves {
+            what,
+            from: i::Zone::Graveyard(i::Player::You),
+        } => {
+            let at_once = match &what.quant {
+                Quant::AtLeast(i::Amount::N(1)) => true,
+                Quant::One => false,
+                other => return Err(format!("a trigger on {} leaving a graveyard", short(other))),
+            };
+            // `hand_card` reads no post.
+            if !what.filter.posts.is_empty() {
+                return Err(
+                    "a trigger on cards leaving a graveyard by more than their kind".into(),
+                );
+            }
+            TriggerEvent::LeftGraveyard {
+                cards: hand_card(&Objects {
+                    quant: Quant::One,
+                    filter: what.filter.clone(),
+                })?,
+                at_once,
+            }
+        }
         // "Whenever another artifact you control is put into a graveyard
         // from the battlefield": it dies (CR 700.4).
         i::Event::PutInto {
@@ -7797,11 +7829,9 @@ impl<'a> Scope<'a> {
                 ) {
                     return Err("target cards returned to a hand from a graveyard not yours".into());
                 }
-                return Ok(self
-                    .slots_of_word(spec, 0, k)
-                    .into_iter()
-                    .map(Effect::FromGraveyardToHand)
-                    .collect());
+                return Ok(vec![Effect::FromGraveyardToHand(
+                    self.slots_of_word(spec, 0, k),
+                )]);
             }
         }
         Ok(vec![match e {
@@ -8789,7 +8819,7 @@ impl<'a> Scope<'a> {
                         "a target card returned to a hand from a graveyard not yours".into(),
                     );
                 }
-                Effect::FromGraveyardToHand(slot)
+                Effect::FromGraveyardToHand(vec![slot])
             }
             // Replenish's "Return all enchantment cards from your graveyard
             // to the battlefield", read as "the number of" those cards is.
@@ -8899,11 +8929,11 @@ impl<'a> Scope<'a> {
                         "a target card returned to a hand from a graveyard not yours".into(),
                     );
                 }
-                Effect::FromGraveyardToHand(self.slot(if up_to {
+                Effect::FromGraveyardToHand(vec![self.slot(if up_to {
                     TargetSpec::UpToOne(Box::new(spec))
                 } else {
                     spec
-                }))
+                })])
             }
             i::Effect::Move {
                 what,
