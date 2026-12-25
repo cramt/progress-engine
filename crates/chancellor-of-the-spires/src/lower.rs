@@ -3081,6 +3081,10 @@ pub enum Check {
     /// Rapier Wit's "If it's your turn": its controller is the active
     /// player, the player whose turn it is (CR 102.1, 109.5).
     YourTurn,
+    /// Opus's "If five or more mana was spent to cast that spell": the
+    /// mana spent on the spell whose casting triggered the ability, the
+    /// trigger's amount, fixed once its total cost was paid (CR 601.2h).
+    ManaSpent(Count),
 }
 
 /// An end of a library a card is put on.
@@ -4768,12 +4772,16 @@ pub enum TriggerEvent {
     /// cast (CR 601.2a).
     /// With `nth`, Howling Moon's "their second spell each turn": only the
     /// spell that is its caster's `n`th this turn that `spells` matches.
+    /// With `spent`, the event's amount is the mana spent to cast the
+    /// spell (CR 601.2h), which its instructions read, and not its mana
+    /// value.
     Casts {
         by: CastBy,
         spells: CardFilter,
         targeting: Option<Filter>,
         from_graveyard: bool,
         nth: Option<NthSpell>,
+        spent: bool,
     },
     /// "Whenever a source you control deals damage to an opponent": a
     /// spell or permanent its controller controls deals damage to a
@@ -5116,6 +5124,11 @@ pub enum Intervening {
     /// the cards in the hand of the player the event names, the one whose
     /// step began (CR 603.4, 102.1). Only of a step's beginning.
     HandOf(Count),
+    /// "Whenever you cast a noncreature spell, if at least four mana was
+    /// spent to cast it": the mana spent on the spell cast, the event's
+    /// amount (CR 601.2h, 603.4). Only of a `TriggerEvent::Casts` whose
+    /// `spent` is set.
+    ManaSpent(Count),
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
@@ -5405,7 +5418,12 @@ pub fn triggered(
                 .enumerate()
                 .map(|(k, m)| {
                     let k = u8::try_from(k).expect("at most 16 modes");
-                    Ok((k, triggered(bind, trigger, m, limits)?.program))
+                    let mode = triggered(bind, trigger, m, limits)?;
+                    // The event's amount is the one the base records.
+                    if mode.event != base.event {
+                        return Err("a mode reading the mana spent on the spell cast".into());
+                    }
+                    Ok((k, mode.program))
                 })
                 .collect::<Result<_, String>>()?,
         );
@@ -5413,9 +5431,9 @@ pub fn triggered(
     }
     let past =
         matches!(trigger, i::Trigger::InterveningIf(_, c) if matches!(**c, i::Condition::Past(_)));
-    let (trigger, condition) = match trigger {
-        i::Trigger::InterveningIf(t, cond) => (&**t, Some(intervening(cond, bind)?)),
-        t => (t, None),
+    let (trigger, condition, intervening_if) = match trigger {
+        i::Trigger::InterveningIf(t, cond) => (&**t, Some(intervening(cond, bind)?), Some(&**cond)),
+        t => (t, None, None),
     };
     // "Whenever a Mountain you control enters": the object a `Let` binds.
     let bound = |o: &Objects| -> Objects {
@@ -5643,6 +5661,16 @@ pub fn triggered(
             scope.cast_spell = binder(what, bind);
         }
     }
+    if let Some(i::Condition::AmountIs {
+        n: i::Amount::ManaSpentToCast(o),
+        ..
+    }) = intervening_if
+    {
+        if !scope.is_cast_spell(o) {
+            return Err("an intervening if of the mana spent on other than the spell cast".into());
+        }
+        scope.reads_spent.set(true);
+    }
     scope.in_exile = condition == Some(Intervening::Exiled);
     scope.own_death = own_death;
     // A card in exile is no permanent, so what its filter would read of
@@ -5676,6 +5704,18 @@ pub fn triggered(
         return Err("a trigger in exile doing other than entering attacking".into());
     }
     scope.program.effects = lowered;
+    // The trigger holds one amount of its event, so "that spell's mana
+    // value" and "the mana spent to cast it" can't both be read.
+    let mut event = event;
+    if scope.reads_spent.get() {
+        if scope.reads_mana_value.get() {
+            return Err("a cast trigger reading both the mana value and the mana spent".into());
+        }
+        let TriggerEvent::Casts { spent, .. } = &mut event else {
+            unreachable!("only a cast trigger has a spell cast whose mana spent is read");
+        };
+        *spent = true;
+    }
     let triggered = Triggered {
         event,
         program: scope.program,
@@ -6199,6 +6239,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 targeting,
                 from_graveyard,
                 nth,
+                spent: false,
             }
         }
         _ => return Err(format!("Trigger::When(Event::{})", short(e))),
@@ -6379,6 +6420,15 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     } = cond
     {
         return Ok(Intervening::HandOf(count_of(*op, *n)?));
+    }
+    // Of the spell cast only: `triggered` refuses it of any other event.
+    if let i::Condition::AmountIs {
+        n: i::Amount::ManaSpentToCast(_),
+        op,
+        value: i::Amount::N(v),
+    } = cond
+    {
+        return Ok(Intervening::ManaSpent(count_of(*op, *v)?));
     }
     let i::Condition::YouControl(o) = cond else {
         return Err(format!("an intervening if of {}", short(cond)));
@@ -6673,6 +6723,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                 targeting: None,
                 from_graveyard: false,
                 nth: None,
+                spent: false,
             },
             program: Program {
                 targets: Vec::new(),
@@ -6781,6 +6832,10 @@ struct Scope<'a> {
     triggering: Option<usize>,
     /// The binder of the spell whose casting is the trigger event.
     cast_spell: Option<usize>,
+    /// Whether the instructions read the mana spent to cast that spell,
+    /// or its mana value: the trigger records only one as its amount.
+    reads_spent: std::cell::Cell<bool>,
+    reads_mana_value: std::cell::Cell<bool>,
     program: Program,
     /// The `With` binders in scope, outermost first: the slot each binds,
     /// or `None` for one nothing the engine runs reads.
@@ -6880,6 +6935,8 @@ impl<'a> Scope<'a> {
             event_object: None,
             triggering: None,
             cast_spell: None,
+            reads_spent: std::cell::Cell::new(false),
+            reads_mana_value: std::cell::Cell::new(false),
             program: Program::default(),
             withs: Vec::new(),
             slots: 0,
@@ -7006,6 +7063,39 @@ impl<'a> Scope<'a> {
                 self.bind.len().checked_sub(1 + i)
             }
             _ => None,
+        }
+    }
+
+    /// Whether a reference names the spell whose casting is the trigger
+    /// event, "that spell" or "it", saying nothing more of it.
+    fn is_cast_spell(&self, o: &Objects) -> bool {
+        let Some(b) = self.cast_spell.filter(|b| self.let_binder(o) == Some(*b)) else {
+            return false;
+        };
+        // "That spell": its noun, the binder's.
+        let that_spell = o.filter
+            == i::Filter {
+                kind: self.bind[b].filter.kind.clone(),
+                ..i::Filter::default()
+            };
+        that_spell || self.restates(o)
+    }
+
+    /// What an "if" or an "instead" asks as it is followed (`check`), and
+    /// Opus's "if five or more mana was spent to cast that spell" of the
+    /// spell cast, which the trigger then records (`reads_spent`).
+    fn check(&self, cond: &i::Condition) -> Option<Check> {
+        match cond {
+            i::Condition::AmountIs {
+                n: i::Amount::ManaSpentToCast(o),
+                op,
+                value: i::Amount::N(v),
+            } if self.is_cast_spell(o) => {
+                let count = count_of(*op, *v).ok()?;
+                self.reads_spent.set(true);
+                Some(Check::ManaSpent(count))
+            }
+            c => check(c),
         }
     }
 
@@ -9645,6 +9735,7 @@ impl<'a> Scope<'a> {
                     i::Amount::ManaValueOf(o)
                         if self.cast_spell.is_some() && self.let_binder(o) == self.cast_spell =>
                     {
+                        self.reads_mana_value.set(true);
                         Amount::CastSpellManaValue
                     }
                     i::Amount::Greatest {
@@ -10520,6 +10611,46 @@ impl<'a> Scope<'a> {
                     return Err("a target chosen only if the gift was promised".into());
                 }
                 Effect::Gifted { then }
+            }
+            // Opus's "If five or more mana was spent to cast that spell",
+            // and Muse Seeker's "unless" of it: the trigger's record of
+            // the spell cast, not an amount the game still has.
+            i::Effect::If { cond, then, .. }
+                if matches!(
+                    cond,
+                    i::Condition::AmountIs {
+                        n: i::Amount::ManaSpentToCast(_),
+                        ..
+                    }
+                ) =>
+            {
+                Effect::IfCheck {
+                    check: self
+                        .check(cond)
+                        .ok_or("an if of the mana spent on other than the spell cast")?,
+                    holds: true,
+                    then: self.effects(then)?,
+                }
+            }
+            i::Effect::If {
+                cond: i::Condition::Not(c),
+                then,
+                ..
+            } if matches!(
+                &**c,
+                i::Condition::AmountIs {
+                    n: i::Amount::ManaSpentToCast(_),
+                    ..
+                }
+            ) =>
+            {
+                Effect::IfCheck {
+                    check: self
+                        .check(c)
+                        .ok_or("an if of the mana spent on other than the spell cast")?,
+                    holds: false,
+                    then: self.effects(then)?,
+                }
             }
             // "If there are four or more chorus counters on ~", "if its
             // toughness is less than or equal to the number of cards in
@@ -12096,7 +12227,7 @@ impl<'a> Scope<'a> {
             // the state-based actions after the spell resolves (CR 704.3),
             // so only damage is lowered so.
             if let Some(i::Effect::Instead { cond, then }) = effects.get(k + 1) {
-                if let Some(check) = check(cond) {
+                if let Some(check) = self.check(cond) {
                     let replaced = self.effect(&effects[k])?;
                     // Asked twice, once for each, which is one answer only
                     // while the first can't change it: no instruction of a

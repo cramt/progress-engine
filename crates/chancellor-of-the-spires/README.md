@@ -4148,6 +4148,29 @@ Rayblade Trooper, which carry warp or an activated ability. Dai Li
 Agents's count of "creatures you control with +1/+1 counters on them"
 stays refused. The replay is unchanged.
 
+Then the mana spent to cast a spell: the game records it as the spell's
+total cost is paid (CR 601.2h), from nothing as the spell is put on the
+stack, and convoke and delve, paying "rather than pay that mana" (CR
+702.51a, 702.66a), add none. A cast trigger that reads it records it as
+the ability triggers, its cost paid before it became cast (CR 601.2i),
+so a spell countered or resolved before the ability does still counts.
+Opus's "If five or more mana was spent to cast that spell, … instead"
+(Thunderdrum Soloist, Tackle Artist), Muse Seeker's "unless five or more
+mana was spent to cast that spell", and the intervening "if at least
+four mana was spent to cast it" (Prompto Argentum, Ultros, Obnoxious
+Octopus, CR 603.4) read it, never the spell's mana value: with Thalia,
+Guardian of Thraben out, Worn Powerstone spends four. A trigger holds
+one amount of its event, so one reading both the mana value and the
+mana spent is refused, and so is the mana spent of anything but the spell
+whose casting triggered it. **That ran 14 more cards, 2,018 of 3,825
+(52.8%), 1,710 of them whole (44.7%)**: Deluge Virtuoso, Elemental
+Mascot, Exhibition Tidecaller, Expressive Firedancer, Molten-Core
+Maestro, Muse Seeker, Prompto Argentum, Sahagin, Spectacular Skywhale,
+Tackle Artist, Thunderdrum Soloist and Ultros, Obnoxious Octopus, whole,
+and Blazing Bomb and The Prima Vista, which carry an activated ability
+and crew. Tellah, Great Sage's "it deals that much damage" and
+Colorstorm Stallion's copy of itself stay refused. The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

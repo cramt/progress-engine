@@ -290,6 +290,7 @@ impl Game {
                             sc,
                             at.triggering,
                             at.player,
+                            at.amount,
                             &all,
                         )
                     })
@@ -4033,6 +4034,13 @@ impl Game {
                             count.holds(self.player(p).graveyard.len() as u32)
                         }
                         lower::Check::YourTurn => self.active == p,
+                        lower::Check::ManaSpent(count) => match at.amount {
+                            Some(n) => count.holds(n),
+                            None => {
+                                self.refuse_reading(&at, "mana spent to cast the spell");
+                                false
+                            }
+                        },
                         lower::Check::CastFromGraveyard => match at.what {
                             Instructions::Spell { from_graveyard, .. } => from_graveyard,
                             _ => {

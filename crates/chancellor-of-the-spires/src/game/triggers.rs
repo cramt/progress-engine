@@ -1086,6 +1086,7 @@ impl Game {
                                 targeting,
                                 from_graveyard,
                                 nth,
+                                spent,
                             },
                             Event::Cast { card, controller },
                         ) => {
@@ -1171,14 +1172,39 @@ impl Game {
                                         == nth.n as usize
                                 })
                             };
-                            (caster
+                            // CR 601.2h, 601.2i: its total cost paid
+                            // before it became cast, so what was spent on
+                            // it is fixed as the ability triggers.
+                            let spent_on = || match self.mana_spent.get(card) {
+                                Some(n) => Some(*n),
+                                None => {
+                                    self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                        Rejected::Refused {
+                                            card: self.face_name(*card).unwrap_or("a spell").to_string(),
+                                            refusal: Unrunnable::new(
+                                                "a spell cast that isn't on the stack",
+                                                "a spell was cast that the stack doesn't hold, and a \
+                                                 triggered ability asks the mana spent to cast it",
+                                            ),
+                                        }
+                                    });
+                                    None
+                                }
+                            };
+                            let fires = caster
                                 && mana_value.is_some()
                                 && counted()
                                 && targeting.as_ref().is_none_or(targets)
-                                && (!from_graveyard || from()))
-                            .then_some((None, mana_value))
-                            .into_iter()
-                            .collect()
+                                && (!from_graveyard || from());
+                            let amount = if *spent && fires {
+                                spent_on()
+                            } else {
+                                mana_value
+                            };
+                            (fires && amount.is_some())
+                                .then_some((None, amount))
+                                .into_iter()
+                                .collect()
                         }
                         (TriggerEvent::Blocks(f), Event::Blocked { blockers, .. }) => blockers
                             .iter()
@@ -1231,14 +1257,14 @@ impl Game {
                     Some(lower::During::NotYourTurn) => self.active() != chars.controller,
                 };
                 // CR 603.4: an intervening "if" checked as it triggers.
-                let objects = objects.into_iter().filter(|(triggering, _)| {
+                let objects = objects.into_iter().filter(|(triggering, amount)| {
                     in_turn
                         && t.condition.as_ref().is_none_or(|c| {
                             let named = match player {
                                 Some(EventPlayer::Is(q)) => Some(q),
                                 _ => None,
                             };
-                            self.intervening(c, *src, chars, *triggering, named, &all)
+                            self.intervening(c, *src, chars, *triggering, named, *amount, &all)
                         })
                 });
                 for (triggering, amount) in objects {
@@ -1393,10 +1419,9 @@ impl Game {
                         }
                         // CR 603.4: its intervening "if" read as it triggers,
                         // from the source as it last existed.
-                        if t.condition
-                            .as_ref()
-                            .is_none_or(|c| self.intervening(c, x, &l.chars, None, None, &all))
-                        {
+                        if t.condition.as_ref().is_none_or(|c| {
+                            self.intervening(c, x, &l.chars, None, None, None, &all)
+                        }) {
                             triggered.push(Pending {
                                 source: l.card,
                                 object: Some(x),
@@ -1779,6 +1804,9 @@ impl Game {
     /// less the object the event names when it says "other"; or the source
     /// having come under its controller's control since their last upkeep
     /// began, which is their previous turn's (CR 702.30a).
+    // The object, player and amount are each what the event named, read
+    // apart at each caller: Pending's, Resuming's, a leaving's.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn intervening(
         &self,
         c: &lower::Intervening,
@@ -1786,6 +1814,7 @@ impl Game {
         source_chars: &Chars,
         triggering: Option<ObjectId>,
         player: Option<PlayerId>,
+        amount: Option<u32>,
         all: &BTreeMap<ObjectId, Chars>,
     ) -> bool {
         let (control, excluding, different_names) = match c {
@@ -1845,6 +1874,14 @@ impl Game {
                     unreachable!("a step's beginning names the player whose turn it is")
                 };
                 return count.holds(self.player(q).hand.len() as u32);
+            }
+            // Lowered only of a spell cast whose mana spent the trigger
+            // records as its amount.
+            lower::Intervening::ManaSpent(count) => {
+                let Some(n) = amount else {
+                    unreachable!("a cast trigger reading the mana spent records it")
+                };
+                return count.holds(n);
             }
             lower::Intervening::ArrivedSinceLastUpkeep => {
                 let last = self.player(source_chars.controller).last_turn;

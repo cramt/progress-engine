@@ -212,6 +212,11 @@ impl Game {
                         self.give_priority(player, 0);
                     }
                     (Payment::Spend(spent), Paying::Spell { from_command, .. }) => {
+                        *self
+                            .mana_spent
+                            .get_mut(&spell)
+                            .expect("a spell is on the stack as it is paid for (CR 601.2a)") +=
+                            spent.total();
                         self.spend_toward(player, spell, paying, spent);
                         if from_command {
                             *self.commander_casts.entry(spell).or_insert(0) += 1;

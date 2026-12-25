@@ -3682,6 +3682,10 @@ pub struct Game {
     /// uncounterable (CR 106.6, Cavern of Souls). A card put on the stack
     /// is a new object (CR 400.7) and leaves it.
     spent_uncounterable: OrdSet<CardId>,
+    /// The mana spent to cast each spell, at its card's last cast (CR 601.2h),
+    /// which a trigger on its casting records. Convoke and delve pay "rather
+    /// than pay that mana" (CR 702.51a, 702.66a), spending none.
+    mana_spent: OrdMap<CardId, u32>,
     /// The permanents a loyalty ability of was activated this turn (CR
     /// 606.3), each of its object (CR 400.7).
     loyal: OrdSet<ObjectId>,
@@ -4022,6 +4026,7 @@ impl Game {
             triggered_once: OrdSet::new(),
             resolved_this_turn: OrdMap::new(),
             spent_uncounterable: OrdSet::new(),
+            mana_spent: OrdMap::new(),
             loyal: OrdSet::new(),
             activated_once: OrdSet::new(),
             exile: Vector::new(),

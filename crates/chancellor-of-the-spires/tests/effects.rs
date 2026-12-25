@@ -235,6 +235,31 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             Some(pt(1, 1)),
         ),
+        // A cast trigger reading both the mana value of the spell cast and
+        // the mana spent to cast it, which its one amount can't hold.
+        "Test Two Reads" => (
+            "Creature — Human",
+            "{0}",
+            "Whenever you cast a noncreature spell, create an X/X blue Shark creature token with flying, where X is that spell's mana value. If five or more mana was spent to cast that spell, draw a card.",
+            vec![Color::Blue],
+            Some(pt(1, 1)),
+        ),
+        // The mana spent read in one mode of a modal cast trigger.
+        "Test Spent Mode" => (
+            "Creature — Human",
+            "{0}",
+            "Whenever you cast an instant or sorcery spell, choose one —\n• You gain 1 life.\n• If five or more mana was spent to cast that spell, draw a card.",
+            vec![Color::Blue],
+            Some(pt(1, 1)),
+        ),
+        // The mana spent to cast a permanent that entered, no spell cast.
+        "Test Spent Entry" => (
+            "Creature — Human",
+            "{0}",
+            "Whenever another creature you control enters, if at least four mana was spent to cast it, draw a card.",
+            vec![Color::Blue],
+            Some(pt(1, 1)),
+        ),
         // Graveyard Warden's lock over land cards.
         "Test Land Warden" => (
             "Enchantment",
@@ -4850,6 +4875,212 @@ fn prowess_triggers_on_a_noncreature_spell() {
     assert_eq!(pt_of(&game, spear), pt(2, 3));
     resolve(&mut game);
     assert_eq!(game.player(THEM).life(), 17);
+}
+
+/// CR 601.2h, 608.2c: Thunderdrum Soloist's "this creature deals 1 damage
+/// to each opponent. If five or more mana was spent to cast that spell,
+/// this creature deals 3 damage to each opponent instead". Lightning Bolt,
+/// one mana spent, triggers the 1; Lava Axe, five, the 3 alone.
+#[test]
+fn thunderdrum_soloist_deals_three_instead_for_five_mana_spent() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Thunderdrum Soloist", 5),
+            ("Lightning Bolt", 5),
+            ("Lava Axe", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 4),
+            ("Thunderdrum Soloist", 1),
+            ("Lightning Bolt", 1),
+            ("Lava Axe", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Thunderdrum Soloist", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    assert_eq!(game.stack().len(), 2);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 16);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    if in_hand(&game, ME, "Mountain").is_none() {
+        panic!("no fifth Mountain drawn");
+    }
+    play(&mut game, "Mountain");
+    cast(&mut game, "Lava Axe", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 13);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 8);
+}
+
+/// CR 601.2f, 601.2h, 603.4: Prompto Argentum's "Whenever you cast a
+/// noncreature spell, if at least four mana was spent to cast it, create
+/// a Treasure token" reads the mana spent, not the mana value. With their
+/// Thalia, Guardian of Thraben's "Noncreature spells cost {1} more",
+/// Lightning Bolt spends two and makes none; Worn Powerstone, of mana
+/// value 3, spends four and makes one.
+#[test]
+fn prompto_argentum_counts_the_mana_spent_not_the_mana_value() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 36),
+            ("Prompto Argentum", 8),
+            ("Lightning Bolt", 8),
+            ("Worn Powerstone", 8),
+        ],
+        &[("Plains", 40), ("Thalia, Guardian of Thraben", 20)],
+        &[
+            ("Mountain", 4),
+            ("Prompto Argentum", 1),
+            ("Lightning Bolt", 1),
+            ("Worn Powerstone", 1),
+        ],
+        &[("Plains", 2), ("Thalia, Guardian of Thraben", 1)],
+    );
+    let treasures = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| {
+                game.card(p.card)
+                    .is_some_and(|t| t.name == "Treasure Token")
+            })
+            .count()
+    };
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Prompto Argentum", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Thalia, Guardian of Thraben", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Thalia, Guardian of Thraben").is_some());
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    assert_eq!(game.stack().len(), 1, "two mana spent triggers nothing");
+    resolve(&mut game);
+    assert_eq!(treasures(&game), 0);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Worn Powerstone", None);
+    assert_eq!(game.stack().len(), 2);
+    resolve(&mut game);
+    assert_eq!(treasures(&game), 1);
+}
+
+/// CR 601.2h, 608.2c: Muse Seeker's "draw a card. Then discard a card
+/// unless five or more mana was spent to cast that spell": after Lightning
+/// Bolt, one mana, I discard; after Lava Axe, five, I don't.
+#[test]
+fn muse_seeker_discards_unless_five_mana_was_spent() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Island", 5),
+            ("Muse Seeker", 5),
+            ("Lightning Bolt", 5),
+            ("Lava Axe", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 1),
+            ("Mountain", 3),
+            ("Muse Seeker", 1),
+            ("Lightning Bolt", 1),
+            ("Lava Axe", 1),
+        ],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Muse Seeker", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Player(THEM)]),
+    );
+    let hand = game.player(ME).hand().len();
+    let d = resolve(&mut game);
+    let Decision::Discard {
+        count: 1, hand: h, ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    // Not the Lava Axe, nor a land the fifth turn needs if I can help it.
+    let kept = |c: &CardId, keep: &[&str]| {
+        game.card(*c)
+            .is_some_and(|t| keep.contains(&t.name.as_str()))
+    };
+    let pick = h
+        .iter()
+        .find(|c| !kept(c, &["Lava Axe", "Mountain", "Island"]))
+        .or_else(|| h.iter().find(|c| !kept(c, &["Lava Axe"])))
+        .copied()
+        .expect("a card to discard");
+    step(&mut game, Answer::Discard(vec![pick]));
+    assert_eq!(game.player(ME).hand().len(), hand);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    if in_hand(&game, ME, "Mountain").is_none() {
+        panic!("no fifth land drawn");
+    }
+    play(&mut game, "Mountain");
+    cast(&mut game, "Lava Axe", Some(vec![Target::Player(THEM)]));
+    let hand = game.player(ME).hand().len();
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// The trigger records one amount of the spell cast: one reading both its
+/// mana value and the mana spent on it, one reading the mana spent in a
+/// mode alone, and one reading it of a creature that entered, no spell
+/// cast, are refused.
+#[test]
+fn the_mana_spent_read_beside_the_mana_value_or_of_no_cast_is_refused() {
+    let node = |name| Game::reads(&card(name)).0.expect("refused").node;
+    assert_eq!(
+        node("Test Two Reads"),
+        "a cast trigger reading both the mana value and the mana spent"
+    );
+    assert_eq!(
+        node("Test Spent Mode"),
+        "a mode reading the mana spent on the spell cast"
+    );
+    assert_eq!(
+        node("Test Spent Entry"),
+        "an intervening if of the mana spent on other than the spell cast"
+    );
 }
 
 /// CR 603.2: Brineborn Cutthroat's "Whenever you cast a spell during an
