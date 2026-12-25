@@ -11311,12 +11311,15 @@ mod round_nine_d {
             "{v}"
         );
         // Near miss: a one-turn redirection (Bodyguard-style "this turn") is
-        // an effect with a duration, not this static.
+        // an effect with a duration, not this static ([redirect-this-turn]).
         let c = trees_of(
             "Instant",
             "All damage that would be dealt to target creature this turn is dealt to you instead.",
         );
-        assert!(!c.contains("RedirectDamage"), "{c}");
+        assert!(
+            !c.contains("Static(") && c.contains("During { dur: ThisTurn"),
+            "{c}"
+        );
     }
 
     #[test]
@@ -16178,5 +16181,41 @@ mod round_b136 {
             "{2}{R}{W}: The next time combat damage would be dealt to this creature this turn, that damage is dealt to any target instead.",
         );
         assert!(!b.contains("NextTime { event: DealsDamageTo"), "{b}");
+    }
+
+    #[test]
+    fn all_damage_this_turn_is_redirected_for_the_turn() {
+        // Sivvi's Valor, Kjeldoran Royal Guard, Kor Chant
+        // ([redirect-this-turn]).
+        let a = trees(
+            "Instant",
+            "All damage that would be dealt to target creature this turn is dealt to you instead.",
+        );
+        assert!(
+            a.contains("During { dur: ThisTurn, then: [Replacement { event: DealsDamageTo {")
+                && a.contains("instead: [RedirectDamage([Player(You)])]"),
+            "{a}"
+        );
+        let b = trees(
+            "Creature — Human Soldier",
+            "{T}: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead.",
+        );
+        assert!(
+            b.contains("Replacement { event: DealsCombatDamageTo {"),
+            "{b}"
+        );
+        let c = trees(
+            "Instant",
+            "All damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead.",
+        );
+        assert!(c.contains("During { dur: ThisTurn"), "{c}");
+        // Near miss: with no duration a spell's redirect lasts until the
+        // end of the game (CR 611.2a), which is not this arm's; it needs
+        // "this turn".
+        let d = trees(
+            "Instant",
+            "All damage that would be dealt to target creature is dealt to you instead.",
+        );
+        assert!(!d.contains("During"), "{d}");
     }
 }

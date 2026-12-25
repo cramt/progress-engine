@@ -757,7 +757,7 @@ face: Reverberation
 type: Instant
 cost: {2}{U}{U}
 > All damage that would be dealt this turn by target sorcery spell is dealt to that spell's controller instead.
-= BROKE at "turn" after: all damage that would be dealt this
+= BROKE at "by" after: all damage that would be dealt this turn
 
 ## Rift Elemental
 face: Rift Elemental

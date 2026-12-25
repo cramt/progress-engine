@@ -759,7 +759,7 @@ face: Palisade Giant
 type: Creature — Giant Soldier
 cost: {4}{W}{W}
 > All damage that would be dealt to you and other permanents you control is dealt to this creature instead.
-= BROKE at "is" after: all damage that would be dealt to you and other permanents you control
+= Static([Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [[State(Other)]], kind: Some(Permanent), posts: [Controller(You)], or: None } })] }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }])
 
 ## Panicked Bystander // Cackling Culprit
 face: Panicked Bystander

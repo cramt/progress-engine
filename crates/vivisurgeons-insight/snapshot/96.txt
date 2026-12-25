@@ -1000,7 +1000,7 @@ face: Turn the Tables
 type: Instant
 cost: {3}{W}{W}
 > All combat damage that would be dealt to you this turn is dealt to target attacking creature instead.
-= BROKE at "to" after: all combat damage that would be dealt
+= Spell([During { dur: ThisTurn, then: [Replacement { event: DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: Player(You) }, instead: [RedirectDamage([Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } })])] }] }])
 
 ## Two-Headed Cerberus
 face: Two-Headed Cerberus

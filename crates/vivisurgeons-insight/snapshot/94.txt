@@ -549,7 +549,7 @@ face: Kor Dirge
 type: Instant
 cost: {2}{B}
 > All damage that would be dealt this turn to target creature you control by a source of your choice is dealt to another target creature instead.
-= BROKE at "turn" after: all damage that would be dealt this
+= Spell([During { dur: ThisTurn, then: [Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }, instead: [RedirectDamage([Objects(Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])] }] }])
 
 ## Krang, Utrom Warlord
 face: Krang, Utrom Warlord

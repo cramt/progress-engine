@@ -399,6 +399,26 @@ pub fn redirect_said_as_if(o: &mut Out, all: Out, if_would: Out) {
     alt(o, vec![all, if_would]);
 }
 
+/// [redirect-this-turn]: "all damage that would be dealt this turn to
+/// target creature" (Kor Chant), "… to you this turn by target unblocked
+/// creature" (Mirror Strike) and "… to you by unblocked creatures this
+/// turn" (Kjeldoran Royal Guard): the duration bounds the whole effect
+/// wherever English puts it.
+pub fn duration_around_by(o: &mut Out, dur: Out, to: Out, by: Option<Out>) {
+    let by = by.unwrap_or_default();
+    let seq = |parts: [&Out; 3]| {
+        out(|o| {
+            for p in parts {
+                o.add(p.clone());
+            }
+        })
+    };
+    let first = seq([&dur, &to, &by]);
+    let middle = seq([&to, &dur, &by]);
+    let last = seq([&to, &by, &dur]);
+    alt(o, vec![first, middle, last]);
+}
+
 /// [dealt-excess-damage]: "X is dealt excess damage" and "excess damage is
 /// dealt to X" (Rhino's Rampage) are one event, said either way.
 pub fn excess_damage_dealt_to(o: &mut Out, dealt: Out, passive: Out) {

@@ -539,7 +539,7 @@ face: Mirror Strike
 type: Instant
 cost: {3}{W}
 > All combat damage that would be dealt to you this turn by target unblocked creature is dealt to its controller instead.
-= BROKE at "to" after: all combat damage that would be dealt
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Unblocked), Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([During { dur: ThisTurn, then: [Replacement { event: DealsCombatDamageTo { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Player(You) }, instead: [RedirectDamage([Player(ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))])] }] }]) }
 
 ## Myojin of Cleansing Fire
 face: Myojin of Cleansing Fire

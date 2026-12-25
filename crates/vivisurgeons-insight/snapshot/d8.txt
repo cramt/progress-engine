@@ -393,7 +393,7 @@ face: Gideon's Sacrifice
 type: Instant
 cost: {W}
 > Choose a creature or planeswalker you control. All damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead (if it's still on the battlefield).
-= BROKE at "that" after: choose a creature or planeswalker you control . all damage
+= Spell([With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), During { dur: ThisTurn, then: [Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Player(You), Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } })] }, instead: [RedirectDamage([Objects(Objects { quant: Bound(2) /* chosen */, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Chosen)], or: None } })])] }] }] }])
 
 ## Gisa's Bidding
 face: Gisa's Bidding

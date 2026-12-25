@@ -534,7 +534,7 @@ face: Heroic Sacrifice
 type: Instant
 cost: {1}{W}
 > Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead (if it's still on the battlefield). When that creature dies this turn, put its counters on up to one target creature you control and draw a card.
-= BROKE at "that" after: choose target creature you control . until end of turn , all damage
+= BROKE at "is" after: choose target creature you control . until end of turn , all damage that would be dealt to you and creatures you control
 
 ## Hogaak, Arisen Necropolis
 face: Hogaak, Arisen Necropolis

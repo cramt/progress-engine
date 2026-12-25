@@ -879,7 +879,7 @@ face: Shimian Night Stalker
 type: Creature — Nightstalker
 cost: {3}{B}{B}
 > {B}, {T}: All damage that would be dealt to you this turn by target attacking creature is dealt to this creature instead.
-= BROKE at "that" after: {B} , {T} : all damage
+= Activated { cost: [Mana(Mana(["B"])), Tap], effect: [During { dur: ThisTurn, then: [Replacement { event: DealsDamageTo { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, to: [Player(You)] }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }] }], limits: [] }
 
 ## Shrouded Serpent
 face: Shrouded Serpent

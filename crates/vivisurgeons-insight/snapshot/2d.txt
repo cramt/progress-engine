@@ -731,7 +731,7 @@ face: Oracle's Attendants
 type: Creature — Human Soldier
 cost: {3}{W}
 > {T}: All damage that would be dealt to target creature this turn by a source of your choice is dealt to this creature instead.
-= BROKE at "that" after: {T} : all damage
+= Activated { cost: [Tap], effect: [During { dur: ThisTurn, then: [Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }] }], limits: [] }
 
 ## Phyrexian Ironworks
 face: Phyrexian Ironworks

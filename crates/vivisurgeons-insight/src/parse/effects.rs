@@ -1259,6 +1259,50 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.word("instead")?;
             Some(Effect::RedirectNext { n, from, dur, to })
         },
+        // "All damage that would be dealt to target creature this turn is
+        // dealt to you instead" (Sivvi's Valor), "All combat damage that
+        // would be dealt to you by unblocked creatures this turn is dealt
+        // to this creature instead" (Kjeldoran Royal Guard): a one-shot
+        // effect that makes [damage-redirected]'s replacement for the
+        // turn ([redirect-this-turn]). Only with the duration; without one
+        // it is the static.
+        |p| {
+            p.word("all")?;
+            let combat = p.attempt(|p| p.word("combat")).is_some();
+            p.words("damage that would be dealt")?;
+            // "dealt this turn to target creature you control" (Kor Chant).
+            let first = p.attempt(duration);
+            p.word("to")?;
+            let from = recipients(p)?;
+            // "all damage that would be dealt to it this turn" (Karona's
+            // Zealot): a replacement binds the objects its own event says
+            // ([replacement-binds-event]), so a bare "it" there would point
+            // at the event's source, not at the creature; left unread.
+            if from.iter().any(|r| matches!(r.objects(), Some(o) if matches!(o.quant, Quant::Unresolved(_)))) {
+                return None;
+            }
+            let early = if first.is_none() { p.attempt(duration) } else { None };
+            let by = p.attempt(|p| { p.word("by")?; objects(p) });
+            let late = if first.is_none() && early.is_none() && by.is_some() { p.attempt(duration) } else { None };
+            let dur = first.or(early).or(late)?;
+            if dur != Duration::ThisTurn {
+                return None;
+            }
+            p.words("is dealt to")?;
+            let new = recipients(p)?;
+            p.word("instead")?;
+            let what = by.unwrap_or_else(|| Objects { quant: Quant::One, filter: Filter { kind: Some(Noun::Source), ..Filter::default() } });
+            let event = if combat {
+                let [to] = <[Recipient; 1]>::try_from(from).ok()?;
+                Event::DealsCombatDamageTo { what, to }
+            } else {
+                Event::DealsDamageTo { what, to: from }
+            };
+            Some(Effect::During {
+                dur,
+                then: vec![Effect::Replacement { event: Box::new(event), instead: vec![Effect::RedirectDamage(new)] }],
+            })
+        },
         |p| {
             let what = objects(p)?;
             p.verb("become")?;
@@ -3926,6 +3970,11 @@ pub(super) fn recipients(p: &mut P) -> Option<Vec<Recipient>> {
             Some(w) => matches!(
                 w,
                 "and" | "then" | "equal" | "where" | "for" | "this" | "instead" | "unless" | "if"
+                    // "All damage that would be dealt to you and other
+                    // permanents you control is dealt to this creature
+                    // instead" (Ancient Adamantoise): the passive's verb
+                    // after the whole list ([redirect-this-turn]).
+                    | "is"
             ),
         };
         ok.then_some(r)

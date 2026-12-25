@@ -9952,6 +9952,51 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 clauses(o, then, cx);
             }
         }
+        // [redirect-this-turn]: "All damage that would be dealt to target
+        // creature this turn is dealt to you instead" (Sivvi's Valor).
+        Effect::During {
+            dur: td @ Duration::ThisTurn,
+            then,
+        } if matches!(
+            &then[..],
+            [Effect::Replacement { event, instead }]
+                if matches!(**event, Event::DealsDamageTo { .. } | Event::DealsCombatDamageTo { .. })
+                    && matches!(&instead[..], [Effect::RedirectDamage(_)])
+        ) =>
+        {
+            if let [Effect::Replacement { event, instead }] = &then[..] {
+                let (what, combat, from) = match &**event {
+                    Event::DealsDamageTo { what, to } => (what, false, out(|o| recipients(o, to))),
+                    Event::DealsCombatDamageTo { what, to } => {
+                        (what, true, out(|o| recipients(o, std::slice::from_ref(to))))
+                    }
+                    _ => unreachable!(),
+                };
+                let [Effect::RedirectDamage(new)] = &instead[..] else {
+                    unreachable!()
+                };
+                o.w("all");
+                if combat {
+                    o.w("combat");
+                }
+                o.w("damage that would be dealt");
+                let to = out(|o| {
+                    o.w("to");
+                    o.add(from);
+                });
+                let d = out(|o| dur(o, td));
+                let by = (*what != a_source()).then(|| {
+                    out(|o| {
+                        o.w("by");
+                        objects(o, what);
+                    })
+                });
+                syn::duration_around_by(o, d, to, by);
+                o.w("is dealt to");
+                recipients(o, new);
+                o.w("instead");
+            }
+        }
         Effect::During {
             dur: td @ (Duration::ThisTurn | Duration::ThisCombat),
             then,

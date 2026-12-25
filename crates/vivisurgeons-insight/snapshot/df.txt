@@ -493,7 +493,7 @@ face: Kjeldoran Royal Guard
 type: Creature — Human Soldier
 cost: {3}{W}{W}
 > {T}: All combat damage that would be dealt to you by unblocked creatures this turn is dealt to this creature instead.
-= BROKE at "damage" after: {T} : all combat
+= Activated { cost: [Tap], effect: [During { dur: ThisTurn, then: [Replacement { event: DealsCombatDamageTo { what: Objects { quant: Plural, filter: Filter { alts: [[State(Unblocked), Type("creature")]], kind: None, posts: [], or: None } }, to: Player(You) }, instead: [RedirectDamage([Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }] }], limits: [] }
 
 ## Knowledge and Power
 face: Knowledge and Power

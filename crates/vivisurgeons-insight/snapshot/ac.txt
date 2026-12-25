@@ -991,7 +991,7 @@ cost: {2}{W}
 > If you control a Plains, you may tap an untapped creature you control rather than pay this spell's mana cost.
 > All damage that would be dealt to target creature this turn is dealt to you instead.
 = Static([If { order: Leading, cond: YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("plains")]], kind: None, posts: [], or: None } }), then: [AlternativeCost([TapUntapped(Objects { quant: One, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })])] }])
-= BROKE at "turn" after: all damage that would be dealt to target creature this
+= Spell([During { dur: ThisTurn, then: [Replacement { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, instead: [RedirectDamage([Player(You)])] }] }])
 
 ## Skittering Precursor
 face: Skittering Precursor
