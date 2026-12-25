@@ -3128,6 +3128,15 @@ pub enum Effect {
         from: Vec<Slot>,
         into: Slot,
     },
+    /// Felidar Retreat's "Put a +1/+1 counter on each creature you
+    /// control. Those creatures gain vigilance until end of turn": the
+    /// permanents `on` matches as the instruction is followed, bound to
+    /// `into` as those objects, which every instruction after it names
+    /// (CR 608.2c, 608.2h), one that left no longer among them (CR 400.7).
+    BindEach {
+        on: On,
+        into: Slot,
+    },
     /// "Put it onto the battlefield (tapped)", under `who`'s control,
     /// "with a stun counter on it" entering with those counters (CR
     /// 122.6).
@@ -6605,6 +6614,10 @@ struct Scope<'a> {
     made: Option<Slot>,
     /// The slots holding the permanents an instruction made, as objects.
     made_objects: BTreeSet<Slot>,
+    /// Of those, the ones a mass instruction matched rather than made,
+    /// with the filter it matched them by, which "those creatures" may
+    /// say again.
+    mass: BTreeMap<Slot, i::Filter>,
     /// Whose library each slot's cards came from, and the slot a choice
     /// among cards chose from.
     whose: BTreeMap<Slot, Who>,
@@ -6694,6 +6707,7 @@ impl<'a> Scope<'a> {
             slots: 0,
             made: None,
             made_objects: BTreeSet::new(),
+            mass: BTreeMap::new(),
             whose: BTreeMap::new(),
             among: BTreeMap::new(),
             sizes: BTreeMap::new(),
@@ -6786,6 +6800,13 @@ impl<'a> Scope<'a> {
             Ok(s) if self.made_objects.contains(&s) => s,
             _ => return None,
         };
+        if let Some(matched) = self.mass.get(&slot) {
+            return Some(if restates_filter(&o.filter, matched) {
+                Ok(slot)
+            } else {
+                Err("the permanents an instruction matched, filtered".into())
+            });
+        }
         let tokens = i::Filter {
             kind: Some(i::Noun::Token),
             ..i::Filter::default()
@@ -6818,25 +6839,8 @@ impl<'a> Scope<'a> {
         if o.filter == i::Filter::default() {
             return true;
         }
-        let Some(b) = self.let_binder(o) else {
-            return false;
-        };
-        let bound = &self.bind[b].filter;
-        match o.filter.alts.as_slice() {
-            [said]
-                if o.filter.kind.is_none()
-                    && o.filter.posts.is_empty()
-                    && o.filter.or.is_none()
-                    && bound.or.is_none()
-                    && !bound.alts.is_empty() =>
-            {
-                bound
-                    .alts
-                    .iter()
-                    .all(|alt| said.iter().all(|adj| alt.contains(adj)))
-            }
-            _ => false,
-        }
+        self.let_binder(o)
+            .is_some_and(|b| restates_filter(&o.filter, &self.bind[b].filter))
     }
 
     fn found(&self, i: u32) -> Option<Result<Slot, String>> {
@@ -8854,6 +8858,7 @@ impl<'a> Scope<'a> {
                 inner.flickered_binders = flickered;
                 inner.slots = self.slots;
                 inner.made_objects = self.made_objects.clone();
+                inner.mass = self.mass.clone();
                 inner.withs = self
                     .withs
                     .iter()
@@ -11185,6 +11190,20 @@ impl<'a> Scope<'a> {
                 out.extend(lowered?);
                 return Ok(out);
             }
+            // "Put a +1/+1 counter on each creature you control. Those
+            // creatures gain vigilance": the permanents the filter matches
+            // as the first instruction is followed, which "those" names
+            // after it as the same objects.
+            [o] if matches!(o.quant, Quant::Each | Quant::All | Quant::Plural)
+                && of_permanents(&o.filter).is_some() =>
+            {
+                let on = self.on(o)?;
+                let into = self.new_slot();
+                self.made_objects.insert(into);
+                self.mass.insert(into, o.filter.clone());
+                out.push(Effect::BindEach { on, into });
+                into
+            }
             _ => return Err("With".into()),
         };
         self.withs.push(Some(slot));
@@ -11955,6 +11974,11 @@ impl<'a> Scope<'a> {
         };
         if bound_card(remains) != Some(k) {
             return Ok(None);
+        }
+        // Permanents an instruction made or matched are held as objects,
+        // not as cards found: none of them would be castable.
+        if self.made_by(what).is_some() {
+            return Err("a card cast from exile of the permanents an instruction acted on".into());
         }
         match self.found(k) {
             Some(slot) => slot.map(Some),
@@ -13465,6 +13489,31 @@ fn peel_counters(o: &Objects) -> Result<(Objects, Vec<HasCounter>), String> {
     match refused {
         Some(r) => Err(r),
         None => Ok((o, counted)),
+    }
+}
+
+/// Whether a reference's filter only says again what its binder's said:
+/// "those creatures" of "each creature you control", each word of it in
+/// every alternative the binder has. One that says more narrows what it
+/// names.
+fn restates_filter(said: &i::Filter, bound: &i::Filter) -> bool {
+    if *said == i::Filter::default() {
+        return true;
+    }
+    match said.alts.as_slice() {
+        [words]
+            if said.kind.is_none()
+                && said.posts.is_empty()
+                && said.or.is_none()
+                && bound.or.is_none()
+                && !bound.alts.is_empty() =>
+        {
+            bound
+                .alts
+                .iter()
+                .all(|alt| words.iter().all(|w| alt.contains(w)))
+        }
+        _ => false,
     }
 }
 

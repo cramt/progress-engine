@@ -2917,6 +2917,10 @@ impl Game {
                     };
                     return;
                 }
+                Effect::BindEach { on, into } => {
+                    let matched = self.objects_on(&at, &on);
+                    at.objects.insert(into, matched);
+                }
                 Effect::Gather { from, into } => {
                     let cards = from
                         .iter()

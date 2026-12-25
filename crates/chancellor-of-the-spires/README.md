@@ -3890,6 +3890,19 @@ Thrillseeker; Nesting Bot; Streaking Oilgorger; Swiftwing Assailant; and
 Walking Sarcophagus, all whole. The full replay follows 180,600 lines,
 from 180,582.
 
+Then "those creatures". An instruction on each permanent a filter
+matches, followed by one naming them again (Felidar Retreat's "Put a
++1/+1 counter on each creature you control. Those creatures gain
+vigilance until end of turn."), binds the permanents it matched as it is
+followed, and every instruction after it acts on those objects (CR
+608.2c, 608.2h), one that left no longer among them (CR 400.7). A
+reference that says more than the instruction did ("those Humans") is
+refused by name, as is any read of one of them ("its power") and a cast
+of them as cards from exile. **That ran 2 more cards, 1,876 of 3,825
+(49.0%), 1,576 of them whole (41.2%)**: Felidar Retreat and Summon:
+Knights of Round, both whole. Broadcast Takeover, Day of Black Sun,
+Inspiring Call and Zealous Display now stop at their next node.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

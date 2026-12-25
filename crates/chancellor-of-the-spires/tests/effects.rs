@@ -204,6 +204,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             Some(pt(1, 1)),
         ),
+        // Summon: Knights of Round's chapter V on a creature's enters
+        // trigger, so "other" has a source on the battlefield to leave out.
+        "Test Round Knight" => (
+            "Creature — Knight",
+            "{0}",
+            "When this creature enters, other creatures you control get +2/+2 until end of turn. Put an indestructible counter on each of them.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // Permanents a mass instruction exiled, cast as cards.
+        "Test Mass Exile" => (
+            "Sorcery",
+            "{0}",
+            "Exile each creature you control. You may cast those cards for as long as they remain exiled.",
+            vec![Color::Blue],
+            None,
+        ),
+        // A reference that says more than the mass instruction it names:
+        // "those Humans" of "each creature you control".
+        "Test Human Drill" => (
+            "Sorcery",
+            "{0}",
+            "Put a +1/+1 counter on each creature you control. Those Humans gain vigilance until end of turn.",
+            vec![Color::White],
+            None,
+        ),
         // Max speed over a static on other objects than its own.
         "Test Pit Crew" => (
             "Enchantment",
@@ -39194,4 +39220,114 @@ fn max_speed_over_a_rule_or_a_trigger_is_refused_by_name() {
     let node = |n: &str| Game::reads(&card(n)).0.expect("refused").node;
     assert_eq!(node("Test Scoreboard"), "max speed over a rule");
     assert_eq!(node("Test Syphon"), "max speed over Triggered");
+}
+
+/// CR 608.2c, 608.2h: Felidar Retreat's "Put a +1/+1 counter on each
+/// creature you control. Those creatures gain vigilance until end of turn."
+/// gives the counter and vigilance to my creatures, and neither to theirs.
+#[test]
+fn those_creatures_are_the_ones_each_creature_you_control_matched() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Felidar Retreat", 10),
+            ("Savannah Lions", 20),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Plains", 5), ("Felidar Retreat", 1), ("Savannah Lions", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Felidar Retreat", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let d = game.decision();
+    let Decision::TriggerMode { modes, .. } = d else {
+        panic!("landfall: {d:?}")
+    };
+    assert_eq!(modes, vec![0, 1]);
+    step(&mut game, Answer::TriggerMode(1));
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let retreat = creature(&game, "Felidar Retreat").unwrap();
+    assert_eq!(game.counters_on(lions, &Counter::PlusOne), 1);
+    assert!(game.characteristics()[&lions].has(Keyword::Vigilance));
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 0);
+    assert!(!game.characteristics()[&bears].has(Keyword::Vigilance));
+    assert_eq!(game.counters_on(retreat, &Counter::PlusOne), 0);
+}
+
+/// "Those Humans" of "each creature you control" names fewer than the
+/// instruction matched, a filter of its own the engine doesn't read: it is
+/// refused by name, not read as all of them.
+#[test]
+fn a_reference_narrowing_what_a_mass_instruction_matched_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Human Drill"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "the permanents an instruction matched, filtered"
+    );
+}
+
+/// CR 608.2c: "Other creatures you control get +2/+2 until end of turn.
+/// Put an indestructible counter on each of them." (Summon: Knights of
+/// Round's chapter V): both go to the creatures the first matched, and
+/// neither to the source "other" leaves out.
+#[test]
+fn each_of_them_are_the_other_creatures_the_instruction_matched() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 15),
+            ("Test Round Knight", 15),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Plains", 1),
+            ("Savannah Lions", 1),
+            ("Test Round Knight", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Round Knight", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    let knight = creature(&game, "Test Round Knight").unwrap();
+    let indestructible = Counter::Keyword(chancellor_of_the_spires::model::Keyword::Indestructible);
+    assert_eq!(pt_of(&game, lions), pt(4, 3));
+    assert_eq!(game.counters_on(lions, &indestructible), 1);
+    assert_eq!(pt_of(&game, knight), pt(1, 1));
+    assert_eq!(game.counters_on(knight, &indestructible), 0);
+}
+
+/// Permanents a mass instruction exiled are held as objects, not cards
+/// found: casting "those cards" from exile is refused by name rather than
+/// offering none.
+#[test]
+fn casting_the_cards_a_mass_instruction_exiled_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Mass Exile"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a card cast from exile of the permanents an instruction acted on"
+    );
 }
