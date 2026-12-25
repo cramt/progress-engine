@@ -3145,6 +3145,20 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             let new = recipients(p)?;
             (after_next_time && p.peek_word() == Some("instead")).then_some(Effect::RedirectDamage(new))
         },
+        // "that source deals that damage to you instead" (Jade Monolith),
+        // "it deals that damage to target creature instead" (Soltari
+        // Guerrillas): the same redirect said from the source's side. The
+        // replaced damage keeps its source (CR 614.9), so the subject, a
+        // reference back to the replaced event's source, adds nothing
+        // ([source-deals-that-damage]). Only a back-reference, and only
+        // before "instead".
+        |p| {
+            p.one_of(&["it", "that source", "that spell", "that creature"])?;
+            p.verb("deal")?;
+            p.words("that damage to")?;
+            let new = recipients(p)?;
+            (p.peek_word() == Some("instead")).then_some(Effect::RedirectDamage(new))
+        },
         // [prevent-some-of-that-damage].
         |p| { p.word("prevent")?; let n = amount(p)?; p.words("of that damage")?; Some(Effect::PreventOfThatDamage(n)) },
         // "prevent half that damage, rounded up" (Gisela): half of the

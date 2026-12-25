@@ -382,7 +382,7 @@ face: Goblin Psychopath
 type: Creature — Goblin Mutant
 cost: {3}{R}
 > Whenever this creature attacks or blocks, flip a coin. If you lose the flip, the next time it would deal combat damage this turn, it deals that damage to you instead.
-= BROKE at "damage" after: whenever this creature attacks or blocks , flip a coin . if you lose the flip , the next time it would deal combat damage this turn , it deals that
+= Triggered { trigger: When(Or([Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Blocks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [FlipCoin, If { order: Leading, cond: WonFlip(false), then: [NextTime { event: DealsCombatDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), dur: ThisTurn, then: [RedirectDamage([Player(You)])] }] }], limits: [] }
 
 ## Grasping Giant
 face: Grasping Giant

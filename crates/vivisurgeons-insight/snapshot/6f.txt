@@ -924,7 +924,7 @@ face: Shield Dancer
 type: Creature — Human Rebel
 cost: {2}{W}
 > {2}{W}: The next time target attacking creature would deal combat damage to this creature this turn, that creature deals that damage to itself instead.
-= BROKE at "damage" after: {2} {W} : the next time target attacking creature would deal combat damage to this creature this turn , that creature deals that
+= Activated { cost: [Mana(Mana(["2", "W"]))], effect: [NextTime { event: DealsCombatDamageTo { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, dur: ThisTurn, then: [RedirectDamage([Itself])] }], limits: [] }
 
 ## Shifting Loyalties
 face: Shifting Loyalties

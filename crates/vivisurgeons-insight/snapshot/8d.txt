@@ -19,7 +19,7 @@ face: Aegis of Honor
 type: Enchantment
 cost: {W}
 > {1}: The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that damage to its controller instead.
-= BROKE at "damage" after: {1} : the next time an instant or sorcery spell would deal damage to you this turn , that spell deals that
+= Activated { cost: [Mana(Mana(["1"]))], effect: [With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }], then: [NextTime { event: DealsDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }, dur: ThisTurn, then: [RedirectDamage([Player(ControllerOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))])] }] }], limits: [] }
 
 ## Alabaster Host Intercessor
 face: Alabaster Host Intercessor

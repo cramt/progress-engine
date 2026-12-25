@@ -802,7 +802,7 @@ cost: {2}{R}{W}
 > Shadow (This creature can block or be blocked by only creatures with shadow.)
 > {0}: The next time this creature would deal combat damage to an opponent this turn, it deals that damage to target creature instead.
 = Keywords([Keyword { name: "shadow", param: None }])
-= BROKE at "damage" after: {0} : the next time this creature would deal combat damage to an opponent this turn , it deals that
+= Activated { cost: [Mana(Mana(["0"]))], effect: [NextTime { event: DealsCombatDamageTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Player(AnOpponent) }, dur: ThisTurn, then: [RedirectDamage([Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Sphinx of Foresight
 face: Sphinx of Foresight

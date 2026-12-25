@@ -373,6 +373,32 @@ pub fn static_otherwise(o: &mut Out) {
     o.w("otherwise ,");
 }
 
+/// [source-deals-that-damage]: "that damage is dealt to X instead" and
+/// "that source deals that damage to X instead" (Jade Monolith) are one
+/// redirect: the replaced damage keeps its source (CR 614.9), and the
+/// subject is only a reference back to it.
+pub fn source_deals_that_damage(o: &mut Out, to: Out) {
+    let passive = out(|o| {
+        o.w("that damage is dealt to");
+        o.add(to.clone());
+    });
+    let active = out(|o| {
+        any_of(o, &["it", "that source", "that spell", "that creature"]);
+        any_of(o, &["deals", "deal"]);
+        o.w("that damage to");
+        o.add(to);
+    });
+    alt(o, vec![passive, active]);
+}
+
+/// [source-deals-that-damage]: "all damage that would be dealt to Y by X
+/// is dealt to Z instead" and "if X would deal damage to Y, it deals that
+/// damage to Z instead" (Harsh Judgment) are one replacement of the same
+/// event (CR 614.1a).
+pub fn redirect_said_as_if(o: &mut Out, all: Out, if_would: Out) {
+    alt(o, vec![all, if_would]);
+}
+
 /// [dealt-excess-damage]: "X is dealt excess damage" and "excess damage is
 /// dealt to X" (Rhino's Rampage) are one event, said either way.
 pub fn excess_damage_dealt_to(o: &mut Out, dealt: Out, passive: Out) {

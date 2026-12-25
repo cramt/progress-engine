@@ -11648,8 +11648,8 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             }
         }
         Effect::RedirectDamage(to) => {
-            o.w("that damage is dealt to");
-            recipients(o, to);
+            let to = out(|o| recipients(o, to));
+            syn::source_deals_that_damage(o, to);
         }
         Effect::RedirectNext {
             n,
@@ -18551,15 +18551,31 @@ fn static_other(o: &mut Out, s: &Static) {
             if let (Event::DealsDamageTo { what, to }, [Effect::RedirectDamage(new)]) =
                 (&**event, &instead[..])
             {
-                o.w("all damage that would be dealt to");
-                recipients(o, to);
-                if *what != a_source() {
-                    o.w("by");
+                let all = out(|o| {
+                    o.w("all damage that would be dealt to");
+                    recipients(o, to);
+                    if *what != a_source() {
+                        o.w("by");
+                        objects(o, what);
+                    }
+                    o.w("is dealt to");
+                    recipients(o, new);
+                    o.w("instead");
+                });
+                // "If an instant or sorcery spell … would deal damage to
+                // you, it deals that damage to its controller instead"
+                // (Harsh Judgment): the same replacement said as an "if".
+                let if_would = out(|o| {
+                    o.w("if");
                     objects(o, what);
-                }
-                o.w("is dealt to");
-                recipients(o, new);
-                o.w("instead");
+                    o.w("would deal damage to");
+                    recipients(o, to);
+                    o.w(",");
+                    let new = out(|o| recipients(o, new));
+                    syn::source_deals_that_damage(o, new);
+                    o.w("instead");
+                });
+                syn::redirect_said_as_if(o, all, if_would);
             }
         }
         // [first-time-would]: "the first time you would create one or more

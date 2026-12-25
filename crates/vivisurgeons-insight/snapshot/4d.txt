@@ -499,7 +499,7 @@ face: Jade Monolith
 type: Artifact
 cost: {4}
 > {1}: The next time a source of your choice would deal damage to target creature this turn, that source deals that damage to you instead.
-= BROKE at "damage" after: {1} : the next time a source of your choice would deal damage to target creature this turn , that source deals that
+= Activated { cost: [Mana(Mana(["1"]))], effect: [NextTime { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [ChosenBy(You)], or: None } }, to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })] }, dur: ThisTurn, then: [RedirectDamage([Player(You)])] }], limits: [] }
 
 ## Judge's Familiar
 face: Judge's Familiar

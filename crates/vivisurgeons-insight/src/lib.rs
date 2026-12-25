@@ -16134,4 +16134,29 @@ mod round_b136 {
         );
         assert!(!b.contains("op: Le"), "{b}");
     }
+
+    #[test]
+    fn source_deals_that_damage_is_a_redirect() {
+        // Jade Monolith, Harsh Judgment ([source-deals-that-damage]).
+        let a = trees(
+            "Artifact",
+            "{1}: The next time a source of your choice would deal damage to target creature this turn, that source deals that damage to you instead.",
+        );
+        assert!(a.contains("then: [RedirectDamage([Player(You)])]"), "{a}");
+        let b = trees(
+            "Enchantment",
+            "If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead.",
+        );
+        assert!(
+            b.contains("instead: [RedirectDamage([Player(ControllerOf(Objects { quant: Bound(0)"),
+            "{b}"
+        );
+        // Near miss: a subject that is no reference back to the replaced
+        // event's source is another source, not a redirect.
+        let c = trees(
+            "Artifact",
+            "{1}: The next time a source of your choice would deal damage to target creature this turn, target creature you control deals that damage to you instead.",
+        );
+        assert!(!c.contains("RedirectDamage"), "{c}");
+    }
 }

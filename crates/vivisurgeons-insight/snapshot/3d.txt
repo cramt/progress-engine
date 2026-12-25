@@ -387,7 +387,7 @@ cost: {2}{W}{W}
 > As this enchantment enters, choose a color.
 > If an instant or sorcery spell of the chosen color would deal damage to you, it deals that damage to its controller instead.
 = Static([AsEnters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, then: [Choose(Color)] }])
-= BROKE at "damage" after: if an instant or sorcery spell of the chosen color would deal damage to you , it deals that
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [OfChosenColor], or: None } }], ability: Static([Replacement { event: DealsDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] }, instead: [RedirectDamage([Player(ControllerOf(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }))])] }]) }
 
 ## Haunting Wind
 face: Haunting Wind
