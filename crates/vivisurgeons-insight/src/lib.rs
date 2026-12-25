@@ -15690,4 +15690,28 @@ mod round_b134 {
         assert!(a.contains("] }] }] }, Otherwise([May"), "{a}");
         assert!(!a.contains("then: [Otherwise("), "{a}");
     }
+
+    #[test]
+    fn those_tokens_plus_a_token_is_an_additional_token() {
+        // Quina, Qu Gourmet ([those-tokens-plus], b134).
+        let a = trees(
+            "Legendary Creature — Qu",
+            "If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.",
+        );
+        assert!(a.contains("CreateThosePlus { by: Passive"), "{a}");
+        assert!(a.contains("n: Additional(N(1))"), "{a}");
+        // Chatterfang: "that many" more.
+        let b = trees(
+            "Legendary Creature — Squirrel Warrior",
+            "If one or more tokens would be created under your control, those tokens plus that many 1/1 green Squirrel creature tokens are created instead.",
+        );
+        assert!(b.contains("n: Additional(ThatMany)"), "{b}");
+        // Near miss: "twice that many" more is no count the rulings name;
+        // it stays unread.
+        let c = trees(
+            "Legendary Creature — Squirrel Warrior",
+            "If one or more tokens would be created under your control, those tokens plus twice that many 1/1 green Squirrel creature tokens are created instead.",
+        );
+        assert!(!c.contains("CreateThosePlus"), "{c}");
+    }
 }

@@ -747,7 +747,7 @@ type: Legendary Creature — Qu
 cost: {2}{G}
 > If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.
 > {2}, Sacrifice a Frog: Put a +1/+1 counter on Quina.
-= BROKE at "are" after: if one or more tokens would be created under your control , those tokens plus a <pt> green frog creature token
+= Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }], ability: Static([Replacement { event: Creates { by: Passive, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: Some(You) }, instead: [CreateThosePlus { by: Passive, those: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, n: Additional(N(1)), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["frog", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }]) }
 = Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Subtype("frog")]], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Return to Dust

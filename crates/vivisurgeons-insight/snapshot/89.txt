@@ -787,7 +787,7 @@ cost: {G}{W}{W}
 > Queen Allenal of Ruadach's power and toughness are each equal to the number of creatures you control.
 > If one or more creature tokens would be created under your control, those tokens plus a 1/1 white Soldier creature token are created instead.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }])
-= BROKE at "are" after: if one or more creature tokens would be created under your control , those tokens plus a <pt> white soldier creature token
+= Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } }], ability: Static([Replacement { event: Creates { by: Passive, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: Some(You) }, instead: [CreateThosePlus { by: Passive, those: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, n: Additional(N(1)), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }]) }
 
 ## Quicksilver Behemoth
 face: Quicksilver Behemoth

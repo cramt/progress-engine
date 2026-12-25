@@ -138,7 +138,7 @@ cost: {2}{G}
 > If one or more tokens would be created under your control, those tokens plus that many 1/1 green Squirrel creature tokens are created instead.
 > {B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.
 = Keywords([Keyword { name: "forestwalk", param: None }])
-= BROKE at "are" after: if one or more tokens would be created under your control , those tokens plus that many <pt> green squirrel creature tokens
+= Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }], ability: Static([Replacement { event: Creates { by: Passive, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: Some(You) }, instead: [CreateThosePlus { by: Passive, those: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, n: Additional(ThatMany), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["squirrel", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }]) }
 = Activated { cost: [Mana(Mana(["B"])), Sacrifice(Objects { quant: N(X), filter: Filter { alts: [[Subtype("squirrel")]], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: MinusX, signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Chimeric Coils

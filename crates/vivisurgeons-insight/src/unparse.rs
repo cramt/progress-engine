@@ -11647,20 +11647,32 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             those,
             n,
             token: t,
-        } => match by {
-            Actor::Passive => {
-                objects(o, those);
-                o.w("plus");
-                token(o, n, t);
-                o.w("are created");
+        } => {
+            let plus = out(|o| {
+                let said = out(|o| token(o, n, t));
+                match n {
+                    Amount::Additional(m) => {
+                        let plain = out(|o| token(o, m, t));
+                        syn::those_tokens_plus(o, said, plain);
+                    }
+                    _ => o.add(said),
+                }
+            });
+            match by {
+                Actor::Passive => {
+                    objects(o, those);
+                    o.w("plus");
+                    o.add(plus);
+                    o.w("are created");
+                }
+                by => {
+                    actor_subj(o, by, "create", cx);
+                    objects(o, those);
+                    o.w("plus");
+                    o.add(plus);
+                }
             }
-            by => {
-                actor_subj(o, by, "create", cx);
-                objects(o, those);
-                o.w("plus");
-                token(o, n, t);
-            }
-        },
+        }
         Effect::RemoveFromCombat(x) => {
             o.w("remove");
             objects(o, x);

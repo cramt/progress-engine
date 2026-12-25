@@ -2556,6 +2556,15 @@ pub fn each_card_of_those(o: &mut Out, of_those: Out) {
     alt(o, vec![of_those, out(|o| o.w("card"))]);
 }
 
+/// Named rewrite [those-tokens-plus]: "those tokens plus a Clue token are
+/// created instead" (Case of the Pilfered Proof) is "those tokens plus an
+/// additional Clue token" (Peregrin Took): the tokens named after "plus"
+/// are on top of those, "the additional Squirrel tokens" of Chatterfang's
+/// ruling.
+pub fn those_tokens_plus(o: &mut Out, additional: Out, plain: Out) {
+    alt(o, vec![additional, plain]);
+}
+
 /// Named rewrite [owner-of-each]: "the owner of each card exiled with
 /// this Saga puts that card on the bottom of their library" (Trial of a
 /// Time Lord) is "for each card exiled with this Saga, its owner puts

@@ -3435,7 +3435,15 @@ fn extra_phases(p: &mut P) -> Option<Vec<PhaseKind>> {
 /// "an additional Food token": one more, on top of the tokens named.
 fn extra_token(p: &mut P) -> Option<(Amount, Token)> {
     let (n, t) = token(p)?;
-    matches!(&n, Amount::Additional(_)).then_some((n, t))
+    match n {
+        Amount::Additional(_) => Some((n, t)),
+        // "those tokens plus a Clue token are created instead" (Case of
+        // the Pilfered Proof), "plus that many 1/1 green Squirrel creature
+        // tokens" (Chatterfang): tokens on top of those, the additional
+        // ones the rulings name ([those-tokens-plus]).
+        Amount::N(_) | Amount::ThatMany => Some((Amount::Additional(Box::new(n)), t)),
+        _ => None,
+    }
 }
 
 /// Keyword actions whose object is an object phrase and that no rule of
