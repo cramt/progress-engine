@@ -15614,3 +15614,46 @@ mod round_b129 {
         assert!(!b.contains("Performs"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod round_b134 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn for_each_card_after_a_look_is_each_looked_at_card() {
+        // Moonlight Bargain ([each-card-of-those], b134): "For each card"
+        // is each of the five cards looked at, not every card in the game.
+        let a = trees(
+            "Instant",
+            "Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand.",
+        );
+        assert!(
+            a.contains("ForEach { order: Leading, each: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }"),
+            "{a}"
+        );
+        // Near miss: a card with a zone names every card there.
+        let b = trees(
+            "Instant",
+            "Look at the top five cards of your library. For each card in your hand, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand.",
+        );
+        assert!(
+            b.contains("ForEach { order: Leading, each: Objects { quant: Plural"),
+            "{b}"
+        );
+    }
+}

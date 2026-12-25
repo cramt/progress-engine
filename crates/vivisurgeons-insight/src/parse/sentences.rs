@@ -1278,6 +1278,18 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.words("for each")?;
             let each = alt!(p;
                 |p| { p.word("of")?; pronoun(p) },
+                // "Look at the top five cards of your library. For each
+                // card, put that card into your graveyard unless you pay 2
+                // life" (Moonlight Bargain): a card named by its noun alone
+                // has no zone to be every card in, so it is one of the
+                // cards just named ([each-of-those]).
+                |p| {
+                    p.word("card")?;
+                    (p.peek() == Some(&Tok::Comma)).then(|| Objects {
+                        quant: Quant::Unresolved(Hint::Antecedent),
+                        filter: Filter { kind: Some(Noun::Card), ..Filter::default() },
+                    })
+                },
                 objects,
             )?;
             p.tok(&Tok::Comma)?;

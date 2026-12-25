@@ -2547,6 +2547,15 @@ pub fn descended(o: &mut Out, spelled: Out, said: Out) {
     alt(o, vec![spelled, said]);
 }
 
+/// Named rewrite [each-card-of-those]: "Look at the top five cards of your
+/// library. For each card, put that card into your graveyard" (Moonlight
+/// Bargain) is "for each of those cards": a card named by its noun alone
+/// is in no zone the loop could range over, so it is one of the cards just
+/// looked at ([each-of-those]).
+pub fn each_card_of_those(o: &mut Out, of_those: Out) {
+    alt(o, vec![of_those, out(|o| o.w("card"))]);
+}
+
 /// Named rewrite [owner-of-each]: "the owner of each card exiled with
 /// this Saga puts that card on the bottom of their library" (Trial of a
 /// Time Lord) is "for each card exiled with this Saga, its owner puts

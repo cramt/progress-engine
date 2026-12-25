@@ -3095,8 +3095,19 @@ fn of_those(o: &mut Out, f: &Filter, n: Num) {
 /// noun is singular: "for each creature you control", "enchant creature",
 /// "for each of those creatures".
 fn each_objects(o: &mut Out, x: &Objects) {
+    let bare_card = Filter {
+        kind: Some(Noun::Card),
+        ..Filter::default()
+    };
     match x.quant {
         Quant::Plural => filter(o, &x.filter, Num::Sg),
+        Quant::Bound(_) | Quant::Unresolved(Hint::Antecedent) if x.filter == bare_card => {
+            let those = out(|o| {
+                o.w("of");
+                objects(o, x);
+            });
+            syn::each_card_of_those(o, those);
+        }
         Quant::Unresolved(Hint::Antecedent) => {
             o.w("of");
             objects(o, x);
