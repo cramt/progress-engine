@@ -597,7 +597,7 @@ face: Killing Wave
 type: Sorcery
 cost: {X}{B}
 > For each creature, its controller sacrifices it unless they pay X life.
-= BROKE at "x" after: for each creature , its controller sacrifices it unless they pay
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, then: [Unless { effect: Sacrifice { who: ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: That, cost: [PayLife(X)] }] }])
 
 ## Kindly Stranger // Demon-Possessed Witch
 face: Kindly Stranger

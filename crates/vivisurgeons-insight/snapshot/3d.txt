@@ -106,7 +106,7 @@ face: Blood Clock
 type: Artifact
 cost: {4}
 > At the beginning of each player's upkeep, that player returns a permanent they control to its owner's hand unless they pay 2 life.
-= BROKE at "2" after: at the beginning of each player 's upkeep , that player returns a permanent they control to its owner 's hand unless they pay
+= Triggered { trigger: At(Upkeep(Each)), effect: [Unless { effect: Performed { by: That, effect: Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(That)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None } }, who: That, cost: [PayLife(N(2))] }], limits: [] }
 
 ## Burgeoning
 face: Burgeoning

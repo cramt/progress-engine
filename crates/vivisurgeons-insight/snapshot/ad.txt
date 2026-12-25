@@ -865,7 +865,7 @@ face: Sirocco
 type: Instant
 cost: {1}{R}
 > Target player reveals their hand. For each blue instant card revealed this way, that player discards that card unless they pay 4 life.
-= BROKE at "4" after: target player reveals their hand . for each blue instant card revealed this way , that player discards that card unless they pay
+= Spell([RevealHand(Target), ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Color(Blue), Type("instant")]], kind: Some(Card), posts: [Marked(Revealed)], or: None } }, then: [Unless { effect: Discard { who: That, what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, who: That, cost: [PayLife(N(4))] }] }])
 
 ## Sosuke's Summons
 face: Sosuke's Summons

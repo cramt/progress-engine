@@ -1016,7 +1016,7 @@ face: Vectis Dominator
 type: Artifact Creature — Human Wizard
 cost: {1}{W}{B}
 > {T}: Tap target creature unless its controller pays 2 life.
-= BROKE at "2" after: {T} : tap target creature unless its controller pays
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Tap], effect: [Unless { effect: Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), who: ControllerOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cost: [PayLife(N(2))] }], limits: [] } }
 
 ## Victor, Valgavoth's Seneschal
 face: Victor, Valgavoth's Seneschal

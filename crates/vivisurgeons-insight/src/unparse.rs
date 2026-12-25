@@ -12992,6 +12992,11 @@ fn enters_counters_said(o: &mut Out, n: &Amount, kind: &CounterKind) {
 
 fn unless_costs(o: &mut Out, cs: &[Cost], n: Num) {
     match cs {
+        // [unless-pay-life]: "unless you pay 1 life".
+        [Cost::PayLife(x)] => {
+            o.verb("pay", n);
+            life(o, x);
+        }
         [Cost::Sacrifice(x)] => {
             o.verb("sacrifice", n);
             objects(o, x);
@@ -16979,6 +16984,32 @@ fn statics(o: &mut Out, ss: &[Static]) {
                     i += 2 * run;
                     continue;
                 }
+            }
+        }
+        // "Equipped creature has menace, deathtouch, annihilator 1, and
+        // "Whenever …"" (Nazgûl Battle-Mace): the quoted ability is the
+        // last item of the keyword list.
+        if let (
+            Static::Modify {
+                what,
+                pt: None,
+                has,
+                per: None,
+            },
+            Some(Static::HasAbility { what: w2, ability }),
+        ) = (s, ss.get(i + 1))
+        {
+            if what == w2 && has.len() >= 2 {
+                objects(o, what);
+                o.verb("have", obj_num(what));
+                for k in has {
+                    keyword(o, k);
+                    o.w(",");
+                }
+                o.w("and");
+                quoted(o, ability);
+                i += 2;
+                continue;
             }
         }
         if let Some(j) = play_from_run(o, ss, i) {

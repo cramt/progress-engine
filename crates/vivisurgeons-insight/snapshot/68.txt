@@ -1095,7 +1095,7 @@ face: Vile Consumption
 type: Enchantment
 cost: {1}{U}{B}
 > All creatures have "At the beginning of your upkeep, sacrifice this creature unless you pay 1 life."
-= BROKE at "1" after: all creatures have " at the beginning of your upkeep , sacrifice this creature unless you pay
+= Static([HasAbility { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [PayLife(N(1))] }], limits: [] } }])
 
 ## Vision Skeins
 face: Vision Skeins

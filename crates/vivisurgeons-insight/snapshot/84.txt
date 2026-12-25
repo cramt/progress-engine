@@ -622,7 +622,7 @@ type: Artifact — Equipment
 cost: {5}
 > Equipped creature has menace, deathtouch, annihilator 1, and "Whenever an opponent sacrifices a nontoken permanent, put that card onto the battlefield under your control unless that player pays 3 life." (Whenever a creature with annihilator 1 attacks, defending player sacrifices a permanent of their choice.)
 > Equip {3}
-= BROKE at "3" after: equipped creature has menace , deathtouch , annihilator 1 , and " whenever an opponent sacrifices a nontoken permanent , put that card onto the battlefield under your control unless that player pays
+= Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "menace", param: None }, Keyword { name: "deathtouch", param: None }, Keyword { name: "annihilator", param: Some(N(N(1))) }], per: None }, HasAbility { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, ability: Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } }], ability: Triggered { trigger: When(Sacrifices { who: AnOpponent, what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Unless { effect: Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }, who: That, cost: [PayLife(N(3))] }], limits: [] } } }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["3"]))])) }])
 
 ## Needle Specter

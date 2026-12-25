@@ -1047,7 +1047,7 @@ face: Tyrannize
 type: Sorcery
 cost: {3}{B/R}{B/R}
 > Target player discards their hand unless they pay 7 life.
-= BROKE at "7" after: target player discards their hand unless they pay
+= Spell([Unless { effect: DiscardHand(Target), who: That, cost: [PayLife(N(7))] }])
 
 ## Vadrok, Apex of Thunder
 face: Vadrok, Apex of Thunder

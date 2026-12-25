@@ -125,7 +125,7 @@ face: Carnophage
 type: Creature — Zombie
 cost: {B}
 > At the beginning of your upkeep, tap this creature unless you pay 1 life.
-= BROKE at "1" after: at the beginning of your upkeep , tap this creature unless you pay
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), who: You, cost: [PayLife(N(1))] }], limits: [] }
 
 ## Carrion Locust
 face: Carrion Locust

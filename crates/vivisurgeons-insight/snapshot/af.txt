@@ -101,7 +101,7 @@ face: Breathstealer's Crypt
 type: Enchantment
 cost: {2}{U}{B}
 > If a player would draw a card, instead they draw a card and reveal it. If it's a creature card, that player discards it unless they pay 3 life.
-= BROKE at "3" after: if a player would draw a card , instead they draw a card and reveal it . if it's a creature card , that player discards it unless they pay
+= BROKE at "." after: if a player would draw a card , instead they draw a card and reveal it . if it's a creature card , that player discards it unless they pay 3 life
 
 ## Capashen Knight
 face: Capashen Knight

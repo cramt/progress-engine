@@ -844,7 +844,7 @@ face: Sangrophage
 type: Creature — Zombie
 cost: {B}{B}
 > At the beginning of your upkeep, tap this creature unless you pay 2 life.
-= BROKE at "2" after: at the beginning of your upkeep , tap this creature unless you pay
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), who: You, cost: [PayLife(N(2))] }], limits: [] }
 
 ## Scheming Silvertongue // Sign in Blood
 face: Scheming Silvertongue

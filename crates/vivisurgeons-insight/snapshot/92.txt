@@ -644,7 +644,7 @@ face: Moonlight Bargain
 type: Instant
 cost: {3}{B}{B}
 > Look at the top five cards of your library. For each card, put that card into your graveyard unless you pay 2 life. Then put the rest into your hand.
-= BROKE at "2" after: look at the top five cards of your library . for each card , put that card into your graveyard unless you pay
+= Spell([With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [LookAtTop { who: You, whose: You, n: N(5) }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, then: [Unless { effect: Move { what: Objects { quant: Bound(0) /* each */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Graveyard(You), tapped: false, transformed: false, under: None, order: None }, who: You, cost: [PayLife(N(2))] }] }, Move { what: Objects { quant: Rest { of: 0 } /* made */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }] }])
 
 ## Multani's Presence
 face: Multani's Presence

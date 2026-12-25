@@ -147,7 +147,7 @@ face: Cleansing
 type: Sorcery
 cost: {W}{W}{W}
 > For each land, destroy that land unless any player pays 1 life.
-= BROKE at "1" after: for each land , destroy that land unless any player pays
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, then: [Unless { effect: Destroy { what: Objects { quant: Bound(0), filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, no_regen: false }, who: APlayer, cost: [PayLife(N(1))] }] }])
 
 ## Coordinated Barrage
 face: Coordinated Barrage

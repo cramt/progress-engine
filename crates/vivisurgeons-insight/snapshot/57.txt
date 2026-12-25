@@ -833,7 +833,7 @@ face: Tariff
 type: Sorcery
 cost: {1}{W}
 > Each player sacrifices the creature they control with the greatest mana value unless they pay that creature's mana cost. If two or more creatures a player controls are tied for greatest, that player chooses one.
-= BROKE at "that" after: each player sacrifices the creature they control with the greatest mana value unless they pay
+= BROKE at "creature" after: each player sacrifices the creature they control with the greatest mana value unless they pay that
 
 ## Tasseled Dromedary
 face: Tasseled Dromedary

@@ -28,7 +28,7 @@ face: Aether Rift
 type: Enchantment
 cost: {1}{R}{G}
 > At the beginning of your upkeep, discard a card at random. If you discard a creature card this way, return it from your graveyard to the battlefield unless any player pays 5 life.
-= BROKE at "5" after: at the beginning of your upkeep , discard a card at random . if you discard a creature card this way , return it from your graveyard to the battlefield unless any player pays
+= Triggered { trigger: At(Upkeep(Yours)), effect: [Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [AtRandom], or: None } } }, With { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [], or: None } }], then: [If { order: Leading, cond: ThisWay(Discards { who: You, what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), then: [Unless { effect: Move { what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Some(Graveyard(You)), to: Battlefield, tapped: false, transformed: false, under: None, order: None }, who: APlayer, cost: [PayLife(N(5))] }] }] }], limits: [] }
 
 ## Ajani, Strength of the Pride
 face: Ajani, Strength of the Pride

@@ -11250,6 +11250,28 @@ mod round_nine_d {
     }
 
     #[test]
+    fn unless_a_player_pays_life() {
+        // Carnophage, Tyrannize ([unless-pay-life]).
+        let c = trees_of(
+            "Creature — Human Warrior",
+            "At the beginning of your upkeep, tap this creature unless you pay 1 life.",
+        );
+        assert!(c.contains("who: You, cost: [PayLife(N(1))] }"), "{c}");
+        let t = trees_of(
+            "Sorcery",
+            "Target player discards their hand unless they pay 7 life.",
+        );
+        assert!(t.contains("cost: [PayLife(N(7))] }"), "{t}");
+        // Near miss: "N life for each …" is a payment per object, which
+        // the arm refuses (it fails with the "for" check dropped).
+        let h = trees_of(
+            "Sorcery",
+            "Destroy target creature unless its controller pays 1 life for each creature they control.",
+        );
+        assert!(!h.contains("PayLife(N(1))"), "{h}");
+    }
+
+    #[test]
     fn counter_unless_that_player_pays_life() {
         // Parnesse, the Subtle Brush ([counter-unless-life]).
         let m = trees_of(

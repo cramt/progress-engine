@@ -59,7 +59,7 @@ cost: {1}{W}{B}
 > Whenever another creature you own dies, return it to your hand unless target opponent pays 3 life.
 = Keywords([Keyword { name: "indestructible", param: None }])
 = Static([AsLongAs { order: Leading, cond: AmountIs { n: Devotion { who: You, to: Listed([White, Black]) }, op: Lt, value: N(7) }, then: [IsNot { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Type("creature")] }] }])
-= BROKE at "3" after: whenever another creature you own dies , return it to your hand unless target opponent pays
+= Let { bind: [/* trigger */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Owner(You)], or: None } }], ability: Triggered { trigger: When(Dies(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Unless { effect: Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, who: TargetOpponent, cost: [PayLife(N(3))] }], limits: [] } }
 
 ## Automated Warfare System
 face: Automated Warfare System

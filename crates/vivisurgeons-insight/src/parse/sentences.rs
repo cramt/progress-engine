@@ -440,6 +440,20 @@ pub(super) fn unless_costs(p: &mut P) -> Option<Vec<Cost>> {
     }) {
         return Some(c);
     }
+    // "tap this creature unless you pay 1 life" (Carnophage): the life is
+    // the cost ([unless-pay-life]). Not "N life for each …", a payment per
+    // object this arm doesn't hold.
+    if let Some(c) = p.attempt(|p| {
+        p.verb("pay")?;
+        let n = amount(p)?;
+        p.word("life")?;
+        if p.at("for") {
+            return None;
+        }
+        Some(vec![Cost::PayLife(n)])
+    }) {
+        return Some(c);
+    }
     if let Some(c) = p.attempt(|p| {
         p.verb("pay")?;
         let c = costs(p)?;
