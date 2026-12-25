@@ -309,7 +309,7 @@ type: Artifact — Clue
 cost: {1}
 > You may look at face-down creatures your opponents control any time.
 > {2}, Sacrifice this artifact: Surveil 2, then draw a card. (To surveil 2, look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)
-= BROKE at "opponents" after: you may look at face-down creatures your
+= Static([LookAt { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[State(FaceDown), Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } } }])
 = Activated { cost: [Mana(Mana(["2"])), Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Surveil(N(2)), Draw { who: You, n: N(1) }], limits: [] }
 
 ## Ghitu Firebreathing

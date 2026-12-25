@@ -3237,6 +3237,10 @@ impl Walk for Static {
                 Walk::walk(what, v);
                 Walk::walk(unless, v);
             }
+            Static::LookAt { who, what } => {
+                Walk::walk(who, v);
+                Walk::walk(what, v);
+            }
             Static::YouHave(f0) => {
                 for x0 in (f0).iter_mut() {
                     Walk::walk(x0, v);

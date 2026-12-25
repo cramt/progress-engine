@@ -5635,6 +5635,13 @@ pub enum Static {
         unless: Condition,
     },
     LookAtTopAnyTime,
+    /// "You may look at cards exiled with this creature" (Grimoire Thief):
+    /// `who` may look at those objects, face down as they are, any time
+    /// while the static applies ([look-at-exiled-with]).
+    LookAt {
+        who: Player,
+        what: Objects,
+    },
     YouHave(Vec<Keyword>),
     SetPower {
         what: Objects,

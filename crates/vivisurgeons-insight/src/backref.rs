@@ -2515,8 +2515,24 @@ fn resolve_one(
                     .is_some_and(|o| matches!(o.filter.kind, Some(Noun::Spell | Noun::Card)))
             });
             let token = |x: &Ev| card && x.role == Role::Made && x.verb == TOKEN;
+            // "you may play lands and cast spells from among those cards"
+            // (Kheru Mind-Eater): the "from among" said once after the last
+            // item is every item's, so an item of the same permissions is
+            // never the pool another chooses from ([look-at-exiled-with]).
+            let play_from = |x: &Ev| {
+                x.frames
+                    .iter()
+                    .any(|&f| ld.c.frames[f].verb.starts_with("@static:PlayFrom"))
+            };
+            let item = |x: &Ev| {
+                play_from(e)
+                    && play_from(x)
+                    && x.obj
+                        .as_ref()
+                        .is_some_and(|o| o.filter.posts.iter().any(Post::is_pool))
+            };
             push_pool(&mut cands, &|x| {
-                !one(x) && !token(x) && !inside.iter().any(|y| std::ptr::eq(*y, x))
+                !one(x) && !token(x) && !item(x) && !inside.iter().any(|y| std::ptr::eq(*y, x))
             });
             if cands.is_empty() {
                 push_pool(&mut cands, &|x| !inside.iter().any(|y| std::ptr::eq(*y, x)));

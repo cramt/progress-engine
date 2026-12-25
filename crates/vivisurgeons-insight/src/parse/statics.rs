@@ -1161,6 +1161,57 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             Some(vec![Static::DeckCanHave(n)])
         },
         |p| p.words("you may look at the top card of your library any time").map(|_| vec![Static::LookAtTopAnyTime]),
+        // "You may look at cards exiled with this creature" (Grimoire
+        // Thief, Bane Alley Broker): the cards this permanent exiled face
+        // down (CR 607.2a), looked at any time ([look-at-exiled-with]).
+        |p| {
+            p.words("you may look at")?;
+            // "look at the cards exiled with this enchantment" (Colfenor's
+            // Plans) is all of them, as [exiled-with-it] reads "the".
+            let the = p.attempt(|p| p.word("the")).is_some();
+            let mut what = objects(p)?;
+            if the {
+                what.quant = Quant::All;
+            }
+            let linked = matches!(what.quant, Quant::Plural | Quant::All)
+                && what.filter.kind == Some(Noun::Card)
+                && what.filter.alts.is_empty()
+                && matches!(what.filter.posts.as_slice(), [Post::ExiledWith(s)] if s.quant == Quant::SelfRef);
+            // "You may look at face-down creatures you don't control any
+            // time" (Keeper of the Lens, Found Footage).
+            let face_down = !the
+                && what.quant == Quant::Plural
+                && what.filter.alts.len() == 1
+                && what.filter.alts[0].contains(&Adj::State(State::FaceDown));
+            if face_down {
+                p.words("any time")?;
+                return Some(vec![Static::LookAt { who: Player::You, what }]);
+            }
+            if !linked {
+                return None;
+            }
+            let mut v = vec![Static::LookAt { who: Player::You, what }];
+            // "…, and you may play lands and cast spells from among those
+            // cards" (Kheru Mind-Eater, Colfenor's Plans): the cards looked
+            // at, a reference back to them.
+            if p.attempt(|p| p.words(", and you may play lands and cast spells from among those cards")).is_some() {
+                let from = |kind: Filter| Objects {
+                    quant: Quant::Plural,
+                    filter: Filter { posts: vec![Post::pool()], ..kind },
+                };
+                v.push(Static::PlayFrom {
+                    verb: CastVerb::Play,
+                    what: from(Filter { alts: vec![vec![Adj::Type("land".into())]], ..Filter::default() }),
+                    zone: Zone::Exile,
+                });
+                v.push(Static::PlayFrom {
+                    verb: CastVerb::Cast,
+                    what: from(Filter { kind: Some(Noun::Spell), ..Filter::default() }),
+                    zone: Zone::Exile,
+                });
+            }
+            Some(v)
+        },
         |p| {
             p.words("as an additional cost to cast this spell ,")?;
             let mut c = costs(p)?;

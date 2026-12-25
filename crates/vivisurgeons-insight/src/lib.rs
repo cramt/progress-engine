@@ -5714,6 +5714,54 @@ mod round_nine_d {
         assert!(!s.contains("AlsoIs"), "{s}");
     }
 
+    /// Grimoire Thief, Kheru Mind-Eater: "You may look at cards exiled
+    /// with this creature" is a static permission over the linked cards,
+    /// and "from among those cards" after it is those cards for every item
+    /// ([look-at-exiled-with]).
+    #[test]
+    fn look_at_cards_exiled_with() {
+        let s = bound_tree(
+            "Creature",
+            "You may look at cards exiled with this creature.",
+        );
+        assert!(
+            s.contains("Static([LookAt { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef"),
+            "{s}"
+        );
+        let s = bound_tree(
+            "Creature",
+            "You may look at cards exiled with this creature, and you may play lands and cast spells from among those cards.",
+        );
+        assert!(
+            s.matches("FromAmong(Objects { quant: Bound(0)").count() == 2
+                && s.contains("Let { bind: [Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(")
+                && !s.contains("}, Objects { quant: Plural, filter: Filter { alts: [[Type(\"land\")]]"),
+            "{s}"
+        );
+        // Near miss: cards that aren't the ones this permanent exiled are
+        // no linked look.
+        let s = bound_tree(
+            "Creature",
+            "You may look at the top two cards of your library.",
+        );
+        assert!(!s.contains("LookAt {"), "{s}");
+        // Keeper of the Lens: face-down permanents, looked at "any time".
+        let s = bound_tree(
+            "Artifact Creature",
+            "You may look at face-down creatures you don't control any time.",
+        );
+        assert!(
+            s.contains("Static([LookAt { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[State(FaceDown), Type(\"creature\")]]"),
+            "{s}"
+        );
+        // Near miss: without "any time" the look says no when.
+        let s = bound_tree(
+            "Artifact Creature",
+            "You may look at face-down creatures you don't control.",
+        );
+        assert!(!s.contains("LookAt {"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]

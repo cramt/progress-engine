@@ -93,7 +93,7 @@ cost: {1}{U}{B}
 > You may look at cards exiled with this creature.
 > {U}{B}, {T}: Return a card exiled with this creature to its owner's hand.
 = Activated { cost: [Tap], effect: [Draw { who: You, n: N(1) }, ExileFaceDown(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } })], limits: [] }
-= BROKE at "this" after: you may look at cards exiled with
+= Static([LookAt { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } }])
 = Activated { cost: [Mana(Mana(["U", "B"])), Tap], effect: [Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Bear Cub

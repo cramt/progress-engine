@@ -17989,6 +17989,21 @@ fn static_other(o: &mut Out, s: &Static) {
             clauses(o, then, &Cx::default());
         }
         Static::LookAtTopAnyTime => o.w("you may look at the top card of your library any time"),
+        Static::LookAt { who, what } => {
+            player(o, who);
+            o.w("may look at");
+            objects(o, what);
+            // Oracle says "any time" of face-down permanents, never of the
+            // cards exiled with it ([look-at-exiled-with]).
+            if !what
+                .filter
+                .posts
+                .iter()
+                .any(|p| matches!(p, Post::ExiledWith(_)))
+            {
+                o.w("any time");
+            }
+        }
         Static::YouHave(k) => {
             o.w("you have");
             keyword_list(o, k);
@@ -18678,6 +18693,40 @@ fn play_from_run(o: &mut Out, ss: &[Static], i: usize) -> Option<usize> {
         })
         .collect();
     let whats: Vec<&Objects> = run.iter().map(|(_, w)| *w).collect();
+    // "…, and you may play lands and cast spells from among those cards"
+    // (Kheru Mind-Eater, [look-at-exiled-with]): every item from among the
+    // cards looked at, said once after the last, and the zone is theirs.
+    if let [Post::FromAmong(x)] = &whats[0].filter.posts[..] {
+        if run.len() > 1
+            && *z == Zone::Exile
+            && crate::backref::reference(x).is_some()
+            && whats
+                .iter()
+                .all(|w| w.filter.posts == whats[0].filter.posts)
+        {
+            let shared = whats[0].filter.posts[0].clone();
+            let mut last_verb = None;
+            for (k, (verb, what)) in run.iter().enumerate() {
+                if k > 0 {
+                    o.w("and");
+                }
+                if let Some(verb) = verb {
+                    if last_verb != Some(*verb) {
+                        o.w(match verb {
+                            CastVerb::Play => "play",
+                            CastVerb::Cast | CastVerb::CastAsAdventure => "cast",
+                        });
+                    }
+                    last_verb = Some(*verb);
+                }
+                let mut bare = (*what).clone();
+                bare.filter.posts.clear();
+                objects(o, &bare);
+            }
+            post(o, &shared, Num::Pl);
+            return Some(j);
+        }
+    }
     if let Some(post) = exiled_with_post(&whats, z) {
         match run[..] {
             [(Some(verb), what)] => {
