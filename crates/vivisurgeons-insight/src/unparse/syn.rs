@@ -1761,9 +1761,17 @@ pub fn each_of(o: &mut Out) {
 }
 
 /// "that damage", or "the damage dealt" said bare in an ability whose
-/// trigger dealt it (Primo's "equal to the damage dealt").
+/// trigger dealt it (Primo's "equal to the damage dealt"), or "the amount
+/// of damage dealt" (Kotis, [that-damage-amount-of]).
 pub fn that_damage(o: &mut Out) {
-    any_of(o, &["that damage", "the damage dealt"]);
+    any_of(
+        o,
+        &[
+            "that damage",
+            "the damage dealt",
+            "the amount of damage dealt",
+        ],
+    );
 }
 
 /// "creatures that are enchanted by …", "each creature that's enchanted

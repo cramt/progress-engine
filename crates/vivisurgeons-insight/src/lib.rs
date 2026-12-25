@@ -5750,6 +5750,23 @@ mod round_nine_d {
         assert!(!s.contains("PermissionRules"), "{s}");
     }
 
+    /// Kotis, the Fangkeeper: "the amount of damage dealt" said bare is the
+    /// trigger's damage, as "the damage dealt" is ([that-damage-amount-of]).
+    #[test]
+    fn the_amount_of_damage_dealt_is_the_triggers() {
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, you gain life equal to the amount of damage dealt.",
+        );
+        assert!(s.contains("ThatDamage"), "{s}");
+        // Near miss: dealt to someone named is not the trigger's damage.
+        let s = bound_tree(
+            "Creature",
+            "Whenever this creature deals combat damage to a player, you gain life equal to the amount of damage dealt to that player this turn.",
+        );
+        assert!(!s.contains("ThatDamage"), "{s}");
+    }
+
     /// Locke, Treasure Hunter: "cast a spell from among those cards" after
     /// "create a Treasure token" casts from the milled cards, never the
     /// token ([cast-from-among-cards]).

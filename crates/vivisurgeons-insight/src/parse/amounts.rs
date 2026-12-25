@@ -374,8 +374,13 @@ fn measure_bare(p: &mut P) -> Option<Amount> {
         // damage dealt" (Primo): the trigger's damage. Not "the damage dealt
         // to …" or "by …", which say whose, nor "…, but not more", said after
         // the ability's own damage.
+        // "where X is the amount of damage dealt" (Kotis, the Fangkeeper):
+        // the same ([that-damage-amount-of]).
         |p| {
-            p.words("the damage dealt")?;
+            p.attempt(|p| p.words("the amount of"))
+                .map(|_| p.word("damage"))
+                .unwrap_or_else(|| p.words("the damage"))?;
+            p.word("dealt")?;
             if p.at("this") || p.at("to") || p.at("by") || p.peek() == Some(&Tok::Comma) { return None; }
             Some(Amount::ThatDamage)
         },
