@@ -178,6 +178,47 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // A tapped and attacking token at sorcery speed, outside combat.
+        "Test Muster Call" => (
+            "Sorcery",
+            "{0}",
+            "Create a tapped and attacking 1/1 red Warrior creature token.",
+            vec![Color::Red],
+            None,
+        ),
+        // The Muster Call at instant speed, and one that makes as many as
+        // the creature cards in my graveyard.
+        "Test Muster Flash" => (
+            "Instant",
+            "{0}",
+            "Create a tapped and attacking 1/1 red Warrior creature token.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Ambush Call" => (
+            "Instant",
+            "{0}",
+            "Create a tapped and attacking 1/1 red Warrior creature token for each creature card in your graveyard.",
+            vec![Color::Red],
+            None,
+        ),
+        // Den of the Bugbear, its token attacking a player no "for each"
+        // names, which the engine refuses.
+        "Test Bugbear Den" => (
+            "Land",
+            "",
+            "{T}: Add {R}.\n{3}{R}: Until end of turn, this land becomes a 3/2 red Goblin creature with \"Whenever this creature attacks, create a 1/1 red Goblin creature token that's tapped and attacking that player.\" It's still a land.",
+            vec![],
+            None,
+        ),
+        // A mobilize past the words the engine spells it with.
+        "Test Horde" => (
+            "Creature — Goblin",
+            "{0}",
+            "Mobilize 12",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
         // Graveyard Warden's lock over land cards.
         "Test Land Warden" => (
             "Enchantment",
@@ -10738,6 +10779,265 @@ fn job_select_makes_a_hero_and_equips_it() {
         .subtypes
         .iter()
         .any(|t| format!("{t:?}").contains("Hero")));
+}
+
+/// Dalkovan Packbeasts cast and attacking the opponent on my fourth turn.
+fn packbeasts_attacking(game: &mut Game) {
+    play(game, "Plains");
+    my_next_main(game);
+    play(game, "Plains");
+    my_next_main(game);
+    play(game, "Plains");
+    cast(game, "Dalkovan Packbeasts", None);
+    resolve(game);
+    my_next_main(game);
+    let beasts = creature(game, "Dalkovan Packbeasts").unwrap();
+    to_attackers(game);
+    step(game, Answer::Attack(vec![(beasts, THEM)]));
+}
+
+/// CR 702.181a, 508.4: Dalkovan Packbeasts' mobilize 3 is "Whenever this
+/// creature attacks, create three tapped and attacking 1/1 red Warrior
+/// creature tokens. Sacrifice them at the beginning of the next end
+/// step": with one defending player there is nothing to choose, so they
+/// attack the opponent, deal 3 beside the 0/4's none, and are sacrificed
+/// at my end step while the Packbeasts stay.
+#[test]
+fn mobilize_makes_warriors_attacking_that_are_sacrificed_at_the_end_step() {
+    let mut game = deal(
+        &[("Plains", 30), ("Dalkovan Packbeasts", 30)],
+        &[("Forest", 60)],
+        &[("Plains", 3), ("Dalkovan Packbeasts", 1)],
+    );
+    packbeasts_attacking(&mut game);
+    assert_eq!(game.stack().len(), 1, "mobilize, for the attack");
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "the Warriors never attacked");
+    let warriors = tokens_made(&game);
+    assert_eq!(warriors.len(), 3, "{warriors:?}");
+    for w in &warriors {
+        assert!(game.permanents()[w].tapped);
+        assert!(game.attacks().contains(&(*w, THEM)));
+        assert_eq!(pt_of(&game, *w), pt(1, 1));
+    }
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "the delayed sacrifice");
+    resolve(&mut game);
+    assert!(warriors.iter().all(|w| !game.permanents().contains_key(w)));
+    assert!(creature(&game, "Dalkovan Packbeasts").is_some());
+}
+
+/// Avenger of the Fallen's "Mobilize X, where X is the number of creature
+/// cards in your graveyard" is refused by name where it is read, and so
+/// is a mobilize past ten.
+#[test]
+fn mobilize_of_other_than_a_small_number_is_refused() {
+    for (name, node) in [
+        ("Avenger of the Fallen", "mobilize of other than a number"),
+        ("Test Horde", "mobilize 12"),
+    ] {
+        let (refusal, _) = Game::reads(&card(name));
+        assert_eq!(refusal.expect("refused").node, node);
+    }
+}
+
+/// CR 508.4, 506.2: a token created tapped and attacking in a main phase
+/// enters tapped, and there is no combat for it to attack in, so with two
+/// opponents there is nothing to choose either.
+#[test]
+fn a_token_created_attacking_outside_combat_attacks_nothing() {
+    for players in [2, 3] {
+        let mut game = (0..500)
+            .map(|seed| {
+                Game::start(Setup {
+                    format: Format::Constructed,
+                    decks: [
+                        deck(&[("Mountain", 30), ("Test Muster Call", 30)]),
+                        deck(&[("Forest", 60)]),
+                        deck(&[("Island", 60)]),
+                    ][..players]
+                        .to_vec(),
+                    mulligans: false,
+                    seed,
+                })
+                .unwrap()
+            })
+            .find(|g| named(g, g.player(ME).hand(), "Test Muster Call") >= 1)
+            .expect("a seed deals the Muster Call");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        cast(&mut game, "Test Muster Call", None);
+        let mut r = game.step(Answer::Act(Action::Pass));
+        while r.is_ok() && !game.stack().is_empty() {
+            r = game.step(Answer::Act(Action::Pass));
+        }
+        assert!(r.is_ok(), "{r:?}");
+        let [warrior] = tokens_made(&game)[..] else {
+            panic!("{:?}", tokens_made(&game))
+        };
+        assert!(game.permanents()[&warrior].tapped);
+        assert!(game.attacks().is_empty());
+    }
+}
+
+/// CR 508.4, 310.9b: with one opponent who controls a planeswalker or
+/// protects a battle of mine, whether each Warrior attacks them or it is
+/// my choice as it enters: refused as mobilize resolves.
+#[test]
+fn mobilize_beside_a_planeswalker_or_battle_to_attack_is_refused() {
+    for siege in [false, true] {
+        let mut game = deal_both(
+            &[
+                ("Plains", 30),
+                ("Mountain", 10),
+                ("Dalkovan Packbeasts", 10),
+                ("Test Siege", 10),
+            ],
+            &[("Mountain", 40), (WALKER, 20)],
+            &[
+                ("Plains", 3),
+                ("Mountain", 1),
+                ("Dalkovan Packbeasts", 1),
+                ("Test Siege", 1),
+            ],
+            &[("Mountain", 1), (WALKER, 1)],
+        );
+        if siege {
+            play(&mut game, "Mountain");
+            cast(&mut game, "Test Siege", None);
+            resolve(&mut game);
+        } else {
+            pass_until(&mut game, THEM, Step::PrecombatMain);
+            play_as(&mut game, THEM, "Mountain");
+            cast_as(&mut game, THEM, WALKER, None);
+            resolve(&mut game);
+        }
+        my_next_main(&mut game);
+        packbeasts_attacking(&mut game);
+        assert_eq!(game.stack().len(), 1, "mobilize, for the attack");
+        step(&mut game, Answer::Act(Action::Pass));
+        let r = game.step(Answer::Act(Action::Pass));
+        let Err(Rejected::Refused { refusal, .. }) = r else {
+            panic!("{r:?}")
+        };
+        assert!(
+            refusal.node.contains("choice of what it attacks"),
+            "{refusal:?}"
+        );
+    }
+}
+
+/// CR 506.2, 508.4: in the beginning of combat step the phase already has
+/// its attacking and defending players, but the engine's combat begins as
+/// attackers are declared, so a token made attacking then is refused by
+/// name; one made for each of no creature cards is none, and nothing is
+/// chosen or refused (CR 609.3).
+#[test]
+fn a_token_created_attacking_in_the_beginning_of_combat_is_refused() {
+    for (name, refused) in [("Test Muster Flash", true), ("Test Ambush Call", false)] {
+        let mut game = deal(
+            &[("Mountain", 30), (name, 30)],
+            &[("Forest", 60)],
+            &[(name, 1)],
+        );
+        pass_until(&mut game, ME, Step::BeginningOfCombat);
+        cast(&mut game, name, None);
+        step(&mut game, Answer::Act(Action::Pass));
+        let r = game.step(Answer::Act(Action::Pass));
+        if refused {
+            let Err(Rejected::Refused { refusal, .. }) = r else {
+                panic!("{r:?}")
+            };
+            assert!(refusal.node.contains("beginning of combat"), "{refusal:?}");
+        } else {
+            assert!(r.is_ok(), "{r:?}");
+            assert!(tokens_made(&game).is_empty());
+        }
+    }
+}
+
+/// CR 702.181a: Shock Brigade's mobilize 1 makes one Warrior attacking
+/// beside it, "Sacrifice it" at my end step.
+#[test]
+fn mobilize_one_makes_a_warrior_attacking_that_is_sacrificed() {
+    let mut game = deal(
+        &[("Mountain", 30), ("Shock Brigade", 30)],
+        &[("Forest", 60)],
+        &[("Mountain", 2), ("Shock Brigade", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Shock Brigade", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let brigade = creature(&game, "Shock Brigade").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(brigade, THEM)]));
+    resolve(&mut game);
+    let [warrior] = tokens_made(&game)[..] else {
+        panic!("{:?}", tokens_made(&game))
+    };
+    assert!(game.attacks().contains(&(warrior, THEM)));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 18);
+    pass_until(&mut game, ME, Step::End);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&warrior));
+    assert!(creature(&game, "Shock Brigade").is_some());
+}
+
+/// CR 508.4, 802.2: with two opponents in the game, which one each
+/// Warrior attacks is my choice as it enters, which the game can't stop
+/// for: refused as mobilize resolves. With the second opponent gone
+/// (CR 800.4), the one left is all there is to attack.
+#[test]
+fn mobilize_with_two_defending_players_is_refused() {
+    for third in [60, 7] {
+        let mut game = (0..500)
+            .map(|seed| {
+                Game::start(Setup {
+                    format: Format::Constructed,
+                    decks: vec![
+                        deck(&[("Plains", 30), ("Dalkovan Packbeasts", 30)]),
+                        deck(&[("Forest", 60)]),
+                        deck(&[("Island", third)]),
+                    ],
+                    mulligans: false,
+                    seed,
+                })
+                .unwrap()
+            })
+            .find(|g| {
+                named(g, g.player(ME).hand(), "Plains") >= 3
+                    && named(g, g.player(ME).hand(), "Dalkovan Packbeasts") >= 1
+            })
+            .expect("a seed deals three Plains and the Packbeasts");
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        packbeasts_attacking(&mut game);
+        assert_eq!(game.stack().len(), 1, "mobilize, for the attack");
+        let mut r = game.step(Answer::Act(Action::Pass));
+        while r.is_ok() && !game.stack().is_empty() {
+            r = game.step(Answer::Act(Action::Pass));
+        }
+        if third == 60 {
+            let Err(Rejected::Refused { refusal, .. }) = r else {
+                panic!("{r:?}")
+            };
+            assert!(
+                refusal.node.contains("choice of what it attacks"),
+                "{refusal:?}"
+            );
+        } else {
+            assert!(game.player(PlayerId(2)).has_left());
+            let warriors = tokens_made(&game);
+            assert_eq!(warriors.len(), 3, "{r:?}");
+            assert!(warriors
+                .iter()
+                .all(|w| game.attacks().contains(&(*w, THEM))));
+        }
+    }
 }
 
 /// CR 301.5c: an Equipment equips one creature, so "attach this
@@ -34402,15 +34702,16 @@ fn a_quoted_ability_on_a_permanent_whose_text_changed_after_is_refused() {
 
 /// A quoted triggered ability the engine can't run leaves the ability
 /// granting it carried and refused as it is activated, the card's others
-/// run: Den of the Bugbear's "create a 1/1 red Goblin creature token
-/// that's tapped and attacking".
+/// run: Den of the Bugbear's line, its token "tapped and attacking that
+/// player", whom no "for each" names.
 #[test]
 fn a_quoted_trigger_that_cant_run_leaves_only_its_granter_dormant() {
-    let (refused, dormant) = Game::reads(&card("Den of the Bugbear"));
+    let (refused, dormant) = Game::reads(&card("Test Bugbear Den"));
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(dormant.len(), 1, "{dormant:?}");
     assert!(
-        dormant[0].starts_with("an activated ability: "),
+        dormant[0].starts_with("an activated ability: ")
+            && dormant[0].contains("a token created attacking"),
         "{dormant:?}"
     );
 }

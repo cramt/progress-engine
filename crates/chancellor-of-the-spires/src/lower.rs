@@ -3109,6 +3109,20 @@ fn countered_instead<'a>(
     Ok((to, [countered, what, from]))
 }
 
+/// Whether, and whom, the tokens an `Effect::Create` makes attack as they
+/// enter (CR 508.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Attacks {
+    No,
+    /// Adeline's "for each opponent, … attacking that player": `n` for
+    /// each opponent still in the game, each attacking that one.
+    EachOpponent,
+    /// "Create … tapped and attacking": attacking what its controller
+    /// chooses as it enters, of the defending players, the planeswalkers
+    /// they control and the battles they protect.
+    Chosen,
+}
+
 /// One instruction of a spell or an ability, as it resolves (CR 608.2c).
 /// Each names what it acts on through the ability's own [`Who`] and
 /// [`Obj`], never a guess: a target by its slot, chosen as the ability
@@ -3649,7 +3663,7 @@ pub enum Effect {
         /// 701.53a, 122.6).
         counters: Option<Amount>,
         tapped: bool,
-        attacking: bool,
+        attacking: Attacks,
         /// "Create a 2/2 red Dwarf creature token, then attach this
         /// Equipment to it": the tokens made, bound for the instructions
         /// after it as those objects (CR 608.2c, 400.7), if one names
@@ -7827,11 +7841,20 @@ impl<'a> Scope<'a> {
                 let x_by_x = token
                     .pt
                     .is_some_and(|p| p.power == PtPart::X && p.toughness == PtPart::X && !p.signed);
+                // CR 508.4: "tapped and attacking" with no one named
+                // attacks what its controller chooses; any other recipient
+                // is still refused by `token_text`.
+                let chosen = token.attacking == Some(i::Recipient::ControllerChooses);
                 Effect::Create {
                     who,
                     n: self.resolved_amount(k)?,
                     token: Box::new(token_text(&i::Token {
                         pt: if x_by_x { None } else { token.pt },
+                        attacking: if chosen {
+                            None
+                        } else {
+                            token.attacking.clone()
+                        },
                         ..token.clone()
                     })?),
                     size: if x_by_x {
@@ -7841,7 +7864,7 @@ impl<'a> Scope<'a> {
                     },
                     counters: None,
                     tapped: token.tapped,
-                    attacking: false,
+                    attacking: if chosen { Attacks::Chosen } else { Attacks::No },
                     into: self.made.take().inspect(|s| {
                         self.made_objects.insert(*s);
                     }),
@@ -7869,7 +7892,7 @@ impl<'a> Scope<'a> {
                 size: None,
                 counters: None,
                 tapped: false,
-                attacking: false,
+                attacking: Attacks::No,
                 into: None,
             },
             // CR 701.53a: "To incubate N, create an Incubator token that
@@ -7891,7 +7914,7 @@ impl<'a> Scope<'a> {
                     other => return Err(format!("incubate {}", short(other))),
                 }),
                 tapped: false,
-                attacking: false,
+                attacking: Attacks::No,
                 into: None,
             },
             i::Effect::Action {
@@ -9347,7 +9370,7 @@ impl<'a> Scope<'a> {
                     size: None,
                     counters: None,
                     tapped: token.tapped,
-                    attacking: true,
+                    attacking: Attacks::EachOpponent,
                     into: None,
                 }
             }
@@ -13397,6 +13420,55 @@ pub fn job_select(k: &i::Keyword) -> Option<Result<Triggered, String>> {
         }) => triggered(&[], &trigger, &effect, &limits),
         Ok(other) => Err(format!("job select read as {}", short(&other))),
         Err(b) => Err(format!("job select unread at {}", b.at)),
+    })
+}
+
+/// CR 702.181a: "Mobilize N" means "Whenever this creature attacks,
+/// create N 1/1 red Warrior creature tokens. Those tokens enter tapped and
+/// attacking. Sacrifice them at the beginning of the next end step." Read
+/// through Insight in the reminder text's words, which say the same in one
+/// creation. `None` if the keyword isn't mobilize; a refusal for an N that
+/// isn't a number ("Mobilize X, where X is …").
+pub fn mobilize(k: &i::Keyword) -> Option<Result<Triggered, String>> {
+    if !k.name.eq_ignore_ascii_case("mobilize") {
+        return None;
+    }
+    let Some(i::KeywordParam::N(i::Amount::N(n))) = &k.param else {
+        return Some(Err("mobilize of other than a number".into()));
+    };
+    const WORDS: [&str; 10] = [
+        "a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    ];
+    let Some(word) = (*n as usize).checked_sub(1).and_then(|i| WORDS.get(i)) else {
+        return Some(Err(format!("mobilize {n}")));
+    };
+    let means = if *n == 1 {
+        "Whenever this creature attacks, create a tapped and attacking 1/1 red Warrior \
+         creature token. Sacrifice it at the beginning of the next end step."
+            .to_string()
+    } else {
+        format!(
+            "Whenever this creature attacks, create {word} tapped and attacking 1/1 red \
+             Warrior creature tokens. Sacrifice them at the beginning of the next end step."
+        )
+    };
+    let face = Face {
+        name: "Mobilize",
+        type_line: "Creature",
+        text: &means,
+    };
+    let mut lines = read_face(&face, "Mobilize");
+    if lines.len() != 1 {
+        return Some(Err("mobilize read as several lines".into()));
+    }
+    Some(match lines.remove(0).parsed {
+        Ok(i::Ability::Triggered {
+            trigger,
+            effect,
+            limits,
+        }) => triggered(&[], &trigger, &effect, &limits),
+        Ok(other) => Err(format!("mobilize read as {}", short(&other))),
+        Err(b) => Err(format!("mobilize unread at {}", b.at)),
     })
 }
 

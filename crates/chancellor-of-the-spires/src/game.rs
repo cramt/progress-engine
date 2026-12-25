@@ -59,8 +59,8 @@ use vivisurgeons_insight::ast as i;
 use crate::deck::{CardText, DeckCards, Oracle, Side, TwoFaced};
 use crate::layers::characteristics;
 use crate::lower::{
-    self, Activated, CardFilter, Cards, DamageTo, Effect, End, Lowered, Obj, Program, Refusal,
-    Slot, TargetSpec, TriggerEvent, Triggered, TurnStep, Who,
+    self, Activated, Attacks, CardFilter, Cards, DamageTo, Effect, End, Lowered, Obj, Program,
+    Refusal, Slot, TargetSpec, TriggerEvent, Triggered, TurnStep, Who,
 };
 use crate::mana::{self as m, short};
 pub use crate::mana::{Mana, ManaCost, ManaPool, Shard};
@@ -6063,7 +6063,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         }
                     } else if let Some(t) = lower::keyword_trigger(k) {
                         runs.triggered.insert(n, t);
-                    } else if let Some(t) = lower::job_select(k) {
+                    } else if let Some(t) = lower::job_select(k).or_else(|| lower::mobilize(k)) {
                         let t = t.map_err(|node| {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
                         })?;

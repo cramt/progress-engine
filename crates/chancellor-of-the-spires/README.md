@@ -4011,6 +4011,27 @@ Ninja's Blades; Quintessential Katana; Red Mage's Rapier; Sage's
 Nouliths; Thief's Knife; Web-Shooters; and White Mage's Staff, all
 whole.
 
+Then tokens created tapped and attacking with no one named, Suki, Kyoshi
+Warrior's "Whenever Suki attacks, create a 1/1 white Ally creature token
+that's tapped and attacking.": each attacks what its controller chooses
+as it enters (CR 508.4), which with one defending player, no planeswalker
+of theirs and no battle they protect is that player. With more to choose
+from, the game can't stop for the choice and refuses by name as the
+instruction resolves, so every such token in a Commander room is refused.
+Made outside its controller's combat, it enters attacking nothing; made
+in the beginning of combat step, before the engine's combat is declared,
+it is refused (CR 506.2). Mobilize is read as what it means: "Whenever
+this creature attacks, create N 1/1 red Warrior creature tokens. Those
+tokens enter tapped and attacking. Sacrifice them at the beginning of the
+next end step" (CR 702.181a), N a number; "Mobilize X, where X is …" is
+refused by name. **That ran 11 more cards, 1,946 of 3,825 (50.9%), 1,647
+of them whole (43.1%)**: Bone-Cairn Butcher; Dalkovan Packbeasts;
+Dragonback Lancer; Nightblade Brigade; Reigning Victor; Shock Brigade;
+Stadium Headliner; Suki, Kyoshi Warrior; Venerated Stormsinger; War
+Effort; and Zurgo's Vanguard, all whole. The full replay follows 182,267
+lines (from 181,248), 531 games to the end (from 527); the milestone's
+games are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

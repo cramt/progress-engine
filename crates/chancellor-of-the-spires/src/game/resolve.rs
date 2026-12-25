@@ -2061,14 +2061,75 @@ impl Game {
                     }
                     // CR 122.6: on it as it enters, before anything sees it.
                     let counters = counters.map(|c| (Counter::PlusOne, self.amount(&at, c)));
-                    let defenders: Vec<Option<PlayerId>> = if attacking {
+                    let opponents = || {
                         (0..self.players.len())
                             .map(|q| PlayerId(q as u8))
                             .filter(|q| *q != p && !self.player(*q).left)
-                            .map(Some)
-                            .collect()
-                    } else {
-                        vec![None]
+                    };
+                    let defenders: Vec<Option<PlayerId>> = match attacking {
+                        Attacks::No => vec![None],
+                        Attacks::EachOpponent => opponents().map(Some).collect(),
+                        // CR 508.4: what each attacks is its controller's
+                        // choice, and with one defending player, no
+                        // planeswalker of theirs and no battle there is
+                        // none. Made by another than the attacking player
+                        // (CR 506.3b) or outside combat, it enters
+                        // attacking nothing (`enter_attacking`); none made,
+                        // nothing is chosen (CR 609.3).
+                        Attacks::Chosen
+                            if n == 0
+                                || p != self.active
+                                || (self.combat.is_none()
+                                    && self.step != Step::BeginningOfCombat) =>
+                        {
+                            vec![None]
+                        }
+                        // CR 506.2: the combat phase has an attacking and
+                        // a defending player from its first step, but the
+                        // engine's combat begins as attackers are declared.
+                        Attacks::Chosen if self.combat.is_none() => {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a token created attacking in the beginning of combat step",
+                                    "creates a token attacking before attackers are declared",
+                                ),
+                            });
+                            return;
+                        }
+                        Attacks::Chosen => {
+                            let defending: Vec<PlayerId> = opponents().collect();
+                            let battle = self
+                                .permanents
+                                .values()
+                                .any(|perm| perm.protector.is_some_and(|q| defending.contains(&q)));
+                            let planeswalker = self.characteristics().values().any(|c| {
+                                c.is(CardType::Planeswalker) && defending.contains(&c.controller)
+                            });
+                            if defending.len() > 1 || battle || planeswalker {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a token created attacking with a choice of what it \
+                                         attacks",
+                                        "creates a token attacking, and what it attacks is a \
+                                         choice the game can't stop for there (CR 508.4)",
+                                    ),
+                                });
+                                return;
+                            }
+                            // With no defending player left, nothing.
+                            match defending.first() {
+                                Some(q) => vec![Some(*q)],
+                                None => vec![None],
+                            }
+                        }
                     };
                     for defender in defenders {
                         for _ in 0..n {
@@ -2082,6 +2143,9 @@ impl Game {
                             let card = CardId(self.cards.len() as u32 - 1);
                             let before = self.entering.as_ref().map(Vec::len);
                             self.arrive_with(card, p, tapped, None, None, counters.clone());
+                            if self.halted.is_some() {
+                                return;
+                            }
                             self.created += 1;
                             // One that didn't enter is no object made, and
                             // "it" names nothing of it.
