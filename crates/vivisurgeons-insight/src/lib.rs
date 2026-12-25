@@ -233,6 +233,71 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
             }
         }
     }
+    /// What the exiled cards' "it" then says of each of them, once the
+    /// references are every card exiled with this object.
+    struct EachExiled;
+    impl Visitor for EachExiled {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut Ability) -> bool {
+            true
+        }
+        fn effect_done(&mut self, e: &mut Effect) {
+            let every = exiled_with_it(vec![]);
+            let Effect::If { cond, then, .. } = e else {
+                return;
+            };
+            let [Effect::Move { what, .. }] = then.as_slice() else {
+                return;
+            };
+            if *what != every {
+                return;
+            }
+            match cond {
+                // "If it's a creature card, put it onto the battlefield under
+                // your control" (Summoner's Egg, Clone Shell): each exiled
+                // card that is one. Summoner's Egg's ruling: "If the card is
+                // not a creature card when it's turned face up, it remains
+                // exiled face up." Not under a `may`: The Creation of
+                // Avacyn's choice is all or none once one is a creature.
+                ast::Condition::Is { what: w, filter: f }
+                    if *w == exiled_with_it_at_least_one()
+                        && matches!(f.kind, None | Some(Noun::Card))
+                        && f.posts.is_empty()
+                        && f.or.is_none()
+                        && !f.alts.is_empty() =>
+                {
+                    let alts = f.alts.clone();
+                    let Some(mut m) = then.pop() else { return };
+                    if let Effect::Move { what, .. } = &mut m {
+                        what.filter.alts = alts;
+                    }
+                    *e = m;
+                }
+                // "If you don't put it onto the battlefield, put it into its
+                // owner's hand" (The Creation of Avacyn): a card put onto the
+                // battlefield is no longer exiled, so every card still exiled
+                // with it goes, whatever was chosen. Its ruling: "Regardless
+                // of what you choose, any remaining exiled cards will be put
+                // into their owners' hands."
+                ast::Condition::Not(c)
+                    if matches!(&**c, ast::Condition::ThisWay(ev)
+                        if matches!(&**ev, ast::Event::Puts { what: p, .. } if *p == every)) =>
+                {
+                    if let Some(m) = then.pop() {
+                        *e = m;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    fn exiled_with_it_at_least_one() -> Objects {
+        let mut o = exiled_with_it(vec![]);
+        o.quant = Quant::AtLeast(ast::Amount::N(1));
+        o
+    }
     for (i, l) in lines.iter_mut().enumerate() {
         let Ok(a) = &mut l.parsed else { continue };
         if matches!(a, Ability::DieRow { .. }) {
@@ -254,6 +319,7 @@ fn exiled_by_a_repeatable_link(lines: &mut [Line]) {
         if v.owner {
             *a = before.clone();
         } else if v.changed {
+            a.walk(&mut EachExiled);
             l.said.get_or_insert(before);
             continue;
         }
@@ -14299,17 +14365,18 @@ mod round_b124 {
             "{g}"
         );
         // "it" of the exiled card in the same line (Summoner's Egg, b127)
-        // is the same cards: "if it's a creature card" is if at least one
-        // is, and "put it" puts all of them (The Creation of Avacyn's
-        // rulings).
+        // is the same cards; "If it's a creature card, put it onto the
+        // battlefield" puts each one that is a creature card (b128, the
+        // Egg's ruling: "If the card is not a creature card when it's
+        // turned face up, it remains exiled face up").
         let f = trees(
             "Artifact Creature — Construct",
             "When this creature enters, you may exile a card from your hand face down.\nWhen this creature dies, turn the exiled card face up. If it's a creature card, put it onto the battlefield under your control.",
         );
         assert!(
             f.contains(&format!("TurnFaceUp({exiled_with}"))
-                && f.contains("cond: Is { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(")
-                && f.contains(&format!("Move {{ what: {exiled_with}"))
+                && f.contains("Move { what: Objects { quant: All, filter: Filter { alts: [[Type(\"creature\")]], kind: Some(Card), posts: [ExiledWith(")
+                && !f.contains("If {")
                 && !f.contains("LinkedBound"),
             "{f}"
         );
@@ -14340,6 +14407,33 @@ mod round_b124 {
                 && !k.contains("Owner(That)"),
             "{k}"
         );
+    }
+
+    #[test]
+    fn the_exiled_cards_left_after_a_choice_go_whatever_was_chosen() {
+        // The Creation of Avacyn III (b128): "Regardless of what you
+        // choose, any remaining exiled cards will be put into their owners'
+        // hands", so the hand move is unconditional, and the choice stays
+        // all or none once at least one is a creature card.
+        let a = trees(
+            "Enchantment — Saga",
+            "I — Search your library for a card, exile it face down, then shuffle.\nII — Draw a card.\nIII — You may put the exiled card onto the battlefield if it's a creature card. If you don't put it onto the battlefield, put it into its owner's hand.",
+        );
+        assert!(
+            a.contains("cond: Is { what: Objects { quant: AtLeast(N(1))")
+                && a.contains("then: [May { who: You, then: [Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(")
+                && !a.contains("ThisWay")
+                && a.contains("to: OwnersHand"),
+            "{a}"
+        );
+        // Near miss: when what was put is not the exiled cards, the hand
+        // move still waits on it (fails when the Puts' object is not
+        // checked).
+        let b = trees(
+            "Enchantment — Saga",
+            "I — Search your library for a card, exile it face down, then shuffle.\nII — Draw a card.\nIII — You may put a creature card from your hand onto the battlefield. If you don't put it onto the battlefield, put the exiled card into its owner's hand.",
+        );
+        assert!(b.contains("Not(ThisWay(Puts"), "{b}");
     }
 
     #[test]
