@@ -621,6 +621,7 @@ fn singular(o: &Objects) -> bool {
             | Quant::Unresolved(Hint::Triggering)
             | Quant::Enchanted
             | Quant::Equipped
+            | Quant::Haunted
     ) || o.quant
         == (Quant::Target {
             n: Amount::N(1),

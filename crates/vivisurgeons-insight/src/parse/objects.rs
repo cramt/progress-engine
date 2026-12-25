@@ -2216,6 +2216,15 @@ pub(super) fn quant(p: &mut P) -> Option<Quant> {
 pub(super) fn pronoun(p: &mut P) -> Option<Objects> {
     alt!(p;
         |p| p.card_name(),
+        // "the creature it haunts" (Orzhov Pontiff), "the creature this
+        // card haunts" (Seize the Soul): the object its haunt ability
+        // targeted (CR 702.55b) ([haunted]). Before "the creature", which
+        // would read the reference and leave "it haunts".
+        |p| {
+            p.words("the creature")?;
+            p.one_of(&["it haunts", "this card haunts"])?;
+            Some(Objects { quant: Quant::Haunted, filter: Filter::default() })
+        },
         // "this creature" names the card by its own type, so a list after
         // it is a second object, read by `self_and_more`.
         // A filter that read a list ("this creature or another …") is

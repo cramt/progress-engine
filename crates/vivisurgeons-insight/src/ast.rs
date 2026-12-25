@@ -1096,6 +1096,10 @@ pub enum Quant {
     TargetOf(Box<Objects>),
     Enchanted,
     Equipped,
+    /// "the creature it haunts", "the creature this card haunts": the object
+    /// the haunt ability targeted, whether or not it is still a creature
+    /// (CR 702.55b) ([haunted]).
+    Haunted,
     /// A bare plural: "Creatures you control get +1/+1".
     Plural,
     Other,

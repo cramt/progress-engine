@@ -347,6 +347,18 @@ pub fn as_it_attacks(o: &mut Out) {
 /// "a creature dealt damage this turn", "target creature that was dealt
 /// damage this turn", "opponents who were dealt combat damage this
 /// turn": the same filter, with or without the relative clause.
+/// [haunted]: "the creature it haunts" on a permanent, "the creature this
+/// card haunts" on an instant or sorcery, the same object (CR 702.55b).
+pub fn the_creature_it_haunts(o: &mut Out) {
+    alt(
+        o,
+        vec![
+            of("the creature it haunts"),
+            of("the creature this card haunts"),
+        ],
+    );
+}
+
 /// [for-each-counter-kind]: one more counter of the chosen kind, "put
 /// another counter of that kind on X" or "give X another counter of that
 /// kind" (Animation Module, Powerful Broker), the same act.

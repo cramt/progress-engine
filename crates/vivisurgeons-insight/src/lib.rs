@@ -15418,6 +15418,31 @@ mod round_b126 {
     }
 
     #[test]
+    fn the_creature_it_haunts() {
+        // Orzhov Euthanist, Seize the Soul ([haunted]).
+        let a = trees(
+            "Creature — Human Assassin",
+            "When this creature enters or the creature it haunts dies, destroy target creature that was dealt damage this turn.",
+        );
+        assert!(
+            a.contains("Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None"),
+            "{a}"
+        );
+        let b = trees(
+            "Sorcery",
+            "When the creature this card haunts dies, target player discards a card.",
+        );
+        assert!(b.contains("When(Dies(Objects { quant: Haunted"), "{b}");
+        // Near miss: the creature that haunts it is another object, not the
+        // one its haunt ability targeted.
+        let c = trees(
+            "Creature — Spirit",
+            "When the creature that haunts it dies, draw a card.",
+        );
+        assert!(!c.contains("Haunted"), "{c}");
+    }
+
+    #[test]
     fn for_each_kind_of_counter() {
         // Powerful Broker ([for-each-counter-kind]).
         let a = trees(

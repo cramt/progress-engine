@@ -696,7 +696,7 @@ cost: {2}{B}
 > Haunt (When this creature dies, exile it haunting target creature.)
 > When this creature enters or the creature it haunts dies, destroy target creature that was dealt damage this turn.
 = Keywords([Keyword { name: "haunt", param: None }])
-= BROKE at "haunts" after: when this creature enters or the creature it
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WasDealtDamageThisTurn { by: None, combat: false }], or: None } }, no_regen: false }], limits: [] }
 
 ## Pegasus Guardian // Rescue the Foal
 face: Pegasus Guardian

@@ -95,7 +95,7 @@ cost: {W}
 > When the creature this card haunts dies, you gain 1 life for each player.
 = Spell([GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }])
 = Keywords([Keyword { name: "haunt", param: None }])
-= BROKE at "," after: when the creature this card haunts dies
+= Triggered { trigger: When(Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [GainLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }], limits: [] }
 
 ## Blazing Bomb
 face: Blazing Bomb

@@ -111,7 +111,7 @@ cost: {3}{W}{W}
 > When this creature enters or the creature it haunts dies, create two 1/1 black Bat creature tokens with flying.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "haunt", param: None }])
-= BROKE at "haunts" after: when this creature enters or the creature it
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Black], types: ["bat", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Black Market Tycoon
 face: Black Market Tycoon

@@ -451,7 +451,7 @@ cost: {4}{W}{W}
 > When this creature enters or the creature it haunts dies, each other creature has base power and toughness 1/1 until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
 = Keywords([Keyword { name: "haunt", param: None }])
-= BROKE at "haunts" after: when this creature enters or the creature it
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Becomes { what: Objects { quant: Each, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), types: [], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Green Dragon
 face: Green Dragon

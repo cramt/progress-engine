@@ -3103,7 +3103,7 @@ fn obj_num(x: &Objects) -> Num {
         Quant::SelfRef => Num::Any,
         // "both creatures have", "each of those creatures has".
         Quant::PairedPair => Num::Any,
-        Quant::Enchanted | Quant::Equipped => Num::Any,
+        Quant::Enchanted | Quant::Equipped | Quant::Haunted => Num::Any,
         Quant::Granter => Num::Sg,
     }
 }
@@ -3770,6 +3770,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             o.w("equipped");
             filter(o, f, n);
         }
+        Quant::Haunted => syn::the_creature_it_haunts(o),
         Quant::Plural => filter(o, f, n),
         Quant::Other => {
             o.w("other");

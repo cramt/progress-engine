@@ -726,7 +726,7 @@ cost: {1}{W}{B}
 > • Creatures you control get +1/+1 until end of turn.
 > • Creatures you don't control get -1/-1 until end of turn.
 = Keywords([Keyword { name: "haunt", param: None }])
-= BROKE at "haunts" after: when this creature enters or the creature it
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [Modal { choose: One, modes: [[Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }]] }], limits: [] }
 
 ## Patrol Hound
 face: Patrol Hound

@@ -229,7 +229,7 @@ cost: {B}
 > When the creature this card haunts dies, target player discards a card.
 = Spell([Discard { who: Target, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])
 = Keywords([Keyword { name: "haunt", param: None }])
-= BROKE at "," after: when the creature this card haunts dies
+= Triggered { trigger: When(Dies(Objects { quant: Haunted, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Discard { who: Target, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Curator's Ward
 face: Curator's Ward
