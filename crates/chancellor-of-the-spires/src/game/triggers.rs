@@ -766,13 +766,39 @@ impl Game {
                 blocking: self.battlefield.blocking.contains(&id),
                 source_defending: self.defending(*src),
             };
-            for (n, t) in &runs.triggered {
-                if !chars.abilities.contains(&Ability::Unread(*n))
-                    || t.from_graveyard()
-                    || t.from_exile()
-                {
-                    continue;
-                }
+            // Its own triggered abilities, and those another permanent's
+            // static grants it (CR 113.10, 613.1f), whose text is the
+            // granter's.
+            let printed = runs
+                .triggered
+                .iter()
+                .filter(|(n, t)| {
+                    chars.abilities.contains(&Ability::Unread(**n))
+                        && !t.from_graveyard()
+                        && !t.from_exile()
+                })
+                .map(|(n, t)| (TriggerOf::Printed(self.printed_up(card), *n), t));
+            let granted = chars.abilities.iter().filter_map(|a| {
+                let Ability::Granted { from, n } = a else {
+                    return None;
+                };
+                // A quoted ability is granted only by a permanent (a
+                // graveyard static granting one is refused,
+                // `lower::graveyard_static`), and `reads` refuses a card granting
+                // anything but a mana or triggered ability, so one not
+                // among `granted_triggered` is a mana ability.
+                let by = self.permanents.get(from)?.card;
+                let t = self
+                    .known(by)?
+                    .runs
+                    .as_ref()
+                    .ok()?
+                    .granted_triggered
+                    .get(n)?;
+                Some((TriggerOf::Granted(by, self.printed_up(by), *n), t))
+            });
+            let abilities: Vec<(TriggerOf, &Triggered)> = printed.chain(granted).collect();
+            for (ability, t) in abilities {
                 let fired = |e: &TriggerEvent| -> Vec<(Option<ObjectId>, Option<u32>)> {
                     match (e, &event) {
                         (TriggerEvent::DealtDamage(f), Event::Damaged(hit)) => hit
@@ -1209,7 +1235,7 @@ impl Game {
                     triggered.push(Pending {
                         source: card,
                         object: Some(*src),
-                        ability: TriggerOf::Printed(self.printed_up(card), *n),
+                        ability,
                         controller: chars.controller,
                         triggering,
                         amount,

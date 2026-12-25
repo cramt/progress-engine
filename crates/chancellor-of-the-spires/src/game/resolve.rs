@@ -326,6 +326,9 @@ impl Game {
                     .mode(k)
                     .expect("a mode put on the stack is one of its modes")
             }
+            Instructions::Triggered(_, TriggerOf::Granted(by, side, n)) => {
+                &self.face_runs(by, side).granted_triggered[&n].program
+            }
             Instructions::Triggered(_, TriggerOf::Delayed(k)) => &self.delayed[k as usize].program,
             Instructions::Triggered(_, TriggerOf::Ward(k)) => &self.wards[k as usize].0,
             Instructions::Triggered(_, TriggerOf::Reflexive(k)) => &self.reflexive[k as usize].0,

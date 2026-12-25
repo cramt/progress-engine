@@ -2527,6 +2527,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // White Mage's Staff's granted trigger, for nothing.
+        "Test Kitesail" => (
+            "Artifact — Equipment",
+            "{0}",
+            "Job select\nEquipped creature has \"Whenever this creature attacks, you gain 1 life.\"",
+            vec![Color::White],
+            None,
+        ),
         // Warrior's Sword's job select, for nothing.
         "Test Job Blade" => (
             "Artifact — Equipment",
@@ -21562,16 +21570,16 @@ fn abundant_growth_lets_its_land_tap_for_any_color_until_it_leaves() {
     assert_eq!(colors_made(&game), vec![Mana::Green]);
 }
 
-/// CR 605.1a: the engine runs what a static grants only as a mana ability
-/// on the object that has it, so Elemental Mastery's granted token maker
-/// is refused by name, and so is a granted mana ability activated once
+/// CR 605.1a, 113.10: the engine runs what a static grants only as a mana
+/// or triggered ability on the object that has it, so Elemental Mastery's
+/// granted token maker is refused by name, and so is a granted mana ability activated once
 /// each turn, whose activations it doesn't track apart from the land's own.
 #[test]
 fn a_granted_ability_the_engine_cant_run_is_refused() {
     let (refused, _) = Game::reads(&card("Elemental Mastery"));
     assert_eq!(
         refused.expect("refused").node,
-        "a granted ability that isn't a mana ability"
+        "a granted ability that isn't a mana or triggered ability"
     );
     let once = CardText {
         oracle: Oracle::OneFace(
@@ -40367,4 +40375,77 @@ fn an_earthbent_land_face_whose_front_is_a_sorcery_stays_in_the_graveyard() {
     assert!(game.stack().is_empty());
     assert!(on_the_battlefield(&game, card).is_none());
     assert!(game.player(ME).graveyard().contains(&card));
+}
+
+/// CR 113.10, 613.1f: Test Kitesail's Hero has "Whenever this creature
+/// attacks, you gain 1 life" from it, and "this creature" is the Hero
+/// (CR 113.7): my Grizzly Bears attacking alone gains nothing, and the
+/// Hero attacking gains 1.
+#[test]
+fn a_granted_trigger_is_the_equipped_creature_s_own() {
+    let mut game = deal(
+        &[("Forest", 30), ("Grizzly Bears", 10), ("Test Kitesail", 10)],
+        &[("Forest", 60)],
+        &[("Forest", 2), ("Grizzly Bears", 1), ("Test Kitesail", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Kitesail", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let [hero] = tokens_made(&game)[..] else {
+        panic!("{:?}", tokens_made(&game))
+    };
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(bears, THEM)]));
+    assert!(game.stack().is_empty() && game.pending().is_empty());
+    through_combat(&mut game);
+    assert_eq!(game.player(ME).life(), 20);
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(hero, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(ME).life(), 21);
+    assert_eq!(game.player(THEM).life(), 17, "bears' 2, then the Hero's 1");
+}
+
+/// CR 603.10a: a granted "When this creature dies" looks back at the
+/// creature as it last existed, which the engine does for printed
+/// abilities only: refused by name, while the same ability granted on
+/// attacking runs.
+#[test]
+fn a_granted_trigger_looking_back_is_refused() {
+    let granting = |text: &str| CardText {
+        oracle: Oracle::OneFace(format!(
+            "Enchant creature\nEnchanted creature has \"{text}\""
+        )),
+        type_line: "Enchantment — Aura".into(),
+        ..card("Abundant Growth")
+    };
+    let (refused, _) = Game::reads(&granting("When this creature dies, draw a card."));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a granted trigger looking back or on another zone"
+    );
+    let (refused, _) = Game::reads(&granting("Whenever this creature attacks, draw a card."));
+    assert!(refused.is_none(), "{refused:?}");
+    // CR 603.4: an intervening "if" is checked again as it resolves, of
+    // a printed ability only.
+    let (refused, _) = Game::reads(&granting(
+        "Whenever this creature attacks, if you control five or more Mountains, draw a card.",
+    ));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a granted trigger reading its printed ability"
+    );
+    let (refused, _) = Game::reads(&granting("Whenever this creature attacks, sacrifice it."));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a granted trigger reading its printed ability"
+    );
 }

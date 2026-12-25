@@ -558,9 +558,13 @@ struct Runnable {
     lowered: Lowered,
     mana: BTreeMap<u16, m::ManaAbility>,
     /// The mana abilities its statics grant other objects, by
-    /// `Ability::Granted`'s index: every one it grants is one, or the card
-    /// is refused.
+    /// `Ability::Granted`'s index: every one it grants is one of these
+    /// or of `granted_triggered`, or the card is refused.
     granted_mana: BTreeMap<u16, m::ManaAbility>,
+    /// The triggered abilities its statics grant other objects, by
+    /// `Ability::Granted`'s index (CR 613.1f): the object that has one
+    /// is its source, "this creature" (CR 113.7, 113.10).
+    granted_triggered: BTreeMap<u16, Triggered>,
     /// Its other activated abilities (CR 602): the ones the engine runs,
     /// and why it can't run the rest, which are never offered.
     activated: BTreeMap<u16, Result<Activated, Unrunnable>>,
@@ -732,7 +736,12 @@ impl Runnable {
         if let Some((_, p)) = &self.overload {
             walk(&p.effects, &mut out);
         }
-        for p in self.triggered.values().flat_map(lower::Triggered::programs) {
+        for p in self
+            .triggered
+            .values()
+            .chain(self.granted_triggered.values())
+            .flat_map(lower::Triggered::programs)
+        {
             walk(&p.effects, &mut out);
         }
         for p in self
@@ -1297,6 +1306,12 @@ pub enum TriggerOf {
     /// read `Game::reflexive`'s at this place, made as the spell that
     /// created it resolved.
     Reflexive(u32),
+    /// One another permanent's static grants the object it triggered
+    /// from (CR 613.1f): the granting card, the face whose rules text
+    /// grants it, and its index among what that text grants
+    /// (`Ability::Granted`). Its text is the granter's, kept here so the
+    /// ability resolves once the granter has left or let go.
+    Granted(CardId, Printed, u16),
 }
 
 impl TriggerOf {
@@ -1309,6 +1324,10 @@ impl TriggerOf {
             | TriggerOf::Suspend(_)
             | TriggerOf::Ward(_)
             | TriggerOf::Reflexive(_) => None,
+            // Its text is among what the granter's grants, not the
+            // object's printed abilities: `granted_trigger` refuses what
+            // would need them read back as it resolves.
+            TriggerOf::Granted(..) => None,
         }
     }
 }
@@ -5776,6 +5795,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     let mut runs = Runnable {
         mana: BTreeMap::new(),
         granted_mana: BTreeMap::new(),
+        granted_triggered: BTreeMap::new(),
         activated: BTreeMap::new(),
         enters: BTreeMap::new(),
         triggered: BTreeMap::new(),
@@ -6805,8 +6825,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             ));
         }
     }
-    // CR 605.1a: what a static grants is run only as a mana ability on
-    // the object that has it, so any other is refused by name.
+    // CR 605.1a, 113.10: what a static grants is run only as a mana or
+    // triggered ability on the object that has it, so any other is
+    // refused by name.
     for (n, a) in runs.lowered.granted.iter().enumerate() {
         let def = match m::mana_ability(a, &[]) {
             Some(Ok(def)) => def,
@@ -6816,12 +6837,26 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     format!("the game can't run the mana ability it grants: {node}"),
                 ))
             }
-            None => {
-                return Err(Unrunnable::new(
-                    "a granted ability that isn't a mana ability",
-                    "the game runs only mana abilities a static grants",
-                ))
-            }
+            // CR 113.10, 613.1f: Web-Shooters' "Equipped creature has
+            // \"Whenever this creature attacks, tap target creature an
+            // opponent controls.\"\"", run as the object's own.
+            None => match a {
+                i::Ability::Triggered {
+                    trigger,
+                    effect,
+                    limits,
+                } => {
+                    let def = granted_trigger(trigger, effect, limits)?;
+                    runs.granted_triggered.insert(n as u16, def);
+                    continue;
+                }
+                _ => {
+                    return Err(Unrunnable::new(
+                        "a granted ability that isn't a mana or triggered ability",
+                        "the game runs only mana and triggered abilities a static grants",
+                    ))
+                }
+            },
         };
         // "Activate only once each turn" is kept by the ability's index
         // on its object (`Game::used`), which a granted one shares with
@@ -6843,6 +6878,81 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         runs.granted_mana.insert(n as u16, def);
     }
     Ok(runs)
+}
+
+/// A triggered ability a static grants another object (CR 113.10), read
+/// as that object's own: "this creature" is the object that has it (CR
+/// 113.7). Only one that triggers on what the object does or what
+/// happens while it is on the battlefield: one that looks back at it
+/// leaving (CR 603.10a), one on its entering, or one that works from
+/// another zone,
+/// is refused by name, since the engine looks for those among its printed
+/// abilities only. So is a modal one, and a limit (`lower::triggered`).
+fn granted_trigger(
+    trigger: &i::Trigger,
+    effect: &[i::Effect],
+    limits: &[i::Limit],
+) -> Result<Triggered, Unrunnable> {
+    let refuse = |node: String| {
+        Unrunnable::new(
+            node.clone(),
+            format!("the game can't run the triggered ability it grants: {node}"),
+        )
+    };
+    let def = lower::triggered(&[], trigger, effect, limits).map_err(refuse)?;
+    fn on_the_battlefield(e: &TriggerEvent) -> bool {
+        match e {
+            TriggerEvent::Attacks(_)
+            | TriggerEvent::AttacksAlone(_)
+            | TriggerEvent::Blocks(_)
+            | TriggerEvent::BecomesBlocked(_)
+            | TriggerEvent::AttacksUnblocked(_)
+            | TriggerEvent::Casts { .. }
+            | TriggerEvent::DealsDamageToPlayer { .. }
+            | TriggerEvent::DealsDamage { .. }
+            | TriggerEvent::DealtDamage(_)
+            | TriggerEvent::BecomesTapped(_) => true,
+            TriggerEvent::Or(parts) => parts.iter().all(on_the_battlefield),
+            _ => false,
+        }
+    }
+    if !def.event.parts().iter().all(|e| on_the_battlefield(e)) {
+        return Err(refuse(
+            "a granted trigger looking back or on another zone".into(),
+        ));
+    }
+    if def.from_graveyard() || def.from_exile() || def.modes.is_some() {
+        return Err(refuse(
+            "a granted trigger from another zone or with modes".into(),
+        ));
+    }
+    // CR 603.4: an intervening "if" is checked again as it resolves, and
+    // "this ability has resolved" counts its resolutions. Transforming
+    // checks the face the ability was printed on (CR 701.27g), a copy
+    // keeps "this ability" by its printed text, and the replay reads a
+    // sacrifice of itself or an "unless you return" off a printed
+    // ability: all of a printed ability only.
+    fn printed_only(effects: &[Effect]) -> bool {
+        effects.iter().any(|e| {
+            matches!(
+                e,
+                Effect::IfNthResolution { .. }
+                    | Effect::Transform
+                    | Effect::BecomeCopy { .. }
+                    | Effect::Sacrifice(lower::On::One(lower::Obj::Itself))
+                    | Effect::Unless {
+                        cost: lower::UnlessCost::Return(_),
+                        ..
+                    }
+            ) || e.inner().is_some_and(printed_only)
+        })
+    }
+    if def.condition.is_some() || printed_only(&def.program.effects) {
+        return Err(refuse(
+            "a granted trigger reading its printed ability".into(),
+        ));
+    }
+    Ok(def)
 }
 
 /// CR 310.12: a battle of the Siege type.

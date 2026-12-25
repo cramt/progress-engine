@@ -1410,9 +1410,12 @@ impl Game {
                             // CR 113.10, 113.7: granted, it is the land's
                             // ability and the land its source; its text is
                             // read from the static's source.
-                            Ability::Granted { from, n } => self
-                                .granted_mana(*from, *n)
-                                .expect("every ability a static grants is a mana ability"),
+                            // One that isn't a mana ability is a granted
+                            // triggered ability (`granted_triggered`).
+                            Ability::Granted { from, n } => match self.granted_mana(*from, *n) {
+                                Some(a) => a,
+                                None => continue,
+                            },
                             _ => unreachable!("matched above"),
                         };
                         // CR 602.5; CR 118.3: a counter it hasn't can't be

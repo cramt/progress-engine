@@ -3994,6 +3994,23 @@ Ready to Rumble; The Cave of Two Lovers; and Toph, the First
 Metalbender, all whole, and Ba Sing Se and Rebellious Captives, which
 ran carrying their earthbend abilities, now run whole.
 
+Then a triggered ability one permanent's static grants another, Web-Shooters'
+"Equipped creature gets +1/+1 and has reach and "Whenever this creature
+attacks, tap target creature an opponent controls."": the object that has
+it triggers it as its own (CR 113.10, 613.1f), its source (CR 113.7), so
+"this creature" is the equipped creature and "you" its controller, while
+the text stays the granter's. Only a trigger on what happens while the
+object is on the battlefield, attacking, blocking, dealing or dealt
+damage, becoming tapped or a spell cast: one looking back at it leaving
+(CR 603.10a), on its entering, from another zone, modal, limited, with
+an intervening "if" (CR 603.4), or reading itself as a printed ability
+(transforming, copying, sacrificing itself) is refused by name. **That
+ran 10 more cards, 1,934 of 3,825 (50.6%), 1,635 of them whole
+(42.7%)**: Antagonist Incorporator; Black Mage's Rod; Medic's Kitesail;
+Ninja's Blades; Quintessential Katana; Red Mage's Rapier; Sage's
+Nouliths; Thief's Knife; Web-Shooters; and White Mage's Staff, all
+whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
