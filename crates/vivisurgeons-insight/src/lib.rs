@@ -14687,3 +14687,45 @@ mod round_b126 {
         assert!(!b.contains("NoNonManaActivatedAbilities"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod round_b128 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn the_cards_revealed_that_werent_put_onto_the_battlefield_are_the_rest() {
+        // Genesis Wave ([not-marked-this-way], b128): "that weren't put onto
+        // the battlefield" is the "you may put" before, "this way" left out.
+        let a = trees(
+            "Sorcery",
+            "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard.",
+        );
+        assert!(
+            a.contains("posts: [Marked(Revealed), Not(Marked(PutOntoBattlefield))]"),
+            "{a}"
+        );
+        // Near miss: "that weren't put onto the battlefield" going on with
+        // where from is no mark of the effect before (fails when what
+        // follows is not checked).
+        let b = trees(
+            "Sorcery",
+            "Return all creature cards that weren't put onto the battlefield from your graveyard to your hand.",
+        );
+        assert!(!b.contains("PutOntoBattlefield"), "{b}");
+    }
+}

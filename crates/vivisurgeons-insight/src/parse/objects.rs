@@ -1558,6 +1558,21 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
         // way" (Kaya's Wrath).
         |p| { p.one_of(&["that was", "that were"])?; let how = marked_this_way(p)?; p.words("this way")?; Some(Post::Marked(how)) },
         |p| { p.one_of(&["that wasn't", "that weren't"])?; let how = marked_this_way(p)?; p.words("this way")?; Some(Post::Not(Box::new(Post::Marked(how)))) },
+        // "Then put all cards revealed this way that weren't put onto the
+        // battlefield into your graveyard" (Genesis Wave): put there by the
+        // "you may put" before, "this way" left out ([not-marked-this-way]).
+        // Only where the sentence goes on to say where they go: "that
+        // weren't put onto the battlefield this turn" is another clause.
+        |p| {
+            p.one_of(&["that wasn't", "that weren't"])?;
+            p.words("put onto the battlefield")?;
+            if p.attempt(|p| p.words("this way")).is_none() {
+                let next = matches!(p.peek(), Some(Tok::Comma | Tok::Period))
+                    || matches!(p.peek_word(), Some("into" | "on"));
+                next.then_some(())?;
+            }
+            Some(Post::Not(Box::new(Post::Marked(Marked::PutOntoBattlefield))))
+        },
         // "Put the exiled cards not cast this way on the bottom" (Collected
         // Conjuring): "that weren't", shortened ([not-marked-this-way]).
         |p| { p.word("not")?; let how = marked_this_way(p)?; p.words("this way")?; Some(Post::Not(Box::new(Post::Marked(how)))) },

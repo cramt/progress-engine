@@ -289,6 +289,14 @@ pub fn not_marked_this_way(o: &mut Out, that: Out, not: Out) {
     alt(o, vec![that, not]);
 }
 
+/// Named rewrite [not-marked-this-way] (b128): "all cards revealed this
+/// way that weren't put onto the battlefield" (Genesis Wave) is "… that
+/// weren't put onto the battlefield this way", the "this way" of the "you
+/// may put" before left out.
+pub fn put_this_way_left_out(o: &mut Out, that: Out, not: Out, left_out: Out) {
+    alt(o, vec![that, not, left_out]);
+}
+
 /// "a permanent that isn't historic" and "that's not historic"
 /// (Desynchronization): one contraction or the other, the same words.
 pub fn that_isnt(o: &mut Out) {

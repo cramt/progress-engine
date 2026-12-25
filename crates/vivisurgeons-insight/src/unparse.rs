@@ -4836,7 +4836,19 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                     o.w(marked_word(*m));
                     o.w("this way");
                 });
-                syn::not_marked_this_way(o, that, not);
+                if *m == Marked::PutOntoBattlefield {
+                    let left_out = out(|o| {
+                        o.w(if n == Num::Sg {
+                            "that wasn't"
+                        } else {
+                            "that weren't"
+                        });
+                        o.w(marked_word(*m));
+                    });
+                    syn::put_this_way_left_out(o, that, not, left_out);
+                } else {
+                    syn::not_marked_this_way(o, that, not);
+                }
             }
         }
         Post::Not(q) if matches!(&**q, Post::ThatIs(_)) => {
