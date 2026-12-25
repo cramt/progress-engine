@@ -1171,5 +1171,5 @@ cost: {R}{W}{B}
 > Mobilize 2 (Whenever this creature attacks, create two tapped and attacking 1/1 red Warrior creature tokens. Sacrifice them at the beginning of the next end step.)
 > During your end step, Warrior tokens you control have "This token can't be sacrificed."
 = Keywords([Keyword { name: "mobilize", param: Some(N(N(2))) }])
-= BROKE at "," after: during your end step
+= Static([AsLongAs { order: Leading, cond: InStep(EndStep(Yours)), then: [HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("warrior")]], kind: Some(Token), posts: [Controller(You)], or: None } }, ability: Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeSacrificed }]) }] }])
 

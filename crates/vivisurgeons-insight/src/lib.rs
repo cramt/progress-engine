@@ -14919,4 +14919,27 @@ mod round_b129 {
         );
         assert!(!b.contains("Labelled"), "{b}");
     }
+
+    #[test]
+    fn a_static_during_an_end_step_holds_while_it_is_that_step() {
+        // Zurgo, Thunder's Decree; Final-Word Phantom ([during-step-static],
+        // b129).
+        let a = trees(
+            "Legendary Creature — Orc Warrior",
+            "During your end step, Warrior tokens you control have \"This token can't be sacrificed.\"",
+        );
+        assert!(a.contains("cond: InStep(EndStep(Yours))"), "{a}");
+        let b = trees(
+            "Creature — Spirit",
+            "During each opponent's end step, you may cast spells as though they had flash.",
+        );
+        assert!(b.contains("cond: InStep(EndStep(EachOpponent))"), "{b}");
+        // Near miss: a step the arm doesn't list is left unread rather than
+        // taken for an end step.
+        let c = trees(
+            "Creature — Spirit",
+            "During each opponent's upkeep, you may cast spells as though they had flash.",
+        );
+        assert!(!c.contains("InStep"), "{c}");
+    }
 }

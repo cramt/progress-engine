@@ -399,6 +399,20 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             let then = static_joined(p)?;
             Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::ItsYourTurn, then }])
         },
+        // "During your end step, Warrior tokens you control have …" (Zurgo,
+        // Thunder's Decree), "During each opponent's end step, you may cast
+        // spells as though they had flash" (Final-Word Phantom): while it
+        // is that step ([during-step-static]).
+        |p| {
+            p.word("during")?;
+            let step = alt!(p;
+                |p| p.words("your end step").map(|_| Step::EndStep(Whose::Yours)),
+                |p| p.words("each opponent 's end step").map(|_| Step::EndStep(Whose::EachOpponent)),
+            )?;
+            p.tok(&Tok::Comma)?;
+            let then = static_joined(p)?;
+            Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::InStep(step), then }])
+        },
         // "During turns other than yours, this creature gets +0/+2" (Mesa
         // Lynx): while it isn't your turn ([turns-other-than-yours]).
         |p| {

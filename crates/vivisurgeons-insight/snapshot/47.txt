@@ -299,7 +299,7 @@ cost: {2}{U}
 > During each opponent's end step, you may cast spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "," after: during each opponent 's end step
+= Static([AsLongAs { order: Leading, cond: InStep(EndStep(EachOpponent)), then: [CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }])
 
 ## Foil
 face: Foil

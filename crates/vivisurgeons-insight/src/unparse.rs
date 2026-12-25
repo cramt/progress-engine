@@ -17703,7 +17703,7 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("during");
             step(o, s);
         }
-        Static::AsLongAs { cond, then, .. } => {
+        Static::AsLongAs { cond, then, order } => {
             if let (
                 [Static::ControlPlayer(Player::That)],
                 Condition::Searching {
@@ -17756,6 +17756,14 @@ fn static_other(o: &mut Out, s: &Static) {
             }
             if *cond == Condition::NotYourTurn {
                 o.w("during turns other than yours,");
+                body(o);
+                return;
+            }
+            // "During your end step, …" ([during-step-static]).
+            if let (Condition::InStep(s), ClauseOrder::Leading) = (cond, *order) {
+                o.w("during");
+                step(o, s);
+                o.w(",");
                 body(o);
                 return;
             }
