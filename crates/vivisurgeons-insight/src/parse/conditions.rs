@@ -1085,15 +1085,18 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     pronoun(p)?;
                     Some(Condition::And(vec![exiled, Condition::HasCounter { what: what.clone(), kind: Some(kind) }]))
                 },
-                // "this enchantment has seven or more quest counters on it".
+                // "this enchantment has seven or more quest counters on it",
+                // "it has two or fewer oil counters on it" (Evolved
+                // Spinoderm, Faithbound Judge: [fewer-counters-on]).
                 |p| {
                     p.one_of(&["has", "have"])?;
                     let value = number(p)?;
-                    p.words("or more")?;
+                    p.word("or")?;
+                    let op = alt!(p; |p| p.word("more").map(|_| Op::Ge), |p| p.word("fewer").map(|_| Op::Le))?;
                     let kind = counter_kind(p)?;
                     p.words("counters on it")?;
                     let counters = Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Counter(Some(kind))), posts: vec![Post::On(Box::new(what.clone()))], ..Filter::default() } };
-                    Some(Condition::AmountIs { n: Amount::CountOf(Box::new(counters)), op: Op::Ge, value: Amount::N(value) })
+                    Some(Condition::AmountIs { n: Amount::CountOf(Box::new(counters)), op, value: Amount::N(value) })
                 },
                 // "unless it has an even number of counters on it", "if it
                 // has an odd number of counters on it" (Sab-Sunen): counters

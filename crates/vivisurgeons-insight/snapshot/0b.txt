@@ -346,7 +346,7 @@ cost: {1}{W}{W}
 > As long as this creature has three or more judgment counters on it, it can attack as though it didn't have defender.
 > Disturb {5}{W}{W}
 = Keywords([Keyword { name: "defender", param: None }, Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "fewer" after: at the beginning of your upkeep , if this creature has two or
+= Triggered { trigger: InterveningIf(At(Upkeep(Yours)), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("judgment"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Le, value: N(2) }), effect: [PutCounters { n: N(1), kind: "judgment", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 = Static([AsLongAs { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("judgment"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(3) }, then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksDespiteDefender }] }])
 = Keywords([Keyword { name: "disturb", param: Some(Cost([Mana(Mana(["5", "W", "W"]))])) }])
 

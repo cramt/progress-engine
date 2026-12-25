@@ -16093,3 +16093,45 @@ mod round_b134 {
         assert!(b.contains("ColorsOf(Objects { quant: Itself"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod round_b136 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> String {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        format!(
+            "{:?}",
+            read_face(&face, "Some Card")
+                .iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn fewer_counters_on_it_bounds_the_count_from_above() {
+        // Evolved Spinoderm, Faithbound Judge ([fewer-counters-on]).
+        let a = trees(
+            "Creature — Phyrexian Beast",
+            "This creature has trample as long as it has two or fewer oil counters on it. Otherwise, it has hexproof.",
+        );
+        assert!(
+            a.contains("kind: Some(Counter(Some(\"oil\")))")
+                && a.contains("op: Le, value: N(2) }, then: [Modify")
+                && a.contains("cond: Not(AmountIs"),
+            "{a}"
+        );
+        // Near miss: the count is of counters on the object itself; on
+        // another object it is not this arm's.
+        let b = trees(
+            "Creature — Phyrexian Beast",
+            "This creature has trample as long as it has two or fewer oil counters on target creature.",
+        );
+        assert!(!b.contains("op: Le"), "{b}");
+    }
+}

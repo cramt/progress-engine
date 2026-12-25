@@ -16897,7 +16897,12 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 }
             }
         }
-        Amount::CountOf(x) if op == Op::Ge && matches!(x.filter.kind, Some(Noun::Counter(_))) => {
+        Amount::CountOf(x)
+            if matches!(op, Op::Ge | Op::Le) && matches!(x.filter.kind, Some(Noun::Counter(_))) =>
+        {
+            // "two or fewer oil counters on it" (Evolved Spinoderm) is the
+            // same count bounded from above ([fewer-counters-on]).
+            let bound = if op == Op::Ge { "or more" } else { "or fewer" };
             if let (Some(Post::On(on)), Some(Noun::Counter(Some(k)))) =
                 (x.filter.posts.first(), &x.filter.kind)
             {
@@ -16905,14 +16910,14 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                     objects(o, on);
                     o.verb("have", obj_num(on));
                     amount(o, value);
-                    o.w("or more");
+                    o.w(bound);
                     counter_kind(o, k);
                     o.w("counters on it");
                 });
                 let there_are = out(|o| {
                     o.w("there are");
                     amount(o, value);
-                    o.w("or more");
+                    o.w(bound);
                     filter(o, &x.filter, Num::Pl);
                 });
                 syn::counters_on(o, has, there_are);
@@ -16920,7 +16925,7 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 // "there are twenty or more counters on it": of any kind.
                 o.w("there are");
                 amount(o, value);
-                o.w("or more");
+                o.w(bound);
                 filter(o, &x.filter, Num::Pl);
             }
         }
