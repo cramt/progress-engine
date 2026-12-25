@@ -1076,6 +1076,16 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let then = delayed_body(p)?;
             Some(vec![Effect::DelayedNext { event: v(what), dur, then }])
         },
+        // "When you next attack this turn, untap each creature you control"
+        // (All-Out Assault): the next time you declare attackers, as
+        // "Whenever you attack" is ([next-attack]).
+        |p| {
+            p.words("when you next attack")?;
+            let dur = duration(p)?;
+            p.tok(&Tok::Comma)?;
+            let then = delayed_body(p)?;
+            Some(vec![Effect::DelayedNext { event: Event::YouAttack, dur, then }])
+        },
         // "When a creature card is exiled this way, …": reflexive (CR 603.12).
         |p| {
             let start = p.i;

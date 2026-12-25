@@ -1010,6 +1010,15 @@ pub fn position(o: &mut Out, before: Out, after: Out) {
     alt(o, vec![before, after]);
 }
 
+/// Named rewrite [phase-point-after-first]: "there is an additional
+/// combat phase after this phase(,) followed by an additional main phase"
+/// (Overpowering Attack, All-Out Assault) is "after this phase, there is
+/// an additional combat phase followed by an additional main phase": the
+/// point the list goes after, said after its first phase.
+pub fn phase_point_after_first(o: &mut Out, before: Out, after: Out, mid: Out, mid_comma: Out) {
+    alt(o, vec![before, after, mid, mid_comma]);
+}
+
 /// Named rewrite [next-spell-flash]: "The next creature spell you cast this
 /// turn can be cast as though it had flash" (Quicken) is "you may cast the
 /// next creature spell you cast this turn as though it had flash": only

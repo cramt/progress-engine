@@ -1661,8 +1661,22 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                 },
                 |p| {
                     p.one_of(&["there is", "there's", "there are"])?;
-                    let phases = extra_phases(p)?;
-                    Some((this_phase(p)?, phases))
+                    let mut phases = extra_phases(p)?;
+                    let after = this_phase(p)?;
+                    // "an additional combat phase after this phase, followed
+                    // by an additional main phase" (Overpowering Attack):
+                    // the same list, its point said after the first
+                    // ([phase-point-after-first]).
+                    if phases.len() == 1 {
+                        if let Some(more) = p.attempt(|p| {
+                            p.attempt(|p| p.tok(&Tok::Comma));
+                            p.words("followed by")?;
+                            extra_phases(p)
+                        }) {
+                            phases.extend(more);
+                        }
+                    }
+                    Some((after, phases))
                 },
             )?;
             Some(Effect::AdditionalPhases { after, phases })

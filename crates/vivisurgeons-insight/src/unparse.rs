@@ -10868,6 +10868,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.w("activate");
                     objects(o, what);
                 }
+                Event::YouAttack => o.w("attack"),
                 e => event(o, e),
             }
             dur(o, d);
@@ -11433,9 +11434,37 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             });
             let after = out(|o| {
                 o.add(extra);
-                o.add(this);
+                o.add(this.clone());
             });
-            syn::position(o, before, after);
+            if phases.len() > 1 && !same {
+                let first = |o: &mut Out| {
+                    syn::there_is(o);
+                    o.w("an additional");
+                    o.w(phase_word(phases[0]));
+                    o.w("phase");
+                    o.add(this.clone());
+                };
+                let rest = out(|o| {
+                    for k in &phases[1..] {
+                        o.w("followed by");
+                        o.w("an additional");
+                        o.w(phase_word(*k));
+                        o.w("phase");
+                    }
+                });
+                let mid = out(|o| {
+                    first(o);
+                    o.add(rest.clone());
+                });
+                let mid_comma = out(|o| {
+                    first(o);
+                    o.w(",");
+                    o.add(rest);
+                });
+                syn::phase_point_after_first(o, before, after, mid, mid_comma);
+            } else {
+                syn::position(o, before, after);
+            }
         }
         Effect::AdditionalSteps {
             who,

@@ -5667,6 +5667,48 @@ mod round_nine_d {
         assert!(s.contains("[None]") && !s.contains("Modify"), "{s}");
     }
 
+    /// Overpowering Attack: the point said after the first phase is the
+    /// same list "after this phase, there is … followed by …" makes
+    /// ([phase-point-after-first]).
+    #[test]
+    fn phase_point_said_after_the_first_phase() {
+        for text in [
+            "There is an additional combat phase after this phase, followed by an additional main phase.",
+            "There is an additional combat phase after this phase followed by an additional main phase.",
+        ] {
+            let s = bound_tree("Sorcery", text);
+            assert!(s.contains("AdditionalPhases { after: None, phases: [Combat, Main] }"), "{s}");
+        }
+        // Near miss: "followed by" a phase that isn't an added one is no
+        // part of the list.
+        let s = bound_tree(
+            "Sorcery",
+            "There is an additional combat phase after this phase, followed by your end step.",
+        );
+        assert!(s.contains("[None]"), "{s}");
+    }
+
+    /// All-Out Assault: "When you next attack this turn, …" is a delayed
+    /// trigger on your next declaration of attackers ([next-attack]).
+    #[test]
+    fn when_you_next_attack() {
+        let s = bound_tree(
+            "Sorcery",
+            "When you next attack this turn, untap each creature you control.",
+        );
+        assert!(
+            s.contains("DelayedNext { event: YouAttack, dur: ThisTurn"),
+            "{s}"
+        );
+        // Near miss: attacking with something is another event, which the
+        // arm refuses.
+        let s = bound_tree(
+            "Sorcery",
+            "When you next attack with a creature this turn, untap each creature you control.",
+        );
+        assert!(!s.contains("YouAttack"), "{s}");
+    }
+
     /// Locke, Treasure Hunter: "cast a spell from among those cards" after
     /// "create a Treasure token" casts from the milled cards, never the
     /// token ([cast-from-among-cards]).

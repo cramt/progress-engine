@@ -21,7 +21,7 @@ cost: {2}{R}{W}{B}
 > Creatures you control get +1/+1 and have deathtouch.
 > When this enchantment enters, if it's your main phase, there is an additional combat phase after this phase followed by an additional main phase. When you next attack this turn, untap each creature you control.
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [Keyword { name: "deathtouch", param: None }], per: None }])
-= BROKE at "followed" after: when this enchantment enters , if it's your main phase , there is an additional combat phase after this phase
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), InStep(Main(Yours))), effect: [AdditionalPhases { after: None, phases: [Combat, Main] }, DelayedNext { event: YouAttack, dur: ThisTurn, then: [Untap(Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
 
 ## Alluring Scent
 face: Alluring Scent
