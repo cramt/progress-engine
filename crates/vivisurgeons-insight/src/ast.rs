@@ -2274,8 +2274,11 @@ pub enum Effect {
     /// the other right before it held: the "if" before it, or
     /// every one of a run ("If it was a creature card, … If it was a land
     /// card, … Otherwise, you gain 3 life", Misfortune Teller,
-    /// [otherwise-after-chained-ifs]). "If you don't" (an option not
-    /// taken) is not one.
+    /// [otherwise-after-chained-ifs]). After an `IfYouDo` ("You may
+    /// sacrifice two Foods. If you do, … Otherwise, …", Giant Opportunity)
+    /// it is the branch where that option wasn't taken, the meaning of
+    /// `IfYouDont`; with no option before it, it is never "if you don't"
+    /// ([otherwise]).
     Otherwise(Vec<Effect>),
     /// "that many plus one +1/+1 counters are put on it instead": said in
     /// the passive, so put by whoever was putting the counters a
