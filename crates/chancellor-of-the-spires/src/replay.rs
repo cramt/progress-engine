@@ -5440,7 +5440,9 @@ impl Driver<'_> {
             Decision::PutFromHand { player, .. } => self.put_from_hand(player),
             Decision::DiscardToEnter { player, .. } => self.discard_to_enter(player),
             Decision::Surveil { player, cards } => self.surveil(player, cards),
-            Decision::DiscardUnless { player, card, .. } => self.discard_unless(player, card),
+            Decision::DiscardUnless {
+                player, card, ward, ..
+            } => self.discard_unless(player, card, ward),
             // No log shows one paid: Phyrexian Dreadnought's twelve power
             // sacrificed would be its caster's whole board.
             Decision::SacrificeUnless { card, .. } => {
@@ -6307,8 +6309,9 @@ impl Driver<'_> {
     /// paid, and with what; with none, they didn't, and the permanent's
     /// sacrifice prints nothing. Masticore's and Solitary Confinement's
     /// upkeep, where the discard is the line after the trigger's.
-    fn discard_unless(&mut self, p: PlayerId, card: CardId) -> Followed {
+    fn discard_unless(&mut self, p: PlayerId, card: CardId, ward: bool) -> Followed {
         let source = self.name_of(card);
+        let (before, knew) = (self.game().clone(), self.knew());
         let said = self
             .entries
             .iter()
@@ -6335,6 +6338,23 @@ impl Driver<'_> {
         let Some(c) = self.in_hand(p, &name)? else {
             return Err(Stop::Diverged(Divergence::NotInHand { card: name }));
         };
+        // A ward's payment is never printed, nor the spell or ability it
+        // counters, so the discard found may be a later one, cleanup's:
+        // with a way back that doesn't pay (CR 702.21a).
+        if ward {
+            self.checkpoints.push(Checkpoint {
+                game: before,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Answer(
+                    Answer::Pick(None),
+                    format!("discarded nothing for {source}'s ward (CR 118.12a)"),
+                )],
+                knew,
+                back: Back::Any,
+            });
+        }
         self.consumed.insert(k);
         self.did(
             k,

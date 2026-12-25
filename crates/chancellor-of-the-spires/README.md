@@ -4071,6 +4071,19 @@ Response; Sun-Dappled Celebrant; Unexpected Assistance; Vote Out; Web
 of Life and Destiny; and Winter, Team Player, all whole. The replay is
 unchanged.
 
+Then ward of a card discarded: "Ward—Discard a card" is "Whenever this
+permanent becomes the target of a spell or ability an opponent controls,
+counter that spell or ability unless that player" discards a card (CR
+702.21a), any card of their hand they choose (CR 701.9b), the spell or
+ability countered when they have none (CR 118.3). One discarding at
+random, a card of a kind or more than one card isn't read. The log never
+shows a ward paid, so the replay takes the next discard line of that
+player's this turn as the payment, with a way back that doesn't pay if
+it is a later discard (cleanup's, an enters trigger's). **That ran 4
+more cards, 1,968 of 3,825 (51.5%), 1,666 of them whole (43.6%)**:
+Forum Necroscribe; Scavenger Regent; Sunset Saboteur; and Tragedy
+Feaster, all whole. The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

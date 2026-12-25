@@ -621,6 +621,14 @@ impl Game {
                         life: lower::Amount::PowerOf(Obj::Itself),
                         otherwise,
                     },
+                    // CR 701.9b: any card of their hand they choose.
+                    WardCost::DiscardACard => Effect::Unless {
+                        who: Who::EventPlayer,
+                        cost: lower::UnlessCost::Discard(lower::CardFilter(
+                            vec![Filter::default()],
+                        )),
+                        otherwise,
+                    },
                 };
                 self.wards.push_back((
                     Program {

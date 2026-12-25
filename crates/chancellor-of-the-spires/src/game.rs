@@ -2943,6 +2943,9 @@ pub enum Decision {
         card: CardId,
         legal: Vec<CardId>,
         unsure: usize,
+        /// Whether it is a ward's "counter it unless that player pays"
+        /// (CR 702.21a), `card` the warded permanent's.
+        ward: bool,
     },
     /// CR 118.12a, 701.21a: sacrifice any number of `legal` whose powers
     /// add up to at least `power` for `card`'s "unless", answered

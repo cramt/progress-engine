@@ -561,6 +561,8 @@ const INDEXED: &[&str] = &[
     "Warren Torchmaster",
     "Ty Lee, Artful Acrobat",
     "Excavating Anurid",
+    "Sunset Saboteur",
+    "Bloodrage Brawler",
     "Stoke the Flames",
 ];
 
@@ -16110,5 +16112,54 @@ fn a_spell_cast_with_convoke_is_refused_by_name() {
     assert_eq!(
         (card.as_str(), node.as_str()),
         ("Stoke the Flames", "convoke in a replay")
+    );
+}
+
+/// CR 702.21a, 118.12a: bob's Lightning Bolt at alice's Sunset Saboteur,
+/// whose "Ward—Discard a card" the log never shows paid. The next discard
+/// of bob's is his Bloodrage Brawler's, so taking it for the ward leaves
+/// the Brawler's trigger unpaid, and the replay goes back to not paying:
+/// the Bolt countered, the Saboteur alive to attack.
+#[test]
+fn a_ward_discard_found_later_in_the_turn_goes_back_to_not_paying() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Sunset Saboteur].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Mountain].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Swamp].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Mountain].
+        bob casts [Lightning Bolt] targeting [Sunset Saboteur].
+        alice puts triggered ability from [Sunset Saboteur] onto the stack (WardDiscard a card. (Whenever this permanent becomes the target of a spell or ability an oppo...).
+        bob casts [Bloodrage Brawler].
+        bob puts triggered ability from [Bloodrage Brawler] onto the stack (When this creature enters, discard a card.).
+        bob discards [Island].
+        Turn 4: alice
+        alice draws a card.
+        bob is being attacked by [Sunset Saboteur]
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        r.trace.iter().any(|t| t
+            .did
+            .contains("discarded nothing for Sunset Saboteur's ward")),
+        "{:#?}",
+        r.trace
     );
 }

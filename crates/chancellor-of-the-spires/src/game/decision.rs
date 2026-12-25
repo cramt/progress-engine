@@ -559,6 +559,7 @@ impl Game {
                     card: at.what.card(),
                     legal,
                     unsure,
+                    ward: matches!(at.what, Instructions::Triggered(_, TriggerOf::Ward(_))),
                 }
             }
             Waiting::SacrificeUnless {

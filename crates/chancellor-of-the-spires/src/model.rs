@@ -136,6 +136,9 @@ pub enum WardCost {
     /// power as the ward resolves (CR 702.21b), or as it last existed (CR
     /// 608.2h).
     LifeEqualToPower,
+    /// "Ward—Discard a card": any one card of the payer's choice (CR
+    /// 701.9b).
+    DiscardACard,
 }
 
 /// What a protection ability protects from (CR 702.16a).

@@ -41138,3 +41138,71 @@ fn a_face_down_spell_has_no_convoke() {
         "{actions:?}"
     );
 }
+
+/// CR 702.21a, 701.9b, 118.12a: their Lightning Bolt targeting my Sunset
+/// Saboteur, whose "Ward—Discard a card" counters it unless they discard a
+/// card. Discarding a Mountain, the Bolt resolves and the 4/1 dies; not
+/// discarding, it is countered and the Saboteur lives.
+#[test]
+fn ward_counters_an_opponents_spell_unless_they_discard_a_card() {
+    for discards in [false, true] {
+        let mut game = deal_both(
+            &[("Swamp", 40), ("Sunset Saboteur", 20)],
+            &[("Mountain", 40), ("Lightning Bolt", 20)],
+            &[("Swamp", 2), ("Sunset Saboteur", 1)],
+            &[("Mountain", 3), ("Lightning Bolt", 1)],
+        );
+        play(&mut game, "Swamp");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+        cast(&mut game, "Sunset Saboteur", None);
+        resolve(&mut game);
+        let saboteur = creature(&game, "Sunset Saboteur").unwrap();
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        let bolt = in_hand(&game, THEM, "Lightning Bolt").unwrap();
+        cast_as(
+            &mut game,
+            THEM,
+            "Lightning Bolt",
+            Some(vec![Target::Object(saboteur)]),
+        );
+        assert_eq!(game.stack().len(), 2, "ward triggered over the Bolt");
+        let Decision::DiscardUnless { player, legal, .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!(player, THEM);
+        assert_eq!(legal.len(), game.player(THEM).hand().len(), "any card");
+        let mountain = in_hand(&game, THEM, "Mountain").unwrap();
+        step(&mut game, Answer::Pick(discards.then_some(mountain)));
+        assert_eq!(game.player(THEM).graveyard().contains(&mountain), discards);
+        if discards {
+            resolve(&mut game);
+            assert!(creature(&game, "Sunset Saboteur").is_none());
+        } else {
+            assert!(game.player(THEM).graveyard().contains(&bolt), "countered");
+            assert!(creature(&game, "Sunset Saboteur").is_some());
+        }
+    }
+}
+
+/// A ward of a card discarded at random, or of a card by its kind, isn't
+/// "Discard a card": refused by name.
+#[test]
+fn a_ward_discarding_other_than_any_card_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Sunset Saboteur")
+    };
+    let (refused, _) = Game::reads(&with("Ward—Discard a card."));
+    assert!(refused.is_none(), "{refused:?}");
+    for text in [
+        "Ward—Discard a card at random.",
+        "Ward—Discard a creature card.",
+        "Ward—Discard two cards.",
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        assert!(refused.is_some(), "{text}");
+    }
+}

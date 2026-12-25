@@ -1732,9 +1732,9 @@ fn keyword(k: &i::Keyword) -> Option<Vec<Keyword>> {
             _ => None,
         };
     }
-    // CR 702.21a: a ward of generic mana, of a number of life or of life
-    // equal to its own power; one of coloured mana or of another cost
-    // isn't read.
+    // CR 702.21a: a ward of generic mana, of a number of life, of life
+    // equal to its own power or of a card discarded; one of coloured mana
+    // or of another cost isn't read.
     if name == "ward" {
         let i::KeywordParam::Cost(cost) = k.param.as_ref()? else {
             return None;
@@ -1749,6 +1749,17 @@ fn keyword(k: &i::Keyword) -> Option<Vec<Keyword>> {
             }
             [i::Cost::PayLife(i::Amount::N(n))] => WardCost::Life(*n),
             [i::Cost::PayLife(i::Amount::PowerOf(o))] if itself(o) => WardCost::LifeEqualToPower,
+            // Alpharael's "Discard a card at random" is a post, not read.
+            [i::Cost::Discard(o)]
+                if o.quant == Quant::One
+                    && o.filter
+                        == (i::Filter {
+                            kind: Some(i::Noun::Card),
+                            ..Default::default()
+                        }) =>
+            {
+                WardCost::DiscardACard
+            }
             _ => return None,
         };
         return Some(vec![Keyword::Ward(ward)]);
