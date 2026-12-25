@@ -335,7 +335,7 @@ type: Creature — Licid
 cost: {2}{U}
 > {U}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect.
 > Enchanted creature has flying.
-= BROKE at "this" after: {U} , {T} : this creature loses
+= Activated { cost: [Mana(Mana(["U"])), Tap], effect: [LoseThisAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["U"]))] } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("aura"), Type("enchantment")], gains: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], keeps: Supertypes, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["U"]))] } }, Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }])
 
 ## Glimpse of Nature

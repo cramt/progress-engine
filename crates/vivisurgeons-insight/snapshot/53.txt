@@ -1177,7 +1177,7 @@ type: Artifact Creature — Licid
 cost: {3}
 > {1}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {1} to end this effect.
 > Enchanted creature gets +1/+1 and is an artifact in addition to its other types.
-= BROKE at "this" after: {1} , {T} : this creature loses
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [LoseThisAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["1"]))] } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("aura"), Type("enchantment")], gains: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], keeps: Supertypes, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["1"]))] } }, Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }, AlsoIs { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, types: Listed([Type("artifact")]) }])
 
 ## Treespring Lorian

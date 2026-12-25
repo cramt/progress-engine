@@ -2045,6 +2045,13 @@ pub enum Duration {
     UntilYourNextUpkeep,
     /// "until this card is cast from exile".
     UntilEvent(Box<Event>),
+    /// "You may pay {G} to end this effect." (the Licids): until `who`
+    /// pays `cost` to end it, a special action they may take any time they
+    /// have priority (CR 116.2c) ([pay-to-end-effect]).
+    UntilPaidToEnd {
+        who: Player,
+        cost: Vec<Cost>,
+    },
 }
 
 /// When an [`Effect::AnyTime`] action may be taken.
@@ -2468,6 +2475,13 @@ pub enum Effect {
     LoseAbility {
         what: Objects,
         ability: Box<Ability>,
+        dur: Duration,
+    },
+    /// "This creature loses this ability and becomes an Aura enchantment"
+    /// (the Licids): the object loses the ability whose effect this is
+    /// ([pay-to-end-effect]).
+    LoseThisAbility {
+        what: Objects,
         dur: Duration,
     },
     /// "The owner of target permanent shuffles it into their library".
@@ -3328,6 +3342,7 @@ impl Effect {
             | Effect::GrantAbility { dur, .. }
             | Effect::LookAt { dur, .. }
             | Effect::LoseAbility { dur, .. }
+            | Effect::LoseThisAbility { dur, .. }
             | Effect::LoseKeywords { dur, .. }
             | Effect::Loses { dur, .. }
             | Effect::Modify { dur, .. }

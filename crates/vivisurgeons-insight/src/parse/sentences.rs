@@ -1397,6 +1397,17 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             p.word("then")?;
             clause(p)
         },
+        // "This creature loses this ability and becomes an Aura enchantment
+        // with enchant creature" (the Licids): one subject, two effects of
+        // one duration ([pay-to-end-effect]).
+        |p| {
+            let what = objects(p)?;
+            p.verb("lose")?;
+            p.words("this ability and")?;
+            let becomes = effects::becomes(p, what.clone())?;
+            let Effect::Becomes { dur, .. } = &becomes else { return None };
+            Some(vec![Effect::LoseThisAbility { what, dur: dur.clone() }, becomes])
+        },
         // "it loses "…" and gains "…"": one subject, two verbs.
         |p| {
             let what = objects(p)?;
@@ -1799,6 +1810,7 @@ fn object_subject_mut(e: &mut Effect) -> Option<&mut Objects> {
         Effect::Modify { what, .. }
         | Effect::GrantAbility { what, .. }
         | Effect::LoseAbility { what, .. }
+        | Effect::LoseThisAbility { what, .. }
         | Effect::LoseKeywords { what, .. }
         | Effect::Loses { what, .. }
         | Effect::Restrict { what, .. }
@@ -2561,6 +2573,32 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
             {
                 continue;
             }
+        }
+        // "You may pay {G} to end this effect." (the Licids): the duration
+        // of the lasting effects before it, which end when you take that
+        // special action (CR 116.2c) ([pay-to-end-effect]). Refused where
+        // nothing before it lasts.
+        if let Some(cost) = p.attempt(|p| {
+            p.words("you may pay")?;
+            let c = super::costs(p)?;
+            p.words("to end this effect")?;
+            p.end_sentence()?;
+            Some(c)
+        }) {
+            let mut lasting = false;
+            for e in v.iter_mut() {
+                if let Some(d @ Duration::Permanent) = e.dur_mut() {
+                    *d = Duration::UntilPaidToEnd {
+                        who: Player::You,
+                        cost: cost.clone(),
+                    };
+                    lasting = true;
+                }
+            }
+            if !lasting {
+                return None;
+            }
+            continue;
         }
         // [same-way]: "Players sacrifice creatures and discard cards the
         // same way" (Balance) is the choice and the sacrifice before it

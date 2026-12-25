@@ -923,7 +923,7 @@ type: Creature — Licid
 cost: {2}{G}
 > {G}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect.
 > All creatures able to block enchanted creature do so.
-= BROKE at "this" after: {G} , {T} : this creature loses
+= Activated { cost: [Mana(Mana(["G"])), Tap], effect: [LoseThisAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["G"]))] } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("aura"), Type("enchantment")], gains: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], keeps: Supertypes, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["G"]))] } }, Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 = Static([Restrict { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: MustBeBlockedByAll(Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None }) }])
 
 ## The Fall of Lord Konda // Fragment of Konda

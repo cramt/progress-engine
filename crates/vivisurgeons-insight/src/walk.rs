@@ -837,6 +837,12 @@ impl Walk for Duration {
             Duration::UntilEvent(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Duration::UntilPaidToEnd { who, cost } => {
+                Walk::walk(who, v);
+                for x0 in (cost).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+            }
             _ => {}
         }
     }
@@ -1316,6 +1322,10 @@ impl Walk for Effect {
             Effect::LoseAbility { what, ability, dur } => {
                 Walk::walk(what, v);
                 Walk::walk(&mut **ability, v);
+                Walk::walk(dur, v);
+            }
+            Effect::LoseThisAbility { what, dur } => {
+                Walk::walk(what, v);
                 Walk::walk(dur, v);
             }
             Effect::ShuffleInto { who, what } => {

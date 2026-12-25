@@ -15418,6 +15418,29 @@ mod round_b126 {
     }
 
     #[test]
+    fn pay_to_end_this_effect() {
+        // Tempting Licid ([pay-to-end-effect]).
+        let a = trees(
+            "Creature — Licid",
+            "{G}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect.",
+        );
+        assert!(
+            a.contains("LoseThisAbility { what: Objects { quant: SelfRef")
+                && a.matches("dur: UntilPaidToEnd { who: You, cost: [Mana(Mana([\"G\"]))] }")
+                    .count()
+                    == 2
+                && a.contains("Attach {"),
+            "{a}"
+        );
+        // Near miss: nothing before the sentence lasts, so it ends nothing.
+        let b = trees(
+            "Creature — Licid",
+            "{G}, {T}: Draw a card. You may pay {G} to end this effect.",
+        );
+        assert!(b == "[None]", "{b}");
+    }
+
+    #[test]
     fn otherwise_after_a_conditional_static() {
         // Gift of Fangs ([static-otherwise]): the second rule holds while
         // the first's condition doesn't.

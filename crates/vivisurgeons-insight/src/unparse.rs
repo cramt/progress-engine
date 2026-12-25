@@ -6023,6 +6023,19 @@ fn sentences(o: &mut Out, es: &[Effect], cx: &Cx) {
     if !es.last().is_some_and(modal) {
         o.period();
     }
+    // "You may pay {G} to end this effect." (the Licids): the duration of
+    // the effects before it, said once after them ([pay-to-end-effect]).
+    let paid = es.iter().find_map(|e| match e.clone().dur_mut() {
+        Some(Duration::UntilPaidToEnd { who, cost }) => Some((who.clone(), cost.clone())),
+        _ => None,
+    });
+    if let Some((who, cost)) = paid {
+        player(o, &who);
+        o.w("may");
+        costs_said(o, &cost);
+        o.w("to end this effect");
+        o.period();
+    }
     // "If two or more creatures are tied for least power, you choose one of
     // them.": what the one object already says ([tied-you-choose]).
     if let Some((f, least, stat)) = picked_by_extreme(es) {
@@ -7815,6 +7828,7 @@ fn obj_subject(e: &Effect) -> Option<&Objects> {
         Effect::Modify { what, .. } if what.quant != Quant::Next => Some(what),
         Effect::GrantAbility { what, .. }
         | Effect::LoseAbility { what, .. }
+        | Effect::LoseThisAbility { what, .. }
         | Effect::LoseKeywords { what, .. }
         | Effect::Restrict { what, .. }
         | Effect::Becomes { what, .. }
@@ -7899,6 +7913,9 @@ fn dur(o: &mut Out, d: &Duration) {
             o.w("until");
             event(o, e);
         }
+        // Said once, as its own sentence after the effects
+        // ([pay-to-end-effect]).
+        Duration::UntilPaidToEnd { .. } => {}
     }
 }
 
@@ -10580,6 +10597,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         } => {
             obj_subj(o, what, "lose");
             quoted(o, ability);
+            dur(o, d);
+        }
+        Effect::LoseThisAbility { what, dur: d } => {
+            obj_subj(o, what, "lose");
+            o.w("this ability");
             dur(o, d);
         }
         Effect::ShuffleInto { who, what } => {

@@ -659,7 +659,7 @@ type: Creature — Licid
 cost: {1}{W}
 > {1}{W}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {W} to end this effect.
 > Enchanted creature has first strike.
-= BROKE at "this" after: {1} {W} , {T} : this creature loses
+= Activated { cost: [Mana(Mana(["1", "W"])), Tap], effect: [LoseThisAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["W"]))] } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("aura"), Type("enchantment")], gains: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], keeps: Supertypes, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["W"]))] } }, Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 = Static([Modify { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "first strike", param: None }], per: None }])
 
 ## Ragefire

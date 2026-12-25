@@ -525,6 +525,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::Modal { .. }
         | Effect::GrantAbility { .. }
         | Effect::LoseAbility { .. }
+        | Effect::LoseThisAbility { .. }
         | Effect::Performed { .. }
         | Effect::PlayerGains { .. }
         | Effect::PlayerRestrict { .. }

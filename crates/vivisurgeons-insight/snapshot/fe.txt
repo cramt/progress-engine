@@ -254,7 +254,7 @@ type: Creature — Licid
 cost: {1}{U}{U}
 > {1}{U}{U}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {U} to end this effect.
 > You control enchanted creature.
-= BROKE at "this" after: {1} {U} {U} , {T} : this creature loses
+= Activated { cost: [Mana(Mana(["1", "U", "U"])), Tap], effect: [LoseThisAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["U"]))] } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("aura"), Type("enchantment")], gains: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], keeps: Supertypes, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["U"]))] } }, Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 = Static([Control(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])
 
 ## Donatello, Mutant Mechanic
@@ -772,7 +772,7 @@ type: Creature — Licid
 cost: {1}{G}
 > {G}, {T}: This creature loses this ability and becomes an Aura enchantment with enchant creature. Attach it to target creature. You may pay {G} to end this effect.
 > {G}: Regenerate enchanted creature.
-= BROKE at "this" after: {G} , {T} : this creature loses
+= Activated { cost: [Mana(Mana(["G"])), Tap], effect: [LoseThisAbility { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["G"]))] } }, Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, types: [Subtype("aura"), Type("enchantment")], gains: [Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }], keeps: Supertypes, dur: UntilPaidToEnd { who: You, cost: [Mana(Mana(["G"]))] } }, Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 = Activated { cost: [Mana(Mana(["G"]))], effect: [Regenerate(Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Omen
