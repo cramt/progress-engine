@@ -280,7 +280,7 @@ cost: {4}{B}
 > Whenever you cast an instant or sorcery spell, surveil 1.
 > At the beginning of your end step, each opponent may sacrifice a nontoken creature of their choice. Each opponent who doesn't loses 2 life for each instant and sorcery card in your graveyard.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Surveil(N(1))], limits: [] }
-= Triggered { trigger: At(EndStep(Yours)), effect: [May { who: EachOpponent, then: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }] }, LoseLife { who: WhoDoesnt(EachOpponent), n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })) }], limits: [] }
+= Triggered { trigger: At(EndStep(Yours)), effect: [May { who: EachOpponent, then: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }] }, LoseLife { who: Who { who: EachOpponent, posts: [WhoDoesnt] }, n: Twice(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } })) }], limits: [] }
 
 ## Fear of Surveillance
 face: Fear of Surveillance

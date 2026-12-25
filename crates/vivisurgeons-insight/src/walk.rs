@@ -2515,12 +2515,6 @@ impl Walk for Player {
                     Walk::walk(x0, v);
                 }
             }
-            Player::WhoCant(f0) => {
-                Walk::walk(&mut **f0, v);
-            }
-            Player::WhoDoesnt(f0) => {
-                Walk::walk(&mut **f0, v);
-            }
             Player::Attacking { who, attacked } => {
                 Walk::walk(&mut **who, v);
                 Walk::walk(&mut **attacked, v);

@@ -101,8 +101,8 @@ fn player_read(p: &mut P) -> Option<Player> {
             p.word("opponents")?;
             Some(Player::EachOpponentOf(Box::new(who)))
         },
-        |p| p.words("each player who can't").map(|_| Player::WhoCant(Box::new(Player::Each))),
-        |p| p.words("each opponent who can't").map(|_| Player::WhoCant(Box::new(Player::EachOpponent))),
+        |p| p.words("each player who can't").map(|_| Player::Who { who: Box::new(Player::Each), posts: vec![Post::WhoCant] }),
+        |p| p.words("each opponent who can't").map(|_| Player::Who { who: Box::new(Player::EachOpponent), posts: vec![Post::WhoCant] }),
         // "Each player who doesn't loses 3 life" (The Death of Gwen Stacy):
         // the "may" before left undone ([who-doesnt]). Only before the
         // subject's own verb: "each opponent who doesn't control an Elf" is
@@ -113,7 +113,7 @@ fn player_read(p: &mut P) -> Option<Player> {
                 |p| p.words("each opponent who doesn't").map(|_| Player::EachOpponent),
             )?;
             let verb = p.peek_word().is_some_and(|w| w.ends_with('s') && !matches!(w, "has" | "is" | "was"));
-            verb.then(|| Player::WhoDoesnt(Box::new(who)))
+            verb.then(|| Player::Who { who: Box::new(who), posts: vec![Post::WhoDoesnt] })
         },
         |p| {
             p.words("each opponent attacking")?;

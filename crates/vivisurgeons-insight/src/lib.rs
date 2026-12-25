@@ -14788,7 +14788,7 @@ mod round_b128 {
             "I — Draw a card.\nII — Each player may discard a card. Each player who doesn't loses 3 life.\nIII — Draw a card.",
         );
         assert!(
-            a.contains("LoseLife { who: WhoDoesnt(Each), n: N(3) }"),
+            a.contains("LoseLife { who: Who { who: Each, posts: [WhoDoesnt] }, n: N(3) }"),
             "{a}"
         );
         // Near miss: "who doesn't control an Elf" is a condition, not the

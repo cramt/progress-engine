@@ -888,12 +888,6 @@ pub enum Player {
     Active,
     /// "you and target opponent each": every one of these players.
     EachOf(Vec<Player>),
-    /// "each player who can't": those of them who could not do what an
-    /// earlier effect asked.
-    WhoCant(Box<Player>),
-    /// "each player who doesn't": those of them who did not do what an
-    /// earlier "may" offered them ([who-doesnt]).
-    WhoDoesnt(Box<Player>),
     /// "enchanted player": the one a Curse is attached to.
     Enchanted,
     /// "each opponent attacking that player".
@@ -928,7 +922,9 @@ pub enum Player {
     OneOf(Vec<Player>),
     /// "target player who was dealt combat damage by ~ this turn", "each
     /// opponent who attacked you … this turn": the players `who` names, those
-    /// of them each post holds of.
+    /// of them each post holds of. "Each player who can't" and "each player
+    /// who doesn't" as a subject are this with `Post::WhoCant` or
+    /// `Post::WhoDoesnt` ([who-doesnt]).
     Who {
         who: Box<Player>,
         posts: Vec<Post>,

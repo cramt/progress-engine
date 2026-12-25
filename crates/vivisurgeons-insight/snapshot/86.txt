@@ -992,7 +992,7 @@ cost: {2}{B}
 > II — Each player may discard a card. Each player who doesn't loses 3 life.
 > III — Exile any number of target players' graveyards.
 = Chapter { chapters: [1], effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, no_regen: false }] }
-= Chapter { chapters: [2], effect: [May { who: Each, then: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }, LoseLife { who: WhoDoesnt(Each), n: N(3) }] }
+= Chapter { chapters: [2], effect: [May { who: Each, then: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }, LoseLife { who: Who { who: Each, posts: [WhoDoesnt] }, n: N(3) }] }
 = Chapter { chapters: [3], effect: [ExileZone(Graveyard(AnyNumberOfTarget))] }
 
 ## The Goose Mother
