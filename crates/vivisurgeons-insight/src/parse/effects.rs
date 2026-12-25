@@ -3108,6 +3108,15 @@ fn effect_more(p: &mut P) -> Option<Effect> {
                 // "The next time you would draw a card this turn, you gain 5
                 // life instead" (Words of Worship) ([next-time-draw]).
                 |p| { p.word("you")?; p.words("would draw a card")?; Some(Event::Draws(Player::You)) },
+                // "The next time damage would be dealt to this creature
+                // this turn" (Mirrorwood Treefolk): damage from any source
+                // (CR 120.1), as a static's "If damage would be dealt to"
+                // reads ([damage-would-be-dealt]).
+                |p| {
+                    p.words("damage would be dealt to")?;
+                    let to = recipients(p)?;
+                    Some(Event::DealsDamageTo { what: Objects { quant: Quant::One, filter: Filter { kind: Some(Noun::Source), ..Filter::default() } }, to })
+                },
                 |p| { let what = objects(p)?; p.word("would")?; would(p, &what) },
             )?;
             let dur = duration(p)?;

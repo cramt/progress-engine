@@ -673,7 +673,7 @@ face: Mirrorwood Treefolk
 type: Creature — Treefolk
 cost: {3}{G}
 > {2}{R}{W}: The next time damage would be dealt to this creature this turn, that damage is dealt to any target instead.
-= BROKE at "would" after: {2} {R} {W} : the next time damage
+= Activated { cost: [Mana(Mana(["2", "R", "W"]))], effect: [NextTime { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, dur: ThisTurn, then: [RedirectDamage([Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })])] }], limits: [] }
 
 ## Misshapen Fiend
 face: Misshapen Fiend

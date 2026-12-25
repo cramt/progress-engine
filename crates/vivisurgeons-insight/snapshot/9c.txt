@@ -318,7 +318,7 @@ cost: {4}{W}{W}
 > Flying
 > {5}{W}: The next time damage would be dealt to this creature and/or you this turn, that damage is dealt to any target instead.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "would" after: {5} {W} : the next time damage
+= BROKE at "this" after: {5} {W} : the next time damage would be dealt to this creature and/or you
 
 ## Gluttonous Cyclops
 face: Gluttonous Cyclops

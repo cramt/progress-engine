@@ -369,7 +369,7 @@ cost: {R}
 > This creature attacks each combat if able.
 > {B}, Sacrifice this creature: The next time damage would be dealt to target creature this turn, destroy that creature instead.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksEachCombat }])
-= BROKE at "would" after: {B} , sacrifice this creature : the next time damage
+= BROKE at "." after: {B} , sacrifice this creature : the next time damage would be dealt to target creature this turn , destroy that creature instead
 
 ## Killmonger, Scourge of Wakanda
 face: Killmonger, Scourge of Wakanda

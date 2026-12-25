@@ -16159,4 +16159,24 @@ mod round_b136 {
         );
         assert!(!c.contains("RedirectDamage"), "{c}");
     }
+
+    #[test]
+    fn next_time_damage_would_be_dealt_is_from_any_source() {
+        // Mirrorwood Treefolk ([damage-would-be-dealt], [next-time-redirect]).
+        let a = trees(
+            "Creature — Treefolk",
+            "{2}{R}{W}: The next time damage would be dealt to this creature this turn, that damage is dealt to any target instead.",
+        );
+        assert!(
+            a.contains("NextTime { event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source)"),
+            "{a}"
+        );
+        // Near miss: combat damage is another event, which this arm must
+        // not read as damage of every kind.
+        let b = trees(
+            "Creature — Treefolk",
+            "{2}{R}{W}: The next time combat damage would be dealt to this creature this turn, that damage is dealt to any target instead.",
+        );
+        assert!(!b.contains("NextTime { event: DealsDamageTo"), "{b}");
+    }
 }
