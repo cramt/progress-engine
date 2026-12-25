@@ -14876,4 +14876,31 @@ mod round_b129 {
         assert!(b.contains("OtherTarget { n: N(2), up_to: true"), "{b}");
         assert!(!b.contains("AnyOtherTarget { n: N(2)"), "{b}");
     }
+
+    #[test]
+    fn a_card_put_tapped_and_attacking_that_opponent_attacks_that_opponent() {
+        // Kaalia of the Vast ([enters-tapped-and-attacking], b129): "the
+        // creature enters attacking that player even if Kaalia is somehow
+        // attacking a different player".
+        let a = trees(
+            "Legendary Creature — Human Cleric",
+            "Whenever this creature attacks an opponent, you may put a Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.",
+        );
+        assert!(a.contains("at: Player(That) }"), "{a}");
+        // Shark Shredder: the same, said as a sentence of its own.
+        let b = trees(
+            "Legendary Creature — Shark Mutant Ninja",
+            "Whenever this creature deals combat damage to a player, put up to one target creature card from that player's graveyard onto the battlefield under your control. It enters tapped and attacking that player.",
+        );
+        assert!(
+            b.contains("tapped: true, transformed: false, under: Some(You), order: None }, at: Player(That) }"),
+            "{b}"
+        );
+        // Near miss: a card put into a hand doesn't enter attacking.
+        let c = trees(
+            "Legendary Creature — Shark Mutant Ninja",
+            "Whenever this creature deals combat damage to a player, return up to one target creature card from that player's graveyard to your hand. It enters tapped and attacking that player.",
+        );
+        assert!(!c.contains("EntersAttacking"), "{c}");
+    }
 }

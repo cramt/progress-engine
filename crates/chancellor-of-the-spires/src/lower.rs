@@ -8304,9 +8304,11 @@ impl<'a> Scope<'a> {
                     other => return Err(format!("a cast restriction of Player::{}", short(other))),
                 })
             }
-            i::Effect::EntersAttacking(m)
-                if self.in_exile
-                    && matches!(&**m, i::Effect::Move {
+            i::Effect::EntersAttacking {
+                effect: m,
+                at: i::Recipient::ControllerChooses,
+            } if self.in_exile
+                && matches!(&**m, i::Effect::Move {
                         what,
                         from: None,
                         to: i::Zone::Battlefield,
@@ -10646,8 +10648,10 @@ impl<'a> Scope<'a> {
             }
             // CR 508.4: "put … from your hand onto the battlefield tapped
             // and attacking", the card the put instruction chooses.
-            i::Effect::EntersAttacking(m)
-                if matches!(&**m, i::Effect::Move {
+            i::Effect::EntersAttacking {
+                effect: m,
+                at: i::Recipient::ControllerChooses,
+            } if matches!(&**m, i::Effect::Move {
                     what,
                     from: None,
                     to: i::Zone::Battlefield,

@@ -7505,7 +7505,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 syn::gapped(o, full, without);
             }
             // "put two into your hand and the rest on the bottom".
-            (Some(Effect::Move { .. } | Effect::EntersAttacking(_)), Effect::Move { .. })
+            (Some(Effect::Move { .. } | Effect::EntersAttacking { .. }), Effect::Move { .. })
             | (Some(Effect::Destroy { .. }), Effect::Destroy { .. })
             | (Some(Effect::Exile(_)), Effect::Exile(_))
             | (Some(Effect::Tap(_)), Effect::Tap(_))
@@ -7621,7 +7621,7 @@ fn ends_in_quote(o: &Out) -> bool {
 fn says_no_player(e: &Effect) -> bool {
     // "You return that card to the battlefield with an additional +1/+1
     // counter on it" (Drana, the Last Bloodchief).
-    if let Effect::EntersWith { effect, .. } | Effect::EntersAttacking(effect) = e {
+    if let Effect::EntersWith { effect, .. } | Effect::EntersAttacking { effect, .. } = e {
         return says_no_player(effect);
     }
     matches!(
@@ -9017,6 +9017,28 @@ fn per_count(e: &Effect) -> Option<(Effect, &Amount)> {
 /// A token created tapped and attacking, said in the clause or as a
 /// sentence of its own ([enters-tapped-and-attacking]).
 fn created_attacking(o: &mut Out, e: &Effect, cx: &Cx) {
+    // "put it onto the battlefield. It enters tapped and attacking that
+    // player" (Shark Shredder): a card put tapped and attacking, said the
+    // same two ways.
+    if let Effect::EntersAttacking { effect: inner, at } = e {
+        if let Effect::Move {
+            what, tapped: true, ..
+        } = &**inner
+        {
+            let num = obj_num(what);
+            let (bare, _) = untapped(inner);
+            let clause = out(|o| effect_said(o, e, cx));
+            let sentence = out(|o| {
+                zone_from(true, || effect_said(o, &bare, cx));
+                o.tok(Tok::Period);
+                o.w(if num == Num::Pl { "they" } else { "it" });
+                o.verb("enter", num);
+                o.w("tapped and attacking");
+                recipient(o, at);
+            });
+            return syn::enters_tapped_and_attacking(o, clause, sentence);
+        }
+    }
     let mut bare = e.clone();
     let (n, r, name) = match &mut bare {
         Effect::Create { n, token, .. } | Effect::CreateNamed { n, token, .. }
@@ -11741,7 +11763,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             });
             syn::enters_with_after(o, with, after);
         }
-        Effect::EntersAttacking(inner) => {
+        Effect::EntersAttacking { effect: inner, at } => {
             let (inner, tapped) = untapped(inner);
             effect(o, &inner, cx);
             o.w(if tapped {
@@ -11749,6 +11771,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             } else {
                 "attacking"
             });
+            recipient(o, at);
         }
         Effect::EntersAttached { effect: inner, to } => {
             effect(o, inner, cx);
@@ -12647,7 +12670,7 @@ fn performed_said(o: &mut Out, e: &Effect, n: Num) {
             }
             enters_counters(o, k, kind);
         }
-        Effect::EntersAttacking(inner) => {
+        Effect::EntersAttacking { effect: inner, at } => {
             let (inner, tapped) = untapped(inner);
             performed(o, &inner, n);
             o.w(if tapped {
@@ -12655,6 +12678,7 @@ fn performed_said(o: &mut Out, e: &Effect, n: Num) {
             } else {
                 "attacking"
             });
+            recipient(o, at);
         }
         Effect::EntersAttached { effect: inner, to } => {
             performed(o, inner, n);

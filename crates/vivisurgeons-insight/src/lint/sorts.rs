@@ -587,7 +587,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::SpendAsAnyType { .. }
         | Effect::PaysRather { .. }
         | Effect::EntersWith { .. }
-        | Effect::EntersAttacking(_)
+        | Effect::EntersAttacking { .. }
         | Effect::EntersAttached { .. }
         | Effect::DamageCantBePrevented(_)
         | Effect::DamageLifeFloor { .. }

@@ -4113,7 +4113,7 @@ cost: {3}
 > Whenever you attack with your commander, if this card is in your graveyard, you may return it to the battlefield tapped and attacking.
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= Triggered { trigger: InterveningIf(When(AttacksWith { who: You, what: Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }, at: None }), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) }), effect: [May { who: You, then: [EntersAttacking(Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None })] }], limits: [] }
+= Triggered { trigger: InterveningIf(When(AttacksWith { who: You, what: Objects { quant: Possessive(You), filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }, at: None }), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Graveyard(You) }), effect: [May { who: You, then: [EntersAttacking { effect: Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, at: ControllerChooses }] }], limits: [] }
 
 ## Journey to Nowhere
 face: Journey to Nowhere
@@ -6667,7 +6667,7 @@ cost: {1}{W}
 > When a legendary creature you control attacks and isn't blocked, if this card is exiled, put it onto the battlefield attacking.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
 = Activated { cost: [Tap, Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [GainLife { who: You, n: N(2) }, Scry(N(2))], limits: [] }
-= Triggered { trigger: InterveningIf(When(AttacksUnblocked { what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, at: None }), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile }), effect: [EntersAttacking(Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None })], limits: [] }
+= Triggered { trigger: InterveningIf(When(AttacksUnblocked { what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, at: None }), In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile }), effect: [EntersAttacking { effect: Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, at: ControllerChooses }], limits: [] }
 
 ## Shadowspear
 face: Shadowspear

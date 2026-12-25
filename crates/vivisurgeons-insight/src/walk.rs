@@ -1668,8 +1668,9 @@ impl Walk for Effect {
                 Walk::walk(&mut **effect, v);
                 Walk::walk(n, v);
             }
-            Effect::EntersAttacking(f0) => {
-                Walk::walk(&mut **f0, v);
+            Effect::EntersAttacking { effect, at } => {
+                Walk::walk(&mut **effect, v);
+                Walk::walk(at, v);
             }
             Effect::EntersAttached { effect, to } => {
                 Walk::walk(&mut **effect, v);

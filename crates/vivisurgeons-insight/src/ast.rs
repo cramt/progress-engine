@@ -2896,8 +2896,14 @@ pub enum Effect {
     },
     /// "return this card from your graveyard to the battlefield tapped and
     /// attacking": the moved creature enters attacking, what it attacks
-    /// its controller's choice (CR 508.4); it never "attacked".
-    EntersAttacking(Box<Effect>),
+    /// its controller's choice (CR 508.4); it never "attacked". `at` is
+    /// what it attacks: `ControllerChooses` unless the text names it
+    /// ("tapped and attacking that opponent", Kaalia), as a token's
+    /// `attacking` is ([enters-tapped-and-attacking]).
+    EntersAttacking {
+        effect: Box<Effect>,
+        at: Recipient,
+    },
     /// "return target Aura or Equipment card from your graveyard to the
     /// battlefield attached to a creature you control": the moved Aura or
     /// Equipment enters attached to `to`, which the effect names, so no

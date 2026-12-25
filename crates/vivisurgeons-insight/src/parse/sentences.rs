@@ -2412,6 +2412,27 @@ pub(super) fn sentence(p: &mut P) -> Option<Vec<Effect>> {
                     }
                 }
             }
+            // "put … onto the battlefield under your control. It enters
+            // tapped and attacking that player" (Shark Shredder): the card
+            // is put onto the battlefield tapped and attacking, as "onto the
+            // battlefield tapped and attacking" says in one clause
+            // ([enters-tapped-and-attacking]).
+            if let Some(m) = last_put(&mut e) {
+                if let Some(at) = p.attempt(|p| {
+                    p.one_of(&["it", "they"])?;
+                    p.one_of(&["enters", "enter"])?;
+                    p.words("tapped and attacking")?;
+                    let at = super::effects::attacked(p);
+                    p.end_sentence()?;
+                    Some(at)
+                }) {
+                    let mut moved = std::mem::replace(m, Effect::RepeatProcess);
+                    if let Effect::Move { tapped, .. } = &mut moved {
+                        *tapped = true;
+                    }
+                    *m = Effect::EntersAttacking { effect: Box::new(moved), at };
+                }
+            }
             // "It has "…"", "The token has enchant creature and "Whenever …""
             // (Scriv, the Obligator), "… token named Spark Elemental. It has
             // trample, haste, and "…"", "a … token with flying. It has "…""
@@ -2898,7 +2919,7 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                             to: Zone::Battlefield,
                             ..
                         } | Effect::EntersWith { .. }
-                            | Effect::EntersAttacking(_)
+                            | Effect::EntersAttacking { .. }
                             | Effect::EntersAttached { .. }
                     )
             });
@@ -3335,7 +3356,7 @@ fn branch_with_new_object(e: &mut Effect) -> Option<&mut Vec<Effect>> {
                         ..
                     } => true,
                     Effect::EntersWith { effect, .. }
-                    | Effect::EntersAttacking(effect)
+                    | Effect::EntersAttacking { effect, .. }
                     | Effect::EntersAttached { effect, .. } => enters(effect),
                     _ => false,
                 }
@@ -3376,7 +3397,7 @@ fn returns_itself(e: &Effect) -> bool {
             ..
         } => what.quant == Quant::SelfRef,
         Effect::EntersWith { effect, .. }
-        | Effect::EntersAttacking(effect)
+        | Effect::EntersAttacking { effect, .. }
         | Effect::EntersAttached { effect, .. } => returns_itself(effect),
         _ => false,
     }
@@ -3444,7 +3465,7 @@ fn brings_in(e: &Effect) -> bool {
         Effect::UntilFound { .. } => true,
         // "return target Pirate creature card … with a finality counter on it".
         Effect::EntersWith { effect, .. }
-        | Effect::EntersAttacking(effect)
+        | Effect::EntersAttacking { effect, .. }
         | Effect::EntersAttached { effect, .. } => brings_in(effect),
         Effect::Or(v) => v.iter().all(brings_in),
         // "target opponent exiles the top five cards of their library"
@@ -3522,7 +3543,7 @@ fn refers_back(e: &Effect) -> bool {
         // Squad), "return it … with a +1/+1 counter on it": said of the
         // moved card.
         Effect::EntersWith { effect, .. }
-        | Effect::EntersAttacking(effect)
+        | Effect::EntersAttacking { effect, .. }
         | Effect::EntersAttached { effect, .. } => refers_back(effect),
         Effect::May { then, .. } => then.first().is_some_and(refers_back),
         Effect::Modify { what, .. }
@@ -3792,6 +3813,23 @@ fn last_created(e: &mut [Effect]) -> Option<&mut Effect> {
         } => Some(c),
         Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::If { then, .. } => {
             last_created(then)
+        }
+        _ => None,
+    }
+}
+
+/// The last effect when it puts a card onto the battlefield untapped and
+/// says nothing of attacking, inside an option or a branch as
+/// `last_created` looks.
+fn last_put(e: &mut [Effect]) -> Option<&mut Effect> {
+    match e.last_mut()? {
+        m @ Effect::Move {
+            to: Zone::Battlefield,
+            tapped: false,
+            ..
+        } => Some(m),
+        Effect::May { then, .. } | Effect::IfYouDo(then) | Effect::If { then, .. } => {
+            last_put(then)
         }
         _ => None,
     }

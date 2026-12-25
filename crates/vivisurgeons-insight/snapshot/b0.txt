@@ -725,7 +725,7 @@ cost: {R}
 > Whenever you attack with three or more creatures, you may pay {R}{R}. If you do, return this card from your graveyard to the battlefield tapped and attacking with a +1/+1 counter on it.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBlock }])
-= BROKE at "with" after: whenever you attack with three or more creatures , you may pay {R} {R} . if you do , return this card from your graveyard to the battlefield tapped and attacking
+= BROKE at "a" after: whenever you attack with three or more creatures , you may pay {R} {R} . if you do , return this card from your graveyard to the battlefield tapped and attacking with
 
 ## Phoenix Down
 face: Phoenix Down

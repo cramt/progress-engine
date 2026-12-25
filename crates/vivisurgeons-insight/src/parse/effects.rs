@@ -547,21 +547,7 @@ pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> 
         p.one_of(&["that's", "that are"])?;
         let tapped = p.attempt(|p| p.words("tapped and")).is_some();
         p.word("attacking")?;
-        let r = match p.attempt(recipient) {
-            // "that's attacking that opponent" (Combat Calligrapher): the
-            // player the trigger saw attacked, a player and not an object.
-            Some(Recipient::Objects(o))
-                if o.quant == Quant::Unresolved(Hint::Antecedent)
-                    && o.filter.kind == Some(Noun::Opponent)
-                    && o.filter.alts.is_empty()
-                    && o.filter.posts.is_empty() =>
-            {
-                Recipient::Player(Player::That)
-            }
-            Some(r) => r,
-            None => Recipient::ControllerChooses,
-        };
-        Some((tapped, r))
+        Some((tapped, attacked(p)))
     }) {
         Some((t, r)) => (tapped || t, Some(r)),
         None if attacking_first => (true, Some(Recipient::ControllerChooses)),
@@ -581,6 +567,26 @@ pub(super) fn token_named(p: &mut P) -> Option<(Amount, Token, Option<String>)> 
         },
         name,
     ))
+}
+
+/// What follows "attacking" in "tapped and attacking that player": the
+/// player or permanent it attacks, or its controller's choice when none is
+/// named (CR 508.4).
+pub(super) fn attacked(p: &mut P) -> Recipient {
+    match p.attempt(recipient) {
+        // "that's attacking that opponent" (Combat Calligrapher): the
+        // player the trigger saw attacked, a player and not an object.
+        Some(Recipient::Objects(o))
+            if o.quant == Quant::Unresolved(Hint::Antecedent)
+                && o.filter.kind == Some(Noun::Opponent)
+                && o.filter.alts.is_empty()
+                && o.filter.posts.is_empty() =>
+        {
+            Recipient::Player(Player::That)
+        }
+        Some(r) => r,
+        None => Recipient::ControllerChooses,
+    }
 }
 
 pub(super) fn pt_signed(p: &mut P) -> Option<Pt> {
@@ -3658,7 +3664,13 @@ fn entering_with(p: &mut P, e: Effect) -> Effect {
     })
     .is_some()
     {
-        return Effect::EntersAttacking(Box::new(e));
+        // "tapped and attacking that opponent" (Kaalia of the Vast): the one
+        // the text names ([enters-tapped-and-attacking]).
+        let at = attacked(p);
+        return Effect::EntersAttacking {
+            effect: Box::new(e),
+            at,
+        };
     }
     // "to the battlefield attached to that creature" (CR 303.4f).
     if let Some(to) = p.attempt(|p| {

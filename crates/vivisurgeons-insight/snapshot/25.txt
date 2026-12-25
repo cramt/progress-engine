@@ -851,7 +851,7 @@ cost: {2}{B}{B}
 > Whenever Shark Shredder deals combat damage to a player, put up to one target creature card from that player's graveyard onto the battlefield under your control. It enters tapped and attacking that player.
 = Keywords([Keyword { name: "sneak", param: Some(Cost([Mana(Mana(["3", "B", "B"]))])) }])
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "." after: whenever ~ deals combat damage to a player , put up to one target creature card from that player 's graveyard onto the battlefield under your control . it enters tapped and attacking that player
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [EntersAttacking { effect: Move { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(That))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: Some(You), order: None }, at: Player(That) }], limits: [] }
 
 ## Sharlayan, Nation of Scholars
 face: Sharlayan, Nation of Scholars

@@ -426,7 +426,7 @@ face: Grim Reaper, Lethal Legionnaire
 type: Legendary Creature — Human Villain
 cost: {3}{B}
 > Whenever Grim Reaper attacks, you may pay {3}{B}. When you do, return target creature card from your graveyard to the battlefield tapped and attacking with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)
-= BROKE at "with" after: whenever ~ attacks , you may pay {3} {B} . when you do , return target creature card from your graveyard to the battlefield tapped and attacking
+= BROKE at "a" after: whenever ~ attacks , you may pay {3} {B} . when you do , return target creature card from your graveyard to the battlefield tapped and attacking with
 
 ## Hinterland Hermit // Hinterland Scourge
 face: Hinterland Hermit

@@ -722,7 +722,7 @@ cost: {2}{W}
 > First strike (This creature deals combat damage before creatures without first strike.)
 > Whenever this creature attacks, you may put a Soldier creature card from your hand onto the battlefield tapped and attacking.
 = Keywords([Keyword { name: "first strike", param: None }])
-= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [EntersAttacking(Move { what: Objects { quant: One, filter: Filter { alts: [[Subtype("soldier"), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None })] }], limits: [] }
+= Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [EntersAttacking { effect: Move { what: Objects { quant: One, filter: Filter { alts: [[Subtype("soldier"), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, at: ControllerChooses }] }], limits: [] }
 
 ## Priest of the Crossing
 face: Priest of the Crossing

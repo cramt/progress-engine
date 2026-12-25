@@ -468,7 +468,7 @@ cost: {1}{R}{W}{B}
 > Flying
 > Whenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "that" after: whenever ~ attacks an opponent , you may put an angel , demon , or dragon creature card from your hand onto the battlefield tapped and attacking
+= Triggered { trigger: When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(AnOpponent)] }), effect: [May { who: You, then: [EntersAttacking { effect: Move { what: Objects { quant: One, filter: Filter { alts: [[Subtype("angel"), Type("creature")], [Subtype("demon"), Type("creature")], [Subtype("dragon"), Type("creature")]], kind: Some(Card), posts: [In(Hand(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }, at: Player(That) }] }], limits: [] }
 
 ## Karfell Kennel-Master
 face: Karfell Kennel-Master
