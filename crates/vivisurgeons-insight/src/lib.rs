@@ -5829,6 +5829,29 @@ mod round_nine_d {
         assert!(!s.contains("Past(Not(Is"), "{s}");
     }
 
+    /// Valkyrie's Call: "It has flying and is an Angel in addition to its
+    /// other types" is what "It's an Angel with flying …" says
+    /// ([has-and-is]).
+    #[test]
+    fn has_keywords_and_is_a_type() {
+        let s = bound_tree(
+            "Sorcery",
+            "Return target creature card from your graveyard to the battlefield. It has flying and is an Angel in addition to its other types.",
+        );
+        assert!(
+            s.contains("IsNow { what: Objects { quant: Bound(0)")
+                && s.contains("types: [Subtype(\"angel\")], keeps: OtherTypes, pt: None, gains: [Keyword { name: \"flying\", param: None }]"),
+            "{s}"
+        );
+        // Near miss: with no "in addition to …" the types would replace
+        // the old ones, which this arm doesn't read.
+        let s = bound_tree(
+            "Sorcery",
+            "Return target creature card from your graveyard to the battlefield. It has flying and is an Angel.",
+        );
+        assert!(!s.contains("IsNow"), "{s}");
+    }
+
     /// Doran, the Siege Tower: "assigns combat damage equal to its toughness
     /// rather than its power" ([damage-by-toughness]).
     #[test]

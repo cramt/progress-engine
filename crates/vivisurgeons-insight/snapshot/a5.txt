@@ -172,7 +172,7 @@ cost: {6}{R}{R}{R}
 > Whenever Chiss-Goria attacks, exile the top five cards of your library. You may cast an artifact spell from among them this turn. If you do, it has affinity for artifacts.
 = Keywords([Keyword { name: "affinity", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } })) }])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "affinity" after: whenever ~ attacks , exile the top five cards of your library . you may cast an artifact spell from among them this turn . if you do , it has
+= BROKE at "." after: whenever ~ attacks , exile the top five cards of your library . you may cast an artifact spell from among them this turn . if you do , it has affinity for artifacts
 
 ## Commander William Riker
 face: Commander William Riker

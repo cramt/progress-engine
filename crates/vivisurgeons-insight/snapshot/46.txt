@@ -955,7 +955,7 @@ face: Valkyrie's Call
 type: Enchantment
 cost: {3}{W}{W}
 > Whenever a nontoken, non-Angel creature you control dies, return that card to the battlefield under its owner's control with a +1/+1 counter on it. It has flying and is an Angel in addition to its other types.
-= BROKE at "flying" after: whenever a nontoken , non-angel creature you control dies , return that card to the battlefield under its owner 's control with a <pt> counter on it . it has
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Non("angel"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Dies(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [EntersWith { effect: Move { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(OwnerOf(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), order: None }, n: N(1), kind: "+1/+1" }, IsNow { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Subtype("angel")], keeps: OtherTypes, pt: None, gains: [Keyword { name: "flying", param: None }], abilities: [] }], limits: [] } }
 
 ## Venomcrawler
 face: Venomcrawler

@@ -1514,6 +1514,18 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             types.splice(0..0, colored);
             Some(Effect::IsNow { what, types, keeps, pt, gains, abilities })
         },
+        // "It has flying and is an Angel in addition to its other types"
+        // (Valkyrie's Call): the keywords it has, said before what it is
+        // ([has-and-is]).
+        |p| {
+            p.words("it has")?;
+            let gains = keyword_list(p)?;
+            p.words("and is")?;
+            p.one_of(&["a", "an"])?;
+            let types = group(p)?;
+            let keeps = keeps(p)?;
+            Some(Effect::IsNow { what: antecedent(), types, keeps, pt: None, gains, abilities: vec![] })
+        },
         // "it deals that much damage plus 2 instead".
         |p| {
             let source = objects(p)?;

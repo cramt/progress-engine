@@ -11621,6 +11621,31 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             pt,
             gains,
             abilities,
+        } if pt.is_none() && abilities.is_empty() && !gains.is_empty() => {
+            // [has-and-is]: "it has flying and is an Angel in addition to its
+            // other types".
+            pronoun_or(
+                o,
+                what,
+                |o| o.w("it has"),
+                |o| {
+                    objects(o, what);
+                    o.verb("have", obj_num(what));
+                },
+            );
+            keyword_list(o, gains);
+            o.w("and");
+            o.verb("are", obj_num(what));
+            type_words(o, types, Num::Sg);
+            keeps(o, k);
+        }
+        Effect::IsNow {
+            what,
+            types,
+            keeps: k,
+            pt,
+            gains,
+            abilities,
         } => {
             pronoun_or(o, what, syn::it_is_or_each, |o| obj_subj(o, what, "are"));
             let colors = types
