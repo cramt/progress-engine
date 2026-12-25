@@ -1646,6 +1646,57 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // Badgermole's static on a one-drop: a filter over each
+        // permanent's counters (CR 122.1, 109.3).
+        "Counter Badger" => (
+            "Creature — Badger",
+            "{G}",
+            "Creatures you control with +1/+1 counters on them have trample.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Envious Brute's haste, as long as you control what Formation
+        // Breaker asks for.
+        "Counted Brute" => (
+            "Creature — Ogre",
+            "{G}",
+            "This creature has haste as long as you control a creature with a counter on it.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
+        // Meltstrider Eulogist's trigger on a one-drop.
+        "Counter Mourner" => (
+            "Creature — Spirit",
+            "{B}",
+            "Whenever a creature you control with a +1/+1 counter on it dies, draw a card.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // -1/-1 counters enough to kill a Countered Bear with its +1/+1
+        // counter still on it (CR 704.3, 704.5q).
+        "Wither Gift" => (
+            "Instant",
+            "{B}",
+            "Put two -1/-1 counters on target creature.",
+            vec![Color::Black],
+            None,
+        ),
+        // Phlox's trigger on a one-drop with haste.
+        "Counter Scout" => (
+            "Creature — Scout",
+            "{G}",
+            "Haste\nWhenever a creature you control with a counter on it deals combat damage to a player, draw a card.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // Haliya's "one or more" on a one-drop with haste.
+        "Counter Captain" => (
+            "Creature — Soldier",
+            "{G}",
+            "Haste\nWhenever one or more creatures you control with +1/+1 counters on them deal combat damage to a player, draw a card.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // "That player" of a step trigger that works from the graveyard.
         "Upkeep Haunt" => (
             "Creature — Spirit",
@@ -41559,4 +41610,302 @@ fn a_granted_activated_ability_the_engine_cant_run_is_refused() {
     );
     let (refused, _) = Game::reads(&card("Trusty Boomerang"));
     assert_eq!(refused.expect("refused").node, "an object Granter");
+}
+
+/// Each permanent named `name` that `p` controls.
+fn controlled(
+    game: &Game,
+    p: PlayerId,
+    name: &str,
+) -> Vec<chancellor_of_the_spires::model::ObjectId> {
+    let all = game.characteristics();
+    game.permanents()
+        .iter()
+        .filter(|(o, perm)| {
+            all[*o].controller == p && game.card(perm.card).is_some_and(|t| t.name == name)
+        })
+        .map(|(o, _)| *o)
+        .collect()
+}
+
+fn has_keyword(
+    game: &Game,
+    o: chancellor_of_the_spires::model::ObjectId,
+    k: chancellor_of_the_spires::model::Keyword,
+) -> bool {
+    game.characteristics()[&o]
+        .abilities
+        .contains(&chancellor_of_the_spires::model::Ability::Keyword(k))
+}
+
+/// CR 122.1, 613.1f, 611.3a: Badgermole's "Creatures you control with
+/// +1/+1 counters on them have trample." gives it to my Countered Bear,
+/// which has one, and not to the Badger, which has none, nor to their
+/// Countered Bear, which I don't control.
+#[test]
+fn a_static_over_creatures_with_counters_reads_each_ones_counters() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Counter Badger", 10),
+            ("Countered Bear", 10),
+        ],
+        &[("Forest", 30), ("Countered Bear", 10)],
+        &[("Forest", 2), ("Counter Badger", 1), ("Countered Bear", 1)],
+        &[("Forest", 1), ("Countered Bear", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Counter Badger", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Countered Bear", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    cast(&mut game, "Countered Bear", None);
+    resolve(&mut game);
+    let [badger] = controlled(&game, ME, "Counter Badger")[..] else {
+        panic!()
+    };
+    let [mine] = controlled(&game, ME, "Countered Bear")[..] else {
+        panic!()
+    };
+    let [theirs] = controlled(&game, THEM, "Countered Bear")[..] else {
+        panic!()
+    };
+    assert!(has_keyword(&game, mine, Keyword::Trample));
+    assert!(
+        !has_keyword(&game, badger, Keyword::Trample),
+        "no counter on it"
+    );
+    assert!(!has_keyword(&game, theirs, Keyword::Trample), "not mine");
+}
+
+/// CR 611.3a, 122.1: "This creature has haste as long as you control a
+/// creature with a counter on it." Their Countered Bear has a counter but
+/// isn't mine, so the Brute has no haste until my own Bear enters with one.
+#[test]
+fn as_long_as_you_control_a_creature_with_a_counter_reads_yours() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal_both(
+        &[
+            ("Forest", 30),
+            ("Counted Brute", 10),
+            ("Countered Bear", 10),
+        ],
+        &[("Forest", 30), ("Countered Bear", 10)],
+        &[("Forest", 2), ("Counted Brute", 1), ("Countered Bear", 1)],
+        &[("Forest", 1), ("Countered Bear", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Counted Brute", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Countered Bear", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let [brute] = controlled(&game, ME, "Counted Brute")[..] else {
+        panic!()
+    };
+    assert!(
+        !has_keyword(&game, brute, Keyword::Haste),
+        "only their creature has one"
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Countered Bear", None);
+    resolve(&mut game);
+    assert!(has_keyword(&game, brute, Keyword::Haste));
+}
+
+/// CR 603.10a, 608.2h: Meltstrider Eulogist's "Whenever a creature you
+/// control with a +1/+1 counter on it dies, draw a card." looks back on
+/// each creature as it last existed: a sweep kills the Countered Bear,
+/// which had a counter, and the Mourner, which had none, so I draw one.
+#[test]
+fn a_dies_trigger_over_counters_reads_them_as_the_creature_last_existed() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 15),
+            ("Forest", 15),
+            ("Counter Mourner", 10),
+            ("Countered Bear", 10),
+            ("Nonland Sweep", 10),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Swamp", 2),
+            ("Forest", 1),
+            ("Counter Mourner", 1),
+            ("Countered Bear", 1),
+            ("Nonland Sweep", 1),
+        ],
+        &[("Island", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Counter Mourner", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Countered Bear", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Nonland Sweep", None);
+    let before = game.player(ME).hand().len();
+    resolve(&mut game);
+    for _ in 0..4 {
+        if game.stack().is_empty() {
+            break;
+        }
+        resolve(&mut game);
+    }
+    assert_eq!(creature(&game, "Countered Bear"), None);
+    assert_eq!(creature(&game, "Counter Mourner"), None);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        before + 1,
+        "the Bear's death alone"
+    );
+}
+
+/// Attacks with these creatures and passes through combat.
+fn attack_with(game: &mut Game, attackers: &[chancellor_of_the_spires::model::ObjectId]) {
+    to_attackers(game);
+    step(
+        game,
+        Answer::Attack(attackers.iter().map(|a| (*a, THEM)).collect()),
+    );
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(game, Answer::Block(vec![])),
+            Decision::Priority { .. } => step(game, Answer::Act(Action::Pass)),
+            Decision::Order { triggers, .. } => {
+                step(game, Answer::Order((0..triggers.len()).collect()))
+            }
+            d => panic!("{d:?}"),
+        };
+    }
+}
+
+/// Countered Bears on the battlefield a turn, so they can attack, and the
+/// one-drop `scout` cast with haste beside them.
+fn countered_bears_and(bears: usize, scout: &str) -> (Game, Vec<ObjectId>, ObjectId) {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Countered Bear", 10), (scout, 10)],
+        &[("Island", 40)],
+        &[("Forest", bears + 1), ("Countered Bear", bears), (scout, 1)],
+        &[("Island", 1)],
+    );
+    for _ in 0..bears {
+        play(&mut game, "Forest");
+        cast(&mut game, "Countered Bear", None);
+        resolve(&mut game);
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, scout, None);
+    resolve(&mut game);
+    let bears = controlled(&game, ME, "Countered Bear");
+    let scout = creature(&game, scout).unwrap();
+    (game, bears, scout)
+}
+
+/// CR 510.2, 603.2, 122.1: Phlox's "Whenever a creature you control with
+/// a counter on it deals combat damage to a player, draw a card." The
+/// Countered Bear and the Scout both deal combat damage; only the Bear
+/// has a counter, so I draw one.
+#[test]
+fn a_combat_damage_trigger_over_counters_triggers_for_each_one_with_them() {
+    let (mut game, bears, scout) = countered_bears_and(1, "Counter Scout");
+    let before = game.player(ME).hand().len();
+    attack_with(&mut game, &[bears[0], scout]);
+    assert_eq!(game.player(THEM).life(), 17, "both dealt their damage");
+    assert_eq!(
+        game.player(ME).hand().len(),
+        before + 1,
+        "the Bear's damage alone"
+    );
+}
+
+/// Haliya's "one or more creatures you control with +1/+1 counters on
+/// them": the Captain alone, with none, triggers nothing.
+#[test]
+fn one_or_more_with_counters_dealing_combat_damage_needs_one_with_them() {
+    let (mut game, bears, captain) = countered_bears_and(2, "Counter Captain");
+    let before = game.player(ME).hand().len();
+    attack_with(&mut game, &[captain]);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        before,
+        "no counter on the Captain"
+    );
+    my_next_main(&mut game);
+    let before = game.player(ME).hand().len();
+    attack_with(&mut game, &[bears[0], bears[1], captain]);
+    assert_eq!(
+        game.player(ME).hand().len(),
+        before + 1,
+        "once, for both Bears"
+    );
+}
+
+/// Two creatures with counters deal combat damage at once: Phlox's "a
+/// creature" triggers for each (CR 603.2c), so I draw two.
+#[test]
+fn a_combat_damage_trigger_over_counters_triggers_once_for_each() {
+    let (mut game, bears, scout) = countered_bears_and(2, "Counter Scout");
+    let before = game.player(ME).hand().len();
+    attack_with(&mut game, &[bears[0], bears[1], scout]);
+    assert_eq!(game.player(ME).hand().len(), before + 2);
+}
+
+/// CR 704.3, 704.5f, 704.5q: a Countered Bear given two -1/-1 counters
+/// has toughness 0 and dies in the same event that would remove its
+/// counters in pairs, so it dies with its +1/+1 counter on it, and
+/// Meltstrider Eulogist's trigger sees it (CR 603.10a).
+#[test]
+fn a_creature_dying_to_minus_counters_dies_with_its_plus_counter() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 15),
+            ("Forest", 15),
+            ("Counter Mourner", 10),
+            ("Countered Bear", 10),
+            ("Wither Gift", 10),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Swamp", 2),
+            ("Forest", 1),
+            ("Counter Mourner", 1),
+            ("Countered Bear", 1),
+            ("Wither Gift", 1),
+        ],
+        &[("Island", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Counter Mourner", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Countered Bear", None);
+    resolve(&mut game);
+    let bear = creature(&game, "Countered Bear").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Wither Gift", Some(vec![Target::Object(bear)]));
+    let before = game.player(ME).hand().len();
+    resolve(&mut game);
+    for _ in 0..4 {
+        if game.stack().is_empty() {
+            break;
+        }
+        resolve(&mut game);
+    }
+    assert_eq!(creature(&game, "Countered Bear"), None);
+    assert_eq!(game.player(ME).hand().len(), before + 1);
 }

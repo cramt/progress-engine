@@ -5126,15 +5126,10 @@ impl Game {
     /// Whether the permanent has, or lacks, the counter `c` asks about
     /// (CR 122.1).
     fn has_counter(&self, id: ObjectId, c: &model::HasCounter) -> bool {
-        let has = self
-            .battlefield
+        self.battlefield
             .objects
             .get(&id)
-            .is_some_and(|o| match &c.kind {
-                Some(k) => o.counters.get(k).is_some_and(|n| *n > 0),
-                None => o.counters.values().any(|n| *n > 0),
-            });
-        has == c.with
+            .is_some_and(|o| c.holds(&o.counters))
     }
 
     /// How many counters of this kind are on the permanent, or were as it

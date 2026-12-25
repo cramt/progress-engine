@@ -4123,6 +4123,31 @@ whole. Max speed's triggers on what its controller does (Aether Syphon,
 Risen Necroregent) stay refused, as any granted trigger the engine looks
 for among printed ones only.
 
+Then filters over counters: Badgermole's "Creatures you control with
++1/+1 counters on them have trample." reads each creature's counters as
+the static applies (CR 611.3a), and so do Delta Bloodflies's "if you
+control a creature with a counter on it" and every "as long as you
+control" of the same words. Counters aren't characteristics (CR 109.3,
+122.1), so no layer changes them and a static reading them depends on
+nothing (CR 613.8a). Meltstrider Eulogist's "Whenever a creature you
+control with a +1/+1 counter on it dies, draw a card." reads the
+counters the creature had as it last existed (CR 603.10a), and Phlox,
+Unorthodox Doctor's and Haliya, Ascendant Cadet's combat damage
+triggers read the counters on the creatures that dealt it. The
+pairing of +1/+1 and -1/-1 counters (CR 704.5q) now leaves alone a
+creature dying in the same check, since all of them happen at once (CR
+704.3): one killed by -1/-1 counters dies with its +1/+1 counters, as
+undying and a dies trigger see it. Any other trigger or filter over
+counters stays refused. **That ran 14 more cards, 2,004 of 3,825
+(52.4%), 1,698 of them whole (44.4%)**: Badgermole; Delta Bloodflies;
+Dominion Supervisor; Haliya, Ascendant Cadet; Inspiring Paladin;
+Meltstrider Eulogist; Phlox, Unorthodox Doctor; Training Regimen;
+Vigorbloom Vanguard // Seed Suture; and Yathan Tombguard, whole, and
+Drix Fatemaker; Emil, Vastlands Roamer; Gallia, the Merrymaker; and
+Rayblade Trooper, which carry warp or an activated ability. Dai Li
+Agents's count of "creatures you control with +1/+1 counters on them"
+stays refused. The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

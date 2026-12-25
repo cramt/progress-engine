@@ -1306,11 +1306,15 @@ impl Game {
                 checked = Checked::Performed;
             }
             // CR 704.5q: +1/+1 and -1/-1 counters on one permanent are
-            // removed in pairs, which undying and persist read.
+            // removed in pairs, which undying and persist read. All at once
+            // with the deaths (CR 704.3), so one dying now leaves with both,
+            // as a dies trigger looks back on it (CR 603.10a); one a
+            // replacement keeps here has them paired on the next check.
             let paired: Vec<(ObjectId, u32)> = self
                 .battlefield
                 .objects
                 .iter()
+                .filter(|(id, _)| !dying.contains(id) && !destroyed.contains(id))
                 .filter_map(|(id, o)| {
                     let plus = o.counters.get(&Counter::PlusOne).copied()?;
                     let minus = o.counters.get(&Counter::MinusOne).copied()?;

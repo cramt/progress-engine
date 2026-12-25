@@ -3440,6 +3440,7 @@ impl Game {
                                         source_attached_to: None,
                                         source_chosen: None,
                                         token: self.battlefield.objects[*o].token,
+                                        counters: &self.battlefield.objects[*o].counters,
                                         attacking: self.battlefield.attacking.contains(*o),
                                         blocking: self.battlefield.blocking.contains(*o),
                                         source_defending: None,
@@ -4736,6 +4737,7 @@ impl Game {
                             source_chosen: here
                                 .and_then(|s| self.battlefield.objects[&s].chosen_type.as_ref()),
                             token: self.battlefield.objects[*o].token,
+                            counters: &self.battlefield.objects[*o].counters,
                             attacking: self.battlefield.attacking.contains(*o),
                             blocking: self.battlefield.blocking.contains(*o),
                             source_defending: self.defending(source),

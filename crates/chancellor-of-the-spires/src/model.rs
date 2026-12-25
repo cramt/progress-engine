@@ -354,9 +354,10 @@ pub enum Pred {
     /// "without flying": doesn't have it.
     LacksKeyword(Keyword),
     /// "with a +1/+1 counter on it", "with no counters on it". Counters
-    /// aren't characteristics (CR 109.3), so no `Chars` carries them: only
-    /// a permanent target's filter has this, which `Game::legal_targets`
-    /// reads against the battlefield (`lower`'s `permanent_target`).
+    /// aren't characteristics (CR 109.3), so no `Chars` carries them and a
+    /// card's own filter (`Filter::matches_card`) can't say them: a
+    /// permanent target's filter reads them from the battlefield
+    /// (`Game::legal_targets`), and every other filter from `Seen`.
     Counter(HasCounter),
 }
 
@@ -367,6 +368,16 @@ pub enum Pred {
 pub struct HasCounter {
     pub kind: Option<Counter>,
     pub with: bool,
+}
+
+impl HasCounter {
+    pub fn holds(&self, counters: &OrdMap<Counter, u32>) -> bool {
+        let has = match &self.kind {
+            Some(k) => counters.get(k).is_some_and(|n| *n > 0),
+            None => counters.values().any(|n| *n > 0),
+        };
+        has == self.with
+    }
 }
 
 /// A comparison of a number against a fixed one.
@@ -434,6 +445,10 @@ pub struct Seen<'a> {
     /// Whether the object is a token. Not a characteristic (CR 109.3), so
     /// no layer changes it.
     pub token: bool,
+    /// The counters on it (CR 122.1), or on it as it last existed for a
+    /// trigger looking back (CR 603.10a). Not characteristics either (CR 109.3), so no layer changes
+    /// them and a filter reading them depends on no effect (CR 613.8a).
+    pub counters: &'a OrdMap<Counter, u32>,
     /// Whether it is an attacking creature (CR 506.4).
     pub attacking: bool,
     /// Whether it is a blocking creature (CR 509.1g).
@@ -478,6 +493,9 @@ impl Filter {
             Pred::Token => {
                 unreachable!("only a static's filter says \"tokens\", read on the battlefield")
             }
+            Pred::Counter(_) => {
+                unreachable!("a filter read off characteristics never says counters (`lower::objects`, `card_you_control`)")
+            }
             _ => false,
         })
     }
@@ -505,9 +523,7 @@ impl Filter {
             Pred::Pt(stat, cmp, n) => pt_holds(s.chars, *stat, *cmp, *n),
             Pred::HasKeyword(k) => s.chars.has(*k),
             Pred::LacksKeyword(k) => !s.chars.has(*k),
-            Pred::Counter(_) => {
-                unreachable!("only a permanent target's filter reads counters")
-            }
+            Pred::Counter(c) => c.holds(s.counters),
         })
     }
 }

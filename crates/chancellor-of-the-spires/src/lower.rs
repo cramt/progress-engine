@@ -2123,8 +2123,12 @@ fn static_ability(
 
 /// The permanents a static ability's effect applies to (CR 611.3a), read
 /// on the battlefield: "permanents" are any of them, and "tokens" those
-/// that are tokens (CR 111.1), by whatever else the filter says.
+/// that are tokens (CR 111.1), by whatever else the filter says. Badgermole's
+/// "creatures you control with +1/+1 counters on them" reads each one's
+/// counters as it applies, which `Seen` carries.
 fn static_objects(o: &Objects) -> Result<Filter, String> {
+    let (o, counted) = peel_counters(o)?;
+    let o = &o;
     let token = o.filter.kind == Some(i::Noun::Token);
     let filter = if token {
         i::Filter {
@@ -2146,6 +2150,7 @@ fn static_objects(o: &Objects) -> Result<Filter, String> {
     if token {
         f.0.push(Pred::Token);
     }
+    f.0.extend(counted.into_iter().map(Pred::Counter));
     Ok(f)
 }
 
@@ -2537,6 +2542,13 @@ fn fixed(p: &IPt) -> Option<Pt> {
 /// the condition is about, so "other" is relative to it; "this" and
 /// "enchanted" are refused.
 pub fn you_control(o: &Objects) -> Result<YouControl, String> {
+    // Formation Breaker's "a creature with a counter on it": each
+    // permanent's counters, which every reader of `YouControl` with a
+    // permanent as its source reads from `Seen`. `Game::controls` reads
+    // a card's own condition by characteristics alone, so
+    // `card_you_control` refuses this there.
+    let (o, counted) = peel_counters(o)?;
+    let o = &o;
     let count = match o.quant {
         Quant::One | Quant::Another => Count::AtLeast(1),
         Quant::AtLeast(i::Amount::N(n)) => Count::AtLeast(n),
@@ -2571,6 +2583,9 @@ pub fn you_control(o: &Objects) -> Result<YouControl, String> {
     // Dreamcaller Siren's "if you control another Pirate": one other than
     // the source, read from it.
     let mut any_of = any_of;
+    for f in &mut any_of {
+        f.0.extend(counted.iter().cloned().map(Pred::Counter));
+    }
     if o.quant == Quant::Another {
         for f in &mut any_of {
             f.0.push(Pred::Other);
@@ -6078,15 +6093,20 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
         i::Event::DealsCombatDamageToPlayer(what)
             if what.quant == Quant::AtLeast(i::Amount::N(1)) =>
         {
-            TriggerEvent::OneOrMoreDealCombatDamageToPlayer(objects(&Objects {
-                quant: Quant::All,
-                filter: what.filter.clone(),
+            // Haliya's "one or more creatures you control with +1/+1
+            // counters on them": each one's counters as the damage is
+            // dealt, on the battlefield still (CR 510.2, 603.2).
+            TriggerEvent::OneOrMoreDealCombatDamageToPlayer(with_counters(what, |o| {
+                objects(&Objects {
+                    quant: Quant::All,
+                    filter: o.filter.clone(),
+                })
             })?)
         }
         i::Event::DealsCombatDamageToPlayer(what) => TriggerEvent::DealsDamageToPlayer {
             what: match what.quant {
                 Quant::Enchanted | Quant::Equipped => objects(what)?,
-                _ => entering(what)?,
+                _ => with_counters(what, entering)?,
             },
             combat: true,
             opponent: false,
@@ -12377,12 +12397,28 @@ impl<'a> Scope<'a> {
     }
 }
 
+/// A trigger's filter as `lower` reads it, and its "with a counter on it",
+/// which the event's object's counters answer as the trigger is checked
+/// (`Seen::counters`). Only for an event whose reader passes them.
+fn with_counters(
+    what: &Objects,
+    lower: impl Fn(&Objects) -> Result<Filter, String>,
+) -> Result<Filter, String> {
+    let (what, counted) = peel_counters(what)?;
+    let mut f = lower(&what)?;
+    f.0.extend(counted.into_iter().map(Pred::Counter));
+    Ok(f)
+}
+
 /// What a dies trigger looks back on (CR 603.10a), as it last existed.
 /// Whether it was attacking or blocking isn't kept with it, so Kardur,
 /// Doomscourge's "Whenever an attacking creature dies" refuses rather
 /// than read it as neither.
 fn dying(what: &Objects) -> Result<Filter, String> {
-    let f = entering(what)?;
+    // Meltstrider Eulogist's "a creature you control with a +1/+1 counter
+    // on it": the counters it had as it last existed, which the game keeps
+    // with it (CR 603.10a, 608.2h).
+    let f = with_counters(what, entering)?;
     if f.0
         .iter()
         .any(|p| matches!(p, Pred::Attacking | Pred::AttackingOrBlocking))

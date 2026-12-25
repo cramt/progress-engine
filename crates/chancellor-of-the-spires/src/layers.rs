@@ -147,6 +147,7 @@ impl Run<'_> {
             source_attached_to: object.and_then(|o| o.attached_to),
             source_chosen: object.and_then(|o| o.chosen_type.as_ref()),
             token: self.state.objects[&id].token,
+            counters: &self.state.objects[&id].counters,
             attacking: self.state.attacking.contains(&id),
             blocking: self.state.blocking.contains(&id),
             // Whom an attacker attacks isn't kept beside the layers; only
@@ -545,6 +546,7 @@ impl Run<'_> {
                             source_attached_to: self.state.objects[&source].attached_to,
                             source_chosen: self.state.objects[&source].chosen_type.as_ref(),
                             token: self.state.objects[*id].token,
+                            counters: &self.state.objects[*id].counters,
                             attacking: self.state.attacking.contains(*id),
                             blocking: self.state.blocking.contains(*id),
                             source_defending: None,
