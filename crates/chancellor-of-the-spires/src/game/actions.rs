@@ -1813,6 +1813,16 @@ impl Game {
     ) -> Vec<Payment> {
         let held = self.held_toward(p, spell, paying);
         let mut out = self.payments_from(p, &self.payable_as(p, spell, paying, owed), held);
+        if let Paying::Spell { convoking, .. } = paying {
+            // CR 601.2g–h: the mana abilities come before the cost is paid,
+            // and a creature tapped for convoke is paying it.
+            if convoking {
+                out.retain(|pay| !matches!(pay, Payment::Mana(_)));
+            }
+            let cancel = out.pop();
+            out.extend(self.convoke_payments(p, spell, owed));
+            out.extend(cancel);
+        }
         if let Some((count, filter)) = self.sacrifice_owed(spell, paying) {
             let legal = self.sacrificable(p, &filter);
             if legal.len() <= count as usize {
@@ -1837,6 +1847,36 @@ impl Game {
             });
         }
         out
+    }
+
+    /// Each untapped creature `p` controls that may be tapped for
+    /// `spell`'s convoke, with each symbol of `owed` it may pay (CR
+    /// 702.51a). Tapping one isn't a {T} cost, so a creature that came
+    /// under its controller's control this turn may (CR 302.6). A face-down
+    /// spell has no convoke (CR 708.2).
+    pub(super) fn convoke_payments(
+        &self,
+        p: PlayerId,
+        spell: CardId,
+        owed: &ManaCost,
+    ) -> Vec<Payment> {
+        let face_down = self.stack.iter().any(
+            |o| matches!(o, StackObject::Spell { card, via: Via::FaceDown, .. } if *card == spell),
+        );
+        if face_down || !self.runs_of(spell).convoke {
+            return Vec::new();
+        }
+        self.characteristics()
+            .iter()
+            .filter(|(o, c)| {
+                c.controller == p && c.is(CardType::Creature) && !self.permanents[*o].tapped
+            })
+            .flat_map(|(o, c)| {
+                owed.convoked(&c.colors)
+                    .into_iter()
+                    .map(|(pays, _)| Payment::Convoke(*o, pays))
+            })
+            .collect()
     }
 
     /// The permanents the rest of a spell's or ability's cost taps, once

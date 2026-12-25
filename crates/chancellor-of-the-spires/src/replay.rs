@@ -14486,6 +14486,21 @@ impl Driver<'_> {
         else {
             unreachable!("a cast waits for its payment")
         };
+        // The log never says which creatures convoked a spell (CR
+        // 702.51a), and paying with mana alone where some did would tap
+        // what a later line uses: refused by name, not guessed.
+        if let Decision::Pay { spell, actions, .. } = game.decision() {
+            if actions.iter().any(|a| matches!(a, Payment::Convoke(..))) {
+                return Err(Stop::Refused {
+                    card: self.name_of(spell),
+                    node: "convoke in a replay".into(),
+                    why: "is cast with convoke and creatures to tap for it, and the log \
+                          doesn't show which, if any, did"
+                        .into(),
+                });
+            }
+        }
+        let game = self.game();
         let pool = game.spendable(player);
         let life = game.player(player).life();
         let mut found = solve(&owed, pool, life, &unlogged_mana(game, player));

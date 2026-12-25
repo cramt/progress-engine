@@ -173,6 +173,14 @@ pub enum Shard {
     Phyrexian(Mana),
 }
 
+/// What one creature tapped for convoke pays of a spell's total cost (CR
+/// 702.51a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Convoked {
+    Generic,
+    Symbol(Shard),
+}
+
 /// A mana cost (CR 202.1a), or the mana part of one. `{X}`, snow mana and
 /// hybrid Phyrexian mana aren't modelled, so a cost with them is refused
 /// when read.
@@ -292,6 +300,33 @@ impl ManaCost {
                 .collect();
         }
         out.sort_by_key(|(_, life)| *life);
+        out
+    }
+
+    /// Each symbol of this cost one creature of `colors` tapped for
+    /// convoke may pay, once per distinct symbol, and the cost left (CR
+    /// 702.51a): a generic mana, or a coloured symbol of one of its
+    /// colours. `{C}` is neither, and `{2/G}` paid by a creature that
+    /// isn't green would be two generic mana, not the one a creature pays.
+    pub fn convoked(&self, colors: &BTreeSet<Color>) -> Vec<(Convoked, ManaCost)> {
+        let mut out = Vec::new();
+        if self.generic > 0 {
+            let mut left = self.clone();
+            left.generic -= 1;
+            out.push((Convoked::Generic, left));
+        }
+        let has = |m: Mana| colors.iter().any(|c| Mana::of_color(*c) == m);
+        for (at, s) in self.shards.iter().enumerate() {
+            let pays = match s {
+                Shard::One(m) | Shard::TwoOr(m) | Shard::Phyrexian(m) => has(*m),
+                Shard::Hybrid(a, b) => has(*a) || has(*b),
+            };
+            if pays && !out.iter().any(|(c, _)| *c == Convoked::Symbol(*s)) {
+                let mut left = self.clone();
+                left.shards.remove(at);
+                out.push((Convoked::Symbol(*s), left));
+            }
+        }
         out
     }
 

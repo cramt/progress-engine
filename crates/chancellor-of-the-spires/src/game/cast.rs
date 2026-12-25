@@ -56,6 +56,7 @@ impl Game {
                     owed,
                     paying: Paying::Spell {
                         from_command: false,
+                        convoking: false,
                     },
                 };
             }
@@ -1122,7 +1123,10 @@ impl Game {
                 player: p,
                 spell: card,
                 owed,
-                paying: Paying::Spell { from_command },
+                paying: Paying::Spell {
+                    from_command,
+                    convoking: false,
+                },
             },
         };
     }

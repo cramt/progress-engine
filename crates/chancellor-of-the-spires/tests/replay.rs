@@ -561,6 +561,7 @@ const INDEXED: &[&str] = &[
     "Warren Torchmaster",
     "Ty Lee, Artful Acrobat",
     "Excavating Anurid",
+    "Stoke the Flames",
 ];
 
 fn index() -> &'static IndexFile {
@@ -16080,5 +16081,34 @@ fn an_owners_choice_no_line_shows_diverges() {
             if what.contains("which end of a library")),
         "{:#?}",
         r.end
+    );
+}
+
+/// CR 702.51a: alice's Stoke the Flames, {2}{R}{R} with "Convoke", cast
+/// with two Mountains and two Memnites. The log never says which
+/// creatures convoked it, so the cast is refused by name, not paid with
+/// mana alone or called unpayable.
+#[test]
+fn a_spell_cast_with_convoke_is_refused_by_name() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        alice casts [Memnite].
+        alice casts [Memnite].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Stoke the Flames] targeting bob.
+    ");
+    let Some(Stop::Refused { card, node, .. }) = r.end.stop() else {
+        panic!("{:?} {:?}", r.end, r.trace)
+    };
+    assert_eq!(
+        (card.as_str(), node.as_str()),
+        ("Stoke the Flames", "convoke in a replay")
     );
 }

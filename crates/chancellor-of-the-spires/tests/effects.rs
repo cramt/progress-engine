@@ -411,6 +411,14 @@ fn invented(name: &str) -> Option<CardText> {
         // casts them on its first turn.
         // Its own cost change beside morph, which a face-down spell
         // hasn't (CR 708.2).
+        // Convoke on a card that can be cast face down.
+        "Test Convoke Morph" => (
+            "Creature — Beast",
+            "{3}{G}",
+            "Convoke\nMorph {2}{G}",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
         "Test Morph Mauler" => (
             "Creature — Beast",
             "{3}{B}",
@@ -40960,5 +40968,173 @@ fn a_granted_trigger_looking_back_is_refused() {
     assert_eq!(
         refused.expect("refused").node,
         "a granted trigger reading its printed ability"
+    );
+}
+
+/// CR 702.51a, 601.2g–h, 302.6: Unexpected Assistance's "Convoke" with two
+/// Islands, a Storm Crow and three Ornithopters cast this turn. The Crow may
+/// pay {1} or {U} and an Ornithopter only {1}. Once a creature is tapped
+/// toward the cost, no mana ability is activated, and {3}{U}{U} is paid by
+/// the Island's {U}, the Crow's {U} and the Ornithopters' {3}.
+#[test]
+fn convoke_taps_creatures_for_generic_or_their_colours_mana() {
+    let mut game = deal_both(
+        &[
+            ("Island", 20),
+            ("Storm Crow", 10),
+            ("Ornithopter", 15),
+            ("Unexpected Assistance", 15),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Island", 2),
+            ("Storm Crow", 1),
+            ("Ornithopter", 3),
+            ("Unexpected Assistance", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Storm Crow", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    for _ in 0..3 {
+        cast(&mut game, "Ornithopter", None);
+        resolve(&mut game);
+    }
+    let crow = creature(&game, "Storm Crow").unwrap();
+    let thopters: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Ornithopter"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(thopters.len(), 3);
+    let c = in_hand(&game, ME, "Unexpected Assistance").unwrap();
+    let Decision::Pay { actions, owed, .. } = step(&mut game, Answer::Act(Action::Cast(c))) else {
+        panic!()
+    };
+    assert_eq!(owed.to_string(), "{3}{U}{U}");
+    let blue = Payment::Convoke(crow, Convoked::Symbol(Shard::One(Mana::Blue)));
+    assert!(actions.contains(&blue), "{actions:?}");
+    assert!(actions.contains(&Payment::Convoke(crow, Convoked::Generic)));
+    for t in &thopters {
+        assert!(actions.contains(&Payment::Convoke(*t, Convoked::Generic)));
+        assert!(
+            !actions.contains(&Payment::Convoke(
+                *t,
+                Convoked::Symbol(Shard::One(Mana::Blue))
+            )),
+            "an Ornithopter is colourless"
+        );
+    }
+    let island = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Mana(_)))
+        .copied()
+        .expect("an Island");
+    step(&mut game, Answer::Pay(island));
+    let d = step(&mut game, Answer::Pay(blue));
+    let Decision::Pay { actions, owed, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{3}{U}");
+    assert!(
+        !actions.iter().any(|a| matches!(a, Payment::Mana(_))),
+        "the cost is being paid: {actions:?}"
+    );
+    assert!(game.permanents()[&crow].tapped);
+    let mut d = Decision::Pay {
+        player: ME,
+        spell: c,
+        owed,
+        actions,
+    };
+    for t in &thopters {
+        d = step(
+            &mut game,
+            Answer::Pay(Payment::Convoke(*t, Convoked::Generic)),
+        );
+    }
+    let Decision::Pay { actions, owed, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{U}");
+    let spend = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Spend(_)))
+        .copied()
+        .expect("the Island's {U} pays the rest");
+    step(&mut game, Answer::Pay(spend));
+    assert!(thopters.iter().all(|t| game.permanents()[t].tapped));
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert!(
+        matches!(game.decision(), Decision::Discard { .. }),
+        "{:?}",
+        game.decision()
+    );
+    assert_eq!(game.player(ME).hand().len(), hand + 3);
+}
+
+/// A spell without convoke offers no creature to tap toward its cost.
+#[test]
+fn a_spell_without_convoke_taps_no_creature_for_its_cost() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Ornithopter", 15), ("Storm Crow", 15)],
+        &[("Island", 60)],
+        &[("Island", 2), ("Ornithopter", 1), ("Storm Crow", 1)],
+        &[],
+    );
+    play(&mut game, "Island");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let c = in_hand(&game, ME, "Storm Crow").unwrap();
+    let Decision::Pay { actions, .. } = step(&mut game, Answer::Act(Action::Cast(c))) else {
+        panic!()
+    };
+    assert!(
+        !actions.iter().any(|a| matches!(a, Payment::Convoke(..))),
+        "{actions:?}"
+    );
+}
+
+/// CR 708.2, 702.51a: cast face up, Test Convoke Morph may tap my
+/// Ornithopter toward its {3}{G}; cast face down it has no text, so its {3}
+/// taps no creature.
+#[test]
+fn a_face_down_spell_has_no_convoke() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Ornithopter", 15),
+            ("Test Convoke Morph", 15),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 1), ("Ornithopter", 1), ("Test Convoke Morph", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let c = in_hand(&game, ME, "Test Convoke Morph").unwrap();
+    let Decision::Pay { actions, .. } = step(&mut game, Answer::Act(Action::Cast(c))) else {
+        panic!()
+    };
+    assert!(
+        actions.iter().any(|a| matches!(a, Payment::Convoke(..))),
+        "{actions:?}"
+    );
+    step(&mut game, Answer::Pay(Payment::Cancel));
+    let Decision::Pay { actions, .. } = step(&mut game, Answer::Act(Action::CastFaceDown(c)))
+    else {
+        panic!()
+    };
+    assert!(
+        !actions.iter().any(|a| matches!(a, Payment::Convoke(..))),
+        "{actions:?}"
     );
 }

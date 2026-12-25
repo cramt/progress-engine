@@ -4050,6 +4050,27 @@ Jeong Jeong, the Deserter; Rough Rhino Cavalry; Tundra Tank; Uncle Iroh;
 Vindictive Warden; and Zuko, Exiled Prince, all whole but Jeong Jeong,
 Tundra Tank and Zuko, which carry an activated ability or crew.
 
+Then convoke, a spell paid for partly by its caster's creatures: "For
+each colored mana in this spell's total cost, you may tap an untapped
+creature of that color you control rather than pay that mana. For each
+generic mana in this spell's total cost, you may tap an untapped
+creature you control rather than pay that mana" (CR 702.51a), on the
+total cost once its changes are made (CR 702.51b). Paying for a spell
+with convoke offers each untapped creature its caster controls, one
+that came under their control this turn too (CR 302.6), with each
+symbol it may pay: a generic mana, or a coloured symbol of one of its
+colours, hybrid, Phyrexian and {2/G} among them. {C} is neither. Once a
+creature is tapped the cost is being paid, so no more mana abilities
+are activated (CR 601.2g–h), and a spell cast face down has no convoke
+(CR 708.2). The log never says which creatures convoked a spell, so the
+replay refuses a convoke spell cast while its caster has a creature to
+tap for it by name, rather than paying with mana alone. **That ran 9
+more cards, 1,964 of 3,825 (51.3%), 1,662 of them whole (43.5%)**:
+Disruptor of Currents; Lofty Dreams; Merrow Skyswimmer; Protective
+Response; Sun-Dappled Celebrant; Unexpected Assistance; Vote Out; Web
+of Life and Destiny; and Winter, Team Player, all whole. The replay is
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

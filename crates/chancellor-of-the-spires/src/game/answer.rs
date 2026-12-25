@@ -211,7 +211,7 @@ impl Game {
                         self.before_cast = None;
                         self.give_priority(player, 0);
                     }
-                    (Payment::Spend(spent), Paying::Spell { from_command }) => {
+                    (Payment::Spend(spent), Paying::Spell { from_command, .. }) => {
                         self.spend_toward(player, spell, paying, spent);
                         if from_command {
                             *self.commander_casts.entry(spell).or_insert(0) += 1;
@@ -239,6 +239,27 @@ impl Game {
                         let before = self.before_cast.take().expect("a cast to cancel");
                         *self = *before;
                     }
+                    // CR 702.51a, 601.2h: the creature tapped pays its
+                    // symbol, and the rest is still owed.
+                    (Payment::Convoke(o, pays), Paying::Spell { from_command, .. }) => {
+                        let colors = self.characteristics()[&o].colors.clone();
+                        let (_, left) = owed
+                            .convoked(&colors)
+                            .into_iter()
+                            .find(|(c, _)| *c == pays)
+                            .expect("offered");
+                        self.tap(o);
+                        self.waiting = Waiting::Paying {
+                            player,
+                            spell,
+                            owed: left,
+                            paying: Paying::Spell {
+                                from_command,
+                                convoking: true,
+                            },
+                        };
+                    }
+                    (Payment::Convoke(..), _) => unreachable!("convoke pays only a spell"),
                     (Payment::SpendPayingLife(..), _) => unreachable!("its life paid"),
                 }
             }
@@ -336,7 +357,10 @@ impl Game {
                                     player,
                                     spell,
                                     owed,
-                                    paying: Paying::Spell { from_command },
+                                    paying: Paying::Spell {
+                                        from_command,
+                                        convoking: false,
+                                    },
                                 };
                             }
                         }
@@ -825,6 +849,7 @@ impl Game {
                 }
                 Payment::Cancel => self.waiting = Waiting::Attackers { player },
                 Payment::SpendPayingLife(..) => unreachable!("its life paid"),
+                Payment::Convoke(..) => unreachable!("convoke pays only a spell"),
             },
             (Waiting::Blockers { player, rest }, Answer::Block(declared)) => {
                 if !self.legal_blocks(player, declared)? {
@@ -1205,7 +1230,10 @@ impl Game {
                     player,
                     spell: card,
                     owed,
-                    paying: Paying::Spell { from_command },
+                    paying: Paying::Spell {
+                        from_command,
+                        convoking: false,
+                    },
                 };
             }
             (
@@ -1623,6 +1651,7 @@ impl Game {
                         self.follow(at);
                     }
                     Payment::SpendPayingLife(..) => unreachable!("its life paid"),
+                    Payment::Convoke(..) => unreachable!("convoke pays only a spell"),
                 }
             }
             (Waiting::FlipCoin { at, .. }, Answer::Flip(won)) => {
@@ -1690,6 +1719,7 @@ impl Game {
                         self.follow(at);
                     }
                     Payment::SpendPayingLife(..) => unreachable!("its life paid"),
+                    Payment::Convoke(..) => unreachable!("convoke pays only a spell"),
                 }
             }
             (Waiting::DiscardUnless { player, at, .. }, Answer::Pick(pick)) => {

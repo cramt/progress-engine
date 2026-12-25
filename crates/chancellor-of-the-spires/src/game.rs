@@ -63,7 +63,7 @@ use crate::lower::{
     Refusal, Slot, TargetSpec, TriggerEvent, Triggered, TurnStep, Who,
 };
 use crate::mana::{self as m, short};
-pub use crate::mana::{Mana, ManaCost, ManaPool, Shard};
+pub use crate::mana::{Convoked, Mana, ManaCost, ManaPool, Shard};
 use crate::model::{
     self, Ability, CardType, Chars, Cmp, Color, Counter, Filter, Keyword, ObjectId, PlayerId, Pred,
     Prop, Seen, State, Subtype, Supertype, Timestamp, WardCost, YouControl,
@@ -665,6 +665,8 @@ struct Runnable {
     /// Gift's additional cost, an opponent its caster may choose (CR
     /// 702.174a): only "gift a card", on an instant or sorcery.
     gift: bool,
+    /// Convoke (CR 702.51a): creatures may be tapped toward its total cost.
+    convoke: bool,
     /// Ascend on a permanent (CR 702.131b): its controller gets the city's
     /// blessing once they control ten or more permanents. Its place among
     /// the unread abilities, which an effect may remove (CR 613.1f).
@@ -1581,7 +1583,8 @@ pub struct Pending {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Paying {
     /// A spell, from the command zone or not (CR 601.2g–h).
-    Spell { from_command: bool },
+    /// `convoking` once a creature has been tapped for its convoke.
+    Spell { from_command: bool, convoking: bool },
     /// An activated ability of the card's (CR 602.2b).
     Ability,
     /// The morph cost of this face-down permanent, turning it face up, a
@@ -3232,6 +3235,11 @@ pub enum Payment {
     /// life, 2 for each (CR 107.4f, 601.2h). Offered only while the player
     /// has that much life (CR 119.4).
     SpendPayingLife(ManaPool, u32),
+    /// Tap this untapped creature for a spell with convoke rather than
+    /// pay this symbol of its total cost (CR 702.51a, 702.51c). Once one is,
+    /// the cost is being paid, so no more mana abilities are activated
+    /// (CR 601.2g–h).
+    Convoke(ObjectId, Convoked),
     /// Stop casting: the spell returns where it was, and the mana abilities
     /// activated while casting it are reversed (CR 734.1–734.2).
     Cancel,
@@ -5843,6 +5851,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         entwine: None,
         buyback: None,
         gift: false,
+        convoke: false,
         ascend: None,
         start_your_engines: None,
         additional: None,
@@ -6220,6 +6229,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
                         })?;
                         runs.gift = true;
+                    } else if k.name.eq_ignore_ascii_case("convoke") && k.param.is_none() {
+                        // CR 702.51d: a second instance is redundant.
+                        runs.convoke = true;
                     } else if k.name.eq_ignore_ascii_case("ascend") && k.param.is_none() {
                         // CR 702.131a: on an instant or sorcery it is a
                         // spell ability, which isn't run.
