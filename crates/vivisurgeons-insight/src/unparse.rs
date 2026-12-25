@@ -9234,6 +9234,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 player(o, who);
                 if let [Cost::Mana(_), Cost::ManaPer { .. }] = c.as_slice() {
                     unless_costs(o, c, player_num(who));
+                } else if let [Cost::PayLife(n)] = c.as_slice() {
+                    o.verb("pay", player_num(who));
+                    life(o, n);
                 } else {
                     o.verb("pay", player_num(who));
                     costs(o, c);

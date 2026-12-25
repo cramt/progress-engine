@@ -2052,7 +2052,18 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         |p| {
             p.word("counter")?;
             let what = objects(p)?;
-            let unless = p.attempt(|p| { p.word("unless")?; let who = player(p)?; p.verb("pay")?; let c = costs(p)?; Some((who, per_costs(p, c))) });
+            let unless = p.attempt(|p| {
+                p.word("unless")?;
+                let who = player(p)?;
+                p.verb("pay")?;
+                // "unless that player pays 4 life" (Parnesse, the Subtle
+                // Brush): the life a ward of life is paid with ([counter-unless-life]).
+                if let Some(n) = p.attempt(|p| { let n = amount(p)?; p.word("life")?; Some(n) }) {
+                    return Some((who, vec![Cost::PayLife(n)]));
+                }
+                let c = costs(p)?;
+                Some((who, per_costs(p, c)))
+            });
             Some(Effect::Counter { what, unless })
         },
         // "switch target creature's power and toughness until end of turn",

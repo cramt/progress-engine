@@ -11250,6 +11250,23 @@ mod round_nine_d {
     }
 
     #[test]
+    fn counter_unless_that_player_pays_life() {
+        // Parnesse, the Subtle Brush ([counter-unless-life]).
+        let m = trees_of(
+            "Legendary Creature — Human Wizard",
+            "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays 4 life.",
+        );
+        assert!(m.contains("unless: Some((That, [PayLife(N(4))]))"), "{m}");
+        // Near miss: "life" must follow the amount; "pays 4 mana" is no
+        // life payment.
+        let n = trees_of(
+            "Legendary Creature — Human Wizard",
+            "Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays 4 mana.",
+        );
+        assert!(!n.contains("PayLife"), "{n}");
+    }
+
+    #[test]
     fn you_or_a_permanent_targeted_is_two_events() {
         // Unsettled Mariner, Amulet of Safekeeping ([you-or-permanent-targeted]).
         let m = trees_of(
