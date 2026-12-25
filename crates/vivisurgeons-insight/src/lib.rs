@@ -11153,6 +11153,22 @@ mod round_nine_d {
     }
 
     #[test]
+    fn cant_become_untapped_is_its_own_restriction() {
+        // Frozen in Ice ([cant-become-untapped]).
+        let f = trees_of(
+            "Enchantment — Aura",
+            "Enchanted creature loses all abilities and can't become untapped.",
+        );
+        assert!(f.contains("rule: CantBecomeUntapped"), "{f}");
+        // Tapping is not untapping: "can't become tapped" is not this rule.
+        let t = trees_of(
+            "Enchantment — Aura",
+            "Enchanted creature can't become tapped.",
+        );
+        assert!(!t.contains("CantBecomeUntapped"), "{t}");
+    }
+
+    #[test]
     fn any_player_controls_is_a_player() {
         // Knight of Grace ([any-player-controls]).
         let k = trees_of(

@@ -772,6 +772,8 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
         |p| p.words("can't be attacked").map(|_| Restriction::CantBeAttacked),
         |p| p.words("can't be countered").map(|_| Restriction::CantBeCountered),
         |p| p.words("can't be sacrificed").map(|_| Restriction::CantBeSacrificed),
+        // [cant-become-untapped]
+        |p| p.words("can't become untapped").map(|_| Restriction::CantBecomeUntapped),
         // "This spell can't be copied" (Choreographed Sparks) ([cant-be-copied]).
         |p| p.words("can't be copied").map(|_| Restriction::CantBeCopied),
         |p| {

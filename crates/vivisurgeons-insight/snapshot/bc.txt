@@ -35,7 +35,7 @@ cost: {2}{G}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = BROKE at "," after: when this aura enters , untap enchanted creature . it gains hexproof until end of turn . if it's suspected
-= BROKE at "become" after: enchanted creature gets <pt> and can't
+= BROKE at "suspected" after: enchanted creature gets <pt> and can't become
 
 ## Akroma's Memorial
 face: Akroma's Memorial

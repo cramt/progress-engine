@@ -4782,6 +4782,10 @@ pub enum Restriction {
     CantAttackPlayerAttackedThisTurn,
     NoActivatedAbilities,
     MayNotUntap,
+    /// "can't become untapped" (Frozen in Ice, Blossombind): no effect,
+    /// cost or untap step may untap it (CR 701.26b), unlike
+    /// `DoesntUntap`, which is only the untap step ([cant-become-untapped]).
+    CantBecomeUntapped,
     DoesntUntapNext,
     /// "This land doesn't untap during your next untap step" (Cinder
     /// Marsh), "… during that player's next untap step": during that
