@@ -14799,4 +14799,25 @@ mod round_b128 {
         );
         assert!(!b.contains("WhoDoesnt"), "{b}");
     }
+
+    #[test]
+    fn a_card_returned_with_two_kinds_of_counter_enters_with_both() {
+        // Perennation ([enters-with-two-kinds], b128).
+        let a = trees(
+            "Sorcery",
+            "Return target permanent card from your graveyard to the battlefield with a hexproof counter and an indestructible counter on it.",
+        );
+        assert!(
+            a.contains("EntersWith { effect: EntersWith { effect: Move {")
+                && a.contains("kind: \"hexproof\" }, n: N(1), kind: \"indestructible\" }"),
+            "{a}"
+        );
+        // Near miss: a second count that is no number is refused (fails
+        // when the second amount is not checked).
+        let b = trees(
+            "Sorcery",
+            "Return target permanent card from your graveyard to the battlefield with a hexproof counter and X shield counters on it.",
+        );
+        assert!(!b.contains("\"shield\""), "{b}");
+    }
 }

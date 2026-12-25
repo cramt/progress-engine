@@ -3679,14 +3679,37 @@ fn entering_with(p: &mut P, e: Effect) -> Effect {
         };
         let kind = counter_kind(p)?;
         p.one_of(&["counters", "counter"])?;
+        // "with a hexproof counter and an indestructible counter on it"
+        // (Perennation): each kind its own `EntersWith`, the second around
+        // the first ([enters-with-two-kinds]). Counts only, no "additional".
+        let second = p.attempt(|p| {
+            p.word("and")?;
+            let n = amount_a(p).filter(|n| matches!(n, Amount::N(_)))?;
+            let kind = counter_kind(p)?;
+            p.one_of(&["counters", "counter"])?;
+            Some((n, kind))
+        });
+        if second.is_some() && !matches!(n, Amount::N(_)) {
+            return None;
+        }
         p.one_of(&["on it", "on them"])?;
-        Some((n, kind))
+        Some((n, kind, second))
     }) {
-        Some((n, kind)) => Effect::EntersWith {
-            effect: Box::new(e),
-            n,
-            kind,
-        },
+        Some((n, kind, second)) => {
+            let first = Effect::EntersWith {
+                effect: Box::new(e),
+                n,
+                kind,
+            };
+            match second {
+                Some((n, kind)) => Effect::EntersWith {
+                    effect: Box::new(first),
+                    n,
+                    kind,
+                },
+                None => first,
+            }
+        }
         None => e,
     }
 }

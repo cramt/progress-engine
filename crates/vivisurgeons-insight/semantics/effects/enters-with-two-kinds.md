@@ -1,0 +1,7 @@
+# [enters-with-two-kinds]
+
+**Text:** "Return target permanent card from your graveyard to the battlefield with a hexproof counter and an indestructible counter on it." (Perennation), "return that card to the battlefield under its owner's control with a vigilance counter and a lifelink counter on it" (Gilraen, Dúnedain Protector)
+
+**Tree:** `EntersWith { effect: EntersWith { effect: Move { .. }, n: N(1), kind: "hexproof" }, n: N(1), kind: "indestructible" }`: one `EntersWith` per kind, the second around the first
+
+**Status:** settled (b128): each "enters with" is a replacement effect on the same entering (CR 614.1c), and both counters are on the permanent as it enters, so the two wrappers say one event with two kinds; `EntersWith` holds one kind, and nesting keeps the node as it is. Read in `entering_with` after a `Move` to the battlefield only, both counts plain numbers ("a", "two"), no "additional"; the renderer says the list once ("with a hexproof counter and an indestructible counter on it"). Near miss in `round_b128::a_card_returned_with_two_kinds_of_counter_enters_with_both`: "a hexproof counter and X shield counters" is refused (fails when the second amount is not checked). 2 abilities. Unread: Dust Animus' and Voidpouncer's static "this creature enters with two +1/+1 counters and a lifelink/trample counter on it" (the static's own arm, not a Move), and Arwen, Mortal Queen's "Put a +1/+1 counter and a lifelink counter on that creature" (a `PutCounters`).

@@ -621,7 +621,7 @@ face: Perennation
 type: Sorcery
 cost: {3}{W}{B}{G}
 > Return target permanent card from your graveyard to the battlefield with a hexproof counter and an indestructible counter on it.
-= BROKE at "and" after: return target permanent card from your graveyard to the battlefield with a hexproof counter
+= Spell([EntersWith { effect: EntersWith { effect: Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, n: N(1), kind: "hexproof" }, n: N(1), kind: "indestructible" }])
 
 ## Phantom Whelp
 face: Phantom Whelp

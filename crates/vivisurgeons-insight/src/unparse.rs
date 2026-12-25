@@ -11675,6 +11675,39 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             });
             objects(o, on);
         }
+        // "with a hexproof counter and an indestructible counter on it"
+        // ([enters-with-two-kinds]): both kinds in one list.
+        Effect::EntersWith {
+            effect: outer,
+            n: Amount::N(b),
+            kind: kb,
+        } if matches!(&**outer, Effect::EntersWith { effect: m, n: Amount::N(_), .. } if matches!(**m, Effect::Move { .. })) =>
+        {
+            let Effect::EntersWith {
+                effect: m,
+                n: Amount::N(a),
+                kind: ka,
+            } = &**outer
+            else {
+                unreachable!()
+            };
+            effect(o, m, cx);
+            o.w("with");
+            for (i, (k, kind)) in [(*a, ka), (*b, kb)].into_iter().enumerate() {
+                if i > 0 {
+                    o.w("and");
+                }
+                if k == 1 {
+                    o.w("a");
+                    counter_noun(o, kind, Num::Sg);
+                } else {
+                    syn::number(o, k);
+                    counter_noun(o, kind, Num::Pl);
+                }
+            }
+            o.w("on");
+            syn::it(o);
+        }
         Effect::EntersWith {
             effect: inner,
             n,
