@@ -673,7 +673,7 @@ face: Liberated Livestock
 type: Creature — Cat Bird Ox
 cost: {5}{W}
 > When this creature dies, create a 1/1 white Cat creature token with lifelink, a 1/1 white Bird creature token with flying, and a 2/4 white Ox creature token. For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it.
-= BROKE at "a" after: when this creature dies , create a <pt> white cat creature token with lifelink , a <pt> white bird creature token with flying , and
+= BROKE at "onto" after: when this creature dies , create a <pt> white cat creature token with lifelink , a <pt> white bird creature token with flying , and a <pt> white ox creature token . for each of those tokens , you may put an aura card from your hand and/or graveyard
 
 ## Llanowar Vanguard
 face: Llanowar Vanguard

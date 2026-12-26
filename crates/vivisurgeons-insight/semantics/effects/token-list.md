@@ -1,0 +1,7 @@
+# [token-list]
+
+**Text:** "Create a 1/1 green Snake creature token, a 2/2 green Wolf creature token, and a 3/3 green Elephant creature token." (Bestial Menace; Mascot Exhibition, Somberwald Beastmaster, Triplicate Titan, Trostani's Summoner)
+
+**Tree:** one `Create { who, n, token }` per token, in the order said, as "create a Food token and a Treasure token" is two (`sentences.rs`, the "create … and …" arm); the renderer says the verb once through the same gapping (`syn::gapped`) the two-token form uses.
+
+**Status:** settled (b141): one verb with a list of objects does the verb to each (as "destroy A, B, and C" is three `Destroy`s); each token is created by the one instruction, so all are created at once. Three or more only with the serial ", and" before the last; ", or" before the last is a choice of one ("your choice of a Clue token, a Food token, or a Treasure token", The Third Doctor, Transmutation Font, unread) and stays unread (near miss in `round_b141::a_list_of_three_tokens_is_three_creates`, which fails when ", or" is taken). +5 abilities. Unread beside it: A Killer Among Us ("Then secretly choose"), Liberated Livestock ("For each of those tokens, you may put an Aura card … onto the battlefield attached to it"), Overencumbered ("enchanted opponent creates a Clue token, a Food token, and a Junk token": the arm reads only a bare "create"), Fae Offering (breaks earlier, at "if you've cast both a creature spell and a noncreature spell").

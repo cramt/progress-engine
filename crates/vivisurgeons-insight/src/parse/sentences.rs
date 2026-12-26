@@ -555,17 +555,24 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         },
         |p| { p.word("exile")?; object_list(p).map(|v| v.into_iter().map(Effect::Exile).collect()) },
         // "create a Food token and a Treasure token": two tokens, one verb.
+        // "create a Clue token, a Food token, and a Treasure token" (Fae
+        // Offering): three or more, the list's last joined by ", and"
+        // ([token-list]).
         |p| {
             p.word("create")?;
-            let (n1, t1) = token(p)?;
-            p.word("and")?;
-            let (n2, t2) = token(p)?;
+            let mut v = vec![token(p)?];
+            while let Some(t) = p.attempt(|p| {
+                p.tok(&Tok::Comma)?;
+                if p.peek_word() == Some("and") { return None; }
+                token(p)
+            }) {
+                v.push(t);
+            }
+            if v.len() == 1 { p.word("and")?; } else { p.words(", and")?; }
+            v.push(token(p)?);
             if !matches!(p.peek(), Some(Tok::Period | Tok::Comma) | None) { return None; }
             let who = p.implied.clone().unwrap_or(Player::You);
-            Some(vec![
-                Effect::Create { who: who.clone(), n: n1, token: t1 },
-                Effect::Create { who, n: n2, token: t2 },
-            ])
+            Some(v.into_iter().map(|(n, token)| Effect::Create { who: who.clone(), n, token }).collect())
         },
         // "put a +1/+1 counter on target creature you control and a plan
         // counter on this enchantment" (Landfall lines): one verb, two puts

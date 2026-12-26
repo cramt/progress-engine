@@ -17342,4 +17342,21 @@ mod round_b141 {
         );
         assert!(!b.contains("Marked(Drawn)"), "{b}");
     }
+
+    #[test]
+    fn a_list_of_three_tokens_is_three_creates() {
+        // Bestial Menace, Trostani's Summoner, Triplicate Titan ([token-list]).
+        let (a, ls) = trees(
+            "Sorcery",
+            "Create a 1/1 green Snake creature token, a 2/2 green Wolf creature token, and a 3/3 green Elephant creature token.",
+        );
+        assert_eq!(a.matches("Create { who: You, n: N(1)").count(), 3, "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: ", or" before the last is a choice, never all three.
+        let (_, ls) = trees(
+            "Sorcery",
+            "Create a Clue token, a Food token, or a Treasure token.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }
