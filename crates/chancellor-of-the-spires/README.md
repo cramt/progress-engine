@@ -4546,6 +4546,14 @@ followed only then. **That ran 2 more cards, 2,162 of 3,825 (56.5%), and
 milestone is unchanged; the full replay follows 185,857 lines (from
 185,851).
 
+Then "unless" of an amount or of what you control: Anthropological
+Mission's "Then discard a card unless this enchantment has three or more
+quest counters on it" and The Spot's Portal's "You lose 2 life unless you
+control a Villain". Each is followed when the opposite comparison or
+count holds; "unless it equals" has no opposite and is still refused.
+**That ran 2 more cards, 2,164 of 3,825 (56.6%), and 2 more whole, 1,865
+(48.8%)**: those two. The milestone is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

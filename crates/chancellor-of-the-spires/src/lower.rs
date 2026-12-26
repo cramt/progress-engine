@@ -11240,6 +11240,31 @@ impl<'a> Scope<'a> {
                     then: self.effects(then)?,
                 }
             }
+            // Anthropological Mission's "Then discard a card unless this
+            // enchantment has three or more quest counters on it": followed
+            // when the comparison doesn't hold, which is the opposite
+            // comparison. "Unless it equals" has no opposite `Cmp`.
+            i::Effect::If {
+                cond: i::Condition::Not(c),
+                then,
+                ..
+            } if matches!(&**c, i::Condition::AmountIs { op, .. } if *op != i::Op::Eq) => {
+                let i::Condition::AmountIs { n: k, op, value } = &**c else {
+                    unreachable!("matched in the guard")
+                };
+                Effect::IfAmount {
+                    n: self.compared_amount(k)?,
+                    cmp: match op {
+                        i::Op::Ge => Cmp::Below,
+                        i::Op::Gt => Cmp::AtMost,
+                        i::Op::Le => Cmp::Above,
+                        i::Op::Lt => Cmp::AtLeast,
+                        i::Op::Eq => unreachable!("matched in the guard"),
+                    },
+                    than: self.compared_amount(value)?,
+                    then: self.effects(then)?,
+                }
+            }
             // "If there are four or more chorus counters on ~", "if its
             // toughness is less than or equal to the number of cards in
             // your graveyard": two amounts compared as it is followed.
@@ -11328,6 +11353,33 @@ impl<'a> Scope<'a> {
                 if control.any_of.iter().any(|f| f.0.contains(&Pred::Other)) {
                     return Err("an instruction's condition on another permanent".into());
                 }
+                Effect::IfControl {
+                    control,
+                    then: self.effects(then)?,
+                }
+            }
+            // The Spot's Portal's "You lose 2 life unless you control a
+            // Villain": followed when the count doesn't hold, which is the
+            // opposite count.
+            i::Effect::If {
+                cond: i::Condition::Not(c),
+                then,
+                ..
+            } if matches!(&**c, i::Condition::YouControl(_)) => {
+                let i::Condition::YouControl(o) = &**c else {
+                    unreachable!("matched in the guard")
+                };
+                let mut control = you_control(o)?;
+                if control.any_of.iter().any(|f| f.0.contains(&Pred::Other)) {
+                    return Err("an instruction's condition on another permanent".into());
+                }
+                control.count = match control.count {
+                    Count::AtLeast(0) => {
+                        return Err("an instruction unless you control any number".into())
+                    }
+                    Count::AtLeast(k) => Count::AtMost(k - 1),
+                    Count::AtMost(k) => Count::AtLeast(k + 1),
+                };
                 Effect::IfControl {
                     control,
                     then: self.effects(then)?,

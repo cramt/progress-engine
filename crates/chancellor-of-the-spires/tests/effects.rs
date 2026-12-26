@@ -902,6 +902,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // The Spot's Portal's "unless you control", of an artifact, for {0}.
+        "Test Unless Artifact" => (
+            "Instant",
+            "{0}",
+            "You lose 2 life unless you control an artifact.",
+            vec![Color::Black],
+            None,
+        ),
+        // "Unless you control two or more", the count flipped to one or none.
+        "Test Unless Two Artifacts" => (
+            "Instant",
+            "{0}",
+            "You lose 2 life unless you control two or more artifacts.",
+            vec![Color::Black],
+            None,
+        ),
+        // "Unless you control one or fewer", the count flipped to two or more.
+        "Test Unless Few Artifacts" => (
+            "Instant",
+            "{0}",
+            "You lose 2 life unless you control one or fewer artifacts.",
+            vec![Color::Black],
+            None,
+        ),
+        // Anthropological Mission's "unless" of an amount, for {0}.
+        "Test Unless Graveyard" => (
+            "Instant",
+            "{0}",
+            "You lose 2 life unless there are three or more cards in your graveyard.",
+            vec![Color::Black],
+            None,
+        ),
         // Ennis, Debate Moderator's flicker, for {0}.
         "Test Ennis" => (
             "Creature — Human",
@@ -40441,6 +40473,96 @@ fn chart_a_course_discards_unless_you_attacked_this_turn() {
     );
     cast(&mut game, "Test Raid Draw", None);
     assert!(discards(&mut game), "they attacked, not I");
+}
+
+/// CR 608.2c: The Spot's Portal's "You lose 2 life unless you control a
+/// Villain", of an artifact: I lose with none, and not with one.
+#[test]
+fn unless_you_control_an_artifact_loses_life_only_without_one() {
+    let mut game = deal(
+        &[
+            ("Island", 40),
+            ("Ornithopter", 10),
+            ("Test Unless Artifact", 10),
+        ],
+        &[("Island", 60)],
+        &[("Ornithopter", 1), ("Test Unless Artifact", 2)],
+    );
+    cast(&mut game, "Test Unless Artifact", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "no artifact");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Unless Artifact", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "an artifact");
+}
+
+/// "Unless you control two or more artifacts": one isn't enough, two are.
+#[test]
+fn unless_you_control_two_artifacts_loses_life_with_one() {
+    let mut game = deal(
+        &[
+            ("Island", 40),
+            ("Ornithopter", 10),
+            ("Test Unless Two Artifacts", 10),
+        ],
+        &[("Island", 60)],
+        &[("Ornithopter", 2), ("Test Unless Two Artifacts", 2)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Unless Two Artifacts", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "one artifact");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Unless Two Artifacts", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "two artifacts");
+}
+
+/// "Unless you control one or fewer artifacts": with none I don't lose,
+/// with two I do.
+#[test]
+fn unless_you_control_one_or_fewer_artifacts_loses_life_with_two() {
+    let mut game = deal(
+        &[
+            ("Island", 40),
+            ("Ornithopter", 10),
+            ("Test Unless Few Artifacts", 10),
+        ],
+        &[("Island", 60)],
+        &[("Ornithopter", 2), ("Test Unless Few Artifacts", 2)],
+    );
+    cast(&mut game, "Test Unless Few Artifacts", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 20, "no artifact");
+    for _ in 0..2 {
+        cast(&mut game, "Ornithopter", None);
+        resolve(&mut game);
+    }
+    cast(&mut game, "Test Unless Few Artifacts", None);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "two artifacts");
+}
+
+/// CR 608.2c, 608.2n: Anthropological Mission's "unless" of an amount,
+/// "unless there are three or more cards in your graveyard": each copy
+/// resolving goes to the graveyard after, so the first three lose 2
+/// life and the fourth, with three there, doesn't.
+#[test]
+fn unless_three_cards_in_your_graveyard_loses_life_until_there_are() {
+    let mut game = deal(
+        &[("Island", 40), ("Test Unless Graveyard", 20)],
+        &[("Island", 60)],
+        &[("Test Unless Graveyard", 4)],
+    );
+    for (k, life) in [18, 16, 14, 14].into_iter().enumerate() {
+        cast(&mut game, "Test Unless Graveyard", None);
+        resolve(&mut game);
+        assert_eq!(game.player(ME).life(), life, "copy {k}");
+    }
 }
 
 /// CR 207.2c, 603.4: Searslicer Goblin's "Raid — At the beginning of your
