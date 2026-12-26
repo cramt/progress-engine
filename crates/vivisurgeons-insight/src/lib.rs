@@ -17377,4 +17377,21 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn died_under_an_opponents_control_is_one_an_opponent_controlled() {
+        // Sidequest: Hunt the Mark ([died-under]).
+        let (a, ls) = trees(
+            "Enchantment",
+            "At the beginning of your end step, if a creature died under an opponent's control this turn, draw a card.",
+        );
+        assert!(a.contains("DidThisTurn(Dies(Objects { quant: One, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(AnOpponent)]"), "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: "their control" names no player the condition has.
+        let (_, ls) = trees(
+            "Enchantment",
+            "At the beginning of each end step, if a creature died under their control this turn, draw a card.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }

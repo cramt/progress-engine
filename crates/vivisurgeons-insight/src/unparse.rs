@@ -15907,12 +15907,14 @@ fn condition_said(o: &mut Out, c: &Condition) {
                     o.w("died this turn");
                 });
                 match x.filter.posts.split_last() {
-                    Some((Post::Controller(Player::You), rest)) => {
+                    Some((Post::Controller(who @ (Player::You | Player::AnOpponent)), rest)) => {
                         let mut without = x.clone();
                         without.filter.posts = rest.to_vec();
                         let under = out(|o| {
                             objects(o, &without);
-                            o.w("died under your control this turn");
+                            o.w("died under");
+                            whose(o, who);
+                            o.w("control this turn");
                         });
                         syn::died_under(o, said, under);
                     }

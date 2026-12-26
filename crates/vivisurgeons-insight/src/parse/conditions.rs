@@ -1011,10 +1011,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 },
                 // "a creature died under your control this turn": one you
                 // controlled as it died.
+                // "a creature died under an opponent's control this turn"
+                // (Sidequest: Hunt the Mark): one an opponent controlled.
                 |p| {
-                    p.words("died under your control this turn")?;
+                    p.words("died under")?;
+                    let who = alt!(p;
+                        |p| p.word("your").map(|_| Player::You),
+                        |p| { p.words("an opponent")?; p.tok(&Tok::Possessive)?; Some(Player::AnOpponent) },
+                    )?;
+                    p.words("control this turn")?;
                     let mut x = what.clone();
-                    x.filter.posts.push(Post::Controller(Player::You));
+                    x.filter.posts.push(Post::Controller(who));
                     Some(Condition::DidThisTurn(Box::new(Event::Dies(x))))
                 },
                 |p| {
