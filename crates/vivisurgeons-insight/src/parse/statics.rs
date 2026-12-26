@@ -917,15 +917,29 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
     let mut instead = clauses(p)?;
     p.attempt(|p| p.word("instead"));
     // "… you may discard a land card instead. If you do, …. If you don't, …"
+    // "If a creature an opponent controls would die, exile it instead. When
+    // you do, create a 2/2 green Wolf creature token" (Head of the Hunt):
+    // a reflexive trigger on the replacing exile, part of what replaces the
+    // event ([replacement-when-you-do]); an "If you do" after it is inside
+    // it (Valentin, Dean of the Vein).
     while let Some(more) = p.attempt(|p| {
         p.tok(&Tok::Period)?;
-        if !matches!(p.peek_word(), Some("if")) {
+        if !matches!(p.peek_word(), Some("if" | "when")) {
             return None;
         }
         let c = clause(p)?;
-        matches!(c.first(), Some(Effect::IfYouDo(_) | Effect::IfYouDont(_))).then_some(c)
+        matches!(
+            c.first(),
+            Some(Effect::IfYouDo(_) | Effect::IfYouDont(_) | Effect::WhenYouDo(_))
+        )
+        .then_some(c)
     }) {
-        instead.extend(more);
+        match (instead.last_mut(), &more[..]) {
+            (Some(Effect::WhenYouDo(v)), [Effect::IfYouDo(_) | Effect::IfYouDont(_), ..]) => {
+                v.extend(more)
+            }
+            _ => instead.extend(more),
+        }
     }
     // "instead exile cards from the top of your library until you exile a
     // card …. You may cast that card …. Then put the exiled cards that

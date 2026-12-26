@@ -12905,7 +12905,12 @@ fn replacement_opened(o: &mut Out, opening: Out, instead: &[Effect], cx: &Cx) {
         .iter()
         .enumerate()
         .skip(1)
-        .find(|(_, e)| matches!(e, Effect::IfYouDo(_) | Effect::IfYouDont(_)))
+        .find(|(_, e)| {
+            matches!(
+                e,
+                Effect::IfYouDo(_) | Effect::IfYouDont(_) | Effect::WhenYouDo(_)
+            )
+        })
         .map_or(instead.len(), |(i, _)| i);
     let (head, tail) = instead.split_at(split);
     let rest = |o: &mut Out| {

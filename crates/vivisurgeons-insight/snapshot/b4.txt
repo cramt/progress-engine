@@ -423,7 +423,7 @@ cost: {2}{B}{B}
 > Flash
 > If a creature an opponent controls would die, exile it instead. When you do, create a 2/2 green Wolf creature token.
 = Keywords([Keyword { name: "flash", param: None }])
-= BROKE at "you" after: if a creature an opponent controls would die , exile it instead . when
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], ability: Static([Replacement { event: Dies(Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), instead: [Exile(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), WhenYouDo([Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Green], types: ["wolf", "creature"], keywords: [], abilities: [], named: None, attacking: None } }])] }]) }
 
 ## Heartless Pillage
 face: Heartless Pillage

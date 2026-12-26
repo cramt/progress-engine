@@ -1,0 +1,7 @@
+# [replacement-when-you-do]
+
+**Text:** "If a creature an opponent controls would die, exile it instead. When you do, create a 2/2 green Wolf creature token." (Head of the Hunt; Nemata, Primeval Warden), "… exile it instead. When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token …" (Valentin, Dean of the Vein)
+
+**Tree:** `Static([Replacement { event: Dies(..), instead: [Exile(Bound(0)), WhenYouDo([..])] }])`; an "If you do" after the "When you do" sits inside the `WhenYouDo` ([reflexive-when-you-do]), so Valentin's Pest is created only after the {2} is paid. The renderer says the reflexive sentence after the exile, as it says a trailing "If you do" after an `instead`.
+
+**Status:** settled (b141, a decision): a reflexive trigger on the action the replacement substitutes. CR 603.12 writes reflexive triggers for an action a resolving spell or ability takes; here the action is the replacement's exile, so the trigger is part of what replaces the event and goes inside `instead`, one per creature exiled this way (Head of the Hunt's rulings: "creatures your opponents control are exiled instead of dying"). Only `WhenYouDo` joins: "When that creature dies this turn, draw a card." after the replacement stays unread (near miss in `round_b141::when_you_do_after_a_replacement_triggers_on_the_replacing_effect`, which fails when any sentence joins). +3 abilities, every such line in the corpus.

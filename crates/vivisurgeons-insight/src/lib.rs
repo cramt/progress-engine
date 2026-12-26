@@ -17459,4 +17459,29 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn when_you_do_after_a_replacement_triggers_on_the_replacing_effect() {
+        // Head of the Hunt, Nemata, Valentin ([replacement-when-you-do]).
+        let (a, ls) = trees(
+            "Creature — Elf",
+            "If a creature an opponent controls would die, exile it instead. When you do, you may pay {2}. If you do, draw a card.",
+        );
+        assert!(
+            a.contains("instead: [Exile(Objects { quant: Bound(0)"),
+            "{a}"
+        );
+        assert!(a.contains("WhenYouDo([May { who: You, then: [Pay"), "{a}");
+        assert!(
+            a.contains("IfYouDo([Draw { who: You, n: N(1) }])])] }"),
+            "{a}"
+        );
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: another trigger after the replacement is no part of it.
+        let (_, ls) = trees(
+            "Creature — Elf",
+            "If a creature an opponent controls would die, exile it instead. When that creature dies this turn, draw a card.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }
