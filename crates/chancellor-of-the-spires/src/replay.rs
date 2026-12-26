@@ -5480,6 +5480,12 @@ impl Driver<'_> {
                 event: "a division of damage away from its cast line".into(),
                 card: Some(self.name_of(card)),
             }),
+            // CR 601.2b: how an additional cost was paid, which no line
+            // says.
+            Decision::Instead { card, .. } => Err(Stop::Unfollowed {
+                event: "an additional cost that may be paid with mana instead".into(),
+                card: Some(self.name_of(card)),
+            }),
             d @ (Decision::Pay { .. }
             | Decision::PayX { .. }
             | Decision::Gift { .. }
@@ -6561,6 +6567,14 @@ impl Driver<'_> {
     /// paid by the first payment the solver finds, the others kept to go
     /// back to. What paid it, said.
     fn aim_and_pay(&mut self, i: usize, targets: &[log::Aim], name: &str) -> Result<String, Stop> {
+        // CR 601.2b: how an additional cost was paid comes before the
+        // targets, and no line says it, whichever way the spell was cast.
+        if let Decision::Instead { .. } = self.game().decision() {
+            return Err(Stop::Unfollowed {
+                event: "an additional cost that may be paid with mana instead".into(),
+                card: Some(name.to_string()),
+            });
+        }
         if let Decision::Targets {
             slots,
             word,
@@ -7752,6 +7766,7 @@ impl Driver<'_> {
                 | Decision::Gift { .. }
                 | Decision::Kicker { .. }
                 | Decision::Buyback { .. }
+                | Decision::Instead { .. }
         ) {
             return Err(Stop::Unfollowed {
                 event: "Casts with a resolving instruction a spell with a mode or an optional cost"
@@ -11537,6 +11552,15 @@ impl Driver<'_> {
                 }))
             }
             _ => {}
+        }
+        // CR 601.2b: whether an additional cost was paid with the mana it
+        // offers instead, which no line says: stopped by name rather than
+        // guessed.
+        if let Decision::Instead { .. } = self.game().decision() {
+            return Err(Stop::Unfollowed {
+                event: "an additional cost that may be paid with mana instead".into(),
+                card: Some(name.to_string()),
+            });
         }
         // CR 601.2b: X is announced after the optional costs.
         // CR 107.3a: an {X} in its mana cost, the X the line prints.

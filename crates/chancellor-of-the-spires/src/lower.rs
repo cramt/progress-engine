@@ -15228,16 +15228,49 @@ pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, Strin
 /// casting it costs beyond its mana cost or alternative cost (CR 118.8,
 /// 601.2f). `None` if the static isn't one. Mana in one is refused, as is
 /// a cost of a kind a spell's other costs don't pay here.
-pub fn additional_cost(parts: &[i::Static]) -> Option<Result<OtherCosts, String>> {
+pub fn additional_cost(parts: &[i::Static]) -> Option<Result<Additional, String>> {
     let [i::Static::AdditionalCost(cost)] = parts else {
         return None;
     };
-    Some(spell_cost_x(cost).and_then(|(mana, other)| {
-        if mana != crate::mana::ManaCost::default() {
-            return Err("an additional cost of mana".into());
-        }
-        Ok(other)
-    }))
+    let other = |cost: &[i::Cost]| {
+        spell_cost_x(cost).and_then(|(mana, other)| {
+            if mana != crate::mana::ManaCost::default() {
+                return Err("an additional cost of mana".into());
+            }
+            Ok(other)
+        })
+    };
+    Some(match cost.as_slice() {
+        // Eaten Alive's "sacrifice a creature or pay {3}{B}", either way
+        // round.
+        [i::Cost::OneOf(ways)] => match ways.as_slice() {
+            [i::Cost::Mana(m), way] | [way, i::Cost::Mana(m)]
+                if !matches!(way, i::Cost::Mana(_)) =>
+            {
+                other(std::slice::from_ref(way)).and_then(|other| {
+                    Ok(Additional {
+                        other,
+                        instead: Some(crate::mana::ManaCost::from_symbols(m)?),
+                    })
+                })
+            }
+            _ => Err("an additional cost of one of costs other than one and mana".into()),
+        },
+        cost => other(cost).map(|other| Additional {
+            other,
+            instead: None,
+        }),
+    })
+}
+
+/// "As an additional cost to cast this spell, sacrifice a creature or pay
+/// {3}{B}": what casting it costs beyond its mana cost or alternative cost
+/// (CR 118.8, 601.2f), and the mana its caster may choose to pay rather
+/// than `other`, as they announce the costs they pay (CR 601.2b).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Additional {
+    pub other: OtherCosts,
+    pub instead: Option<crate::mana::ManaCost>,
 }
 
 impl OtherCosts {

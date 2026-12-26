@@ -2085,6 +2085,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Eaten Alive's additional cost, before a draw.
+        "Hungry Study" => (
+            "Sorcery",
+            "{B}",
+            "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.\nDraw a card.",
+            vec![Color::Black],
+            None,
+        ),
+        // Two ways of paying an additional cost that aren't one cost or
+        // mana.
+        "Hungry Choice" => (
+            "Sorcery",
+            "{B}",
+            "As an additional cost to cast this spell, sacrifice a creature or discard a card.\nDraw a card.",
+            vec![Color::Black],
+            None,
+        ),
+        "Hungry Purse" => (
+            "Sorcery",
+            "{B}",
+            "As an additional cost to cast this spell, pay {1} or pay {2}.\nDraw a card.",
+            vec![Color::Black],
+            None,
+        ),
         // Swampsnare Trap's "if it targets a creature with flying".
         "Flyer Snare" => (
             "Instant",
@@ -14818,6 +14842,94 @@ fn a_spell_costs_less_only_if_it_targets_what_its_reduction_names() {
         owed(memnite).shards,
         "the {{R}} either way"
     );
+}
+
+/// CR 601.2b, 601.2f: Eaten Alive's "As an additional cost to cast this
+/// spell, sacrifice a creature or pay {3}{B}." is a choice announced with
+/// the costs: the mana, added to the cost, and no sacrifice, or the
+/// sacrifice and the mana cost alone.
+#[test]
+fn an_additional_cost_is_paid_one_way_or_with_the_mana_it_offers_instead() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Memnite", 10), ("Hungry Study", 10)],
+        &[("Island", 60)],
+        &[("Swamp", 5), ("Memnite", 1), ("Hungry Study", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Swamp");
+    }
+    let memnite = creature(&game, "Memnite").expect("mine");
+    let study = in_hand(&game, ME, "Hungry Study").unwrap();
+    let Decision::Instead { cost, other, .. } = step(&mut game, Answer::Act(Action::Cast(study)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((cost.generic, cost.shards.len()), (3, 1), "{{3}}{{B}}");
+    assert_eq!(other.sacrifice.map(|(n, _)| n), Some(1));
+    // The sacrifice: {B} and Memnite.
+    let mut sacrificing = game.clone();
+    let d = step(&mut sacrificing, Answer::Instead(false));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((owed.generic, owed.shards.len()), (0, 1));
+    let d = pay_all(&mut sacrificing, d);
+    let Decision::Sacrifice { legal, .. } = d else {
+        panic!("a sacrifice: {d:?}")
+    };
+    assert_eq!(legal, vec![memnite]);
+    // The mana instead: {3}{B}{B}, and Memnite stays.
+    let d = step(&mut game, Answer::Instead(true));
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((owed.generic, owed.shards.len()), (3, 2));
+    let d = pay_all(&mut game, d);
+    assert!(
+        matches!(d, Decision::Priority { .. }),
+        "nothing more: {d:?}"
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Memnite").is_some(), "not sacrificed");
+    assert_eq!(untapped_lands(&game, ME), 0);
+}
+
+/// CR 601.2h: with no creature to sacrifice, the spell is still cast for
+/// the mana instead, and the sacrifice can't be chosen.
+#[test]
+fn an_additional_cost_that_cant_be_paid_leaves_the_mana_instead() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Hungry Study", 20)],
+        &[("Island", 60)],
+        &[("Swamp", 1), ("Hungry Study", 1)],
+    );
+    play(&mut game, "Swamp");
+    let study = in_hand(&game, ME, "Hungry Study").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(study)));
+    assert!(matches!(d, Decision::Instead { .. }), "{d:?}");
+    assert!(game.clone().step(Answer::Instead(false)).is_err());
+    let d = step(&mut game, Answer::Instead(true));
+    assert!(matches!(d, Decision::Pay { .. }), "{d:?}");
+}
+
+/// Either of two costs that aren't one cost and mana stays refused by
+/// name.
+#[test]
+fn an_additional_cost_of_two_ways_but_mana_is_refused() {
+    for card in ["Hungry Choice", "Hungry Purse"] {
+        let game = deal(
+            &[("Swamp", 30), (card, 30)],
+            &[("Island", 60)],
+            &[(card, 1)],
+        );
+        let c = in_hand(&game, ME, card).unwrap();
+        let refusal = game.refusal(c).expect("refused");
+        assert!(refusal.node.contains("one of costs"), "{card}: {refusal:?}");
+    }
 }
 
 /// CR 702.42a, 702.42b: Kaya's Guile with entwine offers every mode at

@@ -157,10 +157,9 @@ impl Game {
                 let castable = |c: &CardId| match known(c).map(|k| (k, &k.runs)) {
                     Some((k, Ok(runs))) => {
                         self.spell_targetable(runs, *player, k.printed.as_ref())
-                            && runs
-                                .additional
-                                .as_ref()
-                                .is_none_or(|more| self.other_payable(*player, *c, more))
+                            && runs.additional.as_ref().is_none_or(|more| {
+                                self.additional_payable(*player, *c, &Default::default(), more)
+                            })
                     }
                     Some((_, Err(_))) => true,
                     None => false,
@@ -411,6 +410,19 @@ impl Game {
                     player: *player,
                     card: *card,
                     cost,
+                    other,
+                }
+            }
+            Waiting::Instead { player, card, .. } => {
+                let lower::Additional { other, instead } = self
+                    .runs_of(*card)
+                    .additional
+                    .clone()
+                    .expect("an additional cost");
+                Decision::Instead {
+                    player: *player,
+                    card: *card,
+                    cost: instead.expect("mana it may be paid with instead"),
                     other,
                 }
             }

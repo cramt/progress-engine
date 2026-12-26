@@ -4358,6 +4358,19 @@ them whole (47.1%)**: Ride's End, Swampsnare Trap, Run Over and ten
 more. Dark Endurance ("blocking creature") and Uneasy Partings
 ("nontoken" in a target's filter) still refuse there.
 
+Then an additional cost with mana offered instead: Eaten Alive's "As an
+additional cost to cast this spell, sacrifice a creature or pay {3}{B}."
+is announced with the spell's other costs (CR 601.2b): the mana, added
+to its cost before cost changes apply (CR 601.2f), or the other cost,
+which can't be chosen when it can't be paid (CR 601.2h). A spell is
+castable if either way can be paid. Where the other way would clash with
+an alternative cost or a buyback, those are still left dormant or
+refused. The replay stops there by name, since no line says which way
+was paid. **That ran 5 more cards, 2,112 of 3,825 (55.2%), 1,808 of them
+whole (47.3%)**: Deadly Precision, Eaten Alive, Silence the Echo, Soaring
+Stoneglider and Stir Up Trouble. The cards whose other way is behold or
+blight, a discard or a target refuse at that.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

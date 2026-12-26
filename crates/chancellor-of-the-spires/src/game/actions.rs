@@ -114,9 +114,9 @@ impl Game {
             let (targetable, payable) = match &known.runs {
                 Ok(runs) => (
                     self.spell_targetable(runs, p, known.printed.as_ref()),
-                    runs.additional
-                        .as_ref()
-                        .is_none_or(|more| self.other_payable(p, c, more)),
+                    runs.additional.as_ref().is_none_or(|more| {
+                        self.additional_payable(p, c, &Default::default(), more)
+                    }),
                 ),
                 _ => (true, true),
             };
@@ -207,10 +207,10 @@ impl Game {
                 // One whose additional cost clashes with the grant's is
                 // offered, and its cast refuses it by name.
                 let payable = match known.runs.as_ref().map(|r| &r.additional) {
-                    Ok(Some(more)) => grant
-                        .other
-                        .and(more)
-                        .is_none_or(|total| self.other_payable(p, *c, &total)),
+                    Ok(Some(more)) => {
+                        grant.other.and(&more.other).is_none()
+                            || self.additional_payable(p, *c, &grant.other, more)
+                    }
                     _ => self.other_payable(p, *c, &grant.other),
                 };
                 if fits && payable && castable(*c, known) {
@@ -313,14 +313,12 @@ impl Game {
                         }
                         lower::CastWhen::NotYourTurn => as_its_type && p != self.active,
                     };
-                    let total = match &runs.additional {
-                        Some(more) => alt
-                            .other
-                            .and(more)
-                            .expect("an alternative its additional cost clashes with is dormant"),
-                        None => alt.other.clone(),
+                    // An alternative its additional cost clashes with is
+                    // dormant.
+                    let payable = match &runs.additional {
+                        Some(more) => self.additional_payable(p, *c, &alt.other, more),
+                        None => self.other_payable(p, *c, &alt.other),
                     };
-                    let payable = self.other_payable(p, *c, &total);
                     // CR 101.2: Kunoros's "Players can't cast spells from
                     // graveyards".
                     let closed = from == lower::CastFrom::Graveyard && graveyards_closed;
@@ -1256,7 +1254,8 @@ impl Game {
             r.alternatives
                 .values()
                 .any(|a| a.from == lower::CastFrom::Graveyard && exiles(&a.other))
-                || (!r.from_graveyard.is_empty() && r.additional.as_ref().is_some_and(exiles))
+                || (!r.from_graveyard.is_empty()
+                    && r.additional.as_ref().is_some_and(|a| exiles(&a.other)))
         })
     }
 
@@ -1323,7 +1322,7 @@ impl Game {
         let known = known(text.clone());
         let runs = known.runs.as_ref().map_err(Clone::clone)?;
         Ok(runs.additional.as_ref().is_some_and(|more| {
-            more.cards.as_ref().is_some_and(|c| {
+            more.other.cards.as_ref().is_some_and(|c| {
                 matches!(
                     c.how,
                     lower::PaidWith::ExileFromGraveyard | lower::PaidWith::ExileFromHand

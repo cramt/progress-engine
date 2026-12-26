@@ -378,7 +378,8 @@ impl Known {
         // (`x_or_targets`), so Harvest Pyre's isn't read.
         let runs = runs.and_then(|r| {
             let x_cards = r.additional.as_ref().is_some_and(|more| {
-                more.cards
+                more.other
+                    .cards
                     .as_ref()
                     .is_some_and(|c| c.count == lower::CardCount::X)
             });
@@ -687,7 +688,7 @@ struct Runnable {
     /// "As an additional cost to cast this spell, sacrifice a land": paid
     /// whichever way it is cast (CR 601.2f, 118.9d), but face down, when
     /// it has no text (CR 702.37c).
-    additional: Option<lower::OtherCosts>,
+    additional: Option<lower::Additional>,
     /// An Aura's enchant ability: what it targets as a spell and may
     /// enchant (CR 303.4a, 702.5a), read from its controller.
     enchant: Option<Filter>,
@@ -1970,6 +1971,14 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
+    /// CR 601.2b: as `Kicker`, for the mana its additional cost may be
+    /// paid with instead.
+    Instead {
+        player: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+    },
     /// CR 601.2d: `player` casting `card` divides `n` damage among the
     /// targets chosen in `slots`, then pays `owed`.
     Divide {
@@ -2607,6 +2616,15 @@ pub enum Decision {
     /// pay its buyback, `cost` more and what `other` asks, answered
     /// `Answer::Buyback`.
     Buyback {
+        player: PlayerId,
+        card: CardId,
+        cost: ManaCost,
+        other: lower::OtherCosts,
+    },
+    /// CR 601.2b, 601.2f: `player` casting `card` announces whether they
+    /// pay its additional cost's `other`, or `cost` more instead, answered
+    /// `Answer::Instead`.
+    Instead {
         player: PlayerId,
         card: CardId,
         cost: ManaCost,
@@ -3332,6 +3350,9 @@ pub enum Answer {
     Kick(bool),
     /// CR 601.2b, 702.27a: `true` pays the spell's buyback.
     Buyback(bool),
+    /// CR 601.2b: `true` pays the mana the spell's additional cost may be
+    /// paid with instead.
+    Instead(bool),
     /// CR 601.2d: the damage each target gets, in `Decision::Divide`'s
     /// order.
     Divide(Vec<u32>),
@@ -3762,6 +3783,9 @@ pub struct Game {
     /// Spells on the stack whose buyback was paid (CR 702.27a), which go
     /// to their owner's hand as they resolve.
     bought_back: OrdSet<CardId>,
+    /// Spells on the stack whose additional cost was paid with the mana
+    /// it offers instead (CR 601.2b, 601.2f).
+    paid_instead: OrdSet<CardId>,
     /// The division of damage announced for each spell on the stack that
     /// divides it (CR 601.2d), by target slot, 0 for a slot left empty.
     divided: OrdMap<CardId, Vector<u32>>,
@@ -4061,6 +4085,7 @@ impl Game {
             hasty: OrdSet::new(),
             evoked: OrdSet::new(),
             bought_back: OrdSet::new(),
+            paid_instead: OrdSet::new(),
             divided: OrdMap::new(),
             replaced: Vector::new(),
             kicked: OrdSet::new(),
@@ -6982,7 +7007,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         let clash: Vec<u16> = runs
             .alternatives
             .iter()
-            .filter(|(_, a)| a.other.and(more).is_none())
+            .filter(|(_, a)| a.other.and(&more.other).is_none())
             .map(|(n, _)| *n)
             .collect();
         for n in clash {
@@ -6995,8 +7020,14 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     // cost it was cast for, which here holds one cost moving cards or
     // permanents of each kind.
     if let Some((_, bought)) = &runs.buyback {
-        // zero: a spell with no additional cost asks nothing more (CR 601.2f).
-        let base = runs.additional.clone().unwrap_or_default();
+        // Paying an additional cost with the mana it offers instead would
+        // clash with nothing, but the game checks the other way of paying
+        // it, so a clash there refuses.
+        let base = match &runs.additional {
+            Some(more) => more.other.clone(),
+            // zero: a spell with no additional cost asks nothing more (CR 601.2f).
+            None => lower::OtherCosts::default(),
+        };
         let clashes = std::iter::once(lower::OtherCosts::default())
             .chain(runs.alternatives.values().map(|a| a.other.clone()))
             .any(|o| o.and(&base).and_then(|o| o.and(bought)).is_none());

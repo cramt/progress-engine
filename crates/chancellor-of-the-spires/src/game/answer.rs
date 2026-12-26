@@ -1273,6 +1273,35 @@ impl Game {
                 } else {
                     base
                 };
+                self.instead_or_x(player, card, base, from_command);
+            }
+            // CR 601.2b, 601.2f: the mana paid instead is added to the
+            // cost, which cost changes then apply to.
+            (
+                Waiting::Instead {
+                    player,
+                    card,
+                    base,
+                    from_command,
+                },
+                Answer::Instead(instead),
+            ) => {
+                let base = if *instead {
+                    let mana = self
+                        .runs_of(card)
+                        .additional
+                        .as_ref()
+                        .and_then(|a| a.instead.clone())
+                        .expect("mana it may be paid with instead");
+                    self.paid_instead.insert(card);
+                    base.plus(&mana)
+                } else {
+                    // CR 601.2h: a cost that can't be paid can't be chosen.
+                    if !self.other_payable(player, card, &self.other_costs(card)) {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                    base
+                };
                 self.x_or_targets(player, card, base, from_command);
             }
             // CR 107.4b: each {X} costs X generic mana.

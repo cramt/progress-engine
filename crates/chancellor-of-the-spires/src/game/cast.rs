@@ -766,7 +766,7 @@ impl Game {
                 let cost = Game::cast_refusal(entry, runs).map_err(refused)?;
                 let grant = &self.runs_of(by).grants_escape[&n];
                 if let Some(more) = &runs.additional {
-                    if grant.other.and(more).is_none() {
+                    if grant.other.and(&more.other).is_none() {
                         return Err(refused(Unrunnable::new(
                             "an escape cost beside an additional cost of its kind",
                             "is cast for an escape cost that moves the same kind of thing \
@@ -818,6 +818,7 @@ impl Game {
         }
         let before = self.clone();
         self.bought_back.remove(&card);
+        self.paid_instead.remove(&card);
         self.turn_up(card, side);
         // CR 601.2a: from wherever it is.
         self.command.keep(|c| *c != card);
@@ -947,7 +948,49 @@ impl Game {
             };
             return;
         }
+        self.instead_or_x(p, card, base, from_command);
+    }
+
+    /// CR 601.2b: whether an additional cost is paid with the mana it
+    /// offers instead is announced with the other costs, before its X.
+    pub(super) fn instead_or_x(
+        &mut self,
+        p: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+    ) {
+        let offers = self
+            .runs_of(card)
+            .additional
+            .as_ref()
+            .is_some_and(|a| a.instead.is_some());
+        if offers {
+            self.waiting = Waiting::Instead {
+                player: p,
+                card,
+                base,
+                from_command,
+            };
+            return;
+        }
         self.x_or_targets(p, card, base, from_command);
+    }
+
+    /// Whether `p` can pay a spell's costs beyond mana, `base` and its
+    /// additional cost `more` together (CR 601.2h), or `base` alone where
+    /// `more` may be paid with mana instead (CR 601.2b), which is paid as
+    /// the rest of its mana is.
+    pub(super) fn additional_payable(
+        &self,
+        p: PlayerId,
+        c: CardId,
+        base: &lower::OtherCosts,
+        more: &lower::Additional,
+    ) -> bool {
+        base.and(&more.other)
+            .is_some_and(|total| self.other_payable(p, c, &total))
+            || (more.instead.is_some() && self.other_payable(p, c, base))
     }
 
     /// CR 601.2b, 107.3a: the X of a spell cast for a mana cost with {X}
@@ -1535,8 +1578,10 @@ impl Game {
             _ => lower::OtherCosts::default(),
         };
         let base = match &runs.additional {
+            // CR 601.2b: paid with the mana it offers instead.
+            Some(_) if self.paid_instead.contains(&spell) => base,
             Some(more) => base
-                .and(more)
+                .and(&more.other)
                 .expect("an alternative its additional cost clashes with is dormant"),
             None => base,
         };
@@ -1643,6 +1688,7 @@ impl Game {
         self.kicked.remove(&card);
         self.divided.remove(&card);
         self.bought_back.remove(&card);
+        self.paid_instead.remove(&card);
         self.put_in_exile(card);
     }
 

@@ -556,15 +556,11 @@ impl Game {
                             r.alternatives
                                 .values()
                                 .filter(|a| a.from == lower::CastFrom::Madness)
-                                .all(|a| {
-                                    let total = match &r.additional {
-                                        Some(more) => a.other.and(more).expect(
-                                            "an alternative its additional cost clashes with \
-                                             is dormant",
-                                        ),
-                                        None => a.other.clone(),
-                                    };
-                                    self.other_payable(p, card, &total)
+                                .all(|a| match &r.additional {
+                                    // One its additional cost clashes with
+                                    // is dormant.
+                                    Some(more) => self.additional_payable(p, card, &a.other, more),
+                                    None => self.other_payable(p, card, &a.other),
                                 })
                         });
                     // CR 101.2: nor by a player who can't cast spells
