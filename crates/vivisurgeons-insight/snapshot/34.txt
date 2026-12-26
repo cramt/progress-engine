@@ -580,7 +580,7 @@ cost: {1}{U}
 > Defender
 > {1}{U}: Put a hatchling counter on this creature. Then if there are five or more hatchling counters on it, remove all of them and transform it.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "them" after: {1} {U} : put a hatchling counter on this creature . then if there are five or more hatchling counters on it , remove all of
+= Activated { cost: [Mana(Mana(["1", "U"]))], effect: [PutCounters { n: N(1), kind: "hatchling", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("hatchling"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(5) }, then: [RemoveAllCountersOf { kind: "hatchling", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Ludevic's Test Subject // Ludevic's Abomination
 face: Ludevic's Abomination

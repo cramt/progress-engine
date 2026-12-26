@@ -1468,12 +1468,16 @@ pub fn its_counters(o: &mut Out) {
 /// to the counters the condition counted, which are all of that kind on
 /// it. "remove them" (Heirloom Mirror) and "remove them all" (Strixhaven
 /// Stadium) after "if it has N or more <kind> counters on it" say the
-/// same. The parser reads these only right after that condition.
+/// same, as does "remove all of them [from it]" (Lightning Coils,
+/// Replicating Ring, Sarulf). The parser reads these only right after that
+/// condition.
 pub fn remove_those_counters(o: &mut Out, spelled: Out) {
     alt(
         o,
         vec![
             spelled,
+            of("remove all of them from it"),
+            of("remove all of them"),
             of("remove those counters"),
             of("remove them all"),
             of("remove them"),

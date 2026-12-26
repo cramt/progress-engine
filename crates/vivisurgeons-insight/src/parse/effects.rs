@@ -3276,9 +3276,13 @@ fn effect_more(p: &mut P) -> Option<Effect> {
         // condition counted, on what it counted them on
         // ([remove-those-counters]).
         // "Then if it has three or more ritual counters on it, remove them"
-        // (Heirloom Mirror), "… remove them all" (Strixhaven Stadium).
+        // (Heirloom Mirror), "… remove them all" (Strixhaven Stadium),
+        // "… remove all of them [from it]" (Lightning Coils, Replicating
+        // Ring, Sarulf).
         |p| {
             let said = alt!(p;
+                |p| p.words("remove all of them from it").map(|_| 6),
+                |p| p.words("remove all of them").map(|_| 4),
                 |p| p.words("remove those counters").map(|_| 3),
                 |p| p.words("remove them all").map(|_| 3),
                 |p| p.words("remove them").map(|_| 2),

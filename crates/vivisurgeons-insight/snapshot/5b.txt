@@ -695,7 +695,7 @@ cost: {3}
 > {T}: Add one mana of any color.
 > At the beginning of your upkeep, put a night counter on this artifact. Then if it has eight or more night counters on it, remove all of them and create eight colorless snow artifact tokens named Replicated Ring with "{T}: Add one mana of any color."
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "them" after: at the beginning of your upkeep , put a night counter on this artifact . then if it has eight or more night counters on it , remove all of
+= Triggered { trigger: At(Upkeep(Yours)), effect: [PutCounters { n: N(1), kind: "night", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("night"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(8) }, then: [RemoveAllCountersOf { kind: "night", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, CreateNamed { who: You, n: N(8), token: Token { tapped: false, pt: None, colors: [Colorless], types: ["snow", "artifact"], keywords: [], abilities: [Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }], named: None, attacking: None }, name: "Replicated Ring" }] }], limits: [] }
 
 ## Reverend Mother Jessica
 face: Reverend Mother Jessica
