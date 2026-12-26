@@ -135,6 +135,19 @@ pub fn you_had_enter(o: &mut Out, that: Out) {
 
 /// "It's a 1/1 Spirit …" or "Each of them is a 1/1 Spirit …": a
 /// reference back said of what was just put onto the battlefield.
+/// "They're black Zombies", "They are 5/5 Elemental creatures" (Relive
+/// the Past): several objects referred back to ([they-are-in-addition]).
+pub fn they_are(o: &mut Out) {
+    any_of(o, &["they're", "they are"]);
+}
+
+/// One object said in the singular or several in the plural, where the
+/// tree holds the objects by reference and so no number: agreement, as
+/// `it` is "it" or "them" ([they-are-in-addition]).
+pub fn one_or_several(o: &mut Out, one: Out, several: Out) {
+    alt(o, vec![one, several]);
+}
+
 pub fn it_is_or_each(o: &mut Out) {
     any_of(o, &["it's", "each of them is"]);
 }

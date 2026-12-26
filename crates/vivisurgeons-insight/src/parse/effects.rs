@@ -1571,14 +1571,19 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // and types": the same of a named earlier object.
         // "They're an artifact." (Tom, Bert, and William): a card named in
         // the plural ([plural-self-name]).
+        // "They're black Zombies in addition to their other colors and
+        // types" (Grimoire of the Dead), "Those creatures are Vampires …"
+        // (Shilgengar): several objects, said with no article
+        // ([they-are-in-addition]).
         |p| {
-            let what = alt!(p;
-                |p| p.one_of(&["it's", "they're"]).map(|_| antecedent()),
+            let (what, plural) = alt!(p;
+                |p| p.word("it's").map(|_| (antecedent(), false)),
+                |p| p.one_of(&["they're", "they are"]).map(|_| (antecedent(), true)),
                 |p| {
                     let w = objects(p)?;
                     if w.quant != Quant::Unresolved(Hint::Antecedent) { return None; }
-                    p.word("is")?;
-                    Some(w)
+                    let plural = p.one_of(&["is", "are"])? == "are";
+                    Some((w, plural))
                 },
             )?;
             // "That creature is black and is a Nightmare …" (Chainer): the
@@ -1591,7 +1596,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
                     Some(g)
                 })
                 .unwrap_or_default();
-            p.one_of(&["a", "an"])?;
+            // "They're an artifact." (Tom, Bert, and William) keeps its
+            // article; a plural noun after "they're" has none.
+            if p.attempt(|p| p.one_of(&["a", "an"])).is_none() && !plural {
+                return None;
+            }
             // "Each of them is a 1/1 Spirit with flying in addition to its
             // other types" (Storm of Souls): the size and keywords it has.
             let pt = p.attempt(|p| match p.peek()? { Tok::Pt(pt) if !pt.signed => { let pt = *pt; p.bump(); Some(pt) } _ => None });

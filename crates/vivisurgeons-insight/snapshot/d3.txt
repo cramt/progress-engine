@@ -602,7 +602,7 @@ cost: {3}{R}
 > When this creature enters, if it's not a token, each opponent creates a token that's a copy of it. The tokens are goaded for the rest of the game. (They attack each combat if able and attack a player other than you if able.)
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Where { then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
-= BROKE at "are" after: when this creature enters , if it's not a token , each opponent creates a token that's a copy of it . the tokens
+= BROKE at "goaded" after: when this creature enters , if it's not a token , each opponent creates a token that's a copy of it . the tokens are
 
 ## Lightning Mauler
 face: Lightning Mauler

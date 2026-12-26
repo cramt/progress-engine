@@ -11958,39 +11958,55 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             gains,
             abilities,
         } => {
-            pronoun_or(o, what, syn::it_is_or_each, |o| obj_subj(o, what, "are"));
-            let colors = types
-                .iter()
-                .take_while(|a| matches!(a, Adj::Color(_)))
-                .count();
-            if let Some(pt) = pt {
-                // "a 1/1 Spirit with flying".
-                o.w("a");
-                o.tok(Tok::Pt(*pt));
-                for (i, a) in types.iter().enumerate() {
-                    if i > 0 && i < colors {
-                        o.w("and");
-                    }
-                    adj(o, a, None);
+            // [they-are-in-addition]: one object is "it's a black Zombie",
+            // several "they're black Zombies"; the tree holds no number.
+            let said = |o: &mut Out, n: Num| {
+                match n {
+                    Num::Pl => pronoun_or(o, what, syn::they_are, |o| {
+                        objects(o, what);
+                        o.w("are");
+                    }),
+                    _ => pronoun_or(o, what, syn::it_is_or_each, |o| obj_subj(o, what, "are")),
                 }
-                if !gains.is_empty() {
-                    o.w("with");
-                    keyword_list(o, gains);
-                }
-            } else if colors > 0 && colors < types.len() {
-                // "is black and is a Nightmare" or "is a black Nightmare".
-                let joined = out(|o| type_words(o, types, Num::Sg));
-                let split = out(|o| {
-                    for a in &types[..colors] {
-                        adj(o, a, None);
+                let colors = types
+                    .iter()
+                    .take_while(|a| matches!(a, Adj::Color(_)))
+                    .count();
+                if let Some(pt) = pt {
+                    // "a 1/1 Spirit with flying".
+                    if n != Num::Pl {
+                        o.w("a");
                     }
-                    o.w("and is");
-                    type_words(o, &types[colors..], Num::Sg);
-                });
-                syn::color_predicate(o, joined, split);
-            } else {
-                type_words(o, types, Num::Sg);
-            }
+                    o.tok(Tok::Pt(*pt));
+                    for (i, a) in types.iter().enumerate() {
+                        if i > 0 && i < colors {
+                            o.w("and");
+                        }
+                        let last = i + 1 == types.len();
+                        adj(o, a, (last && n == Num::Pl).then_some(n));
+                    }
+                    if !gains.is_empty() {
+                        o.w("with");
+                        keyword_list(o, gains);
+                    }
+                } else if colors > 0 && colors < types.len() && n != Num::Pl {
+                    // "is black and is a Nightmare" or "is a black Nightmare".
+                    let joined = out(|o| type_words(o, types, Num::Sg));
+                    let split = out(|o| {
+                        for a in &types[..colors] {
+                            adj(o, a, None);
+                        }
+                        o.w("and is");
+                        type_words(o, &types[colors..], Num::Sg);
+                    });
+                    syn::color_predicate(o, joined, split);
+                } else {
+                    type_words(o, types, n);
+                }
+            };
+            let sg = out(|o| said(o, Num::Sg));
+            let pl = out(|o| said(o, Num::Pl));
+            syn::one_or_several(o, sg, pl);
             if !abilities.is_empty() {
                 // "an Aura enchantment with enchant Forest you control and
                 // "Enchanted Forest has …"".

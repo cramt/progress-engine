@@ -16655,4 +16655,33 @@ mod round_b138 {
         );
         assert!(b.contains("[None]"), "{b}");
     }
+
+    #[test]
+    fn they_are_zombies_in_addition_to_their_other_types() {
+        // Grimoire of the Dead, Shilgengar ([they-are-in-addition]).
+        let text = "{T}, Sacrifice this artifact: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types.";
+        let ls = lines("Grimoire", "Artifact", text);
+        let a = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(a.contains("IsNow { what: Objects { quant: Bound(0)"), "{a}");
+        assert!(
+            a.contains("types: [Color(Black), Subtype(\"zombie\")], keeps: OtherColorsAndTypes"),
+            "{a}"
+        );
+        assert!(
+            ls.iter().all(|l| matches!(l.round_trip(), Some(Ok(())))),
+            "{a}"
+        );
+        // Near miss: one object still needs its article.
+        let b = trees(
+            "Grimoire",
+            "Artifact",
+            "{T}, Sacrifice this artifact: Return target creature card from your graveyard to the battlefield. It's black Zombie in addition to its other colors and types.",
+        );
+        assert!(b.contains("[None]"), "{b}");
+    }
 }

@@ -882,7 +882,7 @@ cost: {2}{W}{W}
 > I — Each player creates three tapped 1/1 white Warrior creature tokens. The tokens are goaded for as long as this Saga remains on the battlefield.
 > II, III — Put a +1/+1 counter on each Warrior creature.
 > IV — You may exile a nontoken creature you control. When you do, exile all Warriors.
-= BROKE at "are" after: i — each player creates three tapped <pt> white warrior creature tokens . the tokens
+= BROKE at "goaded" after: i — each player creates three tapped <pt> white warrior creature tokens . the tokens are
 = Chapter { chapters: [2, 3], effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Each, filter: Filter { alts: [[Subtype("warrior"), Type("creature")]], kind: None, posts: [], or: None } } }] }
 = Chapter { chapters: [4], effect: [May { who: You, then: [Exile(Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }, WhenYouDo([Exile(Objects { quant: All, filter: Filter { alts: [[Subtype("warrior")]], kind: None, posts: [], or: None } })])] }
 

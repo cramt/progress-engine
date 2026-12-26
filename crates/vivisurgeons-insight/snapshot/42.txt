@@ -186,7 +186,7 @@ face: Dance of the Manse
 type: Sorcery
 cost: {X}{W}{U}
 > Return up to X target artifact and/or non-Aura enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those permanents are 4/4 creatures in addition to their other types.
-= BROKE at "are" after: return up to x target artifact and/or non-aura enchantment cards each with mana value x or less from your graveyard to the battlefield . if x is 6 or more , those permanents
+= Let { bind: [/* target */ Objects { quant: Target { n: X, up_to: true }, filter: Filter { alts: [[Type("artifact")], [Non("aura"), Type("enchantment")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Le, value: X }), In(Graveyard(You))], or: None } }], ability: Spell([Move { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, If { order: Leading, cond: AmountIs { n: X, op: Ge, value: N(6) }, then: [IsNow { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }, types: [Type("creature")], keeps: OtherTypes, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), gains: [], abilities: [] }] }]) }
 
 ## Dark Temper
 face: Dark Temper

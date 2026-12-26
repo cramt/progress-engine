@@ -1051,7 +1051,7 @@ cost: {3}{B}{B}{B}
 > III — Choose up to three target creature cards with total mana value 8 or less in your graveyard. Return each of them to the battlefield with a necrodermis counter on it. They're artifacts in addition to their other types.
 = Chapter { chapters: [1], effect: [Draw { who: You, n: N(3) }, LoseLife { who: You, n: N(3) }] }
 = Chapter { chapters: [2], effect: [Mill { who: You, n: N(3) }] }
-= BROKE at "in" after: iii — choose up to three target creature cards with total mana value 8 or less in your graveyard . return each of them to the battlefield with a necrodermis counter on it . they're artifacts
+= Let { bind: [/* target */ Objects { quant: Target { n: N(3), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [Total(Compare { stat: ManaValue, op: Le, value: N(8) }), In(Graveyard(You))], or: None } }], ability: Chapter { chapters: [3], effect: [Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), EntersWith { effect: Move { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }, n: N(1), kind: "necrodermis" }, IsNow { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: [Type("artifact")], keeps: OtherTypes, pt: None, gains: [], abilities: [] }] } }
 
 ## Thran Dynamo
 face: Thran Dynamo
