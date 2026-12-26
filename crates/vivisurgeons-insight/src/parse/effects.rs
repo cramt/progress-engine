@@ -1569,9 +1569,11 @@ fn effect_main(p: &mut P) -> Option<Effect> {
         // would make it only afterwards (CR 611.2e).
         // "That creature is a black Zombie in addition to its other colors
         // and types": the same of a named earlier object.
+        // "They're an artifact." (Tom, Bert, and William): a card named in
+        // the plural ([plural-self-name]).
         |p| {
             let what = alt!(p;
-                |p| p.word("it's").map(|_| antecedent()),
+                |p| p.one_of(&["it's", "they're"]).map(|_| antecedent()),
                 |p| {
                     let w = objects(p)?;
                     if w.quant != Quant::Unresolved(Hint::Antecedent) { return None; }

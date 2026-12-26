@@ -359,7 +359,7 @@ face: Ghouls' Night Out
 type: Sorcery
 cost: {3}{B}{B}
 > For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control. They're black Zombies in addition to their other colors and types and they gain decayed. (A creature with decayed can't block. When it attacks, sacrifice it at end of combat.)
-= BROKE at "black" after: for each player , choose a creature card in that player 's graveyard . put those cards onto the battlefield under your control . they're
+= BROKE at "in" after: for each player , choose a creature card in that player 's graveyard . put those cards onto the battlefield under your control . they're black zombies
 
 ## Gigantomancer
 face: Gigantomancer

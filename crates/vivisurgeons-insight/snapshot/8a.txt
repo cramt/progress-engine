@@ -667,7 +667,7 @@ cost: {3}{R}{R}
 > When Ran and Shaw enter, if you cast them and there are three or more Dragon and/or Lesson cards in your graveyard, create a token that's a copy of Ran and Shaw, except it's not legendary.
 > {3}{R}: Dragons you control get +2/+0 until end of turn.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "firebending", param: Some(N(N(2))) }])
-= BROKE at "and" after: when ~ enter , if you cast them
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), And([YouCastIt(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("dragon")], [Subtype("lesson")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(3) }])), effect: [CreateCopy { n: N(1), tapped: false, attacking: None, of: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, except: [IsNot([Supertype("legendary")])] }], limits: [] }
 = Activated { cost: [Mana(Mana(["3", "R"]))], effect: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("dragon")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Ravenous Rats

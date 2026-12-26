@@ -12,7 +12,7 @@ cost: {5}{B}{B}{B}
 > Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
 > For each player, choose up to one target creature card in that player's graveyard. Put those cards onto the battlefield under your control. They're Zombies in addition to their other types.
 = Keywords([Keyword { name: "delve", param: None }])
-= BROKE at "zombies" after: for each player , choose up to one target creature card in that player 's graveyard . put those cards onto the battlefield under your control . they're
+= BROKE at "in" after: for each player , choose up to one target creature card in that player 's graveyard . put those cards onto the battlefield under your control . they're zombies
 
 ## Alarum
 face: Alarum

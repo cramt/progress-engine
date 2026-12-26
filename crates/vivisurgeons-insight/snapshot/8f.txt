@@ -355,7 +355,7 @@ cost: {4}
 > {1}, {T}, Discard a card: Put a study counter on Grimoire of the Dead.
 > {T}, Remove three study counters from Grimoire of the Dead and sacrifice it: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types.
 = Activated { cost: [Mana(Mana(["1"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [PutCounters { n: N(1), kind: "study", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "black" after: {T} , remove three study counters from ~ and sacrifice it : put all creature cards from all graveyards onto the battlefield under your control . they're
+= BROKE at "in" after: {T} , remove three study counters from ~ and sacrifice it : put all creature cards from all graveyards onto the battlefield under your control . they're black zombies
 
 ## Gruul Guildmage
 face: Gruul Guildmage

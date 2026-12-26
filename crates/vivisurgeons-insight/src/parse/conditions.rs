@@ -838,7 +838,9 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         // Grace): some player does, as "a player" ([any-player-controls]).
         |p| { p.words("any player controls")?; let o = objects(p)?; Some(Condition::PlayerControls(Player::APlayer, o)) },
         |p| { p.words("you cast it from")?; zone(p).map(|zone| Condition::YouCastItFrom { what: antecedent(), zone }) },
-        |p| p.words("you cast it").map(|_| Condition::YouCastIt(antecedent())),
+        // "if you cast them" (Ran and Shaw): a card named in the plural
+        // ([plural-self-name]).
+        |p| p.one_of(&["you cast it", "you cast them"]).map(|_| Condition::YouCastIt(antecedent())),
         |p| p.words("no spells were cast last turn").map(|_| Condition::NoSpellsCastLastTurn),
         |p| p.words("a player cast two or more spells last turn").map(|_| Condition::TwoSpellsCastByAPlayerLastTurn),
         // "unless you control five or more differently named lands" (Field
@@ -1318,9 +1320,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     Some(Condition::DidThisTurn(Box::new(Event::CastUsing { what: what.clone(), keyword: "warp".into() })))
                 },
                 // "this spell was cast using teamwork": its teamwork cost was
-                // declared as it was cast (CR 702.194b).
+                // declared as it was cast (CR 702.194b). "if they were cast
+                // using web-slinging" (Spiders-Man): a card named in the
+                // plural ([plural-self-name]).
                 |p| {
-                    p.words("was cast using")?;
+                    p.one_of(&["was", "were"])?;
+                    p.words("cast using")?;
                     let keyword = keyword_name(p)?;
                     Some(Condition::CastUsing { what: what.clone(), keyword })
                 },
@@ -1352,8 +1357,10 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     Some(Condition::And(vec![is(a), is(b)]))
                 },
                 // "if it was a creature": as it was when the event happened.
+                // "if they were a creature" (Tom, Bert, and William): the
+                // same of a card named in the plural ([plural-self-name]).
                 |p| {
-                    let past = p.one_of(&["is", "was", "are"])? == "was";
+                    let past = matches!(p.one_of(&["is", "was", "are", "were"])?, "was" | "were");
                     p.attempt(|p| p.one_of(&["a", "an"]));
                     let f = filter(p)?;
                     let c = Condition::Is { what: what.clone(), filter: f };
@@ -1371,7 +1378,9 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         },
         |p| { p.word("it's")?; p.attempt(|p| p.one_of(&["a", "an"])); let f = filter(p)?; Some(Condition::Is { what: antecedent(), filter: f }) },
         // "If it's not a creature, it becomes …": the same as "it isn't".
-        |p| { p.words("it's not")?; p.attempt(|p| p.one_of(&["a", "an"])); let f = filter(p)?; Some(Condition::Not(Box::new(Condition::Is { what: antecedent(), filter: f }))) },
+        // "if they're not a token" (The Notary Hobbits): a card named in the
+        // plural ([plural-self-name]).
+        |p| { p.one_of(&["it's not", "they're not"])?; p.attempt(|p| p.one_of(&["a", "an"])); let f = filter(p)?; Some(Condition::Not(Box::new(Condition::Is { what: antecedent(), filter: f }))) },
     )
 }
 

@@ -1391,14 +1391,63 @@ impl Line {
         let toks = unparse::line_tokens(&self.text);
         // Named rewrite [gendered-pronoun]: "him", "his", "he's" are the
         // card's name, as the reader takes them on a line that breaks.
-        Some(unparse::compare(&said, &toks).or_else(|d| {
-            let named = lex::gendered(toks.clone());
-            match named != toks {
-                true => unparse::compare(&said, &named).map_err(|_| d),
-                false => Err(d),
-            }
-        }))
+        Some(
+            unparse::compare(&said, &toks)
+                .or_else(|d| {
+                    let named = lex::gendered(toks.clone());
+                    match named != toks {
+                        true => unparse::compare(&said, &named).map_err(|_| d),
+                        false => Err(d),
+                    }
+                })
+                // Named rewrite [plural-self-name]: a card named in the
+                // plural ("When ~ enter, if they're not a token") is "they"
+                // to its own text, and its verb agrees with "they".
+                .or_else(|d| {
+                    let named = plural_self(&toks);
+                    match named != toks {
+                        true => unparse::compare(&said, &named).map_err(|_| d),
+                        false => Err(d),
+                    }
+                }),
+        )
     }
+}
+
+/// [plural-self-name]: on a line that names the card (`~`), "they're not",
+/// "they're" and "they were" said as the card's name with its verb in the
+/// singular, as the renderer says `SelfRef`. Only a line with `~` in it, so
+/// "they" of other objects on other lines never reads as the card.
+fn plural_self(toks: &[lex::Tok]) -> Vec<lex::Tok> {
+    use lex::Tok;
+    if !toks.contains(&Tok::SelfRef) {
+        return toks.to_vec();
+    }
+    let word = |w: &str| Tok::Word(w.into());
+    let mut out = Vec::with_capacity(toks.len());
+    let mut i = 0;
+    while i < toks.len() {
+        let next = toks.get(i + 1);
+        match &toks[i] {
+            Tok::Word(w) if w == "they're" && next == Some(&word("not")) => {
+                out.extend([Tok::SelfRef, word("isn't")]);
+                i += 2;
+            }
+            Tok::Word(w) if w == "they're" => {
+                out.extend([Tok::SelfRef, word("is")]);
+                i += 1;
+            }
+            Tok::Word(w) if w == "they" && next == Some(&word("were")) => {
+                out.extend([Tok::SelfRef, word("was")]);
+                i += 2;
+            }
+            t => {
+                out.push(t.clone());
+                i += 1;
+            }
+        }
+    }
+    out
 }
 
 pub fn show(t: &lex::Tok) -> String {
@@ -16495,5 +16544,93 @@ mod round_b137 {
             "When this artifact enters, draw a card, then choose a color. This artifact becomes the chosen colors.",
         );
         assert!(!b.contains("ColorFrom(Chosen)"), "{b}");
+    }
+}
+
+#[cfg(test)]
+mod round_b138 {
+    use super::*;
+
+    fn lines(name: &str, type_line: &str, text: &str) -> Vec<Line> {
+        let face = Face {
+            name,
+            type_line,
+            text,
+        };
+        read_face(&face, name)
+    }
+
+    fn trees(name: &str, type_line: &str, text: &str) -> String {
+        let ls = lines(name, type_line, text);
+        format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    #[test]
+    fn a_card_named_in_the_plural_is_they() {
+        // The Notary Hobbits, Tom, Bert, and William, Ran and Shaw,
+        // Spiders-Man ([plural-self-name]).
+        let self_ref = "Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }";
+        let hobbits = "When The Notary Hobbits enter, if they're not a token, create two tokens that are copies of them, except the tokens aren't legendary.";
+        let a = trees(
+            "The Notary Hobbits",
+            "Legendary Creature — Halfling",
+            hobbits,
+        );
+        assert!(
+            a.contains(&format!(
+                "Not(Is {{ what: {self_ref}, filter: Filter {{ alts: [], kind: Some(Token)"
+            )),
+            "{a}"
+        );
+        let tom = "When Tom, Bert, and William die, if they were a creature, return them to the battlefield. They're an artifact. (They're no longer a creature.)";
+        let b = trees("Tom, Bert, and William", "Legendary Creature — Troll", tom);
+        assert!(b.contains(&format!("Past(Is {{ what: {self_ref}")), "{b}");
+        assert!(
+            b.contains(&format!(
+                "IsNow {{ what: {self_ref}, types: [Type(\"artifact\")]"
+            )),
+            "{b}"
+        );
+        let ran = "When Ran and Shaw enter, if you cast them, draw a card.";
+        let c = trees("Ran and Shaw", "Legendary Creature — Human Dragon", ran);
+        assert!(c.contains(&format!("YouCastIt({self_ref})")), "{c}");
+        let spiders = "When Spiders-Man, Heroic Horde enters, if they were cast using web-slinging, you gain 3 life.";
+        let d = trees(
+            "Spiders-Man, Heroic Horde",
+            "Legendary Creature — Spider Human Hero",
+            spiders,
+        );
+        assert!(d.contains(&format!("CastUsing {{ what: {self_ref}")), "{d}");
+        // Each round-trips through the named rewrite.
+        for (name, text) in [
+            ("The Notary Hobbits", hobbits),
+            ("Tom, Bert, and William", tom),
+            ("Spiders-Man, Heroic Horde", spiders),
+        ] {
+            for l in lines(name, "Legendary Creature", text) {
+                assert!(matches!(l.round_trip(), Some(Ok(()))), "{name}: {}", l.text);
+            }
+        }
+    }
+
+    #[test]
+    fn plural_self_needs_the_card_on_the_line() {
+        // Near miss: "they're" of other objects, on a line that doesn't
+        // name the card, is never rewritten as the card.
+        let toks = unparse::line_tokens("They're not legendary.");
+        assert_eq!(plural_self(&toks), toks);
+        let named = unparse::line_tokens("When ~ enter, if they're not a token, draw a card.");
+        assert!(
+            plural_self(&named)
+                .iter()
+                .filter(|t| **t == lex::Tok::SelfRef)
+                .count()
+                == 2
+        );
     }
 }
