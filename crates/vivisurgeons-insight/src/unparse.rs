@@ -16126,6 +16126,22 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 objects(o, what);
                 o.w("this turn");
             }
+            // "you've activated a loyalty ability this turn"
+            // ([activated-this-turn]).
+            Event::Activates {
+                who: Player::You,
+                what,
+            } => {
+                syn::did_this_turn(o, true, "activated");
+                objects(o, what);
+                o.w("this turn");
+            }
+            Event::Activates { who, what } => {
+                player(o, who);
+                syn::did_tense(o, "activated", out(|o| o.verb("activate", player_num(who))));
+                objects(o, what);
+                o.w("this turn");
+            }
             // "you've discarded a card this turn", "an opponent discarded a
             // card this turn" ([discarded-this-turn]).
             Event::Discards {

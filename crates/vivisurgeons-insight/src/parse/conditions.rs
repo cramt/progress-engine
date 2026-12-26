@@ -340,6 +340,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| p.words("this turn").map(|_| Condition::DidThisTurn(e.clone())),
             )
         },
+        // "if you've activated a loyalty ability this turn" (Kiora of Salt
+        // and Sand) ([activated-this-turn]).
+        |p| {
+            let who = alt!(p;
+                |p| p.one_of(&["you", "you've"]).map(|_| Player::You),
+                player_simple,
+            )?;
+            p.word("activated")?;
+            let what = objects(p)?;
+            if what.filter.kind != Some(Noun::Ability) {
+                return None;
+            }
+            p.words("this turn")?;
+            Some(Condition::DidThisTurn(Box::new(Event::Activates { who, what })))
+        },
         // "if you discarded a card this turn" (Mysterio's Mirage), "if
         // you've discarded a card this turn" (Recalibrate), "if an
         // opponent discarded a card this turn" (Tinybones), "If you

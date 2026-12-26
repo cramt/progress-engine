@@ -230,3 +230,23 @@ fn did_last_turn_looks_at_the_whole_previous_turn() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn activated_this_turn_is_the_activate_event() {
+    // Kiora of Salt and Sand ([activated-this-turn]).
+    let (a, ls) = trees(
+        "Legendary Planeswalker — Kiora",
+        "Whenever you attack, if you've activated a loyalty ability this turn, untap target attacking creature. It can't be blocked this turn.",
+    );
+    assert!(
+        a.contains("DidThisTurn(Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [[Ability(Loyalty)]], kind: Some(Ability)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: "activated" with an object that isn't an ability.
+    let (_, ls) = trees(
+        "Creature — Human",
+        "Whenever you attack, if you've activated an artifact this turn, draw a card.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}
