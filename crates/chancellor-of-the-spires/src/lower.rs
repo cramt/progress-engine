@@ -4674,6 +4674,11 @@ pub enum Amount {
     /// source, or as it last existed if it is gone, sacrificed to pay for
     /// the ability (CR 608.2h).
     CountersOnItself(Counter),
+    /// Dual-Sun Technique's "If it has a +1/+1 counter on it", of its
+    /// target permanent: the counters of the kind on it, or as it last
+    /// existed (CR 122.1, 608.2h). An "if" comparing it of a target
+    /// illegal now fails to determine it, and isn't followed (CR 608.2b).
+    CountersOn(Obj, Counter),
     /// "The number of counters on this creature": every counter on the
     /// ability's source whatever its kind, or as it last existed (CR
     /// 122.1, 608.2h).
@@ -11390,6 +11395,27 @@ impl<'a> Scope<'a> {
                     then: self.effects(then)?,
                 }
             }
+            // Dual-Sun Technique's "If it has a +1/+1 counter on it", and
+            // "if it has no … counters on it", of its target: one or more
+            // of the kind, or none, as it is followed (CR 608.2c).
+            i::Effect::If { cond, then, .. } if target_has_counter(cond).is_some() => {
+                let (what, kind, has) = target_has_counter(cond).expect("matched");
+                let on = self.obj(what)?;
+                if !matches!(on, Obj::Target(s)
+                    if matches!(self.program.targets[s], TargetSpec::Permanent(_)))
+                {
+                    return Err(format!(
+                        "{} of counters on other than a target permanent",
+                        node()
+                    ));
+                }
+                Effect::IfAmount {
+                    n: Amount::CountersOn(on, counter(kind).ok_or_else(node)?),
+                    cmp: if has { Cmp::AtLeast } else { Cmp::Eq },
+                    than: Amount::N(if has { 1 } else { 0 }),
+                    then: self.effects(then)?,
+                }
+            }
             // Rapier Wit's "If it's your turn, put a stun counter on it",
             // Zealous Display's "If it's not your turn, untap those
             // creatures", Retrieve the Esper's "If this spell was cast from a
@@ -14879,6 +14905,24 @@ fn put_into_hand_this_way(cond: &i::Condition) -> Option<(&Objects, bool)> {
             && what.filter.posts.is_empty() =>
         {
             Some((what, holds))
+        }
+        _ => None,
+    }
+}
+
+/// "If it has a +1/+1 counter on it", "if it has no +1/+1 counters on
+/// it", of an object a binder names: it, the kind, and whether one is.
+fn target_has_counter(cond: &i::Condition) -> Option<(&Objects, &i::CounterKind, bool)> {
+    let (c, has) = match cond {
+        i::Condition::Not(c) => (&**c, false),
+        c => (c, true),
+    };
+    match c {
+        i::Condition::HasCounter {
+            what,
+            kind: Some(kind),
+        } if matches!(what.quant, Quant::Bound(_) | Quant::Introduced(_)) => {
+            Some((what, kind, has))
         }
         _ => None,
     }

@@ -4579,6 +4579,18 @@ more whole, 1,868 (48.8%)**: Tribute to Hunger. The milestone is
 unchanged; the full replay plays 538 games to the end (from 537) and
 follows 185,950 lines (from 185,907).
 
+Then "if it has a +1/+1 counter on it" of a target permanent: Dual-Sun
+Technique's "Target creature you control gains double strike until end
+of turn. If it has a +1/+1 counter on it, draw a card." The counters of
+the kind on the permanent are counted as the instruction is followed, or
+as it last existed (CR 608.2h); a target illegal by then gives no
+answer, so neither "has" nor "has no" is followed (CR 608.2b), and a
+permanent the game has no record of is refused, never read as none.
+**That ran 1 more card, 2,168 of 3,825 (56.7%), and 1 more whole, 1,869
+(48.9%)**: Dual-Sun Technique. The milestone and the full replay are
+unchanged; with Insight's commits before it, the full replay follows
+185,969 lines of 586,347.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

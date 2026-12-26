@@ -902,6 +902,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // Dual-Sun Technique, for {0}.
+        "Test Dual Sun" => (
+            "Instant",
+            "{0}",
+            "Target creature you control gains double strike until end of turn. If it has a +1/+1 counter on it, draw a card.",
+            vec![Color::White],
+            None,
+        ),
+        // Its "no counters" form.
+        "Test Dual Sun None" => (
+            "Instant",
+            "{0}",
+            "Target creature you control gains double strike until end of turn. If it has no +1/+1 counters on it, draw a card.",
+            vec![Color::White],
+            None,
+        ),
+        // "If it has a +1/+1 counter on it" of a trigger's object.
+        "Test Grown Attacker" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control attacks, it gets +1/+0 until end of turn. If it has a +1/+1 counter on it, you gain 1 life.",
+            vec![Color::White],
+            None,
+        ),
+        // A creature with a +1/+1 counter, for {0}.
+        "Test Countered Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "When this creature enters, put a +1/+1 counter on it.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // Tribute to Hunger, for {0}.
         "Test Tribute" => (
             "Instant",
@@ -40662,6 +40694,73 @@ fn chart_a_course_discards_unless_you_attacked_this_turn() {
     );
     cast(&mut game, "Test Raid Draw", None);
     assert!(discards(&mut game), "they attacked, not I");
+}
+
+/// A Memnite and a creature with a +1/+1 counter on it, mine, and both
+/// Dual-Sun forms in my hand.
+fn dual_sun_board() -> (Game, ObjectId, ObjectId) {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Memnite", 6),
+            ("Test Countered Bear", 6),
+            ("Test Dual Sun", 9),
+            ("Test Dual Sun None", 9),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Memnite", 1),
+            ("Test Countered Bear", 1),
+            ("Test Dual Sun", 2),
+            ("Test Dual Sun None", 2),
+        ],
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Countered Bear", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").expect("cast");
+    let bear = creature(&game, "Test Countered Bear").expect("cast");
+    assert_eq!(game.counters_on(bear, &Counter::PlusOne), 1);
+    (game, memnite, bear)
+}
+
+/// CR 122.1, 608.2c: Dual-Sun Technique's "If it has a +1/+1 counter on
+/// it, draw a card", of its target: drawn for the creature with one, not
+/// for the one without; and "if it has no +1/+1 counters on it" the other
+/// way round.
+#[test]
+fn dual_sun_technique_draws_only_for_a_target_with_a_counter() {
+    let (game, memnite, bear) = dual_sun_board();
+    for (spell, target, draws) in [
+        ("Test Dual Sun", bear, 1),
+        ("Test Dual Sun", memnite, 0),
+        ("Test Dual Sun None", bear, 0),
+        ("Test Dual Sun None", memnite, 1),
+    ] {
+        let mut game = game.clone();
+        let hand = game.player(ME).hand().len();
+        cast(&mut game, spell, Some(vec![Target::Object(target)]));
+        resolve(&mut game);
+        assert_eq!(
+            game.player(ME).hand().len() + 1,
+            hand + draws,
+            "{spell} on {target:?}"
+        );
+    }
+}
+
+/// "If it has a +1/+1 counter on it" of other than a target, a trigger's
+/// object here: refused by name.
+#[test]
+fn counters_on_other_than_a_target_in_an_if_are_refused() {
+    let (refused, _) = Game::reads(&card("Test Grown Attacker"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "Effect::If of counters on other than a target permanent",
+        "{r:?}"
+    );
 }
 
 /// Tribute to Hunger's two creatures of theirs, Ornithopter (0/2) and

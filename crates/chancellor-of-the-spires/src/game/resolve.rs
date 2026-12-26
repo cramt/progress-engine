@@ -4955,6 +4955,15 @@ impl Game {
                     0
                 }
             },
+            lower::Amount::CountersOn(o, kind) => {
+                match self.named(at, o).and_then(|id| self.counters_of(id, &kind)) {
+                    Some(n) => n,
+                    None => {
+                        self.refuse_reading(at, "counters");
+                        0
+                    }
+                }
+            }
             lower::Amount::AllCountersOnItself => {
                 match at.object.and_then(|o| self.all_counters_on(o)) {
                     Some(n) => n,
@@ -5067,7 +5076,9 @@ impl Game {
         Some(match n {
             lower::Amount::PowerOf(o) => i64::from(pt(o, "power")?.0),
             lower::Amount::ToughnessOf(o) => i64::from(pt(o, "toughness")?.1),
-            lower::Amount::ManaValueOfObj(o) if illegal(o) => return None,
+            lower::Amount::ManaValueOfObj(o) | lower::Amount::CountersOn(o, _) if illegal(o) => {
+                return None
+            }
             n => i64::from(self.amount(at, n)),
         })
     }

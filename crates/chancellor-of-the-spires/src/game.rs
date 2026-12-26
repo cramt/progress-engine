@@ -5235,6 +5235,18 @@ impl Game {
             .unwrap_or(0)
     }
 
+    /// How many counters of the kind are on the permanent, or were as it
+    /// last existed (CR 122.1, 608.2h): `None` when the game has no record
+    /// of it either way, where `counters_on` reads 0.
+    pub fn counters_of(&self, id: ObjectId, kind: &Counter) -> Option<u32> {
+        self.battlefield
+            .objects
+            .get(&id)
+            .map(|o| &o.counters)
+            .or_else(|| self.last_known.get(&id).map(|l| &l.counters))
+            .map(|c| c.get(kind).copied().unwrap_or(0)) // zero: a record without the kind has none of it
+    }
+
     /// How many counters of every kind are on the permanent, or were as
     /// it last existed (CR 122.1, 608.2h): `None` when the game has no
     /// record of it either way.
