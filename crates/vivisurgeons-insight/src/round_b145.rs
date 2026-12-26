@@ -278,3 +278,34 @@ fn gains_control_from_is_the_control_change() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn greater_power_or_toughness_is_either_comparison() {
+    // Hulkling, Burgeoning Bruiser ([greater-power-or-toughness]).
+    let (a, ls) = trees(
+        "Legendary Creature — Skrull Kree Hero",
+        "Whenever another creature you control enters, if it has greater power or toughness than this creature, put a +1/+1 counter on this creature.",
+    );
+    assert!(
+        a.contains("Or([AmountIs { n: PowerOf(Objects { quant: Bound(0)"),
+        "{a}"
+    );
+    assert!(
+        a.contains("AmountIs { n: ToughnessOf(Objects { quant: Bound(0)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: Sharp-Eyed Rookie's spelled-out form reads the same tree.
+    let (b, ls) = trees(
+        "Creature — Human Detective",
+        "Whenever a creature you control enters, if its power is greater than this creature's power or its toughness is greater than this creature's toughness, put a +1/+1 counter on this creature.",
+    );
+    assert!(b.contains("Or([AmountIs { n: PowerOf("), "{b}");
+    round_trips(&ls);
+    // Near miss: "greater power" alone is not this arm's.
+    let (_, ls) = trees(
+        "Creature — Human",
+        "Whenever another creature you control enters, if it has greater power or more toughness than this creature, draw a card.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

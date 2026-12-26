@@ -111,7 +111,7 @@ type: Legendary Artifact — Equipment
 cost: {2}
 > Equipped creature has "Whenever this creature attacks, tap target creature defending player controls. If that creature has greater power than this creature, put a number of +1/+1 counters on this creature equal to the difference."
 > Equip {2}
-= BROKE at "greater" after: equipped creature has " whenever this creature attacks , tap target creature defending player controls . if that creature has
+= BROKE at "than" after: equipped creature has " whenever this creature attacks , tap target creature defending player controls . if that creature has greater power
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Consign to the Pit

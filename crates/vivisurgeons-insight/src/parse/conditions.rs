@@ -101,6 +101,20 @@ fn not_begun_extra_turn(p: &mut P, who: Player) -> Option<Condition> {
 pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
     alt!(p;
         |p| { p.word("you")?; not_begun_extra_turn(p, Player::You) },
+        // "if that creature has greater power or toughness than this
+        // creature" (Evolving Adaptive, Hulkling): its power is greater or
+        // its toughness is, as Sharp-Eyed Rookie spells it out
+        // ([greater-power-or-toughness]).
+        |p| {
+            let a = objects(p)?;
+            p.words("has greater power or toughness than")?;
+            let b = objects(p)?;
+            let gt = |n: Amount, value: Amount| Condition::AmountIs { n, op: Op::Gt, value };
+            Some(Condition::Or(vec![
+                gt(Amount::PowerOf(Box::new(a.clone())), Amount::PowerOf(Box::new(b.clone()))),
+                gt(Amount::ToughnessOf(Box::new(a)), Amount::ToughnessOf(Box::new(b))),
+            ]))
+        },
         // "if you have a full party": four creatures in your party, the
         // most it can hold (CR 700.8) ([full-party]).
         |p| p.words("you have a full party").map(|_| Condition::AmountIs {

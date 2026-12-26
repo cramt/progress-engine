@@ -361,7 +361,7 @@ type: Legendary Creature — Human Officer
 cost: {1}{W}
 > Whenever another creature you control enters, if it has greater power than Ensign Kim, put a +1/+1 counter on Ensign Kim.
 > {2}, Remove two +1/+1 counters from among creatures you control: Draw a card.
-= BROKE at "greater" after: whenever another creature you control enters , if it has
+= BROKE at "than" after: whenever another creature you control enters , if it has greater power
 = Activated { cost: [Mana(Mana(["2"])), RemoveCountersAmong { n: N(2), kind: "+1/+1", among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Entomb

@@ -233,6 +233,15 @@ pub fn an_opponent(o: &mut Out) {
     any_of(o, &["an opponent", "one of your opponents"]);
 }
 
+/// Named rewrite [greater-power-or-toughness]: "that creature has
+/// greater power or toughness than this creature" (Evolving Adaptive) is
+/// "its power is greater than this creature's power or its toughness is
+/// greater than this creature's toughness", as Sharp-Eyed Rookie prints
+/// it and as evolve's rule says (CR 702.100a).
+pub fn greater_power_or_toughness(o: &mut Out, full: Out, short: Out) {
+    alt(o, vec![full, short]);
+}
+
 /// "one or more opponents", "one or more of your opponents"
 /// ([players-dealt-damage]), as `an_opponent` says "your" or not.
 pub fn one_or_more_opponents(o: &mut Out) {

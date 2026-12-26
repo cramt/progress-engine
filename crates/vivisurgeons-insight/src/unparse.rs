@@ -16853,6 +16853,25 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 o.w("in the command zone or on the battlefield");
             }
         }
+        // [greater-power-or-toughness]
+        Condition::Or(v) if greater_power_or_toughness(v).is_some() => {
+            let (a, b) = greater_power_or_toughness(v).expect("the guard");
+            let full = out(|o| {
+                for (i, c) in v.iter().enumerate() {
+                    if i > 0 {
+                        syn::or_if(o);
+                    }
+                    condition(o, c);
+                }
+            });
+            let short = out(|o| {
+                objects(o, a);
+                o.verb("has", obj_num(a));
+                o.w("greater power or toughness than");
+                objects(o, b);
+            });
+            syn::greater_power_or_toughness(o, full, short);
+        }
         Condition::Or(v) => {
             // "it entered from your library or was cast from your library":
             // one subject, said once.
@@ -17416,6 +17435,23 @@ fn done_this_game(o: &mut Out, e: &Event) {
         if let Some(w) = what {
             objects(o, w);
         }
+    }
+}
+
+/// The two objects of "a has greater power or toughness than b"
+/// ([greater-power-or-toughness]).
+fn greater_power_or_toughness(v: &[Condition]) -> Option<(&Objects, &Objects)> {
+    match v {
+        [Condition::AmountIs {
+            n: Amount::PowerOf(a),
+            op: Op::Gt,
+            value: Amount::PowerOf(b),
+        }, Condition::AmountIs {
+            n: Amount::ToughnessOf(c),
+            op: Op::Gt,
+            value: Amount::ToughnessOf(d),
+        }] if a == c && b == d => Some((a, b)),
+        _ => None,
     }
 }
 
