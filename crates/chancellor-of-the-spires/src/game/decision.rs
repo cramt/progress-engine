@@ -216,6 +216,7 @@ impl Game {
                 filter,
                 total_mana_value,
                 reveals,
+                enters,
                 ..
             } => Decision::ChooseMatching {
                 player: *player,
@@ -224,6 +225,7 @@ impl Game {
                 filter: filter.clone(),
                 total_mana_value: *total_mana_value,
                 reveals: *reveals,
+                enters: *enters,
             },
             Waiting::ExileOnePerType { player, cards, .. } => Decision::ExileOnePerType {
                 player: *player,

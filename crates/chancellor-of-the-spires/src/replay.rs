@@ -3693,6 +3693,17 @@ impl Driver<'_> {
                 for (c, text) in hidden.into_iter().zip(left.into_iter().flatten()) {
                     name_milled(game, c, text)?;
                 }
+                // A card then put onto the battlefield from among them,
+                // which no line names (`put_public`): chosen here, before
+                // the lines after, which may come after it has entered.
+                // Gone back to, this line is followed again, so what it
+                // has milled is counted only after.
+                if matches!(self.game().decision(),
+                    Decision::ChooseMatching { player, cards, enters: true, .. }
+                        if self.all_in_graveyards(player, &cards))
+                {
+                    self.pass()?;
+                }
                 self.milled = (turn, seen);
                 self.did(i, format!("{} milled (CR 701.17a)", cards.len()));
             }
@@ -5451,8 +5462,11 @@ impl Driver<'_> {
                 player,
                 cards,
                 up_to,
+                enters,
                 ..
-            } if self.all_in_graveyards(player, &cards) => self.choose_public(player, cards, up_to),
+            } if self.all_in_graveyards(player, &cards) => {
+                self.choose_public(player, cards, up_to, enters)
+            }
             Decision::ChooseMatching {
                 player,
                 cards,
@@ -13846,14 +13860,23 @@ impl Driver<'_> {
     /// to use" of the ability's "may", and prints none chosen as "chooses
     /// with [Y]'s ability", the choice empty, or "declines to use". With
     /// no such line, none is chosen only if none of the cards matches;
-    /// otherwise which was is unlogged, and the replay stops by name.
-    fn choose_public(&mut self, p: PlayerId, cards: Vec<CardId>, up_to: u32) -> Followed {
+    /// otherwise which was is unlogged, and the replay stops by name,
+    /// unless they `enter` the battlefield (`put_public`).
+    fn choose_public(
+        &mut self,
+        p: PlayerId,
+        cards: Vec<CardId>,
+        up_to: u32,
+        enters: bool,
+    ) -> Followed {
         let mut uses = Vec::new();
         let mut declined = false;
         let mut said = None;
         for (k, e) in self.entries.iter().enumerate().skip(self.at) {
+            // Asked as the mill line is followed, the lines after it.
             if self.consumed.contains(&k)
                 || matches!(e.event, Event::Chat { .. } | Event::Watching { .. })
+                || k == self.at && matches!(e.event, Event::Mills { .. })
             {
                 continue;
             }
@@ -13910,6 +13933,10 @@ impl Driver<'_> {
             None if declined => Vec::new(),
             None => match self.game().matching_offered() {
                 Some(Ok(matching)) if matching.is_empty() => Vec::new(),
+                Some(Ok(matching)) if enters && up_to == 1 => {
+                    self.consumed.extend(uses);
+                    return self.put_public(matching);
+                }
                 Some(Ok(_)) | None => {
                     return Err(Stop::Diverged(Divergence::Unlogged {
                         what: "the cards chosen from among cards in a graveyard".into(),
@@ -13926,6 +13953,89 @@ impl Driver<'_> {
         };
         self.consumed.extend(uses);
         self.act(Answer::Finds(chosen))
+    }
+
+    /// One card `p` puts onto the battlefield from among cards in their
+    /// graveyard (Bind to Life's "put a creature card from among them
+    /// onto the battlefield"), which Magic Online prints no line naming:
+    /// each name among the `matching` cards is a way, and none is one
+    /// where the engine allows it. The names a later line shows come
+    /// first, in the order they show, any player's line, so a creature that attacks or taps
+    /// is tried before one no line names; the first way is taken and the
+    /// rest gone back to, as a library's are (`choose_matching`). Cards of
+    /// one name in one graveyard are alike, so one of each is tried.
+    fn put_public(&mut self, matching: Vec<CardId>) -> Followed {
+        let mut names: Vec<(String, CardId)> = Vec::new();
+        for c in matching {
+            let n = self.name_of(c);
+            if !names.iter().any(|(m, _)| *m == n) {
+                names.push((n, c));
+            }
+        }
+        // The lines after this one: the mill's names them all.
+        let shown: Vec<String> = self
+            .entries
+            .iter()
+            .skip(self.at + 1)
+            .flat_map(|e| e.event.cards().into_iter().map(|c| c.name().to_string()))
+            .collect();
+        names.sort_by_key(|(n, _)| {
+            let at = shown.iter().position(|m| m == n);
+            (at.is_none(), at)
+        });
+        let mut ways: Vec<(Answer, String)> = names
+            .into_iter()
+            .map(|(n, c)| {
+                (
+                    Answer::Finds(vec![Found::Card(c)]),
+                    format!("put {n} onto the battlefield from among the cards in a graveyard"),
+                )
+            })
+            .collect();
+        ways.push((
+            Answer::Finds(Vec::new()),
+            "put none onto the battlefield from among the cards in a graveyard".into(),
+        ));
+        let mut answers: Vec<(Answer, String)> = Vec::new();
+        for (answer, said) in ways {
+            let mut tried = self.game().clone();
+            match tried.step(answer.clone()) {
+                // "Put a creature card", no "may": none while one matches
+                // is no way (CR 609.3).
+                Err(Rejected::Illegal(_)) => continue,
+                Ok(_) => answers.push((answer, said)),
+                // A way the engine refuses may be the game's, and no line
+                // can show it isn't: the replay stops there by name.
+                Err(Rejected::Refused { card, refusal }) => {
+                    return Err(Stop::Refused {
+                        card,
+                        node: refusal.node,
+                        why: refusal.why,
+                    })
+                }
+            }
+        }
+        // `matching` is no card short, and none is illegal only while one
+        // matches, whose put is a way or refused above.
+        let mut answers = answers.into_iter();
+        let (answer, said) = answers.next().expect("a way");
+        let others: Vec<Retry> = answers.map(|(a, said)| Retry::Answer(a, said)).collect();
+        if !others.is_empty() {
+            let at = self.game().clone();
+            self.checkpoints.push(Checkpoint {
+                game: at,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others,
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        self.act(answer)?;
+        let at = self.at;
+        self.did(at, said);
+        Ok(())
     }
 
     /// Cards chosen from among those looked at and then revealed: the

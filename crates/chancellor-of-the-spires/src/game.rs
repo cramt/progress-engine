@@ -2819,6 +2819,8 @@ pub enum Decision {
         total_mana_value: Option<u32>,
         /// The cards chosen are then revealed, so a line names them.
         reveals: bool,
+        /// The cards chosen are put onto the battlefield.
+        enters: bool,
     },
     /// "For each card type, you may exile a card of that type from among
     /// them": choose any of `cards`, revealed and so known, each given a

@@ -3326,12 +3326,13 @@ pub enum Effect {
     },
     /// Reanimate's "Put target creature card from a graveyard onto the
     /// battlefield under your control", Pull Through the Weft's "up to two
-    /// target land cards": the cards targeted in those slots, each
-    /// if it is still there (CR 608.2b), bound to `into` and put onto the
-    /// battlefield together under the controller of the spell or ability
-    /// (CR 110.2a).
+    /// target land cards", Bind to Life's "put a creature card from among
+    /// them onto the battlefield" of cards milled: the cards `from` names,
+    /// each if it is still there (CR 608.2b, 400.7), bound to `into` and
+    /// put onto the battlefield together under the controller of the
+    /// spell or ability (CR 110.2a).
     FromGraveyardToBattlefield {
-        slots: Vec<usize>,
+        from: GraveyardCards,
         tapped: bool,
         into: Slot,
     },
@@ -4422,6 +4423,17 @@ impl Effect {
 /// record of what it found, one per binder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Slot(pub usize);
+
+/// The graveyard cards `Effect::FromGraveyardToBattlefield` puts onto
+/// the battlefield.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GraveyardCards {
+    /// The cards targeted in these target slots.
+    Targets(Vec<usize>),
+    /// The cards found in this slot, milled there and chosen from among
+    /// (CR 701.17c).
+    Found(Slot),
+}
 
 /// Where the cards an instruction moves were found: only those still
 /// there are its own, one moved since being a new object (CR 400.7).
@@ -7300,6 +7312,27 @@ impl<'a> Scope<'a> {
         })
     }
 
+    /// Whether a card chosen "from among" cards found is lowered as a
+    /// binder of its own and then moved `to`: into your hand from any of
+    /// them, onto the top of your library or the battlefield only from
+    /// cards milled (Lluwen's "from among the milled cards on top of your
+    /// library", Bind to Life's "from among them onto the battlefield",
+    /// one card).
+    fn chosen_to(&self, what: &Objects, to: &i::Zone) -> bool {
+        match to {
+            i::Zone::Hand(i::Player::You) => true,
+            // One card: which of several entered is no line's to say.
+            i::Zone::Battlefield if what.quant != Quant::One => false,
+            i::Zone::TopOfLibrary(i::Player::You) | i::Zone::Battlefield => {
+                matches!(what.filter.posts.as_slice(), [Post::FromAmong(among)]
+                    if matches!(among.quant, Quant::Bound(i) | Quant::Introduced(i)
+                        if matches!(self.found_milled(i.into()),
+                            Some(Ok(slot)) if self.in_graveyard.contains(&slot))))
+            }
+            _ => false,
+        }
+    }
+
     /// As `found`, a slot of milled cards too.
     fn found_milled(&self, i: u32) -> Option<Result<Slot, String>> {
         let i = i as usize;
@@ -8041,7 +8074,7 @@ impl<'a> Scope<'a> {
                 }
                 let slots = self.slots_of_word(spec?, least, most);
                 return Ok(vec![Effect::FromGraveyardToBattlefield {
-                    slots,
+                    from: GraveyardCards::Targets(slots),
                     tapped: *tapped,
                     into: self.new_slot(),
                 }]);
@@ -9038,7 +9071,9 @@ impl<'a> Scope<'a> {
                 under: None | Some(i::Player::You),
                 order: None,
             } if self.graveyard_binder(what).is_some() => Effect::FromGraveyardToBattlefield {
-                slots: vec![self.graveyard_binder(what).expect("a graveyard binder")?],
+                from: GraveyardCards::Targets(vec![self
+                    .graveyard_binder(what)
+                    .expect("a graveyard binder")?]),
                 tapped: *tapped,
                 into: self.new_slot(),
             },
@@ -9123,11 +9158,11 @@ impl<'a> Scope<'a> {
                 let up_to = matches!(what.quant, Quant::Target { up_to: true, .. });
                 let spec = graveyard_card(what).expect("a graveyard card")?;
                 Effect::FromGraveyardToBattlefield {
-                    slots: vec![self.slot(if up_to {
+                    from: GraveyardCards::Targets(vec![self.slot(if up_to {
                         TargetSpec::UpToOne(Box::new(spec))
                     } else {
                         spec
-                    })],
+                    })]),
                     tapped: *tapped,
                     into: self.new_slot(),
                 }
@@ -9996,15 +10031,16 @@ impl<'a> Scope<'a> {
             } if matches!(then.as_slice(), [i::Effect::Move {
                     what,
                     from: None,
-                    to: i::Zone::Hand(i::Player::You),
+                    to,
                     tapped: false,
                     transformed: false,
                     under: None,
                     order: None,
                 }] if what.quant == Quant::One
-                    && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)])) =>
+                    && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)])
+                    && self.chosen_to(what, to)) =>
             {
-                let [i::Effect::Move { what, .. }] = then.as_slice() else {
+                let [i::Effect::Move { what, to, .. }] = then.as_slice() else {
                     unreachable!("matched")
                 };
                 let chosen = i::Effect::Move {
@@ -10013,7 +10049,7 @@ impl<'a> Scope<'a> {
                         filter: i::Filter::default(),
                     },
                     from: None,
-                    to: i::Zone::Hand(i::Player::You),
+                    to: to.clone(),
                     tapped: false,
                     transformed: false,
                     under: None,
@@ -10035,13 +10071,14 @@ impl<'a> Scope<'a> {
             i::Effect::Move {
                 what,
                 from: None,
-                to: i::Zone::Hand(i::Player::You),
+                to,
                 tapped: false,
                 transformed: false,
                 under: None,
                 order: None,
             } if matches!(what.quant, Quant::One | Quant::UpTo(i::Amount::N(_)))
-                && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)]) =>
+                && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)])
+                && self.chosen_to(what, to) =>
             {
                 let chosen = i::Effect::Move {
                     what: Objects {
@@ -10049,7 +10086,7 @@ impl<'a> Scope<'a> {
                         filter: i::Filter::default(),
                     },
                     from: None,
-                    to: i::Zone::Hand(i::Player::You),
+                    to: to.clone(),
                     tapped: false,
                     transformed: false,
                     under: None,
@@ -10990,10 +11027,28 @@ impl<'a> Scope<'a> {
                         return Err("cards in exile moved as found cards".into());
                     }
                 }
-                // Of milled cards, only a hand is a destination a
+                // Of milled cards, a hand, the top of their owner's
+                // library and the battlefield are the destinations a
                 // graveyard's card is moved to yet.
-                if from == FoundIn::Graveyard && !matches!((to, order), (i::Zone::Hand(_), None)) {
-                    return Err(format!("{} of milled cards", node()));
+                if from == FoundIn::Graveyard {
+                    match (to, order) {
+                        (i::Zone::Hand(_), None)
+                        | (
+                            i::Zone::OwnersLibraryTop | i::Zone::TopOfLibrary(i::Player::You),
+                            None,
+                        ) => {}
+                        (i::Zone::Battlefield, None) => {
+                            let Cards::Bound(slot) = cards else {
+                                unreachable!("milled cards are found bound")
+                            };
+                            return Ok(vec![Effect::FromGraveyardToBattlefield {
+                                from: GraveyardCards::Found(slot),
+                                tapped: *tapped,
+                                into: self.new_slot(),
+                            }]);
+                        }
+                        _ => return Err(format!("{} of milled cards", node())),
+                    }
                 }
                 if *tapped && *to != i::Zone::Battlefield {
                     return Err(node());

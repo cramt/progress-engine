@@ -645,21 +645,29 @@ impl Game {
                 // there. Bound as it starts, then one card at a time, as
                 // Replenish's are: they leave together, announced before
                 // the first enters (CR 603.2c, 603.10a).
-                Effect::FromGraveyardToBattlefield {
-                    slots,
-                    tapped,
-                    into,
-                } => {
+                Effect::FromGraveyardToBattlefield { from, tapped, into } => {
                     const NODE: &str = "FromGraveyardToBattlefield";
                     if !at.found.contains_key(&into) {
+                        let named: Vec<CardId> = match from {
+                            // An empty "up to" slot is no card (CR 115.6).
+                            lower::GraveyardCards::Targets(slots) => slots
+                                .iter()
+                                .filter_map(|s| match at.targets[*s] {
+                                    Some(Target::Card(c)) => Some(c),
+                                    _ => None,
+                                })
+                                .collect(),
+                            // Those of them still in a graveyard, each
+                            // another object once it has left (CR 400.7).
+                            lower::GraveyardCards::Found(slot) => {
+                                self.still_found(&at, Cards::Bound(slot), lower::FoundIn::Graveyard)
+                            }
+                        };
                         let mut cards = Vec::new();
-                        for s in slots {
-                            // An empty "up to" slot is no card (CR 115.6),
-                            // and a target that has left its graveyard is
-                            // illegal and isn't moved (CR 608.2b).
-                            let Some(Target::Card(c)) = at.targets[s] else {
-                                continue;
-                            };
+                        for c in named {
+                            // A target that has left its graveyard is
+                            // illegal and isn't moved (CR 608.2b); a card
+                            // found there was left out above.
                             if !self.player(self.owner(c)).graveyard.contains(&c) {
                                 continue;
                             }
@@ -3601,6 +3609,11 @@ impl Game {
                 } => {
                     let mut cards: Vector<CardId> =
                         self.still_found(&at, cards, from).into_iter().collect();
+                    // Lowering puts milled cards only on top, chosen.
+                    assert!(
+                        from != lower::FoundIn::Graveyard,
+                        "cards milled put into a library in a random order"
+                    );
                     self.rng.shuffle(&mut cards);
                     let cards: Vec<CardId> = cards.into_iter().collect();
                     self.put_in_library(&cards, top);
@@ -3612,6 +3625,33 @@ impl Game {
                     order: lower::Arranged::Chosen,
                 } => {
                     let cards = self.still_found(&at, cards, from);
+                    // Lluwen's "put a creature or land card from among the
+                    // milled cards on top of your library": it leaves the
+                    // graveyard it was milled into (CR 701.17c) for its
+                    // owner's library (CR 400.3). Several would be arranged
+                    // (CR 401.4) while out of the graveyard, which the
+                    // game doesn't hold them in.
+                    if from == lower::FoundIn::Graveyard {
+                        if cards.len() > 1 {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("a card")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "ToLibrary of several milled cards",
+                                    "puts several milled cards into a library in an order \
+                                     chosen, which the game can't ask yet",
+                                ),
+                            });
+                            return;
+                        }
+                        for c in &cards {
+                            let owner = self.owner(*c);
+                            let left = self.players[owner.0 as usize].graveyard.take_card(*c);
+                            self.left_graveyard(owner, left);
+                        }
+                    }
                     match cards.len() {
                         0 => {}
                         1 => self.put_in_library(&cards, top),

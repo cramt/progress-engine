@@ -193,6 +193,14 @@ fn invented(name: &str) -> Option<CardText> {
         "Test Silvan Rally" => ("Sorcery", "{0}", "Mill four cards, then put up to two land cards from among them into your hand.", vec![Color::Green], None),
         "Test Their Milled" => ("Sorcery", "{0}", "Target player mills three cards. You may put a land card from among them into your hand.", vec![Color::Black], None),
         "Test Milled Exile" => ("Sorcery", "{0}", "Mill a card, then exile that card.", vec![Color::Black], None),
+        // Bind to Life's spell as a sorcery for nothing.
+        "Test Milled Bind" => ("Sorcery", "{0}", "Mill seven cards. Then put a creature card from among them onto the battlefield.", vec![Color::Green], None),
+        // Several milled cards chosen for the top of a library.
+        "Test Milled Restack Two" => ("Sorcery", "{0}", "Mill four cards, then put up to two land cards from among them on top of your library.", vec![Color::Green], None),
+        // Several milled cards put onto the battlefield.
+        "Test Milled Bind Two" => ("Sorcery", "{0}", "Mill four cards. Then put up to two creature cards from among them onto the battlefield.", vec![Color::Green], None),
+        // The same choice of cards looked at, not milled.
+        "Test Looked Bind" => ("Sorcery", "{0}", "Look at the top three cards of your library. Put a creature card from among them onto the battlefield.", vec![Color::Green], None),
         "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
         // Craterhoof Behemoth's enters trigger as a sorcery for nothing.
         "Test Hoof Call" => (
@@ -45023,4 +45031,181 @@ fn a_card_that_must_be_chosen_among_hidden_cards_is_refused() {
         ),
         other => panic!("{other:?}"),
     }
+}
+
+/// Lluwen cast and its enters trigger resolved: the four cards milled
+/// offered to choose from, up to one, with the library they came from.
+fn lluwen_milled() -> (Game, Vec<CardId>, usize) {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Lightning Bolt", 20),
+            ("Lluwen, Imperfect Naturalist", 10),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 2), ("Lluwen, Imperfect Naturalist", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Lluwen, Imperfect Naturalist", None);
+    resolve(&mut game);
+    let library = game.player(ME).library().len();
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (4, 1));
+    assert_eq!(game.player(ME).library().len(), library - 4);
+    (game, cards, library)
+}
+
+/// CR 701.17c, 400.3: Lluwen's "mill four cards, then you may put a
+/// creature or land card from among the milled cards on top of your
+/// library." puts the land chosen from the graveyard on top of its
+/// owner's library, and a Lightning Bolt is neither.
+#[test]
+fn lluwen_puts_a_milled_land_on_top_of_the_library() {
+    let (mut game, cards, library) = lluwen_milled();
+    let of = |name: &str| {
+        cards
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == name))
+    };
+    let forest = of("Forest").expect("a Forest among the four");
+    let bolt = of("Lightning Bolt").expect("a Lightning Bolt among the four");
+    assert!(matches!(
+        game.step(Answer::Finds(vec![Found::Card(bolt)])),
+        Err(Rejected::Illegal(_))
+    ));
+    step(&mut game, Answer::Finds(vec![Found::Card(forest)]));
+    let player = game.player(ME);
+    assert_eq!(player.library().len(), library - 3);
+    assert_eq!(player.library().front(), Some(&forest));
+    assert!(!player.graveyard().contains(&forest));
+    for c in cards.iter().filter(|c| **c != forest) {
+        assert!(player.graveyard().contains(c), "the other three stay");
+    }
+}
+
+/// None chosen is the "may" declined: the four stay milled.
+#[test]
+fn lluwen_declined_leaves_the_milled_cards() {
+    let (mut game, cards, library) = lluwen_milled();
+    step(&mut game, Answer::Finds(vec![]));
+    assert_eq!(game.player(ME).library().len(), library - 4);
+    for c in &cards {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
+}
+
+/// "Test Milled Bind" cast: the seven cards milled offered.
+fn milled_bind(deck: &[(&str, usize)]) -> (Game, Vec<CardId>, u32) {
+    let mut game = deal(deck, &[("Island", 60)], &[("Test Milled Bind", 1)]);
+    cast(&mut game, "Test Milled Bind", None);
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    (game, cards, up_to)
+}
+
+/// CR 701.17c, 110.2a: Bind to Life's "Mill seven cards. Then put a
+/// creature card from among them onto the battlefield." puts the
+/// creature chosen from the graveyard onto the battlefield under its
+/// caster's control. With no "may", a creature among them must be
+/// chosen (CR 609.3), and a land can't be.
+#[test]
+fn bind_to_life_puts_a_milled_creature_onto_the_battlefield() {
+    let (mut game, cards, up_to) = milled_bind(&[
+        ("Forest", 30),
+        ("Grizzly Bears", 20),
+        ("Test Milled Bind", 10),
+    ]);
+    assert_eq!((cards.len(), up_to), (7, 1));
+    let of = |name: &str| {
+        cards
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == name))
+    };
+    let bears = of("Grizzly Bears").expect("a Grizzly Bears among the seven");
+    let forest = of("Forest").expect("a Forest among the seven");
+    assert!(matches!(
+        game.step(Answer::Finds(vec![Found::Card(forest)])),
+        Err(Rejected::Illegal(_))
+    ));
+    assert!(matches!(
+        game.step(Answer::Finds(vec![])),
+        Err(Rejected::Illegal(_))
+    ));
+    step(&mut game, Answer::Finds(vec![Found::Card(bears)]));
+    let on = creature(&game, "Grizzly Bears").expect("on the battlefield");
+    assert_eq!(game.permanents()[&on].card, bears);
+    assert_eq!(game.characteristics()[&on].controller, ME);
+    assert!(!game.player(ME).graveyard().contains(&bears));
+    for c in cards.iter().filter(|c| **c != bears) {
+        assert!(
+            game.player(ME).graveyard().contains(c),
+            "the other six stay"
+        );
+    }
+}
+
+/// With no creature among them, none is chosen and nothing enters.
+#[test]
+fn bind_to_life_with_no_milled_creature_puts_nothing_onto_the_battlefield() {
+    let (mut game, cards, _) = milled_bind(&[("Forest", 50), ("Test Milled Bind", 10)]);
+    step(&mut game, Answer::Finds(vec![]));
+    assert!(game.permanents().is_empty());
+    for c in &cards {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
+}
+
+/// Only cards milled are chosen among this way onto the battlefield:
+/// cards looked at in a library read as before.
+#[test]
+fn a_card_chosen_from_among_cards_looked_at_onto_the_battlefield_reads_as_before() {
+    let (refused, _) = Game::reads(&card("Test Looked Bind"));
+    let r = refused.expect("refused");
+    assert_eq!(r.node, "Effect::Move", "{r:?}");
+}
+
+/// Two milled cards put on top of a library would be arranged (CR
+/// 401.4) out of the graveyard, which the game doesn't hold them in:
+/// refused by name as it resolves, one alone put there.
+#[test]
+fn several_milled_cards_put_on_top_of_a_library_are_refused() {
+    let mut game = deal(
+        &[("Forest", 50), ("Test Milled Restack Two", 10)],
+        &[("Island", 60)],
+        &[("Test Milled Restack Two", 1)],
+    );
+    cast(&mut game, "Test Milled Restack Two", None);
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (4, 2));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Finds(vec![
+        Found::Card(cards[0]),
+        Found::Card(cards[1]),
+    ])) else {
+        panic!("refused")
+    };
+    assert_eq!(
+        refusal.node, "ToLibrary of several milled cards",
+        "{refusal:?}"
+    );
+}
+
+/// Of milled cards, only one is put onto the battlefield this way: two
+/// read as before, refused by name.
+#[test]
+fn several_milled_cards_put_onto_the_battlefield_are_refused() {
+    let (refused, _) = Game::reads(&card("Test Milled Bind Two"));
+    let r = refused.expect("refused");
+    assert_eq!(r.node, "Effect::Move", "{r:?}");
 }

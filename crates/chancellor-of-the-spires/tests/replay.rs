@@ -606,6 +606,34 @@ fn cards(name: &str) -> Option<CardText> {
             "Mill four cards, then you may return a permanent card from among them to your hand.",
             &[Color::Green],
         )),
+        // Bind to Life's text for four cards, for nothing.
+        "Test Bind" => Some(face(
+            "Test Bind",
+            "Sorcery",
+            "{0}",
+            "Mill four cards. Then put a creature card from among them onto the battlefield.",
+            &[Color::Green],
+        )),
+        // Golgari Grave-Troll's count, which the engine refuses from a
+        // graveyard.
+        "Test Grave Troll" => Some(CardText {
+            pt: Some(pt(0, 0)),
+            ..face(
+                "Test Grave Troll",
+                "Creature — Troll",
+                "{4}{G}",
+                "This creature enters with a +1/+1 counter on it for each creature card in your graveyard.",
+                &[Color::Green],
+            )
+        }),
+        // The same with a "may".
+        "Test Mole" => Some(face(
+            "Test Mole",
+            "Sorcery",
+            "{0}",
+            "Mill four cards. You may put a creature card from among them onto the battlefield.",
+            &[Color::Green],
+        )),
         // Relentless Assault for no mana.
         "Test Fury" => Some(face(
             "Test Fury",
@@ -16443,4 +16471,128 @@ fn more_milled_cards_named_than_offered_diverges() {
         "{:?}",
         r.end
     );
+}
+
+/// A Bind's four cards milled, `milled`, and then the lines `after`.
+fn bound(milled: &str, after: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        alice casts [Test Bind].
+        alice mills {milled}.
+        {after}
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    r
+}
+
+/// Magic Online names no card put onto the battlefield from among milled
+/// cards: the one creature among them is put there, as "put a creature
+/// card", no "may", says (CR 609.3).
+#[test]
+fn the_one_milled_creature_is_put_onto_the_battlefield() {
+    let r = bound("[Forest], [Grizzly Bears], [Test Trick], and [Island]", "");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        named_in(&game, game.player(ALICE).graveyard(), "Grizzly Bears"),
+        0
+    );
+    assert!(game.permanents().values().any(|perm| game
+        .card(perm.card)
+        .is_some_and(|t| t.name == "Grizzly Bears")));
+}
+
+/// Of two creatures milled, the one a later line shows acting is tried
+/// first: Raging Goblin attacking that turn.
+#[test]
+fn the_milled_creature_a_later_line_shows_is_tried_first() {
+    let r = bound(
+        "[Grizzly Bears], [Raging Goblin], [Forest], and [Island]",
+        "bob is being attacked by [Raging Goblin]",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        !r.trace.iter().any(|t| t.did.starts_with("chose again")),
+        "{:?}",
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    let graveyard = game.player(ALICE).graveyard();
+    assert_eq!(named_in(&game, graveyard, "Raging Goblin"), 0);
+    assert_eq!(named_in(&game, graveyard, "Grizzly Bears"), 1);
+}
+
+/// The name a line shows first is only tried first: Llanowar Elves cast
+/// from the hand after leaves Raging Goblin's attack unexplained, and the
+/// replay goes back and puts the Goblin there instead.
+#[test]
+fn a_milled_creature_put_that_a_later_line_contradicts_is_gone_back_to() {
+    let r = bound(
+        "[Llanowar Elves], [Raging Goblin], [Forest], and [Island]",
+        "alice casts [Llanowar Elves].
+        bob is being attacked by [Raging Goblin]",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace.iter().any(|t| t.did
+            == "chose again: put Raging Goblin onto the battlefield from among the cards in a graveyard"),
+        "{:?}",
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    let graveyard = game.player(ALICE).graveyard();
+    assert_eq!(named_in(&game, graveyard, "Raging Goblin"), 0);
+    assert_eq!(named_in(&game, graveyard, "Llanowar Elves"), 1);
+}
+
+/// A creature milled whose put the engine refuses, one counting the
+/// graveyard it leaves, may be the one put: the replay stops there by
+/// name, never only trying the others.
+#[test]
+fn a_milled_creature_whose_put_is_refused_stops_the_replay() {
+    let r = bound(
+        "[Grizzly Bears], [Test Grave Troll], [Forest], and [Island]",
+        "",
+    );
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Refused { card, .. }, .. }
+            if card == "Test Grave Troll"),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A "may" put onto the battlefield from among milled cards: its line,
+/// "chooses to use", and the card the log names after the mill are read,
+/// not guessed past.
+#[test]
+fn a_milled_creature_the_log_names_is_the_one_put() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice casts [Test Mole].
+        alice mills [Raging Goblin], [Grizzly Bears], [Forest], and [Island].
+        alice chooses to use [Test Mole]'s ability.
+        alice chooses Grizzly Bears with Test Mole's ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let graveyard = game.player(ALICE).graveyard();
+    assert_eq!(named_in(&game, graveyard, "Grizzly Bears"), 0);
+    assert_eq!(named_in(&game, graveyard, "Raging Goblin"), 1);
 }

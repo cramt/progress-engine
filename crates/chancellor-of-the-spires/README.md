@@ -1403,7 +1403,7 @@ matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-26 368 of the 500 replay to
-the end and 88.22% of their lines are followed** (27,931 of 31,659), 3
+the end and 88.26% of their lines are followed** (27,941 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 416 games have no card the engine refuses before any game (from 21). The
@@ -4507,6 +4507,26 @@ replay stops at the choice unlogged. **That ran 2 more cards, 2,156 of
 Bird and Thranduil, Sindarin Liege. The milestone is unchanged; the
 full replay goes 537 games to the end (from 536), 185,757 lines (from
 185,701).
+
+Then milled cards put on top of a library and onto the battlefield:
+Lluwen's "mill four cards, then you may put a creature or land card from
+among the milled cards on top of your library." takes the card chosen out
+of the graveyard to the top of its owner's library (CR 701.17c, 400.3),
+and Bind to Life's "Mill seven cards. Then put a creature card from among
+them onto the battlefield." puts the creature chosen, one if one matches
+(CR 609.3), onto the battlefield under its controller's control (CR
+110.2a), as a reanimation's card is. Several milled cards put on a
+library, or more than one put onto the battlefield, are refused by name.
+Magic Online names no card put onto the battlefield that way, so the
+replay tries each name among the cards that match, those a later line
+shows first, and goes back to the others when a line can't be followed;
+a name whose put the engine refuses stops the replay there by name.
+**That ran 2 more cards, and with Insight's commits since, which ran
+Beckett Mariner, 2,159 of 3,825 (56.4%) and 1,860 whole (48.6%)**:
+Lluwen, Imperfect Naturalist and Vastlands Scavenger. The milestone
+follows 27,941 lines (from 27,931): game 961300876 goes past Bind to Life
+to Through the Breach. The full replay follows 185,769 lines (from
+185,757), and 185,851 of 586,299 with Insight's commits.
 
 ## Speed
 
