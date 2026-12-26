@@ -1745,6 +1745,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // A Good Day to Die's text for nothing.
+        "Test Good Day" => (
+            "Instant",
+            "{0}",
+            "Target creature gets +2/+0 until end of turn. When that creature dies this turn, you draw a card.",
+            vec![],
+            None,
+        ),
         // A creature the engine can't run, by a replacement it doesn't
         // have (Doubling Season's), with nothing that acts from a
         // graveyard.
@@ -42746,6 +42754,121 @@ fn a_card_leaving_a_graveyard_for_the_battlefield_doesnt_see_itself_leave() {
         resolve(&mut game);
     }
     assert_eq!(game.player(ME).life(), 21, "the first saw the second leave");
+}
+
+fn memnites(game: &Game) -> Vec<chancellor_of_the_spires::model::ObjectId> {
+    game.permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Memnite"))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+fn good_day_game() -> Game {
+    deal(
+        &[
+            ("Mountain", 20),
+            ("Memnite", 10),
+            ("Test Good Day", 10),
+            ("Lightning Bolt", 20),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 2),
+            ("Memnite", 2),
+            ("Test Good Day", 1),
+            ("Lightning Bolt", 2),
+        ],
+    )
+}
+
+fn bolt(game: &mut Game, at: chancellor_of_the_spires::model::ObjectId) {
+    cast(game, "Lightning Bolt", Some(vec![Target::Object(at)]));
+    resolve(game);
+    while !game.stack().is_empty() {
+        resolve(game);
+    }
+}
+
+/// CR 603.7a, 700.4: A Good Day to Die's "When that creature dies this
+/// turn, you draw a card": the Memnite it pumped bolted that turn draws.
+#[test]
+fn a_creature_that_dies_this_turn_triggers_the_delayed_draw() {
+    let mut game = good_day_game();
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = memnites(&game)[0];
+    cast(
+        &mut game,
+        "Test Good Day",
+        Some(vec![Target::Object(memnite)]),
+    );
+    resolve(&mut game);
+    play(&mut game, "Mountain");
+    let hand = game.player(ME).hand().len();
+    bolt(&mut game, memnite);
+    assert!(memnites(&game).is_empty(), "bolted");
+    assert_eq!(
+        game.player(ME).hand().len(),
+        hand,
+        "the Bolt, then the draw"
+    );
+}
+
+/// The delayed trigger waits for that creature only, and this turn only
+/// (CR 603.7b): another Memnite dying draws nothing, nor does the pumped
+/// one dying the next turn.
+#[test]
+fn another_creature_dying_or_that_one_a_turn_later_draws_nothing() {
+    let mut game = good_day_game();
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let [pumped, other] = memnites(&game)[..] else {
+        panic!("two Memnites")
+    };
+    cast(
+        &mut game,
+        "Test Good Day",
+        Some(vec![Target::Object(pumped)]),
+    );
+    resolve(&mut game);
+    play(&mut game, "Mountain");
+    let hand = game.player(ME).hand().len();
+    bolt(&mut game, other);
+    assert_eq!(memnites(&game), vec![pumped]);
+    assert_eq!(
+        game.player(ME).hand().len() + 1,
+        hand,
+        "no draw for another"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let hand = game.player(ME).hand().len();
+    bolt(&mut game, pumped);
+    assert!(memnites(&game).is_empty(), "bolted");
+    assert_eq!(
+        game.player(ME).hand().len() + 1,
+        hand,
+        "no draw a turn later"
+    );
+}
+
+/// A spell's delayed trigger is a spell's: attached to nothing, so its
+/// "enchanted creature" is refused by name.
+#[test]
+fn a_spells_delayed_death_trigger_naming_what_it_enchants_is_refused() {
+    let c = CardText {
+        oracle: Oracle::OneFace(
+            "Target creature gets +2/+0 until end of turn. When that creature dies this turn, enchanted creature gets +1/+1 until end of turn.".into(),
+        ),
+        ..card("Test Bleed")
+    };
+    assert_eq!(
+        Game::reads(&c).0.map(|u| u.node).as_deref(),
+        Some("what a spell is attached to")
+    );
 }
 
 /// A card the engine can't run, milled into a graveyard, can be returned

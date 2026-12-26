@@ -3841,6 +3841,17 @@ pub enum Effect {
         on: On,
         effects: Vec<Effect>,
     },
+    /// A Good Day to Die's "When that creature dies this turn, you draw a
+    /// card": a delayed triggered ability created as this resolves (CR
+    /// 603.7a), waiting for the object `of` names to be put into a
+    /// graveyard from the battlefield (CR 700.4) this turn, a duration
+    /// that object meets at most once (CR 603.7b, 400.7). Its
+    /// instructions name nothing of this one's, and its controller is
+    /// this one's (CR 603.7d).
+    WhenDiesThisTurn {
+        of: Obj,
+        effects: Vec<Effect>,
+    },
     /// Earthbend's "return it to the battlefield tapped under your
     /// control": the card the delayed trigger's object became where it
     /// went, if it is still that object there (CR 603.6c, 400.7), entering
@@ -9898,6 +9909,47 @@ impl<'a> Scope<'a> {
                     return Err("a death replaced by exiling another object".into());
                 }
                 Effect::ExileIfDiesThisTurn(self.obj(dies)?)
+            }
+            // A Good Day to Die's "When that creature dies this turn, you
+            // draw a card": its instructions read apart from this one's,
+            // which they name nothing of.
+            i::Effect::During {
+                dur: i::Duration::ThisTurn,
+                then,
+            } if matches!(
+                then.as_slice(),
+                [i::Effect::DelayedWhen {
+                    event: i::Event::Dies(_),
+                    ..
+                }]
+            ) =>
+            {
+                let [i::Effect::DelayedWhen {
+                    event: i::Event::Dies(dies),
+                    then,
+                }] = then.as_slice()
+                else {
+                    unreachable!("matched in the guard")
+                };
+                // "That creature": the object named again as a creature,
+                // and nothing more.
+                if !matches!(dies.quant, Quant::Bound(_) | Quant::Introduced(_))
+                    || dies.filter.kind.is_some()
+                    || !dies.filter.posts.is_empty()
+                    || dies.filter.or.is_some()
+                    || dies.filter.alts != [vec![Adj::Type("creature".into())]]
+                {
+                    return Err("a death this turn of other than that one creature".into());
+                }
+                let of = self.obj(dies)?;
+                let mut inner = Scope::new(&[]);
+                // A spell's delayed trigger is attached to nothing either.
+                inner.spell = self.spell;
+                let effects = inner.effects(then)?;
+                if !inner.program.targets.is_empty() {
+                    return Err("a delayed trigger on a death with a target".into());
+                }
+                Effect::WhenDiesThisTurn { of, effects }
             }
             // "…, where X is the number of Goblins on the battlefield".
             i::Effect::Where { then, x } => {

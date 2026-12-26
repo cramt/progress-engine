@@ -4313,6 +4313,17 @@ its lines** (27,931, from 27,897): game 962192240 replays to the end. The
 full replay goes 534 games to the end (from 533), 184,284 lines (from
 184,249).
 
+Then a delayed trigger on one creature dying this turn: A Good Day to
+Die's "Target creature gets +2/+0 until end of turn. When that creature
+dies this turn, you draw a card." waits, once created (CR 603.7a), for
+that permanent to be put into a graveyard from the battlefield (CR 700.4)
+during the turn it was made in, looking back at it (CR 603.10a). Its
+instructions are read apart from the spell's and name nothing of it; one
+with a target (Fatal Fissure's earthbend) is still refused. **That ran 3
+more cards, 2,078 of 3,825 (54.3%), 1,776 of them whole (46.4%)**: A Good
+Day to Die, Grim Javelineer and Scarblade's Malice. The replay is
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

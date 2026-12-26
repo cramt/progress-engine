@@ -1404,6 +1404,10 @@ enum Waits {
         object: ObjectId,
         went: Option<Went>,
     },
+    /// "When that creature dies this turn" (CR 603.7b): this permanent
+    /// put into a graveyard from the battlefield (CR 700.4) during the
+    /// turn it was created in, looking back at it (CR 603.10a).
+    DiesThisTurn { object: ObjectId, created: u32 },
 }
 
 /// The card a permanent became in the zone it left the battlefield for,

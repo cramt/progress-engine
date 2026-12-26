@@ -2723,6 +2723,29 @@ impl Game {
                         });
                     }
                 }
+                // CR 603.7a, 608.2b: one for the object, if it is still
+                // the one named (a target gone makes none).
+                Effect::WhenDiesThisTurn { of, effects } => {
+                    if let Some(object) = self.object(&at, of) {
+                        self.delayed.push_back(Delayed {
+                            source: at.what.card(),
+                            controller: p,
+                            waits: Waits::DiesThisTurn {
+                                object,
+                                created: self.turn,
+                            },
+                            program: Program {
+                                targets: Vec::new(),
+                                effects,
+                            },
+                            objects: OrdMap::new(),
+                            found: OrdMap::new(),
+                            exiled: OrdMap::new(),
+                            object: at.object,
+                            fired: false,
+                        });
+                    }
+                }
                 Effect::ReturnWhatLeftTapped => {
                     let Instructions::Triggered(_, TriggerOf::Delayed(k)) = at.what else {
                         unreachable!("only a delayed trigger's instructions hold it")

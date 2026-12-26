@@ -1753,6 +1753,33 @@ impl Game {
                 }
             }
         }
+        // CR 700.4, 603.10a: "when that creature dies this turn", of the
+        // permanent put into a graveyard from the battlefield, which is
+        // what dying is, whatever it was by then.
+        if let Event::Left(id) = &event {
+            if self.died_as.contains_key(id) {
+                let turn = self.turn;
+                for (k, d) in self.delayed.iter_mut().enumerate() {
+                    let Waits::DiesThisTurn { object, created } = d.waits else {
+                        continue;
+                    };
+                    if !d.fired && object == *id && created == turn {
+                        d.fired = true;
+                        triggered.push(Pending {
+                            source: d.source,
+                            object: d.object,
+                            ability: TriggerOf::Delayed(k as u32),
+                            controller: d.controller,
+                            triggering: Some(*id),
+                            amount: None,
+                            player: None,
+                            ordered: false,
+                            exiled: None,
+                        });
+                    }
+                }
+            }
+        }
         for t in triggered {
             if self.keeps_once_each_turn(&t) {
                 self.pending.push_back(t);
