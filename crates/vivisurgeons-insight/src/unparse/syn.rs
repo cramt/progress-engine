@@ -2294,6 +2294,13 @@ pub fn subject_said_once(o: &mut Out, again: Out, once: Out) {
     alt(o, vec![again, once]);
 }
 
+/// "it hasn't dealt damage yet", "they haven't dealt combat damage yet"
+/// (Ruric Thar): the verb agrees with a pronoun whose number the tree
+/// doesn't hold ([not-dealt-damage-yet]).
+pub fn hasnt_or_havent(o: &mut Out) {
+    any_of(o, &["hasn't", "haven't"]);
+}
+
 pub fn hasnt_cast(o: &mut Out) {
     any_of(o, &["haven't cast", "hasn't cast", "didn't cast"]);
 }

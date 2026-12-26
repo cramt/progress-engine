@@ -4264,6 +4264,29 @@ mod round_nine_b {
     }
 
     #[test]
+    fn hasnt_dealt_damage_yet_is_no_such_damage_this_game() {
+        let a = read(
+            "Creature — Beast",
+            "This creature has hexproof as long as it hasn't dealt damage yet.\nThis creature has trample as long as it hasn't dealt combat damage yet.",
+        );
+        let s = format!("{a:?}");
+        assert!(s.contains("Not(DidThisGame(DealsDamage(Objects"), "{s}");
+        assert!(
+            s.contains("Not(DidThisGame(DealsCombatDamage(Objects"),
+            "{s}"
+        );
+        // Near miss: being dealt damage is not dealing it.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Creature — Beast",
+            text: "This creature has hexproof as long as it hasn't been dealt damage yet.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        let s = format!("{:?}", l[0].parsed.as_ref().ok());
+        assert!(!s.contains("DidThisGame(DealsDamage"), "{s}");
+    }
+
+    #[test]
     fn a_prepared_creature_and_the_void_condition() {
         let a = read(
             "Creature — Human Wizard",

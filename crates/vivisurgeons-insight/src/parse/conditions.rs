@@ -966,6 +966,18 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 },
                 |p| { p.one_of(&["is attached to", "are attached to"])?; let to = objects(p)?; Some(Condition::AttachedTo { what: what.clone(), to }) },
                 |p| p.words("died this turn").map(|_| Condition::DidThisTurn(Box::new(Event::Dies(what.clone())))),
+                // "as long as it hasn't dealt damage yet" (Karakyk Guardian),
+                // "… they haven't dealt combat damage yet" (Ruric Thar): no
+                // such damage since it became this object, which is all of
+                // its game (CR 400.7) ([not-dealt-damage-yet]).
+                |p| {
+                    p.one_of(&["hasn't", "haven't"])?;
+                    p.word("dealt")?;
+                    let combat = p.attempt(|p| p.word("combat")).is_some();
+                    p.words("damage yet")?;
+                    let e = if combat { Event::DealsCombatDamage(what.clone()) } else { Event::DealsDamage(what.clone()) };
+                    Some(Condition::Not(Box::new(Condition::DidThisGame(Box::new(e)))))
+                },
                 // "if an Assassin crewed it this turn" (Adrestia): a crew
                 // event this turn, the crewer described as it was tapped
                 // ([crewed-it]).

@@ -16987,6 +16987,20 @@ fn not_condition(o: &mut Out, c: &Condition) {
                 o.w("begun an extra turn this game");
             }
         }
+        Condition::DidThisGame(e)
+            if matches!(&**e, Event::DealsDamage(_) | Event::DealsCombatDamage(_)) =>
+        {
+            let (Event::DealsDamage(what) | Event::DealsCombatDamage(what)) = &**e else {
+                unreachable!()
+            };
+            objects(o, what);
+            syn::hasnt_or_havent(o);
+            o.w("dealt");
+            if matches!(&**e, Event::DealsCombatDamage(_)) {
+                o.w("combat");
+            }
+            o.w("damage yet");
+        }
         Condition::DidThisTurn(e) => {
             if let Event::Casts { who, what } = &**e {
                 player(o, who);

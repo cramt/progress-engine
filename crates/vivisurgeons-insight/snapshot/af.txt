@@ -634,7 +634,7 @@ cost: {3}{R}{G}{W}
 > Flying, vigilance, trample
 > Palladia-Mors has hexproof as long as it hasn't dealt damage yet.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "hasn't" after: ~ has hexproof as long as it
+= Static([AsLongAs { order: Trailing, cond: Not(DidThisGame(DealsDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }))), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
 
 ## Pashalik Mons
 face: Pashalik Mons
