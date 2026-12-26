@@ -4258,15 +4258,34 @@ mod round_nine_b {
         let l = read_face_unresolved(&face, "Some Card");
         let s = format!("{:?}", l[0].parsed.as_ref().ok());
         assert!(!s.contains("Instead"), "{s}");
-        // Near miss: an "other" object after "also" would take the spell
-        // said in the condition for what it is other than (Moment of Glory).
-        let face = Face {
-            name: "Some Card",
-            type_line: "Sorcery",
-            text: "Put a +1/+1 counter on target creature you control. If this spell was cast from a graveyard, also put a +1/+1 counter on each other creature you control.",
+    }
+
+    #[test]
+    fn what_an_other_is_other_than_is_never_the_card() {
+        let tree = |type_line: &str, text: &str| {
+            let face = Face {
+                name: "Some Card",
+                type_line,
+                text,
+            };
+            format!(
+                "{:?}",
+                read_face(&face, "Some Card")[0].parsed.as_ref().ok()
+            )
         };
-        let l = read_face_unresolved(&face, "Some Card");
-        assert!(l[0].parsed.is_err(), "{:?}", l[0].parsed.as_ref().ok());
+        // Moment of Glory: other than the target, not "this spell".
+        let s = tree(
+            "Sorcery",
+            "Put a +1/+1 counter on target creature you control. If this spell was cast from a graveyard, also put a +1/+1 counter on each other creature you control.",
+        );
+        assert!(s.contains("OtherThan(Objects { quant: Bound(0)"), "{s}");
+        // Near miss: a reference that is no "other" still takes the spell
+        // its condition said last.
+        let s = tree(
+            "Sorcery",
+            "Put a +1/+1 counter on target creature you control. If this spell was cast from a graveyard, exile it.",
+        );
+        assert!(s.contains("Exile(Objects { quant: SelfRef"), "{s}");
     }
 
     #[test]

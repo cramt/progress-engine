@@ -2109,6 +2109,23 @@ fn resolve_one(
     let ld = &lds[li];
     let e = &ld.c.evs[ei];
     let get = |(l, i): (usize, usize)| &lds[l].c.evs[i];
+    // What an "other" is other than is never the card: an "other" that
+    // excludes the card itself stays `State::Other`, and an instant or
+    // sorcery is never the creature, card or permanent its "other"
+    // excludes ([other-than-named-before]). Moment of Glory's "If this
+    // spell was cast from a graveyard, also put a +1/+1 counter on each
+    // other creature you control" is other than the target, not the spell
+    // its condition said last ([other-never-the-card]).
+    let not_self = e.anc.last().is_some_and(|&p| {
+        ld.c.evs[p].obj.as_ref().is_some_and(|o| {
+            o.filter
+                .alts
+                .iter()
+                .flatten()
+                .any(|a| matches!(a, Adj::OtherThan(b) if **b == *r))
+        })
+    });
+    let self_at = if not_self { None } else { self_at };
     let mut cands: Vec<Target> = Vec::new();
     let mut note = String::new();
     // "create X tokens, where X is its power": X is worked out before the
@@ -2185,7 +2202,7 @@ fn resolve_one(
     };
     let fits = |t: &Target, x: &Ev| match t {
         Target::Intro(..) => compat(r, x),
-        Target::SelfCard => self_compat(r, type_line),
+        Target::SelfCard => !not_self && self_compat(r, type_line),
         Target::Linked(a, b) => compat(r, get((*a, *b))),
         _ => true,
     };
@@ -2804,7 +2821,7 @@ fn resolve_one(
                 for t in ts {
                     let ok = match t {
                         Target::Linked(l, i) => compat(r, &lds[*l].c.evs[*i]),
-                        Target::SelfCard => self_compat(r, type_line),
+                        Target::SelfCard => !not_self && self_compat(r, type_line),
                         _ => false,
                     };
                     if ok && !cands.contains(t) {
@@ -3677,6 +3694,24 @@ fn resolve_one(
         if cands.iter().any(copy) && cands.iter().any(|t| !copy(t)) {
             cands.retain(|t| !copy(t));
             note = "the spell copied: a copy off the stack ceases to exist".into();
+        }
+    }
+    // Nor a card off the battlefield, when what "other" is said of is no
+    // card: Dark Dabbling's "also regenerate each other creature you
+    // control" is other than line 0's target, not the card it drew.
+    if not_self {
+        let of_cards = e.anc.last().is_some_and(|&p| {
+            ld.c.evs[p]
+                .obj
+                .as_ref()
+                .is_some_and(|o| matches!(o.filter.kind, Some(Noun::Card | Noun::PermanentCard)))
+        });
+        let off = |t: &Target| match t {
+            Target::Intro(l, i) | Target::Linked(l, i) => card_off_battlefield(get((*l, *i))),
+            _ => false,
+        };
+        if !of_cards && cands.iter().any(|t| !off(t)) {
+            cands.retain(|t| !off(t));
         }
     }
     let class = match cands.len() {

@@ -186,8 +186,8 @@ type: Instant
 cost: {2}{B}
 > Regenerate target creature. Draw a card. (The next time the creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
 > Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, also regenerate each other creature you control.
-= Spell([Regenerate(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Draw { who: You, n: N(1) }])
-= BROKE at "." after: spell mastery — if there are two or more instant and/or sorcery cards in your graveyard , also regenerate each other creature you control
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Regenerate(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Draw { who: You, n: N(1) }]) }
+= Labelled { label: "spell mastery", ability: Spell([If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(2) }, then: [Regenerate(Objects { quant: Each, filter: Filter { alts: [[OtherThan(Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }]) }
 
 ## Devout Lightcaster
 face: Devout Lightcaster

@@ -1199,18 +1199,11 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             // counter on each other creature you control" (Moment of Glory):
             // "also" before an imperative says only that an effect came
             // before, as [also-deals]'s does ([also-imperative]). Not after
-            // a leading "instead", which replaces what came before. Not yet
-            // before an "other" object (Moment of Glory's "each other
-            // creature you control"): its referent would be the nearest
-            // that fits, the spell said in the condition, not the target.
-            let also = !lead && p.peek_word() == Some("also");
-            if also {
+            // a leading "instead", which replaces what came before.
+            if !lead && p.peek_word() == Some("also") {
                 p.bump();
             }
-            let mut then = clauses(p)?;
-            if also && says_other(&mut then) {
-                return None;
-            }
+            let then = clauses(p)?;
             let trail = p.attempt(|p| p.word("instead")).is_some();
             Some(vec![match (lead, trail) {
                 (false, false) => Effect::If { order: ClauseOrder::Leading, cond, then },
@@ -3354,28 +3347,6 @@ fn any_player_may(p: &mut P) -> Option<Player> {
         |p| p.words("other player").map(|_| Player::EachOtherPlayer),
     )?;
     (p.peek_word() == Some("may")).then_some(who)
-}
-
-/// Whether effects name an "other" object ("each other creature"), still
-/// `State::Other` or already other than something.
-fn says_other(es: &mut [Effect]) -> bool {
-    struct T(bool);
-    impl Visitor for T {
-        fn enter(&mut self, o: &mut Objects) -> bool {
-            self.0 |= o
-                .filter
-                .alts
-                .iter()
-                .flatten()
-                .any(|a| matches!(a, Adj::State(State::Other) | Adj::OtherThan(_)));
-            true
-        }
-    }
-    let mut t = T(false);
-    for e in es.iter_mut() {
-        e.walk(&mut t);
-    }
-    t.0
 }
 
 /// Whether effects name "that player" anywhere.
