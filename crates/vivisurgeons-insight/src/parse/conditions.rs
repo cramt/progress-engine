@@ -726,6 +726,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let not = not.unwrap_or(false);
             // "if you cycled two or more cards this turn".
             let cycled = p.one_of(&["cast", "cycled"])? == "cycled";
+            // "if you've cast both a creature spell and a noncreature spell
+            // this turn" (Eshki Dragonclaw): each cast this turn ([cast-both]).
+            if !cycled && !not {
+                if let Some((a, b)) = p.attempt(|p| {
+                    p.word("both")?;
+                    let a = objects(p)?;
+                    p.word("and")?;
+                    let b = objects(p)?;
+                    p.words("this turn")?;
+                    Some((a, b))
+                }) {
+                    let did = |what| Condition::DidThisTurn(Box::new(casts(who.clone(), what)));
+                    return Some(Condition::And(vec![did(a), did(b)]));
+                }
+            }
             let what = objects(p)?;
             p.words("this turn")?;
             let e = if cycled { Event::Cycles { who, what: Some(what) } } else { casts(who, what) };

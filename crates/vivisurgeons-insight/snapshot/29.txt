@@ -262,7 +262,7 @@ cost: {1}{G}{U}{R}
 > Vigilance, trample, ward {1}
 > At the beginning of combat on your turn, if you've cast both a creature spell and a noncreature spell this turn, draw a card and put two +1/+1 counters on Eshki Dragonclaw.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["1"]))])) }])
-= BROKE at "creature" after: at the beginning of combat on your turn , if you've cast both a
+= Triggered { trigger: InterveningIf(At(Combat(Yours)), And([DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } } }), DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } })])), effect: [Draw { who: You, n: N(1) }, PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Etherium Spinner
 face: Etherium Spinner

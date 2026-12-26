@@ -15683,6 +15683,28 @@ fn condition_said(o: &mut Out, c: &Condition) {
                     }
                 }
             }
+            // "you've cast both a creature spell and a noncreature spell this
+            // turn" ([cast-both]).
+            if let [Condition::DidThisTurn(a), Condition::DidThisTurn(b)] = &v[..] {
+                if let (Event::Casts { who, what: x }, Event::Casts { who: who2, what: y }) =
+                    (&**a, &**b)
+                {
+                    if who == who2 {
+                        if *who == Player::You {
+                            syn::you_have_cast(o);
+                        } else {
+                            player(o, who);
+                            syn::has_cast(o);
+                        }
+                        o.w("both");
+                        objects(o, x);
+                        o.w("and");
+                        objects(o, y);
+                        o.w("this turn");
+                        return;
+                    }
+                }
+            }
             // "a Pirate and a Vehicle attacked this combat" ([attacked-each]).
             if let [Condition::Attacked {
                 what: a,

@@ -17359,4 +17359,22 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn cast_both_is_each_cast_this_turn() {
+        // Eshki Dragonclaw, Fae Offering ([cast-both]).
+        let (a, ls) = trees(
+            "Enchantment",
+            "At the beginning of each end step, if you've cast both a creature spell and a noncreature spell this turn, draw a card.",
+        );
+        assert!(a.contains("And([DidThisTurn(Casts { who: You"), "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: "haven't cast both" is not "cast neither", so no `And`
+        // of the two casts.
+        let (_, ls) = trees(
+            "Enchantment",
+            "At the beginning of each end step, if you haven't cast both a creature spell and a noncreature spell this turn, draw a card.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }
