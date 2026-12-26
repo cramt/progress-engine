@@ -92,7 +92,7 @@ cost: {3}{R}{W}
 > Players can't cast spells during combat.
 > {R}: Target creature attacks this turn if able.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "." after: players can't cast spells during combat
+= Static([AsLongAs { order: Trailing, cond: DuringCombat, then: [PlayerRestrict { who: Each, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }] }])
 = Activated { cost: [Mana(Mana(["R"]))], effect: [Restrict { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: AttacksThisTurn, dur: Permanent }], limits: [] }
 
 ## Baxter, Fly in the Ointment

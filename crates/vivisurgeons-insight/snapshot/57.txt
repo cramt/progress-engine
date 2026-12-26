@@ -4,7 +4,7 @@ type: Instant
 cost: {1}{W}
 > Until end of turn, target player can't cast instant or sorcery spells, and that player can't activate abilities that aren't mana abilities.
 > Draw a card.
-= BROKE at "that" after: until end of turn , target player can't cast instant or sorcery spells , and that player can't activate abilities
+= Spell([During { dur: UntilEndOfTurn, then: [PlayerRestrict { who: Target, rule: CantCast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } }), dur: Permanent }, PlayerRestrict { who: That, rule: CantActivateAbilitiesExcept([Mana]), dur: Permanent }] }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Alchemist's Refuge

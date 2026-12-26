@@ -445,6 +445,13 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             let then = static_joined(p)?;
             Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::NotYourTurn, then }])
         },
+        // "During combat, players can't cast spells …" (Yuriko, Blade of the
+        // Mighty): while it's the combat phase ([during-combat-static]).
+        |p| {
+            p.words("during combat ,")?;
+            let then = static_joined(p)?;
+            Some(vec![Static::AsLongAs { order: ClauseOrder::Leading, cond: Condition::DuringCombat, then }])
+        },
         |p| {
             p.word("if")?;
             let cond = condition(p)?;
@@ -458,6 +465,12 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
             let then = static_joined(p)?;
             p.words("during your turn")?;
             Some(vec![Static::AsLongAs { order: ClauseOrder::Trailing, cond: Condition::ItsYourTurn, then }])
+        },
+        // "Players can't cast spells during combat" (Basandra).
+        |p| {
+            let then = static_joined(p)?;
+            p.words("during combat")?;
+            Some(vec![Static::AsLongAs { order: ClauseOrder::Trailing, cond: Condition::DuringCombat, then }])
         },
         |p| {
             let then = static_joined(p)?;
@@ -2824,6 +2837,24 @@ pub(super) fn player_rule_bare(p: &mut P) -> Option<PlayerRule> {
             (o.filter.alts.iter().all(|a| a.contains(&Adj::Type("land".into()))) && !o.filter.alts.is_empty()).then_some(PlayerRule::CantPlayLands(o))
         },
         |p| { p.words("activate abilities of")?; objects(p).map(PlayerRule::CantActivateAbilitiesOf) },
+        // "activate abilities that aren't mana abilities [or loyalty
+        // abilities]" ([cant-activate-except]).
+        |p| {
+            p.words("activate abilities that aren't")?;
+            let kind = |p: &mut P| {
+                let k = p.one_of(&["mana", "loyalty"])?;
+                p.word("abilities")?;
+                Some(if k == "mana" { AbilityKind::Mana } else { AbilityKind::Loyalty })
+            };
+            let mut v = vec![kind(p)?];
+            if let Some(k) = p.attempt(|p| {
+                p.word("or")?;
+                kind(p)
+            }) {
+                v.push(k);
+            }
+            Some(PlayerRule::CantActivateAbilitiesExcept(v))
+        },
         |p| {
             p.words("draw more than")?;
             let n = number(p)?;

@@ -3662,6 +3662,11 @@ pub enum PlayerRule {
     /// battlefield some other way ([cant-play-lands]).
     CantPlayLands(Objects),
     CantActivateAbilitiesOf(Objects),
+    /// "can't activate abilities that aren't mana abilities" (Yuriko, Blade
+    /// of the Mighty), "… aren't mana abilities or loyalty abilities"
+    /// (Overwhelming Splendor): any activated ability but one of these
+    /// kinds, of any object ([cant-activate-except]).
+    CantActivateAbilitiesExcept(Vec<AbilityKind>),
     /// "can't draw more than one card each turn".
     CantDrawMoreThanEachTurn(u32),
     /// "can't cast more than one noncreature spell each turn".

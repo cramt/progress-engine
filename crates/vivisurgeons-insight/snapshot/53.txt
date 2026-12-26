@@ -919,7 +919,7 @@ cost: {6}{W}{W}
 > Enchanted player can't activate abilities that aren't mana abilities or loyalty abilities.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
 = Static([Loses { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Enchanted)], or: None } }, lost: [All { other: false, of: Abilities }] }, BasePt { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(Enchanted)], or: None } }, pt: Pt { power: N(1), toughness: N(1), signed: false } }])
-= BROKE at "mana" after: enchanted player can't activate abilities that aren't
+= Static([PlayerRestrict { who: Enchanted, rules: [CantActivateAbilitiesExcept([Mana, Loyalty])] }])
 
 ## Pentavus
 face: Pentavus

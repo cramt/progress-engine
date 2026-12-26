@@ -8687,6 +8687,16 @@ fn player_rule(o: &mut Out, r: &PlayerRule) {
             o.w("activate abilities of");
             objects(o, x);
         }
+        PlayerRule::CantActivateAbilitiesExcept(v) => {
+            o.w("activate abilities that aren't");
+            for (i, k) in v.iter().enumerate() {
+                if i > 0 {
+                    o.w("or");
+                }
+                adj(o, &Adj::Ability(*k), None);
+                o.w("abilities");
+            }
+        }
         PlayerRule::CantDrawMoreThanEachTurn(n) => {
             o.w("draw more than");
             syn::number(o, *n);
@@ -18762,6 +18772,19 @@ fn static_other(o: &mut Out, s: &Static) {
             if *cond == Condition::NotYourTurn {
                 o.w("during turns other than yours,");
                 body(o);
+                return;
+            }
+            // [during-combat-static]
+            if *cond == Condition::DuringCombat {
+                let before = out(|o| {
+                    o.w("during combat,");
+                    body(o);
+                });
+                let after = out(|o| {
+                    body(o);
+                    o.w("during combat");
+                });
+                syn::position(o, before, after);
                 return;
             }
             // "During your end step, …" ([during-step-static]).

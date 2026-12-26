@@ -396,7 +396,7 @@ face: Hand to Hand
 type: Enchantment
 cost: {2}{R}
 > During combat, players can't cast instant spells or activate abilities that aren't mana abilities.
-= BROKE at "," after: during combat
+= Static([AsLongAs { order: Leading, cond: DuringCombat, then: [PlayerRestrict { who: Each, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")]], kind: Some(Spell), posts: [], or: None } }), CantActivateAbilitiesExcept([Mana])] }] }])
 
 ## Hangar Scrounger
 face: Hangar Scrounger

@@ -636,7 +636,7 @@ type: Legendary Creature — Cat Warrior
 cost: {1}{R}{G}{W}
 > Your opponents can't cast spells during combat.
 > Whenever a creature you control deals combat damage to a player, goad each creature that player controls. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)
-= BROKE at "." after: your opponents can't cast spells during combat
+= Static([AsLongAs { order: Trailing, cond: DuringCombat, then: [PlayerRestrict { who: EachOpponent, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })), effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } } }], limits: [] }
 
 ## Metamorphose
