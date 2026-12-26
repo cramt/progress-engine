@@ -720,9 +720,25 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
             .filter(|a| is_typed(a))
             .cloned()
             .collect();
+        // "blue or black noncreature permanent" (Display of Dominance): after
+        // a colour, the type it excludes is a word of the noun phrase too,
+        // shared by an alternative that is a colour alone
+        // ([colour-or-colour-non]).
+        let excluded: Vec<Adj> = if matches!(last.first(), Some(Adj::Color(_))) {
+            last.iter()
+                .skip_while(|a| matches!(a, Adj::Color(_)))
+                .take_while(|a| matches!(a, Adj::Non(_)))
+                .cloned()
+                .collect()
+        } else {
+            Vec::new()
+        };
         let n = groups.len();
         for g in groups.iter_mut().take(n - 1) {
             if !g.iter().any(is_typed) && !excludes_types(g) {
+                if colours(g.as_slice()) {
+                    g.extend(excluded.iter().cloned());
+                }
                 g.extend(shared.iter().cloned());
             }
         }

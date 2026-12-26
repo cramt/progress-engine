@@ -2793,6 +2793,20 @@ pub fn effects(p: &mut P) -> Option<Vec<Effect>> {
                 }
             }
         }
+        // "Then if this enchantment has no time counters on it, exile it.
+        // When you do, take an extra turn after this one" (Regenerations
+        // Restored): "you do" is the exile, which happens only if the
+        // condition held, so the reflexive trigger is the "if"'s too
+        // ([reflexive-in-if]).
+        if matches!(
+            s.first(),
+            Some(Effect::WhenYouDo(_) | Effect::WhenYouDoIf { .. })
+        ) {
+            if let Some(Effect::If { then, .. }) = v.last_mut() {
+                then.extend(s);
+                continue;
+            }
+        }
         let reflexive = matches!(
             v.last(),
             Some(Effect::WhenYouDo(_) | Effect::WhenYouDoIf { .. })

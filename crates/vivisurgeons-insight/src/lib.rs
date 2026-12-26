@@ -16891,3 +16891,82 @@ mod round_b138 {
         assert!(!c.contains("CountersRemoved"), "{c}");
     }
 }
+
+#[cfg(test)]
+mod round_b139 {
+    use super::*;
+
+    fn lines(name: &str, type_line: &str, text: &str) -> Vec<Line> {
+        let face = Face {
+            name,
+            type_line,
+            text,
+        };
+        read_face(&face, name)
+    }
+
+    fn trees(name: &str, type_line: &str, text: &str) -> String {
+        let ls = lines(name, type_line, text);
+        format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        )
+    }
+
+    fn round_trips(name: &str, type_line: &str, text: &str) {
+        for l in lines(name, type_line, text) {
+            assert!(matches!(l.round_trip(), Some(Ok(()))), "{name}: {}", l.text);
+        }
+    }
+
+    #[test]
+    fn a_colour_or_colour_non_type_excludes_the_type_from_both() {
+        // Display of Dominance ([colour-or-colour-non]).
+        let text = "Destroy target blue or black noncreature permanent.";
+        let a = trees("Some Card", "Instant", text);
+        assert!(
+            a.contains(
+                "alts: [[Color(Blue), Non(\"creature\")], [Color(Black), Non(\"creature\")]]"
+            ),
+            "{a}"
+        );
+        round_trips("Some Card", "Instant", text);
+        // Near miss: an alternative that is no colour alone keeps its words.
+        let b = trees(
+            "Some Card",
+            "Instant",
+            "Destroy target tapped or black noncreature permanent.",
+        );
+        assert!(
+            b.contains("alts: [[State(Tapped)], [Color(Black), Non(\"creature\")]]"),
+            "{b}"
+        );
+    }
+
+    #[test]
+    fn when_you_do_after_an_if_is_the_ifs() {
+        // Regenerations Restored, Lavabrink Floodgates, Blood Spatter
+        // Analysis, Ezio ([reflexive-in-if]).
+        let text = "At the beginning of your upkeep, draw a card. Then if this enchantment has no time counters on it, exile it. When you do, take an extra turn after this one.";
+        let a = trees("Some Card", "Enchantment", text);
+        assert!(
+            a.contains("then: [Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), WhenYouDo(["),
+            "{a}"
+        );
+        round_trips("Some Card", "Enchantment", text);
+        // Near miss: an effect after the "if" is what "you do" names, so
+        // the reflexive trigger stays outside the "if".
+        let b = trees(
+            "Some Card",
+            "Enchantment",
+            "At the beginning of your upkeep, draw a card. If you control an artifact, draw a card. Then exile this enchantment. When you do, take an extra turn after this one.",
+        );
+        assert!(b.contains("then: [Draw { who: You, n: N(1) }] }"), "{b}");
+        assert!(
+            b.contains("posts: [], or: None } }), WhenYouDo([ExtraTurn"),
+            "{b}"
+        );
+    }
+}

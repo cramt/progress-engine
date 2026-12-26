@@ -4100,6 +4100,31 @@ fn printed_groups(alts: &[Vec<Adj>]) -> Vec<Vec<Adj>> {
                 }
             }
         }
+        // "blue or black noncreature permanent": the excluded types after
+        // the last group's colours, given to each group of colours alone
+        // ([colour-or-colour-non]).
+        if matches!(last.first(), Some(Adj::Color(_))) {
+            let excluded: Vec<Adj> = last
+                .iter()
+                .skip_while(|a| matches!(a, Adj::Color(_)))
+                .take_while(|a| matches!(a, Adj::Non(_)))
+                .cloned()
+                .collect();
+            let colours_then = |x: &[Adj]| {
+                x.len() > excluded.len()
+                    && x.ends_with(&excluded)
+                    && x[..x.len() - excluded.len()]
+                        .iter()
+                        .all(|a| matches!(a, Adj::Color(_)))
+            };
+            if !excluded.is_empty() {
+                for x in g.iter_mut().take(n - 1) {
+                    if colours_then(x) {
+                        x.truncate(x.len() - excluded.len());
+                    }
+                }
+            }
+        }
         // "Beast, Camel, Horse, Elephant, and Wolf creature": the card types
         // after the last group's subtypes were given to each group of
         // subtypes alone.

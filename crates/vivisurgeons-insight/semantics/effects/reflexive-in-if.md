@@ -1,0 +1,7 @@
+# [reflexive-in-if]
+
+**Text:** "Then if this enchantment has no time counters on it, exile it. When you do, take an extra turn after this one." (Regenerations Restored), "Then sacrifice it if it has five or more bloodstain counters on it. When you do, …" (Blood Spatter Analysis), Lavabrink Floodgates, Ezio Auditore da Firenze ("you may pay … if that player has 10 or less life. When you do, …")
+
+**Tree:** the `WhenYouDo` (or `WhenYouDoIf`) is the last effect of the `If`'s `then`, after the action it names: `If { cond, then: [Exile(SelfRef), WhenYouDo([ExtraTurn { .. }])] }`, never a sibling after the `If`.
+
+**Status:** settled (b139): CR 603.12, a reflexive trigger is created by the resolving ability and "trigger[s] based on whether the trigger event or events occurred earlier during the resolution"; the "you do" is the action of the sentence before it, which happens only in the "if"'s branch, so the trigger is that branch's, as [reflexive-when-you-do]'s trigger after a `May` is the `May`'s sentence's. The guard: a sentence that opens on "When you do" right after a sentence whose last effect is an `If` (leading or trailing) joins that `If`'s `then`. A sentence between them ("If you control an artifact, draw a card. Then exile this enchantment. When you do, …") keeps the trigger outside: the exile is what "you do" names (near miss in `round_b139::when_you_do_after_an_if_is_the_ifs`, which fails when any earlier `If` takes it). Moved 4 trees, 0 abilities gained.
