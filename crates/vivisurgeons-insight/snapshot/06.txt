@@ -376,7 +376,7 @@ face: Elrond, Lord of Rivendell
 type: Legendary Creature — Elf Noble
 cost: {2}{U}
 > Whenever Elrond or another creature you control enters, scry 1. If this is the second time this ability has resolved this turn, the Ring tempts you.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Scry(N(1)), If { order: Leading, cond: NthResolution(2), then: [Designation("ring")] }], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Scry(N(1)), If { order: Leading, cond: NthResolution(2), then: [Designation { who: You, what: RingTempts }] }], limits: [] }
 
 ## Elvish Eulogist
 face: Elvish Eulogist

@@ -327,7 +327,7 @@ cost: {X}{R}{W}
 > Create X 2/2 red Human Knight creature tokens with trample and haste.
 > Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch.
 = Spell([Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Red], types: ["human", "knight", "creature"], keywords: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }])
-= Spell([During { dur: ThisTurn, then: [DelayedWhenever { event: DealsCombatDamageTo { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }, then: [Designation("monarch")] }] }])
+= Spell([During { dur: ThisTurn, then: [DelayedWhenever { event: DealsCombatDamageTo { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, to: Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }) }, then: [Designation { who: You, what: Monarch }] }] }])
 
 ## G'raha Tia, Scion Reborn
 face: G'raha Tia, Scion Reborn

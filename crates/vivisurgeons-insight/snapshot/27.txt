@@ -179,7 +179,7 @@ type: Enchantment
 cost: {2}{U}{U}
 > When this enchantment enters, you become the monarch.
 > At the beginning of your upkeep, choose up to one other target enchantment or artifact. If you're the monarch, you may create a token that's a copy of it. If you're not the monarch, you may have this enchantment become a copy of it, except it has this ability.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = BROKE at "monarch" after: at the beginning of your upkeep , choose up to one other target enchantment or artifact . if you're the monarch , you may create a token that's a copy of it . if you're not the
 
 ## Creeperhulk
@@ -1045,7 +1045,7 @@ face: The Black Breath
 type: Sorcery
 cost: {2}{B}
 > Creatures your opponents control get -1/-1 until end of turn. The Ring tempts you.
-= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }, Designation("ring")])
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(EachOpponent)], or: None } }, pt: Some(Pt { power: N(-1), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }, Designation { who: You, what: RingTempts }])
 
 ## The Grim Captain's Locker
 face: The Grim Captain's Locker

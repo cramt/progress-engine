@@ -88,7 +88,7 @@ type: Creature — Human Shaman Sorcerer
 cost: {3}{R}
 > When this creature enters, you take the initiative.
 > Crown of Madness — {1}{R}, Sacrifice an artifact or creature: Goad target creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 = Labelled { label: "crown of madness", ability: Activated { cost: [Mana(Mana(["1", "R"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [], or: None } })], effect: [ActionOn { who: You, name: "goad", what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
 
 ## Bloodfire Enforcers
@@ -214,7 +214,7 @@ cost: {3}
 > When a legendary creature you control enters, if there is no monarch, you become the monarch.
 > Equip {4}. This ability costs {3} less to activate if you're the monarch.
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: Some(CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
-= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), NoMonarch), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: InterveningIf(When(Enters { what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), NoMonarch), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = KeywordLimits { keyword: Keyword { name: "equip", param: Some(Cost([Mana(Mana(["4"]))])) }, limits: [CostChange { by: Mana(["3"]), less: true, per: None, cond: Some(IsMonarch(You)) }] }
 
 ## Darksteel Pendant

@@ -202,7 +202,7 @@ type: Creature — Human Soldier
 cost: {5}{W}
 > When this creature enters, you become the monarch.
 > At the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay {X}, where X is the number of cards in their hand. If they don't, they can't attack you this combat.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = Triggered { trigger: InterveningIf(At(Combat(EachOpponent)), IsMonarch(You)), effect: [May { who: That, then: [Where { then: [Pay { who: That, cost: [Mana(Mana(["X"]))] }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(That))], or: None } }) }] }, IfYouDont([PlayerRestrict { who: That, rule: CantAttack([Player(You)]), dur: ThisCombat }])], limits: [] }
 
 ## Chandler

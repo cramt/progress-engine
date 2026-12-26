@@ -328,7 +328,7 @@ face: Feast of Succession
 type: Sorcery
 cost: {4}{B}{B}
 > All creatures get -4/-4 until end of turn. You become the monarch.
-= Spell([Modify { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-4), toughness: N(-4), signed: true }), gains: [], dur: UntilEndOfTurn }, Designation("monarch")])
+= Spell([Modify { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-4), toughness: N(-4), signed: true }), gains: [], dur: UntilEndOfTurn }, Designation { who: You, what: Monarch }])
 
 ## Fertilid's Favor
 face: Fertilid's Favor

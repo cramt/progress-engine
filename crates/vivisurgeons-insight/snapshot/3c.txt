@@ -729,7 +729,7 @@ face: Palace Sentinels
 type: Creature — Human Soldier
 cost: {3}{W}
 > When this creature enters, you become the monarch.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 
 ## Polygraph Orb
 face: Polygraph Orb

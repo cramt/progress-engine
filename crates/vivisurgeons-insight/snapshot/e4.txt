@@ -514,7 +514,7 @@ face: Horses of the Bruinen
 type: Sorcery
 cost: {3}{U}{U}
 > Return up to two target creatures to their owners' hands. Scry 1. The Ring tempts you.
-= Spell([Move { what: Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Scry(N(1)), Designation("ring")])
+= Spell([Move { what: Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Scry(N(1)), Designation { who: You, what: RingTempts }])
 
 ## Hunt for Specimens
 face: Hunt for Specimens

@@ -391,7 +391,7 @@ cost: {4}{W}
 > Vigilance
 > When this creature enters, you take the initiative.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 
 ## Gruul Locket
 face: Gruul Locket

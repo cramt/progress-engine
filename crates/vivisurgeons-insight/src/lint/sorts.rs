@@ -504,7 +504,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::During { .. }
         | Effect::Prevent { .. }
         | Effect::BaseBecomes { .. }
-        | Effect::Designation(_)
+        | Effect::Designation { .. }
         | Effect::ItBecomes(_)
         | Effect::Delayed { .. }
         | Effect::AsYouUntap { .. }

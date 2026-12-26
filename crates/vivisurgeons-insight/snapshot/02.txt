@@ -366,7 +366,7 @@ type: Legendary Creature — Halfling Scout
 cost: {G}{W}
 > Whenever Frodo Baggins or another legendary creature you control enters, the Ring tempts you.
 > As long as Frodo Baggins is your Ring-bearer, it must be blocked if able.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 = BROKE at "," after: as long as ~ is your ring-bearer
 
 ## Fury Charm

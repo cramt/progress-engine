@@ -72,7 +72,7 @@ face: Birthday Escape
 type: Sorcery
 cost: {U}
 > Draw a card. The Ring tempts you.
-= Spell([Draw { who: You, n: N(1) }, Designation("ring")])
+= Spell([Draw { who: You, n: N(1) }, Designation { who: You, what: RingTempts }])
 
 ## Blighted Steppe
 face: Blighted Steppe

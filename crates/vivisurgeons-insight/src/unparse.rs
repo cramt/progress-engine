@@ -10328,11 +10328,20 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::ItBecomes(DayNight::Day) => o.w("it becomes day"),
         Effect::ItBecomes(DayNight::Night) => o.w("it becomes night"),
-        Effect::Designation(s) => o.w(match s.as_str() {
-            "monarch" => "you become the monarch",
-            "initiative" => "you take the initiative",
-            _ => "the ring tempts you",
-        }),
+        Effect::Designation { who, what } => match what {
+            PlayerDesignation::Monarch => {
+                subj(o, who, "become", cx);
+                o.w("the monarch");
+            }
+            PlayerDesignation::Initiative => {
+                subj(o, who, "take", cx);
+                o.w("the initiative");
+            }
+            PlayerDesignation::RingTempts => {
+                o.w("the ring tempts");
+                player(o, who);
+            }
+        },
         Effect::Delayed { step: s, then } => {
             let before = out(|o| {
                 at_step(o, s, false);

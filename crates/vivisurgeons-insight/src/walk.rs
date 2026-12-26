@@ -1220,6 +1220,9 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::Designation { who, .. } => {
+                Walk::walk(who, v);
+            }
             Effect::Delayed { step, then } => {
                 Walk::walk(step, v);
                 for x0 in (then).iter_mut() {

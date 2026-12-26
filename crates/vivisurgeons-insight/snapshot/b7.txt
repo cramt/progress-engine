@@ -792,7 +792,7 @@ face: Ranger's Firebrand
 type: Sorcery
 cost: {R}
 > Ranger's Firebrand deals 2 damage to any target. The Ring tempts you.
-= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }, Designation("ring")])
+= Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }, Designation { who: You, what: RingTempts }])
 
 ## Rebbec, Architect of Ascension
 face: Rebbec, Architect of Ascension

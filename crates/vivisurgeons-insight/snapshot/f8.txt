@@ -917,7 +917,7 @@ type: Land
 > {T}: Add {C}.
 > {4}, {T}, Sacrifice this land: You become the monarch.
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["C"])))], limits: [] }
-= Activated { cost: [Mana(Mana(["4"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Designation("monarch")], limits: [] }
+= Activated { cost: [Mana(Mana(["4"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Designation { who: You, what: Monarch }], limits: [] }
 
 ## Trelane, Squire of Gothos
 face: Trelane, Squire of Gothos

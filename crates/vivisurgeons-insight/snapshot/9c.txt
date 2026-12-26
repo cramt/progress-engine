@@ -30,7 +30,7 @@ cost: {4}{G}
 > Trample
 > When this creature enters, you take the initiative.
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 
 ## Balduvian Berserker
 face: Balduvian Berserker
@@ -187,7 +187,7 @@ type: Creature — Zombie Cleric
 cost: {3}{B}{B}
 > When this creature enters, you become the monarch.
 > Whenever you become the monarch, target player sacrifices a creature of their choice.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = Triggered { trigger: When(BecomesMonarch(You)), effect: [Sacrifice { who: Target, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
 
 ## Daru Healer

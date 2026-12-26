@@ -543,7 +543,7 @@ face: Mirrormere Guardian
 type: Creature — Dwarf Soldier
 cost: {2}{G}
 > When this creature dies, the Ring tempts you.
-= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 
 ## Monstrous Growth
 face: Monstrous Growth

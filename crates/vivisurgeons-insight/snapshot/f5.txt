@@ -823,7 +823,7 @@ cost: {5}{U}{B}{R}
 > Whenever a commander an opponent controls dies, the Ring tempts you.
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), effect: [Amass { of: "orc", n: N(5) }, Mill { who: You, n: N(5) }, Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [], kind: Some(Commander), posts: [Controller(AnOpponent)], or: None } })), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [], kind: Some(Commander), posts: [Controller(AnOpponent)], or: None } })), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 
 ## Seal of the Guildpact
 face: Seal of the Guildpact

@@ -646,7 +646,7 @@ face: Relentless Rohirrim
 type: Creature — Human Knight
 cost: {3}{R}
 > When this creature enters, the Ring tempts you.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 
 ## Riddlesmith
 face: Riddlesmith

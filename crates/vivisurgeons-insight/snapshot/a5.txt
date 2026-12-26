@@ -711,7 +711,7 @@ cost: {3}{U}{B}{R}
 > Whenever the Ring tempts you, you may discard your hand. If you do, draw four cards.
 = Keywords([Keyword { name: "ward", param: Some(Cost([Sacrifice(Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("artifact")], [Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } })])) }])
 = Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), effect: [Amass { of: "orc", n: N(1) }], limits: [] }
-= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Subtype("army")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Subtype("army")]], kind: None, posts: [Controller(You)], or: None } })), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 = Triggered { trigger: When(RingTempts(You)), effect: [May { who: You, then: [DiscardHand(You)] }, IfYouDo([Draw { who: You, n: N(4) }])], limits: [] }
 
 ## Scarscale Ritual

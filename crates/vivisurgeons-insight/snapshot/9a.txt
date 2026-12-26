@@ -734,7 +734,7 @@ type: Legendary Creature — Human Noble
 cost: {3}{W}{W}
 > When Queen Mother Ramonda enters, you become the monarch.
 > As long as you're the monarch, creatures with power 2 or less can't attack you.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = Static([AsLongAs { order: Leading, cond: IsMonarch(You), then: [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [With(Compare { stat: Power, op: Le, value: N(2) })], or: None } }, rule: CantAttackPlayer(You) }] }])
 
 ## Rampaging Yao Guai
@@ -762,7 +762,7 @@ cost: {R}
 > Menace (This creature can't be blocked except by two or more creatures.)
 > When this creature dies, the Ring tempts you.
 = Keywords([Keyword { name: "menace", param: None }])
-= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 
 ## Sandsteppe Scavenger
 face: Sandsteppe Scavenger

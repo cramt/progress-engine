@@ -461,7 +461,7 @@ type: Creature — Human Knight
 cost: {3}{W}{B}
 > When this creature enters, you become the monarch.
 > Whenever an opponent becomes the monarch, if you were the monarch as the turn began, that player loses 2 life and you gain 2 life.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = BROKE at "the" after: whenever an opponent becomes the monarch , if you were
 
 ## Kraken Hatchling

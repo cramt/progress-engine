@@ -1414,6 +1414,17 @@ pub enum Designation {
     Renowned,
 }
 
+/// What `Effect::Designation` gives a player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayerDesignation {
+    /// "becomes the monarch" (CR 726.1).
+    Monarch,
+    /// "takes the initiative" (CR 727.1).
+    Initiative,
+    /// "the Ring tempts you" (CR 701.54a).
+    RingTempts,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum State {
     Tapped,
@@ -2422,8 +2433,14 @@ pub enum Effect {
         dur: Duration,
         except: Vec<Exception>,
     },
-    /// "you become the monarch", "you take the initiative".
-    Designation(String),
+    /// "you become the monarch", "you take the initiative", "the Ring
+    /// tempts you": what the player becomes or is made to do, with the
+    /// player as its own field, so "target player becomes the monarch" is
+    /// the same node.
+    Designation {
+        who: Player,
+        what: PlayerDesignation,
+    },
     Delayed {
         step: Step,
         then: Vec<Effect>,

@@ -1067,7 +1067,7 @@ cost: {4}{B}
 > Menace (This creature can't be blocked except by two or more creatures.)
 > When this creature enters, you take the initiative.
 = Keywords([Keyword { name: "menace", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 
 ## Unlikely Aid
 face: Unlikely Aid

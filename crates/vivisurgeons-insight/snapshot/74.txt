@@ -1207,7 +1207,7 @@ face: Uruk-hai Berserker
 type: Creature — Orc Berserker
 cost: {2}{B}
 > When this creature enters, the Ring tempts you.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 
 ## Vile Mutilator
 face: Vile Mutilator

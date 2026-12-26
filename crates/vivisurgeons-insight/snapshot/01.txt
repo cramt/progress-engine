@@ -778,7 +778,7 @@ face: Took Reaper
 type: Creature — Halfling Peasant
 cost: {1}{W}
 > When this creature dies, the Ring tempts you.
-= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Designation("ring")], limits: [] }
+= Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Designation { who: You, what: RingTempts }], limits: [] }
 
 ## Tormented Pariah // Rampaging Werewolf
 face: Tormented Pariah

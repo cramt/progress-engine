@@ -416,7 +416,7 @@ cost: {B}
 > Target creature gets -2/-2 until end of turn.
 > {3}{B}, Exile this card from your graveyard: The Ring tempts you. Activate only as a sorcery.
 = Spell([Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(-2), signed: true }), gains: [], dur: UntilEndOfTurn }])
-= Activated { cost: [Mana(Mana(["3", "B"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [Designation("ring")], limits: [SorcerySpeed] }
+= Activated { cost: [Mana(Mana(["3", "B"])), Exile(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } })], effect: [Designation { who: You, what: RingTempts }], limits: [SorcerySpeed] }
 
 ## Grizzly Bears
 face: Grizzly Bears
@@ -984,7 +984,7 @@ type: Creature — Orc Cleric
 cost: {2}{W}
 > When this creature enters, you take the initiative.
 > At the beginning of each opponent's upkeep, untap a creature you control. If you've completed a dungeon, untap all creatures you control instead.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 = Triggered { trigger: At(Upkeep(EachOpponent)), effect: [Untap(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }), Instead { cond: CompletedDungeon(You), then: [Untap(Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })] }], limits: [] }
 
 ## Wickerfolk Thresher

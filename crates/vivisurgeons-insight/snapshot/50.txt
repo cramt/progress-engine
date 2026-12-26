@@ -129,7 +129,7 @@ cost: {3}{R}
 > When this creature enters, you take the initiative.
 > Whenever this creature attacks, exile the top card of your library. If you've completed a dungeon, you may play that card this turn without paying its mana cost. Otherwise, you may play that card this turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* exiled */ Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), If { order: Leading, cond: CompletedDungeon(You), then: [May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: Free, dur: ThisTurn }] }] }, Otherwise([May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }])] }], limits: [] }
 
 ## Charging War Boar
@@ -732,7 +732,7 @@ cost: {3}{R}{W}
 > III — Put an indestructible counter on up to one target Human. You become the monarch.
 = Chapter { chapters: [1], effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["human", "soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }
 = Chapter { chapters: [2], effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Red], types: ["human", "knight", "creature"], keywords: [Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }], abilities: [], named: None, attacking: None } }] }
-= Chapter { chapters: [3], effect: [PutCounters { n: N(1), kind: "indestructible", on: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [], or: None } } }, Designation("monarch")] }
+= Chapter { chapters: [3], effect: [PutCounters { n: N(1), kind: "indestructible", on: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Subtype("human")]], kind: None, posts: [], or: None } } }, Designation { who: You, what: Monarch }] }
 
 ## One with Nature
 face: One with Nature
@@ -1187,7 +1187,7 @@ cost: {3}{G}
 > When this creature enters, you take the initiative.
 > {T}: Add {G}{G}. If you've completed a dungeon, add six {G} instead.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("initiative")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Initiative }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "G"]))), Instead { cond: CompletedDungeon(You), then: [AddMana(AmountOf { mana: Mana(["G"]), n: N(6) })] }], limits: [] }
 
 ## Vannifar, Evolved Enigma

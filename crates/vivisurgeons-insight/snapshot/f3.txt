@@ -166,7 +166,7 @@ type: Creature — Human Rogue
 cost: {5}{U}
 > When this creature enters, you become the monarch.
 > Whenever this creature and another creature attack different players, this creature can't be blocked this combat.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = BROKE at "different" after: whenever this creature and another creature attack
 
 ## Case File Auditor
@@ -290,7 +290,7 @@ type: Creature — Elk
 cost: {5}{G}{G}
 > When this creature enters, you become the monarch.
 > As long as you're the monarch, permanents you control have hexproof.
-= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation("monarch")], limits: [] }
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Designation { who: You, what: Monarch }], limits: [] }
 = Static([AsLongAs { order: Leading, cond: IsMonarch(You), then: [Modify { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "hexproof", param: None }], per: None }] }])
 
 ## Demonic Hordes
