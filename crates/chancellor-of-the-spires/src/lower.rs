@@ -7063,6 +7063,14 @@ struct Scope<'a> {
     /// The slot the cards an instruction before discarded are bound to,
     /// "discarded this way".
     discarded: Option<Slot>,
+    /// The slot of the card chosen from among others whose "may", taken,
+    /// puts it into your hand, and `hand_puts` just after: what "if you
+    /// put a card into your hand this way" counts, none chosen the "may"
+    /// declined.
+    put_in_hand: Option<(Slot, u32)>,
+    /// How many instructions lowered so far put cards into a hand. "This
+    /// way" names the one that did only while there is one.
+    hand_puts: u32,
     /// The slot the cards an instruction before exiled from the top of a
     /// library, or from a graveyard, are bound to, "exiled this way".
     exiled: Option<Slot>,
@@ -7142,6 +7150,8 @@ impl<'a> Scope<'a> {
             named: false,
             x: None,
             discarded: None,
+            put_in_hand: None,
+            hand_puts: 0,
             exiled: None,
             flickered: Vec::new(),
             flickered_binders: BTreeMap::new(),
@@ -7999,8 +8009,17 @@ impl<'a> Scope<'a> {
         }
     }
 
-    /// One effect, or the node it can't lower.
+    /// One effect, or the node it can't lower, counting the instructions
+    /// in it that put cards into a hand. What a call nested in it counted
+    /// is counted again here, from what it became.
     fn effect(&mut self, e: &i::Effect) -> Result<Vec<Effect>, String> {
+        let before = self.hand_puts;
+        let out = self.effect_once(e)?;
+        self.hand_puts = before + puts_into_hand(&out);
+        Ok(out)
+    }
+
+    fn effect_once(&mut self, e: &i::Effect) -> Result<Vec<Effect>, String> {
         let n = |a: &i::Amount| match a {
             i::Amount::N(n) => Ok(*n),
             // "Draw two additional cards": two, beside the draw the step
@@ -11417,6 +11436,44 @@ impl<'a> Scope<'a> {
                 otherwise: false,
                 then: self.effects(then)?,
             },
+            // Town Greeter's "If you put a Town card into your hand this
+            // way, you gain 2 life", Pulsar Squadron Ace's "If you didn't
+            // put a card into your hand this way, put a +1/+1 counter on
+            // this creature": the card the "may" before chose and put
+            // there, if it matches, none chosen none put.
+            i::Effect::If { cond, then, .. } if put_into_hand_this_way(cond).is_some() => {
+                let (what, holds) = put_into_hand_this_way(cond).expect("matched");
+                let slot = match self.put_in_hand {
+                    Some((slot, 1)) if self.hand_puts == 1 => slot,
+                    Some(_) => {
+                        return Err(
+                            "a card put into a hand this way among other instructions that put \
+                             cards there"
+                                .into(),
+                        )
+                    }
+                    None => {
+                        return Err(
+                            "a card put into a hand this way by nothing the engine binds".into(),
+                        )
+                    }
+                };
+                let n = if what.filter.alts.is_empty() && what.filter.or.is_none() {
+                    Amount::PerBound { each: 1, slot }
+                } else {
+                    Amount::PerFound {
+                        each: 1,
+                        slot,
+                        filter: card_filter(what)?,
+                    }
+                };
+                Effect::IfAmount {
+                    n,
+                    cmp: if holds { Cmp::AtLeast } else { Cmp::Eq },
+                    than: Amount::N(if holds { 1 } else { 0 }),
+                    then: self.effects(then)?,
+                }
+            }
             i::Effect::Transform(o) if itself(o) => Effect::Transform,
             i::Effect::BecomesCopy {
                 what,
@@ -12268,6 +12325,17 @@ impl<'a> Scope<'a> {
                     let outer = std::mem::replace(&mut self.in_may, true);
                     let taken = self.effects(taken);
                     self.in_may = outer;
+                    // Put there last, so nothing after in the "may" moved
+                    // it on.
+                    if taken.as_ref().is_ok_and(|t| {
+                        matches!(t.last(), Some(Effect::ToHand {
+                            cards: Cards::Bound(s),
+                            who: Who::You,
+                            ..
+                        }) if *s == into)
+                    }) {
+                        self.put_in_hand = Some((into, self.hand_puts));
+                    }
                     let lowered = taken.and_then(|mut t| {
                         t.extend(self.effects(&then[1..])?);
                         Ok(t)
@@ -14664,6 +14732,44 @@ fn all_counters_on_itself(o: &Objects) -> bool {
 
 fn itself(o: &Objects) -> bool {
     o.quant == Quant::SelfRef && o.filter == i::Filter::default()
+}
+
+/// How many instructions among these, or in them, put cards into a hand.
+fn puts_into_hand(effects: &[Effect]) -> u32 {
+    effects
+        .iter()
+        .map(|e| {
+            u32::from(matches!(e, Effect::ToHand { .. }))
+                + e.inner().into_iter().map(puts_into_hand).sum::<u32>()
+        })
+        .sum()
+}
+
+/// "If you put a Town card into your hand this way", and "if you didn't
+/// put a card into your hand this way": the card it says, and whether
+/// one was put.
+fn put_into_hand_this_way(cond: &i::Condition) -> Option<(&Objects, bool)> {
+    let (event, holds) = match cond {
+        i::Condition::ThisWay(e) => (e, true),
+        i::Condition::Not(c) => match &**c {
+            i::Condition::ThisWay(e) => (e, false),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    match &**event {
+        i::Event::Puts {
+            who: i::Player::You,
+            what,
+            to: i::Zone::Hand(i::Player::You),
+        } if what.quant == Quant::One
+            && what.filter.kind == Some(i::Noun::Card)
+            && what.filter.posts.is_empty() =>
+        {
+            Some((what, holds))
+        }
+        _ => None,
+    }
 }
 
 /// "If it has no ice counters on it", of the ability's source: the kind.

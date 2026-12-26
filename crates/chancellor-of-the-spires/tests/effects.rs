@@ -926,6 +926,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Two chosen into the hand, which "this way" can't tell apart.
+        "Test Two Puts" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, search your library for a basic land card, reveal it, put it into your hand, then shuffle. Then mill four cards. You may put a land card from among them into your hand. If you put a Town card into your hand this way, you gain 2 life.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // Anthropological Mission's "unless" of an amount, for {0}.
         "Test Unless Graveyard" => (
             "Instant",
@@ -26671,6 +26679,153 @@ fn ainok_wayfarer_taking_no_milled_land_gets_a_counter() {
     for c in &cards {
         assert!(game.player(ME).graveyard().contains(c));
     }
+}
+
+/// Town Greeter cast from a library with `towns` Adventurer's Inns, and
+/// its enters trigger resolved: the four cards milled offered, up to
+/// one, and my life before.
+fn town_greeter_milled(towns: usize) -> (Game, Vec<CardId>, i32) {
+    let mut game = deal(
+        &[
+            ("Forest", 50 - towns),
+            ("Adventurer's Inn", towns),
+            ("Town Greeter", 10),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 2), ("Town Greeter", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Town Greeter", None);
+    resolve(&mut game);
+    let life = game.player(ME).life();
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (4, 1));
+    (game, cards, life)
+}
+
+fn milled_named(game: &Game, cards: &[CardId], name: &str) -> Option<CardId> {
+    cards
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == name))
+}
+
+/// CR 608.2c, 205.3i: Town Greeter's "You may put a land card from among
+/// them into your hand. If you put a Town card into your hand this way,
+/// you gain 2 life.": Adventurer's Inn, a Town, put there gains 2.
+#[test]
+fn town_greeter_taking_a_milled_town_gains_two_life() {
+    let (mut game, cards, life) = town_greeter_milled(30);
+    let inn = milled_named(&game, &cards, "Adventurer's Inn").expect("an Inn among four");
+    step(&mut game, Answer::Finds(vec![Found::Card(inn)]));
+    assert!(game.player(ME).hand().contains(&inn));
+    assert_eq!(game.player(ME).life(), life + 2);
+}
+
+/// A land that isn't a Town put there, or none, gains nothing.
+#[test]
+fn town_greeter_taking_a_forest_or_nothing_gains_no_life() {
+    let (game, cards, life) = town_greeter_milled(0);
+    let mut none = game.clone();
+    step(&mut none, Answer::Finds(vec![]));
+    assert_eq!(none.player(ME).life(), life, "none");
+    let forest = milled_named(&game, &cards, "Forest").expect("a Forest among four");
+    let mut forested = game.clone();
+    step(&mut forested, Answer::Finds(vec![Found::Card(forest)]));
+    assert!(forested.player(ME).hand().contains(&forest));
+    assert_eq!(forested.player(ME).life(), life, "a Forest");
+}
+
+/// Pulsar Squadron Ace cast and its enters trigger resolved: the five
+/// cards looked at offered, and the Ace.
+fn pulsar_looked() -> (Game, Vec<CardId>, ObjectId) {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Atmospheric Greenhouse", 20),
+            ("Pulsar Squadron Ace", 10),
+        ],
+        &[("Island", 60)],
+        &[("Plains", 2), ("Pulsar Squadron Ace", 1)],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Pulsar Squadron Ace", None);
+    resolve(&mut game);
+    let ace = creature(&game, "Pulsar Squadron Ace").expect("on the battlefield");
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (5, 1));
+    (game, cards, ace)
+}
+
+/// The rest go to the bottom in a random order, with nothing to answer:
+/// whatever is asked, answered until the trigger is done.
+fn finish_pulsar(game: &mut Game, mut d: Decision) {
+    for _ in 0..5 {
+        match d {
+            Decision::Arrange { cards, .. } => d = step(game, Answer::Arrange(cards)),
+            _ => return,
+        }
+    }
+}
+
+/// CR 608.2c: Pulsar Squadron Ace's "If you didn't put a card into your
+/// hand this way, put a +1/+1 counter on this creature": a Spacecraft
+/// taken, no counter.
+#[test]
+fn pulsar_squadron_ace_taking_a_spacecraft_gets_no_counter() {
+    let (mut game, cards, ace) = pulsar_looked();
+    let ship = milled_named(&game, &cards, "Atmospheric Greenhouse").expect("a ship among five");
+    let d = step(&mut game, Answer::Finds(vec![Found::Card(ship)]));
+    finish_pulsar(&mut game, d);
+    assert!(game.player(ME).hand().contains(&ship));
+    assert_eq!(game.counters_on(ace, &Counter::PlusOne), 0);
+}
+
+/// None taken, the "may" declined: the counter.
+#[test]
+fn pulsar_squadron_ace_taking_nothing_gets_a_counter() {
+    let (mut game, _, ace) = pulsar_looked();
+    let d = step(&mut game, Answer::Finds(vec![]));
+    finish_pulsar(&mut game, d);
+    assert_eq!(game.counters_on(ace, &Counter::PlusOne), 1);
+}
+
+/// "If you don't put a card into your hand this way" after a search, not
+/// a card chosen from among others (Courier of Comestibles's "you may
+/// search your library for a Food card, reveal it, put it into your
+/// hand, then shuffle"): no slot is known to be what was put there, so
+/// it is refused by name.
+#[test]
+fn put_into_hand_this_way_after_a_search_is_refused() {
+    let (refused, _) = Game::reads(&card("Courier of Comestibles"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "a card put into a hand this way by nothing the engine binds",
+        "{r:?}"
+    );
+}
+
+/// A card searched for put into the hand, then one chosen from among
+/// milled cards: "if you put a Town card into your hand this way" could
+/// be either, and is refused by name.
+#[test]
+fn put_into_hand_this_way_after_two_puts_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Two Puts"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "a card put into a hand this way among other instructions that put cards there",
+        "{r:?}"
+    );
 }
 
 /// Each opponent's milled cards, chosen among, are several piles which no

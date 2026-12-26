@@ -4554,6 +4554,18 @@ count holds; "unless it equals" has no opposite and is still refused.
 **That ran 2 more cards, 2,164 of 3,825 (56.6%), and 2 more whole, 1,865
 (48.8%)**: those two. The milestone is unchanged.
 
+Then "if you put a card into your hand this way" after a card chosen
+from among others: Town Greeter's "You may put a land card from among
+them into your hand. If you put a Town card into your hand this way, you
+gain 2 life." The card the "may" chose is the one put there, so the
+condition counts that card if the filter matches, and "if you didn't"
+counts none. It holds only where that put is the ability's only one: a
+search to the hand beside it, or a second put, is refused by name.
+**That ran 2 more cards, 2,166 of 3,825 (56.6%), and 2 more whole, 1,867
+(48.8%)**: Town Greeter and Pulsar Squadron Ace. The milestone is
+unchanged; with the "unless" rule before it, the full replay follows
+185,907 lines (from 185,857).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
