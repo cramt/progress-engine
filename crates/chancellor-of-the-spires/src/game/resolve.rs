@@ -4280,6 +4280,27 @@ impl Game {
                         at.next.push(0);
                     }
                 }
+                // CR 608.2h: the object as it is if it's still on the
+                // battlefield, or as it last existed there.
+                Effect::IfTriggering { filter, .. } => {
+                    let Some(o) = at.triggering else {
+                        self.refuse_reading(&at, "type of a trigger event's object");
+                        return;
+                    };
+                    let chars = self
+                        .characteristics()
+                        .get(&o)
+                        .cloned()
+                        .or_else(|| self.last_known.get(&o).map(|l| l.chars.clone()));
+                    let Some(chars) = chars else {
+                        self.refuse_reading(&at, "type of a trigger event's object");
+                        return;
+                    };
+                    if filter.matches_card(&chars) {
+                        at = here;
+                        at.next.push(0);
+                    }
+                }
                 // "Otherwise, …": the answer the "if" before it gave, not
                 // asked again, since what its instructions did may have
                 // changed what the card is (a Phyrexian Metamorph copying).

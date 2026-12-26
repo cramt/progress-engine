@@ -4623,6 +4623,7 @@ impl Game {
                 | Effect::IfCard { then: effects, .. }
                 | Effect::IfChosen { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }
+                | Effect::IfTriggering { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }
                 | Effect::IfNthResolution { then: effects, .. }
                 | Effect::IfCheck { then: effects, .. }

@@ -4290,6 +4290,15 @@ back at it where it used to refuse: its search found Syr Ginger, the
 Meal Ender first, and with Chainsaw forced as the find it replays to the
 end.
 
+Then the object a trigger names, checked by its types: Aunt May's
+"Whenever another creature you control enters, you gain 1 life. If it's
+a Spider, put a +1/+1 counter on it." reads the creature that entered as
+the layers make it now, or as it last existed once it has left the
+battlefield (CR 608.2h). Anything but its characteristics (its counters,
+whether it's tapped) is still refused. **That ran 2 more cards, 2,075 of
+3,825 (54.2%), 1,773 of them whole (46.4%)**: Aunt May and Koth, the
+Geomancer. The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

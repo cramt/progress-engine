@@ -2724,6 +2724,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Aunt May's "If it's a Spider", drawing so a Spider gone before
+        // the trigger resolves still shows what it was.
+        "Test Spider Aunt" => (
+            "Creature — Human Citizen",
+            "{0}",
+            "Whenever another creature you control enters, you gain 1 life. If it's a Spider, draw a card.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Spider" => (
+            "Creature — Spider",
+            "{0}",
+            "",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         // South Pole Voyager's shape.
         "Test Second Watcher" => (
             "Creature — Human Ally",
@@ -38583,6 +38599,56 @@ fn the_second_resolution_this_turn_draws() {
     my_next_main(&mut game);
     assert_eq!(memnite(&mut game), 0, "the next turn's first");
     assert_eq!(memnite(&mut game), 1, "the next turn's second");
+}
+
+/// Aunt May's "If it's a Spider": a Spider bolted with the trigger on the
+/// stack still draws, read as it last existed (CR 608.2h); a Memnite
+/// entering gains life and draws nothing; a Spider staying draws.
+#[test]
+fn the_creature_that_entered_is_checked_as_it_is_or_last_was() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Test Spider Aunt", 1),
+            ("Test Spider", 20),
+            ("Memnite", 10),
+            ("Lightning Bolt", 9),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Test Spider Aunt", 1),
+            ("Test Spider", 2),
+            ("Memnite", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    cast(&mut game, "Test Spider Aunt", None);
+    resolve(&mut game);
+    play(&mut game, "Mountain");
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Spider", None);
+    resolve(&mut game);
+    let spider = creature(&game, "Test Spider").expect("the Spider entered");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(spider)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Test Spider").is_none(), "bolted");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len() + 1, hand, "drew for it");
+    let enters = |game: &mut Game, name: &str| {
+        let hand = game.player(ME).hand().len();
+        cast(game, name, None);
+        resolve(game);
+        resolve(game);
+        game.player(ME).hand().len() + 1 - hand
+    };
+    assert_eq!(enters(&mut game, "Memnite"), 0, "an artifact Golem");
+    assert_eq!(enters(&mut game, "Test Spider"), 1, "a Spider");
+    assert_eq!(game.player(ME).life(), 23);
 }
 
 /// A spell resolves once and counts nothing: its "this ability" is

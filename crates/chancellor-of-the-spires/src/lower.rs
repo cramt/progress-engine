@@ -4117,6 +4117,14 @@ pub enum Effect {
         past: bool,
         then: Vec<Effect>,
     },
+    /// Aunt May's "If it's a Spider, put a +1/+1 counter on it": these
+    /// instructions only if the object the trigger event names matches the
+    /// filter as they are followed, what the layers make it, or as it last
+    /// existed once it has left the battlefield (CR 608.2h).
+    IfTriggering {
+        filter: Filter,
+        then: Vec<Effect>,
+    },
     /// Void's "~ deals 3 damage instead if a nonland permanent left the
     /// battlefield this turn": these instructions only if what happened
     /// this turn holds as they are followed, or with `holds` false only if
@@ -4311,6 +4319,7 @@ impl Effect {
             | Effect::IfCard { then, .. }
             | Effect::IfChosen { then, .. }
             | Effect::IfTarget { then, .. }
+            | Effect::IfTriggering { then, .. }
             | Effect::IfControl { then, .. }
             | Effect::IfAmount { then, .. }
             | Effect::IfWonFlip { then, .. }
@@ -10979,9 +10988,10 @@ impl<'a> Scope<'a> {
                     if self.found(k.into()).is_none())
                 && self.restates(what) =>
             {
-                let Obj::Target(target) = self.obj(what)? else {
+                let on = self.obj(what)?;
+                if !matches!(on, Obj::Target(_) | Obj::Triggering) {
                     return Err(node());
-                };
+                }
                 let filter = objects(&Objects {
                     quant: Quant::All,
                     filter: filter.clone(),
@@ -10991,13 +11001,22 @@ impl<'a> Scope<'a> {
                     .iter()
                     .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
                 {
-                    return Err(format!("{} of a target relative to its source", node()));
+                    return Err(match on {
+                        Obj::Target(_) => format!("{} of a target relative to its source", node()),
+                        _ => format!("{} of a trigger's object by more than its type", node()),
+                    });
                 }
-                Effect::IfTarget {
-                    target,
-                    filter,
-                    past: false,
-                    then: self.effects(then)?,
+                match on {
+                    Obj::Target(target) => Effect::IfTarget {
+                        target,
+                        filter,
+                        past: false,
+                        then: self.effects(then)?,
+                    },
+                    _ => Effect::IfTriggering {
+                        filter,
+                        then: self.effects(then)?,
+                    },
                 }
             }
             // Seedship Impact's "If its mana value was 2 or less", of the
