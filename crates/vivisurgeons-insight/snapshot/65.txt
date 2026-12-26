@@ -951,7 +951,7 @@ cost: {1}{B}
 > At the beginning of each end step, if an opponent discarded a card this turn, you draw a card and you lose 1 life.
 > {4}{B}{B}: Each opponent with no cards in hand loses 10 life.
 = BROKE at "a" after: at the beginning of each end step , if an opponent discarded
-= BROKE at "cards" after: {4} {B} {B} : each opponent with no
+= BROKE at "in" after: {4} {B} {B} : each opponent with no cards
 
 ## Traxos, Academy Guardian
 face: Traxos, Academy Guardian

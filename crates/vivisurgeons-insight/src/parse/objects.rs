@@ -1187,6 +1187,15 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.one_of(&["on it", "on them"])?;
             Some(Post::Not(Box::new(Post::WithCounter(None))))
         },
+        // "creatures with no +1/+1 counters on them" (Hindervines): none of
+        // that kind, as "without a fate counter on it" reads.
+        |p| {
+            p.words("with no")?;
+            let k = counter_kind(p)?;
+            p.word("counters")?;
+            p.one_of(&["on it", "on them"])?;
+            Some(Post::Not(Box::new(Post::WithCounter(Some(k)))))
+        },
         // "with a counter on it", "with counters on them": of any kind.
         |p| {
             p.word("with")?;

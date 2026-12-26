@@ -1081,7 +1081,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let combat = p.attempt(|p| p.word("combat")).is_some();
                     p.words("damage this turn")?;
                     let post = Post::WasDealtDamageThisTurn { by: None, combat };
-                    Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![post], ..Filter::default() } })
+                    let c = Condition::Is { what: what.clone(), filter: Filter { posts: vec![post], ..Filter::default() } };
+                    // Sold Out's "it" is the exiled target, a new object in
+                    // exile (CR 400.7) that was never dealt damage: the test
+                    // is of it as it last existed (CR 608.2h), as "wasn't
+                    // dealt damage" already reads. The card itself (Wall of
+                    // Resistance) is still where it was: present tense.
+                    Some(if what.quant == Quant::SelfRef { c } else { Condition::Past(Box::new(c)) })
                 },
                 // "if this card is exiled" (Senu): in exile ([is-exiled]).
                 |p| {

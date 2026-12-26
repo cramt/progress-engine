@@ -170,7 +170,7 @@ cost: {B}{G}
 > At the beginning of your upkeep, if your opponents control no permanents with bounty counters on them, put a bounty counter on target creature or planeswalker an opponent controls.
 > Whenever a permanent an opponent controls with a bounty counter on it dies, you gain 3 life and draw a card.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "permanents" after: at the beginning of your upkeep , if your opponents control no
+= BROKE at "no" after: at the beginning of your upkeep , if your opponents control
 = Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(AnOpponent), WithCounter(Some("bounty"))], or: None } })), effect: [GainLife { who: You, n: N(3) }, Draw { who: You, n: N(1) }], limits: [] }
 
 ## Code of Constraint

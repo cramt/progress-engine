@@ -663,7 +663,7 @@ cost: {U}{B}
 > Menace
 > Whenever Nashi deals combat damage to a player, you mill that many cards. You may put any number of legendary and/or enchantment cards from among them into your hand. If you put no cards into your hand this way, put a +1/+1 counter on Nashi.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "cards" after: whenever ~ deals combat damage to a player , you mill that many cards . you may put any number of legendary and/or enchantment cards from among them into your hand . if you put no
+= BROKE at "no" after: whenever ~ deals combat damage to a player , you mill that many cards . you may put any number of legendary and/or enchantment cards from among them into your hand . if you put
 
 ## Nephalia Smuggler
 face: Nephalia Smuggler

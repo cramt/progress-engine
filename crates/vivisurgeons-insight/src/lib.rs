@@ -16398,6 +16398,28 @@ mod round_b137 {
     }
 
     #[test]
+    fn no_counters_is_none_of_any_kind() {
+        // Damning Verdict, Hazardous Conditions (b138): "no" is no kind.
+        let a = trees("Sorcery", "Destroy all creatures with no counters on them.");
+        assert!(a.contains("posts: [Not(WithCounter(None))]"), "{a}");
+        // Near miss: a named kind in the same place stays a kind.
+        let b = trees(
+            "Sorcery",
+            "Destroy all creatures with stun counters on them.",
+        );
+        assert!(b.contains("WithCounter(Some(") && b.contains("stun"), "{b}");
+        // Hindervines: none of a named kind.
+        let c = trees(
+            "Sorcery",
+            "Destroy all creatures with no stun counters on them.",
+        );
+        assert!(
+            c.contains("posts: [Not(WithCounter(Some(") && c.contains("stun"),
+            "{c}"
+        );
+    }
+
+    #[test]
     fn if_it_was_dealt_damage_this_turn() {
         // Sold Out, Wall of Resistance ([was-dealt-damage-if]).
         let a = trees(
@@ -16405,9 +16427,16 @@ mod round_b137 {
             "Exile target creature. If it was dealt damage this turn, create a Clue token.",
         );
         assert!(
-            a.contains("cond: Is { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WasDealtDamageThisTurn { by: None, combat: false }]"),
+            a.contains("cond: Past(Is { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WasDealtDamageThisTurn { by: None, combat: false }]"),
             "{a}"
         );
+        // The card itself is still where it was: present tense (b138).
+        let w = trees(
+            "Creature — Wall",
+            "At the beginning of each end step, if this creature was dealt damage this turn, put a +0/+1 counter on it.",
+        );
+        assert!(w.contains("Is { what: Objects { quant: SelfRef"), "{w}");
+        assert!(!w.contains("Past(Is"), "{w}");
         // Near miss: damage by a named source is another post's.
         let b = trees(
             "Instant",

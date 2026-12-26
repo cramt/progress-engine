@@ -398,7 +398,7 @@ face: Hindervines
 type: Instant
 cost: {2}{G}
 > Prevent all combat damage that would be dealt this turn by creatures with no +1/+1 counters on them.
-= BROKE at "<pt>" after: prevent all combat damage that would be dealt this turn by creatures with no
+= Spell([Prevent { combat_only: true, n: None, to: None, by: Some(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(WithCounter(Some("+1/+1")))], or: None } }), dur: ThisTurn, then: [] }])
 
 ## Hobgoblin Bandit Lord
 face: Hobgoblin Bandit Lord

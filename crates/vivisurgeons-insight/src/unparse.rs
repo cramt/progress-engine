@@ -5020,10 +5020,18 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         // "without a fate counter on it".
         Post::Not(q) if matches!(&**q, Post::WithCounter(Some(_))) => {
             if let Post::WithCounter(Some(k)) = &**q {
-                o.w("without a");
-                counter_kind(o, k);
-                o.w("counter on");
-                syn::it(o);
+                // "creatures with no +1/+1 counters on them" (Hindervines):
+                // the plural's own wording.
+                if n == Num::Pl {
+                    o.w("with no");
+                    counter_kind(o, k);
+                    o.w("counters on them");
+                } else {
+                    o.w("without a");
+                    counter_kind(o, k);
+                    o.w("counter on");
+                    syn::it(o);
+                }
             }
         }
         // "each opponent who didn't discard a nonland card this way"

@@ -617,9 +617,9 @@ cost: {2}{G}{G}
 > Whenever Ruxa enters or attacks, return target creature card with no abilities from your graveyard to your hand.
 > Creatures you control with no abilities get +1/+1.
 > For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked.
-= BROKE at "abilities" after: whenever ~ enters or attacks , return target creature card with no
+= BROKE at "from" after: whenever ~ enters or attacks , return target creature card with no abilities
 = BROKE at "<pt>" after: creatures you control with no abilities get
-= BROKE at "abilities" after: for each creature you control with no
+= BROKE at "," after: for each creature you control with no abilities
 
 ## Scalding Tongs
 face: Scalding Tongs

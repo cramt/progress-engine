@@ -526,7 +526,7 @@ cost: {2}{B}{B}
 > First strike
 > At the beginning of your upkeep, if your opponents control no creatures, this creature deals 4 damage to you.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "creatures" after: at the beginning of your upkeep , if your opponents control no
+= BROKE at "no" after: at the beginning of your upkeep , if your opponents control
 
 ## Kranioceros
 face: Kranioceros

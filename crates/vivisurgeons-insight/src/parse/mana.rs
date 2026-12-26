@@ -326,7 +326,9 @@ pub(super) fn counter_kind(p: &mut P) -> Option<CounterKind> {
             p.bump();
             Some(k)
         }
-        Tok::Word(w) if !matches!(w.as_str(), "on" | "from" | "counter" | "counters") => {
+        // "no" is a count, never a kind: "with no counters on them" is none
+        // of any kind ([has-a-counter]), not a counter named "no".
+        Tok::Word(w) if !matches!(w.as_str(), "on" | "from" | "counter" | "counters" | "no") => {
             let w = w.clone();
             p.bump();
             // "first strike", "double strike": a kind of two words

@@ -537,7 +537,7 @@ face: Mindstorm Crown
 type: Artifact
 cost: {3}
 > At the beginning of your upkeep, draw a card if you had no cards in hand at the beginning of this turn. If you had a card in hand, this artifact deals 1 damage to you.
-= BROKE at "cards" after: at the beginning of your upkeep , draw a card if you had no
+= BROKE at "no" after: at the beginning of your upkeep , draw a card if you had
 
 ## Mistway Spy
 face: Mistway Spy

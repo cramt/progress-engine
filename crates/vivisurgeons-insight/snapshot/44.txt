@@ -309,7 +309,7 @@ face: Hazardous Conditions
 type: Sorcery
 cost: {2}{B}{G}
 > Creatures with no counters on them get -2/-2 until end of turn.
-= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithCounter(Some("no"))], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(-2), signed: true }), gains: [], dur: UntilEndOfTurn }])
+= Spell([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(WithCounter(None))], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(-2), signed: true }), gains: [], dur: UntilEndOfTurn }])
 
 ## Hazerider Drake
 face: Hazerider Drake

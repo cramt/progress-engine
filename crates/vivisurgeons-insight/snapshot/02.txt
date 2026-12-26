@@ -186,7 +186,7 @@ face: Damning Verdict
 type: Sorcery
 cost: {3}{W}{W}
 > Destroy all creatures with no counters on them.
-= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithCounter(Some("no"))], or: None } }, no_regen: false }])
+= Spell([Destroy { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(WithCounter(None))], or: None } }, no_regen: false }])
 
 ## Darting Merfolk
 face: Darting Merfolk
