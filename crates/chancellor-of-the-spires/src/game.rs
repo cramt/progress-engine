@@ -5193,6 +5193,18 @@ impl Game {
             .unwrap_or(0)
     }
 
+    /// How many counters of every kind are on the permanent, or were as
+    /// it last existed (CR 122.1, 608.2h): `None` when the game has no
+    /// record of it either way.
+    pub fn all_counters_on(&self, id: ObjectId) -> Option<u32> {
+        self.battlefield
+            .objects
+            .get(&id)
+            .map(|o| &o.counters)
+            .or_else(|| self.last_known.get(&id).map(|l| &l.counters))
+            .map(|c| c.values().sum())
+    }
+
     /// What each permanent is now, through the layers (CR 613).
     pub fn characteristics(&self) -> BTreeMap<ObjectId, Chars> {
         characteristics(&self.layer_state())

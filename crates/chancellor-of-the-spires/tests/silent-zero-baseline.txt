@@ -6,10 +6,10 @@ game.rs 3
 game/answer.rs 3
 game/combat.rs 5
 game/decision.rs 1
-game/resolve.rs 10
+game/resolve.rs 8
 game/triggers.rs 3
 game/turn.rs 4
 layers.rs 3
 log.rs 1
-lower.rs 4
+lower.rs 3
 replay.rs 24

@@ -1562,6 +1562,44 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Two kinds of counter for an artifact, and artifacts counting
+        // every kind on themselves, or one.
+        "Test Charge Rod" => (
+            "Sorcery",
+            "{0}",
+            "Put a charge counter on target artifact.",
+            vec![],
+            None,
+        ),
+        "Test Oil Rod" => (
+            "Sorcery",
+            "{0}",
+            "Put an oil counter on target artifact.",
+            vec![],
+            None,
+        ),
+        "Test Tally Idol" => (
+            "Artifact",
+            "{0}",
+            "{T}: You gain X life, where X is the number of counters on this artifact.",
+            vec![],
+            None,
+        ),
+        "Test Charge Tally Idol" => (
+            "Artifact",
+            "{0}",
+            "{T}: You gain X life, where X is the number of charge counters on this artifact.",
+            vec![],
+            None,
+        ),
+        // A spell counting counters on itself, which no permanent is.
+        "Test Tally Spell" => (
+            "Sorcery",
+            "{0}",
+            "You gain X life, where X is the number of charge counters on this card.",
+            vec![],
+            None,
+        ),
         // Heartless Act the other way round: a target with a +1/+1
         // counter on it.
         // A counter put on a target in response (CR 608.2b).
@@ -43908,4 +43946,70 @@ fn a_colossus_put_onto_the_battlefield_with_a_card_that_discards_as_it_enters_is
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// CR 122.1, 608.2h: Savanti Romero's "the number of counters on ~"
+/// names no kind, so it counts every counter on the source; "the number
+/// of charge counters on this artifact" counts the charge counter alone.
+/// With a charge and an oil counter on each Idol, the first gains 2 life
+/// and the second 1.
+#[test]
+fn the_number_of_counters_on_itself_counts_every_kind_unless_one_is_named() {
+    for (idol, gained) in [("Test Tally Idol", 2), ("Test Charge Tally Idol", 1)] {
+        let mut game = deal(
+            &[
+                ("Island", 30),
+                (idol, 10),
+                ("Test Charge Rod", 10),
+                ("Test Oil Rod", 10),
+            ],
+            &[("Forest", 60)],
+            &[(idol, 1), ("Test Charge Rod", 1), ("Test Oil Rod", 1)],
+        );
+        cast(&mut game, idol, None);
+        resolve(&mut game);
+        let it = creature(&game, idol).expect("on the battlefield");
+        cast(&mut game, "Test Charge Rod", Some(vec![Target::Object(it)]));
+        resolve(&mut game);
+        cast(&mut game, "Test Oil Rod", Some(vec![Target::Object(it)]));
+        resolve(&mut game);
+        let life = game.player(ME).life();
+        let d = activate(&mut game, it);
+        pay_all(&mut game, d);
+        resolve(&mut game);
+        assert_eq!(game.player(ME).life(), life + gained, "{idol}");
+    }
+    for real in ["Savanti Romero, Time's Exile", "Aerith Gainsborough"] {
+        let (refused, _) = Game::reads(&card(real));
+        assert!(refused.is_none(), "{real}: {refused:?}");
+    }
+}
+
+/// Spider-Man Noir's "the number of counters on it", of the creature that
+/// attacked alone, is another object's counters, never read as the
+/// source's own: still refused.
+#[test]
+fn the_number_of_counters_on_another_is_not_its_sources() {
+    let (refused, _) = Game::reads(&card("Spider-Man Noir"));
+    assert_eq!(refused.expect("refused").node, "a filter with alternatives");
+}
+
+/// A spell's "the number of charge counters on this card" has no
+/// permanent to read them from as it resolves: refused, never read as 0.
+#[test]
+fn counters_on_a_spell_itself_are_refused_not_read_as_none() {
+    let mut game = deal(
+        &[("Island", 30), ("Test Tally Spell", 30)],
+        &[("Forest", 60)],
+        &[("Test Tally Spell", 1)],
+    );
+    let (refused, _) = Game::reads(&card("Test Tally Spell"));
+    assert!(refused.is_none(), "{refused:?}");
+    cast(&mut game, "Test Tally Spell", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let r = game.step(Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = r else {
+        panic!("{r:?}")
+    };
+    assert!(refusal.node.contains("counters"), "{refusal:?}");
 }

@@ -4380,6 +4380,22 @@ of 3,825 (55.3%), 1,811 of them whole (47.3%)**: The Mighty Thor, Jane
 Foster, Uneasy Partings and Wiccan, Rising Magician. "Target creature
 token" is still refused, as a target of a kind of object.
 
+Then counts after "where X is": Savanti Romero's "Then you draw X cards
+and lose X life, where X is the number of counters on Savanti Romero."
+names no kind of counter, so it counts every counter on the source, or
+on the source
+as it last existed (CR 122.1, 608.2h). A "where X is" now reads any
+amount an instruction reads: counters of one kind on the source, as
+Aerith Gainsborough's dies trigger does, and cards in a graveyard, as
+Master Pakku's "the number of Lesson cards in your graveyard" does. A
+count of the source's counters as a spell resolves, with no permanent
+to read them from, is refused rather than read as 0. **That ran 5 more
+cards, 2,120 of 3,825 (55.4%), 1,816 of them whole (47.5%)**: Aerith
+Gainsborough, Jadzia Dax, Living Legacy, Master Pakku, Savanti Romero,
+Time's Exile and The Final Days. Spider-Man Noir's "the number of
+counters on it" counts another creature's counters and is still
+refused.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

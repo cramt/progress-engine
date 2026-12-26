@@ -4721,8 +4721,21 @@ impl Game {
                     .filter(|o| at.player.is_some_and(|q| all[o].controller == q))
                     .count() as u32
             }
-            lower::Amount::CountersOnItself(kind) => {
-                at.object.map_or(0, |o| self.counters_on(o, &kind))
+            lower::Amount::CountersOnItself(kind) => match at.object {
+                Some(o) => self.counters_on(o, &kind),
+                None => {
+                    self.refuse_reading(at, "counters");
+                    0
+                }
+            },
+            lower::Amount::AllCountersOnItself => {
+                match at.object.and_then(|o| self.all_counters_on(o)) {
+                    Some(n) => n,
+                    None => {
+                        self.refuse_reading(at, "counters");
+                        0
+                    }
+                }
             }
             // CR 107.1b: a negative power or toughness gains or loses no life. One with none, or that the engine has no
             // record of, is refused.

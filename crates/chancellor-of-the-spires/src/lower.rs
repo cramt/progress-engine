@@ -4584,6 +4584,10 @@ pub enum Amount {
     /// source, or as it last existed if it is gone, sacrificed to pay for
     /// the ability (CR 608.2h).
     CountersOnItself(Counter),
+    /// "The number of counters on this creature": every counter on the
+    /// ability's source whatever its kind, or as it last existed (CR
+    /// 122.1, 608.2h).
+    AllCountersOnItself,
     /// "That much" after "you may pay any amount of {E}": the energy
     /// `Effect::PayEnergy` removed as this resolves.
     EnergyPaid,
@@ -9979,7 +9983,9 @@ impl<'a> Scope<'a> {
                                 .ok_or("cards revealed by nothing the engine binds")?,
                         }
                     }
-                    i::Amount::CountOf(o) => Amount::CountOf(counted(o)?),
+                    // "The number of counters on ~", a count of cards in
+                    // graveyards or of permanents: read as any amount is.
+                    i::Amount::CountOf(_) => self.resolved_amount(x)?,
                     i::Amount::ManaValueOf(o)
                         if self.cast_spell.is_some() && self.let_binder(o) == self.cast_spell =>
                     {
@@ -12693,6 +12699,7 @@ impl<'a> Scope<'a> {
             i::Amount::N(n) => Amount::N(*n),
             // "X plus 2".
             i::Amount::Plus(a, k) => Amount::Plus(Box::new(self.resolved_amount(a)?), *k),
+            i::Amount::CountOf(o) if all_counters_on_itself(o) => Amount::AllCountersOnItself,
             i::Amount::CountOf(o) => match (counters_on_itself(o), cards_in_graveyards(o)) {
                 (Some(kind), _) => Amount::CountersOnItself(kind?),
                 (None, Some(counted)) => counted?,
@@ -14198,6 +14205,22 @@ fn counters_on_itself(o: &Objects) -> Option<Result<Counter, String>> {
         }
         _ => None,
     }
+}
+
+/// "The number of counters on ~", no kind named: Savanti Romero's.
+fn all_counters_on_itself(o: &Objects) -> bool {
+    matches!(
+        (&o.quant, &o.filter),
+        (
+            Quant::Plural,
+            i::Filter {
+                kind: Some(i::Noun::Counter(None)),
+                posts,
+                alts,
+                or: None,
+            },
+        ) if alts.is_empty() && matches!(posts.as_slice(), [Post::On(on)] if itself(on))
+    )
 }
 
 fn itself(o: &Objects) -> bool {
