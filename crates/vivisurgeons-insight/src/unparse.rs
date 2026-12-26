@@ -17534,6 +17534,30 @@ fn static_otherwise<'a>(before: &Static, s: &'a Static) -> Option<&'a [Static]> 
             },
             Static::AsLongAs {
                 order: ClauseOrder::Leading,
+                cond: Condition::NotYourTurn,
+                then,
+            },
+        )
+        | (
+            Static::If {
+                order: ClauseOrder::Trailing,
+                cond: c,
+                ..
+            },
+            Static::If {
+                order: ClauseOrder::Leading,
+                cond: Condition::NotYourTurn,
+                then,
+            },
+        ) if *c == Condition::ItsYourTurn => (true, then),
+        (
+            Static::AsLongAs {
+                order: ClauseOrder::Trailing,
+                cond: c,
+                ..
+            },
+            Static::AsLongAs {
+                order: ClauseOrder::Leading,
                 cond: Condition::Not(n),
                 then,
             },

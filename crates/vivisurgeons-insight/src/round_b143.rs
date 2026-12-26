@@ -190,3 +190,23 @@ fn any_player_may_cast_as_though_flash_is_each_player() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn otherwise_after_during_your_turn_is_not_your_turn() {
+    // Hunter's Blowgun ([static-otherwise]).
+    let (a, ls) = trees(
+        "Artifact — Equipment",
+        "Equipped creature has deathtouch during your turn. Otherwise, it has reach.",
+    );
+    assert!(a.contains("cond: NotYourTurn"), "{a}");
+    assert!(!a.contains("Not(ItsYourTurn)"), "{a}");
+    round_trips(&ls);
+    // Near miss: another condition's "Otherwise" is still its negation.
+    let (b, ls) = trees(
+        "Artifact — Equipment",
+        "Equipped creature has deathtouch as long as you control a Forest. Otherwise, it has reach.",
+    );
+    assert!(b.contains("cond: Not("), "{b}");
+    assert!(!b.contains("NotYourTurn"), "{b}");
+    round_trips(&ls);
+}

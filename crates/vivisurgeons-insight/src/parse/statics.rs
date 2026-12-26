@@ -2696,7 +2696,13 @@ fn static_otherwise(p: &mut P, v: &[Static]) -> Option<Static> {
     }
     let mut cond = cond;
     cond.walk(&mut Earlier);
-    let cond = Condition::Not(Box::new(cond));
+    // "… during your turn. Otherwise, …" (Hunter's Blowgun): not your turn
+    // is `NotYourTurn`, as "it's not your turn" reads, never a second
+    // encoding of it ([static-otherwise]).
+    let cond = match cond {
+        Condition::ItsYourTurn => Condition::NotYourTurn,
+        c => Condition::Not(Box::new(c)),
+    };
     let order = ClauseOrder::Leading;
     Some(match iff {
         true => Static::If { order, cond, then },
