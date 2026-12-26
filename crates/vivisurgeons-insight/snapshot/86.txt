@@ -446,7 +446,7 @@ face: Heliod, the Warped Eclipse
 type: Legendary Enchantment Creature — Phyrexian God
 > You may cast spells as though they had flash.
 > Spells you cast cost {1} less to cast for each card your opponents have drawn this turn.
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])
 = BROKE at "have" after: spells you cast cost {1} less to cast for each card your opponents
 
 ## Hero in Training

@@ -809,7 +809,7 @@ cost: {1}{U}
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Subtype("spirit")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "hexproof", param: None }], dur: UntilEndOfTurn }], limits: [] }
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("spirit")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spirit")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Recalibrate
 face: Recalibrate

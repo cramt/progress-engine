@@ -473,7 +473,7 @@ cost: {3}{U}{R}
 > Flying, haste
 > You may cast sorcery spells as though they had flash. (You may cast them any time you could cast an instant.)
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "haste", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Iron Giant
 face: Iron Giant

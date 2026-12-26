@@ -344,7 +344,7 @@ cost: {2}{U}{R}{W}
 > You may cast noncreature spells from the top of your library. If you cast a spell this way, you may cast it as though it had flash.
 = Keywords([Keyword { name: "prowess", param: None }])
 = Static([LookAtTopAnyTime])
-= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Static([PermissionRules { permissions: [PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }], spell: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [CastAsThoughFlash(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }]) }
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Static([PermissionRules { permissions: [PlayFrom { verb: Cast, what: Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } }, zone: TopOfLibrary(You) }], spell: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rules: [CastAsThoughFlash { who: You, what: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }]) }
 
 ## Embodiment of Agonies
 face: Embodiment of Agonies

@@ -115,7 +115,7 @@ type: Enchantment
 cost: {3}{U}
 > You may cast Spirit spells as though they had flash.
 > Whenever you cast a creature spell during an opponent's turn, tap up to one target creature.
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("spirit")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("spirit")]], kind: Some(Spell), posts: [], or: None } } }])
 = Triggered { trigger: When(While { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } } }, cond: OpponentsTurn }), effect: [Tap(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Call of the Death-Dweller

@@ -703,7 +703,7 @@ cost: {3}{U}{R}
 > As long as Quicksilver is tapped, you may cast spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "double strike", param: None }, Keyword { name: "haste", param: None }])
-= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Tapped)]], kind: None, posts: [], or: None } }, then: [CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }])
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Tapped)]], kind: None, posts: [], or: None } }, then: [CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }] }])
 
 ## Rakdos, the Showstopper
 face: Rakdos, the Showstopper

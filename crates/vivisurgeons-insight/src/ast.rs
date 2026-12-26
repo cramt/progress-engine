@@ -6105,8 +6105,13 @@ pub enum Static {
     },
     /// "Lands you control enter untapped."
     EntersUntapped(Objects),
-    /// "You may cast spells as though they had flash."
-    CastAsThoughFlash(Objects),
+    /// "You may cast spells as though they had flash", "Any player may
+    /// cast Sliver spells as though they had flash" (`who: Each`,
+    /// [any-player-may]): who may cast them so.
+    CastAsThoughFlash {
+        who: Player,
+        what: Objects,
+    },
     /// "You may cast this spell as though it had flash if you pay {2} more
     /// to cast it": flash for an additional cost (CR 601.2f), which a
     /// condition would not ask the caster to pay.

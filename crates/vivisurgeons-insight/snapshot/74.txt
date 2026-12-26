@@ -1019,7 +1019,7 @@ cost: {3}
 > Flash
 > You may cast artifact spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Type("artifact")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Spectral Prison
 face: Spectral Prison

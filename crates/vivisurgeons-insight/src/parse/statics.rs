@@ -1423,7 +1423,7 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             }) {
                 return Some(vec![Static::CastAsThoughFlashFor { what, cost }]);
             }
-            let cast = Static::CastAsThoughFlash(what);
+            let cast = Static::CastAsThoughFlash { who: Player::You, what };
             // "You may cast this spell as though it had flash if you control
             // a Human": the permission only while the condition holds.
             Some(vec![match p.attempt(|p| { p.word("if")?; condition(p) }) {

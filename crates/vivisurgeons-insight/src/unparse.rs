@@ -19348,8 +19348,9 @@ fn static_other(o: &mut Out, s: &Static) {
                 }
             }
         }
-        Static::CastAsThoughFlash(x) => {
-            o.w("you may cast");
+        Static::CastAsThoughFlash { who, what: x } => {
+            may_subject(o, who, &Cx::default());
+            o.w("cast");
             objects(o, x);
             o.w("as though");
             syn::it(o);

@@ -109,7 +109,7 @@ cost: {2}{W}
 > When this enchantment enters, draw a card.
 > You may cast Hero spells as though they had flash.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("hero")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("hero")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Bone Saw
 face: Bone Saw

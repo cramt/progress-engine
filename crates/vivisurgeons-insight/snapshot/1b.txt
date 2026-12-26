@@ -674,7 +674,7 @@ cost: {3}{G}{U}
 > Untap all creatures and lands you control during each other player's untap step.
 > You may cast creature spells as though they had flash.
 = Static([UntapDuring { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")], [Type("land")]], kind: None, posts: [Controller(You)], or: None } }, step: Untap(EachOther) }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Purple Dragon Punks
 face: Purple Dragon Punks

@@ -165,7 +165,7 @@ cost: {4}{W}
 > Flying, vigilance
 > Cosmic Awareness — As long as an opponent has cast a spell this turn, you may cast spells as though they had flash.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
-= Labelled { label: "cosmic awareness", ability: Static([AsLongAs { order: Leading, cond: DidThisTurn(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), then: [CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }]) }
+= Labelled { label: "cosmic awareness", ability: Static([AsLongAs { order: Leading, cond: DidThisTurn(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }), then: [CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }] }]) }
 
 ## Case of the Filched Falcon
 face: Case of the Filched Falcon

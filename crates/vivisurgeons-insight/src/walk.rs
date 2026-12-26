@@ -3484,8 +3484,9 @@ impl Walk for Static {
             Static::EntersUntapped(f0) => {
                 Walk::walk(f0, v);
             }
-            Static::CastAsThoughFlash(f0) => {
-                Walk::walk(f0, v);
+            Static::CastAsThoughFlash { who, what } => {
+                Walk::walk(who, v);
+                Walk::walk(what, v);
             }
             Static::CastAsThoughFlashFor { what, cost } => {
                 Walk::walk(what, v);

@@ -1143,7 +1143,7 @@ face: Vedalken Orrery
 type: Artifact
 cost: {4}
 > You may cast spells as though they had flash.
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Vigorspore Wurm
 face: Vigorspore Wurm

@@ -3578,7 +3578,7 @@ cost: {3}{U}
 > You may cast spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])
 
 ## High Market
 face: High Market
@@ -4129,7 +4129,7 @@ cost: {2}{U}{U}
 > If this card is in your opening hand, you may begin the game with it on the battlefield.
 > You may cast spells as though they had flash.
 = OpeningHandAction(BeginOnBattlefield { not_starting_player: false, counters: None, if_you_do: [] })
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Life from the Loam
 face: Life from the Loam
@@ -6401,7 +6401,7 @@ type: Enchantment
 cost: {W}
 > You may cast Aura and Equipment spells as though they had flash.
 > Whenever an Equipment you control enters, you may attach it to target creature you control.
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("aura")], [Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } } }])
 = Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: When(Enters { what: Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Attach { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }] }], limits: [] } }
 
 ## Sign in Blood
@@ -7981,7 +7981,7 @@ cost: {2}{U}
 > You may cast noncreature spells as though they had flash.
 > Whenever you cast a noncreature spell, Birds, Frogs, Otters, and Rats you control get +1/+1 until end of turn. Untap them.
 = Keywords([Keyword { name: "flash", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }])
 = Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [With { bind: [/* it */ Objects { quant: Plural, filter: Filter { alts: [[Subtype("bird")], [Subtype("frog")], [Subtype("otter")], [Subtype("rat")]], kind: None, posts: [Controller(You)], or: None } }], then: [Modify { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }, Untap(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 
 ## Vampiric Tutor

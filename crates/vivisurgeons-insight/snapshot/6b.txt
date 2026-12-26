@@ -1080,5 +1080,5 @@ cost: {2}{G}{G}
 > Flash (You may cast this spell any time you could cast an instant.)
 > You may cast green creature spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Color(Green), Type("creature")]], kind: Some(Spell), posts: [], or: None } } }])
 

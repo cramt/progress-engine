@@ -800,7 +800,7 @@ type: Legendary Creature — Human Detective
 cost: {2}{W}{U}
 > You may cast creature spells as though they had flash.
 > Whenever one or more other creatures you control leave the battlefield, investigate. This ability triggers only once each turn. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-= Static([CastAsThoughFlash(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } })])
+= Static([CastAsThoughFlash { who: You, what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [], or: None } } }])
 = Triggered { trigger: When(Leaves { what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, from: Battlefield }), effect: [Action { by: None, name: "investigate", n: None }], limits: [TimesPerTurn(1)] }
 
 ## Scalding Cauldron
