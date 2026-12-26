@@ -3629,6 +3629,17 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             }
             of_those(o, f, n);
         }
+        // "deal combat damage to one or more of your opponents"
+        // ([players-dealt-damage]).
+        Quant::OneOrMore
+            if *f
+                == (Filter {
+                    kind: Some(Noun::Opponent),
+                    ..Filter::default()
+                }) =>
+        {
+            syn::one_or_more_opponents(o)
+        }
         Quant::OneOrMore => {
             o.w("one or more");
             filter(o, f, n);

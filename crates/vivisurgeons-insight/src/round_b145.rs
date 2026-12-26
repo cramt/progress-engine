@@ -173,4 +173,25 @@ fn one_or_more_opponents_dealt_damage_is_one_event() {
     );
     assert!(d.contains("When(PlayersAttacked(AnOpponent))"), "{d}");
     round_trips(&ls);
+    // Molten Lavamancer: the recipient form.
+    let (e, ls) = trees(
+        "Creature — Elemental Shaman",
+        "Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental creature token.",
+    );
+    assert!(
+        e.contains("to: [Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Opponent)"),
+        "{e}"
+    );
+    round_trips(&ls);
+    // Jolene, the Plunder Queen: a player attacking them is the player's
+    // event.
+    let (f, ls) = trees(
+        "Legendary Creature — Human Pirate",
+        "Whenever a player attacks one or more of your opponents, that attacking player creates a Treasure token.",
+    );
+    assert!(
+        f.contains("When(PlayerAttacks { who: APlayer, at: [Objects(Objects { quant: OneOrMore"),
+        "{f}"
+    );
+    round_trips(&ls);
 }

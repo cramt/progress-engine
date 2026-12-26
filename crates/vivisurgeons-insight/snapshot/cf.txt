@@ -464,7 +464,7 @@ cost: {2}{R}{G}
 > Whenever a player attacks one or more of your opponents, that attacking player creates a Treasure token.
 > If you would create one or more Treasure tokens, instead create those tokens plus an additional Treasure token.
 > Sacrifice five Treasures: Put five +1/+1 counters on Jolene.
-= BROKE at "your" after: whenever a player attacks one or more of
+= Triggered { trigger: When(PlayerAttacks { who: APlayer, at: [Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } })] }), effect: [Create { who: AttackingPlayer, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 = Let { bind: [/* it */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Subtype("treasure")]], kind: Some(Token), posts: [], or: None } }], ability: Static([Replacement { event: Creates { by: Player(You), what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None }, instead: [CreateThosePlus { by: Player(You), those: Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } }, n: Additional(N(1)), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }]) }
 = Activated { cost: [Sacrifice(Objects { quant: N(N(5)), filter: Filter { alts: [[Subtype("treasure")]], kind: None, posts: [], or: None } })], effect: [PutCounters { n: N(5), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 

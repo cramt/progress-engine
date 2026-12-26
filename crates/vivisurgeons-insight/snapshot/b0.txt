@@ -663,7 +663,7 @@ cost: {2}{R}{W}
 > Whenever one or more creatures an opponent controls deal combat damage to one or more of your opponents, you and the controller of those creatures each draw a card.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = BROKE at "creatures" after: whenever ~ attacks , suspect target creature . then goad all suspected
-= BROKE at "your" after: whenever one or more creatures an opponent controls deal combat damage to one or more of
+= BROKE at "of" after: whenever one or more creatures an opponent controls deal combat damage to one or more of your opponents , you and the controller
 
 ## Night Soil
 face: Night Soil

@@ -4132,6 +4132,12 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
         },
         // The damage's own source ([damage-to-itself]).
         |p| p.word("itself").map(|_| Recipient::Itself),
+        // "deals noncombat damage to one or more of your opponents" (Molten
+        // Lavamancer) ([players-dealt-damage]).
+        |p| {
+            p.one_of(&["one or more of your opponents", "one or more opponents"])?;
+            Some(Recipient::Objects(Objects { quant: Quant::OneOrMore, filter: Filter { kind: Some(Noun::Opponent), ..Filter::default() } }))
+        },
         |p| objects(p).map(Recipient::Objects),
     )
 }
