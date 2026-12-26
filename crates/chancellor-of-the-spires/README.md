@@ -4441,6 +4441,21 @@ Imbuer and Yuriko, Hope from the Shadows. The milestone is unchanged; the
 full replay goes 535 games to the end (from 534), 185,021 lines (from
 184,998).
 
+Then amass (CR 701.47a): Goblin-town Flunkies' "When this creature
+enters, amass Goblins 1." makes a 0/0 black Goblin Army creature token
+first if its controller has no Army creature, and puts the counter on
+the Army. An Army that isn't a Goblin becomes one in addition to its
+other types, from then on. A changeling is an Army too (CR 702.73a), so
+one beside an Army token is a choice of two, which the engine doesn't
+ask yet and refuses by name, as it does "the Army you amassed" (CR
+701.47c) read by a later instruction. **That ran 10 more cards, 2,140 of
+3,825 (55.9%), and 10 more whole, 1,839 (48.1%)**: Along the Crooked
+Way, Bothersome Noisemaker, Down, Down to Goblin-town, Fearsome Goblin
+Pair, Gathering of Darkness, Goblin-town Flunkies, Great Ugly-Looking
+Goblin // Clap! Snap!, Misty Mountains Raider, Rage into the Valley and
+Tidings of War. The milestone is unchanged; the full replay goes 536
+games to the end (from 535), 185,374 lines (from 185,021).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

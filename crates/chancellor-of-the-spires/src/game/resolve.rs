@@ -2161,6 +2161,75 @@ impl Game {
                     };
                     self.put_counters(jace, Counter::loyalty(), n);
                 }
+                Effect::Amass { of, n, token } => {
+                    let n = self.amount(&at, n);
+                    let army = Subtype::Creature("Army".into());
+                    let armies = |game: &Self| -> Vec<ObjectId> {
+                        game.characteristics()
+                            .iter()
+                            .filter(|(_, c)| {
+                                c.controller == p
+                                    && c.is(CardType::Creature)
+                                    && c.subtypes.contains(&army)
+                            })
+                            .map(|(id, _)| *id)
+                            .collect()
+                    };
+                    if armies(self).is_empty() {
+                        let name = self
+                            .face_name(at.what.card())
+                            .unwrap_or("an instruction")
+                            .to_string();
+                        if self.refuse_doubled_token(p, &name) {
+                            return;
+                        }
+                        self.entering.get_or_insert_with(Vec::new);
+                        self.cards.push_back(CardEntry {
+                            owner: p,
+                            commander: false,
+                            made: Made::Token,
+                            face: Face::of((*token).clone()),
+                            copy: None,
+                        });
+                        let card = CardId(self.cards.len() as u32 - 1);
+                        self.arrive_with(card, p, false, None, None, None);
+                        self.created += 1;
+                        self.entered();
+                        if self.halted.is_some() {
+                            return;
+                        }
+                    }
+                    let chosen = match armies(self).as_slice() {
+                        [one] => *one,
+                        // CR 609.3: none to choose, none gets the counters.
+                        [] => continue,
+                        // The player's choice among several, which the
+                        // engine doesn't ask yet.
+                        _ => {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("a spell")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "amass choosing among Army creatures",
+                                    "the game can't choose which of several Army creatures \
+                                     amass puts its counters on yet (CR 701.47a)",
+                                ),
+                            });
+                            return;
+                        }
+                    };
+                    self.put_counters(chosen, Counter::PlusOne, n);
+                    // "If it isn't a [subtype], it becomes a [subtype] in
+                    // addition to its other types", from now on.
+                    if !self.characteristics()[&chosen].subtypes.contains(&of) {
+                        self.battlefield.resolve(
+                            vec![chosen],
+                            vec![model::Op::AddSubtypes(BTreeSet::from([of]))],
+                        );
+                    }
+                }
                 // CR 111.2: its creator owns and controls it.
                 Effect::Create {
                     who: w,

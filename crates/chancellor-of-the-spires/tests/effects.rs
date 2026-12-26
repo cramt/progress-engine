@@ -178,6 +178,10 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Amass of two creature types, for nothing.
+        "Test Goblin Muster" => ("Sorcery", "{0}", "Amass Goblins 1.", vec![Color::Black], None),
+        "Test Hasty Muster" => ("Sorcery", "{0}", "Amass Goblins 1. It gains haste until end of turn.", vec![Color::Black], None),
+        "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
         // Craterhoof Behemoth's enters trigger as a sorcery for nothing.
         "Test Hoof Call" => (
             "Sorcery",
@@ -44394,4 +44398,168 @@ fn pedal_to_the_metal_gives_x_and_first_strike() {
         goblin,
         chancellor_of_the_spires::model::Keyword::FirstStrike
     ));
+}
+
+/// My Army creatures, by their characteristics.
+fn armies(game: &Game) -> Vec<chancellor_of_the_spires::model::ObjectId> {
+    let army = chancellor_of_the_spires::model::Subtype::Creature("Army".into());
+    game.characteristics()
+        .iter()
+        .filter(|(_, c)| c.controller == ME && c.subtypes.contains(&army))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+/// CR 701.47a, 111.4: Goblin-town Flunkies' "When this creature enters,
+/// amass Goblins 1." With no Army, a 0/0 black Goblin Army creature token
+/// is made first and gets the counter; the second Flunkies' amass puts
+/// its counter on that Army and makes none.
+#[test]
+fn amass_makes_a_goblin_army_and_then_grows_it() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Goblin-town Flunkies", 20)],
+        &[("Forest", 60)],
+        &[("Mountain", 4), ("Goblin-town Flunkies", 2)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin-town Flunkies", None);
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "the amass trigger");
+    resolve(&mut game);
+    let [army] = armies(&game)[..] else {
+        panic!("one Army: {:?}", armies(&game))
+    };
+    let p = &game.permanents()[&army];
+    assert!(game.is_token(army));
+    assert_eq!(game.card(p.card).unwrap().name, "Goblin Army Token");
+    let c = &game.characteristics()[&army];
+    assert_eq!(c.pt, Some(pt(1, 1)));
+    assert!(c.colors.contains(&Color::Black));
+    assert!(c
+        .subtypes
+        .contains(&chancellor_of_the_spires::model::Subtype::Creature(
+            "Goblin".into()
+        )));
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin-town Flunkies", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(armies(&game), vec![army], "no second Army");
+    assert_eq!(pt_of(&game, army), pt(2, 2));
+}
+
+/// CR 701.47a: "If it isn't a [subtype], it becomes a [subtype] in
+/// addition to its other types." A Zombie Army amassed Goblins is a
+/// Zombie and a Goblin, and still one Army.
+#[test]
+fn amass_of_another_type_makes_the_army_that_type_too() {
+    let mut game = deal(
+        &[
+            ("Swamp", 40),
+            ("Test Zombie Muster", 10),
+            ("Test Goblin Muster", 10),
+        ],
+        &[("Forest", 60)],
+        &[("Test Zombie Muster", 1), ("Test Goblin Muster", 1)],
+    );
+    cast(&mut game, "Test Zombie Muster", None);
+    resolve(&mut game);
+    let [army] = armies(&game)[..] else {
+        panic!("one Army")
+    };
+    let goblin = chancellor_of_the_spires::model::Subtype::Creature("Goblin".into());
+    let zombie = chancellor_of_the_spires::model::Subtype::Creature("Zombie".into());
+    assert!(!game.characteristics()[&army].subtypes.contains(&goblin));
+    cast(&mut game, "Test Goblin Muster", None);
+    resolve(&mut game);
+    assert_eq!(armies(&game), vec![army]);
+    let c = &game.characteristics()[&army];
+    assert_eq!(c.pt, Some(pt(3, 3)));
+    assert!(c.subtypes.contains(&goblin) && c.subtypes.contains(&zombie));
+}
+
+/// CR 701.47a, 702.73a: Woodland Changeling is every creature type, an
+/// Army among them, so beside a Zombie Army there are two to choose from,
+/// which the engine doesn't ask: refused by name.
+#[test]
+fn amass_choosing_among_two_armies_is_refused() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Woodland Changeling", 10),
+            ("Test Zombie Muster", 5),
+            ("Test Goblin Muster", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Woodland Changeling", 1),
+            ("Test Zombie Muster", 1),
+            ("Test Goblin Muster", 1),
+        ],
+    );
+    cast(&mut game, "Test Zombie Muster", None);
+    resolve(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Woodland Changeling", None);
+    resolve(&mut game);
+    assert_eq!(armies(&game).len(), 2);
+    cast(&mut game, "Test Goblin Muster", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(refusal.node.contains("among Army"), "{refusal:?}");
+}
+
+/// CR 701.47c: "the Army you amassed" is the creature chosen, token or
+/// not, and "It gains haste" after an amass reads it: refused by name,
+/// never bound to whatever instruction makes something next.
+#[test]
+fn the_army_amassed_read_by_a_later_instruction_is_refused() {
+    let game = deal(
+        &[("Swamp", 40), ("Test Hasty Muster", 20)],
+        &[("Forest", 60)],
+        &[("Test Hasty Muster", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Hasty Muster").unwrap();
+    let r = game.refusal(c).expect("refused");
+    assert!(r.node.contains("Army amassed"), "{r:?}");
+}
+
+/// CR 701.47a, 702.73a: Woodland Changeling is every creature type, so it
+/// is an Army I control already: amass puts its counters on it and makes
+/// no token, and as a Goblin already it gets no new type.
+#[test]
+fn amass_grows_an_army_that_isnt_a_token() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Woodland Changeling", 10),
+            ("Test Goblin Muster", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Woodland Changeling", 1),
+            ("Test Goblin Muster", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Woodland Changeling", None);
+    resolve(&mut game);
+    let changeling = creature(&game, "Woodland Changeling").unwrap();
+    cast(&mut game, "Test Goblin Muster", None);
+    resolve(&mut game);
+    assert_eq!(armies(&game), vec![changeling], "no token");
+    assert_eq!(pt_of(&game, changeling), pt(3, 3));
 }

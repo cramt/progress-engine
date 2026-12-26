@@ -3780,6 +3780,17 @@ pub enum Effect {
         n: Amount,
         token: Box<crate::deck::CardText>,
     },
+    /// CR 701.47a: "To amass [subtype] N means “If you don't control an
+    /// Army creature, create a 0/0 black [subtype] Army creature token.
+    /// Choose an Army creature you control. Put N +1/+1 counters on that
+    /// creature. If it isn't a [subtype], it becomes a [subtype] in
+    /// addition to its other types.”" The token is `token`, `of` the
+    /// creature type.
+    Amass {
+        of: Subtype,
+        n: Amount,
+        token: Box<crate::deck::CardText>,
+    },
     /// "Create X tokens that are copies of target artifact or creature
     /// you control": `n` tokens, its controller's, each with the copiable
     /// values of the object as it is now (CR 111.1, 707.2), bound in
@@ -8379,6 +8390,23 @@ impl<'a> Scope<'a> {
                 n: self.resolved_amount(k)?,
                 token: Box::new(jace_token()),
             },
+            // CR 701.47c: "the Army you amassed" is the creature chosen,
+            // token or not, which no slot binds yet. Refused, not left to
+            // the next instruction that makes something.
+            i::Effect::Amass { .. } if self.made.is_some() => {
+                return Err("the Army amassed, read by a later instruction".into())
+            }
+            i::Effect::Amass { of, n } => {
+                let kind = subtype(of, &BTreeSet::from([CardType::Creature]));
+                if !matches!(kind, Subtype::Creature(_)) {
+                    return Err(format!("amass of {of}, no creature type"));
+                }
+                Effect::Amass {
+                    of: kind,
+                    n: self.resolved_amount(n)?,
+                    token: Box::new(army_token(of)?),
+                }
+            }
             i::Effect::Destroy { what, .. } => Effect::Destroy(self.on(what)?),
             // "Attach up to one target Equipment you control to target
             // attacking creature": a target Equipment, the only kind of
@@ -13046,6 +13074,25 @@ fn jace_token() -> crate::deck::CardText {
         loyalty: Some(0),
         identity: Vec::new(),
     }
+}
+
+/// CR 701.47a: "a 0/0 black [subtype] Army creature token", named for
+/// its subtypes (CR 111.4).
+fn army_token(of: &str) -> Result<crate::deck::CardText, String> {
+    token_text(&i::Token {
+        tapped: false,
+        pt: Some(IPt {
+            power: PtPart::N(0),
+            toughness: PtPart::N(0),
+            signed: false,
+        }),
+        colors: vec![i::Color::Black],
+        types: vec!["creature".into(), of.to_string(), "army".into()],
+        keywords: Vec::new(),
+        abilities: Vec::new(),
+        named: None,
+        attacking: None,
+    })
 }
 
 /// CR 701.53b, 111.10i: "An Incubator token is a double-faced token. Its
