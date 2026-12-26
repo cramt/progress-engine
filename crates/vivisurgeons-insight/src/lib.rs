@@ -16451,4 +16451,20 @@ mod round_b137 {
         let b = trees("Sorcery", "Draw a card. Draw another two cards.");
         assert!(!b.contains("Additional(N(1))"), "{b}");
     }
+
+    #[test]
+    fn becomes_the_chosen_color() {
+        // Puca's Eye, Foraging Wickermaw ([becomes-that-color]).
+        let a = trees(
+            "Artifact",
+            "When this artifact enters, draw a card, then choose a color. This artifact becomes the chosen color.",
+        );
+        assert!(a.contains("types: [ColorFrom(Chosen)]"), "{a}");
+        // Near miss: several chosen colors are not one.
+        let b = trees(
+            "Artifact",
+            "When this artifact enters, draw a card, then choose a color. This artifact becomes the chosen colors.",
+        );
+        assert!(!b.contains("ColorFrom(Chosen)"), "{b}");
+    }
 }

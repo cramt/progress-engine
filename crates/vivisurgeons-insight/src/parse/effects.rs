@@ -37,6 +37,17 @@ pub(super) fn becomes_types(p: &mut P) -> Vec<Adj> {
     if p.attempt(|p| p.words("the color of your choice")).is_some() {
         types.push(Adj::ColorFrom(Palette::ChoiceOf(Player::You)));
     }
+    // "This artifact becomes the chosen color" (Puca's Eye), "This
+    // creature becomes that color until end of turn" (Foraging Wickermaw):
+    // the color an earlier clause chose or named ([becomes-that-color]).
+    if let Some(pal) = p.attempt(|p| {
+        alt!(p;
+            |p| p.words("the chosen color").map(|_| Palette::Chosen),
+            |p| p.words("that color").map(|_| Palette::That),
+        )
+    }) {
+        types.push(Adj::ColorFrom(pal));
+    }
     // "becomes all colors" (Scrapbasket): each of the five (CR 105.1),
     // said out as a token's "that's all colors" is ([all-colors]).
     if p.attempt(|p| p.words("all colors")).is_some() {
