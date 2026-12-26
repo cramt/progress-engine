@@ -761,6 +761,48 @@ impl Game {
         more
     }
 
+    /// How many replacement effects double the tokens created under
+    /// `p`'s control: one for each such ability of a permanent `p`
+    /// controls (CR 614.1a, 614.5).
+    pub(super) fn token_doublings(&self, p: PlayerId) -> u32 {
+        let mut k = 0;
+        for (src, chars) in self.characteristics().iter() {
+            if chars.controller != p {
+                continue;
+            }
+            let Some(runs) = self
+                .known(self.permanents[src].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            k += chars
+                .abilities
+                .iter()
+                .filter(|a| matches!(a, Ability::Unread(n) if runs.doubles_tokens.contains(n)))
+                .count() as u32;
+        }
+        k
+    }
+
+    /// Whether a token `p` would create alone, by an instruction that
+    /// makes one, is doubled: refused by name, the instruction having no
+    /// count to double.
+    pub(super) fn refuse_doubled_token(&mut self, p: PlayerId, card: &str) -> bool {
+        if self.token_doublings(p) == 0 {
+            return false;
+        }
+        self.halted = Some(Rejected::Refused {
+            card: card.to_string(),
+            refusal: Unrunnable::new(
+                "a token doubled as an instruction makes one",
+                "creates a token by an instruction that makes one, which a replacement effect \
+                 doubles",
+            ),
+        });
+        true
+    }
+
     /// How many more lands than one `p` may play this turn (CR 305.2a).
     pub(super) fn extra_lands(&self, p: PlayerId) -> u32 {
         // zero: no spell or ability gave `p` another land this turn.

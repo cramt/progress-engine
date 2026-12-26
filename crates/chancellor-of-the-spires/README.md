@@ -4324,6 +4324,19 @@ more cards, 2,078 of 3,825 (54.3%), 1,776 of them whole (46.4%)**: A Good
 Day to Die, Grim Javelineer and Scarblade's Malice. The replay is
 unchanged.
 
+Then tokens doubled: Exalted Sunborn's "If one or more tokens would be
+created under your control, twice that many of those tokens are created
+instead." is a replacement effect (CR 614.1a) on the tokens an effect
+creates under its controller's control. Each applies once to an event
+(CR 614.5), so k of them, in whatever order their controller chooses (CR
+616.1), make 2^k times as many. A token an instruction makes one at a
+time (a token copy, embalm's, empower Jace's) is refused by name while a
+doubler is out, and any other replacement of tokens created (Quina's
+"plus a 1/1 green Frog") is refused. **That ran 2 more cards, 2,080 of
+3,825 (54.4%), 1,776 of them whole (46.4%)**: Exalted Sunborn and
+Elspeth, Storm Slayer, each carrying another ability the engine doesn't
+offer (warp, a loyalty ability). The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

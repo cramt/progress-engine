@@ -2119,6 +2119,13 @@ impl Game {
                             .collect()
                     };
                     if jaces(self).is_empty() {
+                        let name = self
+                            .face_name(at.what.card())
+                            .unwrap_or("an instruction")
+                            .to_string();
+                        if self.refuse_doubled_token(p, &name) {
+                            return;
+                        }
                         self.entering.get_or_insert_with(Vec::new);
                         self.cards.push_back(CardEntry {
                             owner: p,
@@ -2175,7 +2182,24 @@ impl Game {
                         continue;
                     };
                     self.entering.get_or_insert_with(Vec::new);
-                    let n = self.amount(&at, n);
+                    // CR 614.1a, 614.5: twice as many for each replacement
+                    // doubling the tokens `p` creates.
+                    let n = match self.amount(&at, n).checked_shl(self.token_doublings(p)) {
+                        Some(n) => n,
+                        None => {
+                            self.halted = Some(Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "tokens doubled past counting",
+                                    "doubles the tokens it creates more times than the game counts",
+                                ),
+                            });
+                            return;
+                        }
+                    };
                     let mut made = Vec::new();
                     let mut token = token;
                     if let Some(size) = size {
@@ -2313,6 +2337,13 @@ impl Game {
                     let Some(of) = self.object(&at, of).filter(|_| n > 0) else {
                         continue;
                     };
+                    let name = self
+                        .face_name(at.what.card())
+                        .unwrap_or("an instruction")
+                        .to_string();
+                    if self.refuse_doubled_token(p, &name) {
+                        return;
+                    }
                     let card = self.permanents[&of].card;
                     // CR 707.2, 708.2a: a face-down permanent's copiable
                     // values are the face-down 2/2's, which no token here

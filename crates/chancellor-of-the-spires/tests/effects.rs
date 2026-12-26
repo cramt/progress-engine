@@ -1745,6 +1745,28 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Exalted Sunborn's token doubling on an enchantment for nothing.
+        "Test Doubler" => (
+            "Enchantment",
+            "{0}",
+            "If one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+            vec![],
+            None,
+        ),
+        "Test Soldiers" => (
+            "Sorcery",
+            "{0}",
+            "Create two 1/1 white Soldier creature tokens.",
+            vec![],
+            None,
+        ),
+        "Test Mirror" => (
+            "Sorcery",
+            "{0}",
+            "Create a token that's a copy of target creature you control.",
+            vec![],
+            None,
+        ),
         // A Good Day to Die's text for nothing.
         "Test Good Day" => (
             "Instant",
@@ -1754,12 +1776,12 @@ fn invented(name: &str) -> Option<CardText> {
             None,
         ),
         // A creature the engine can't run, by a replacement it doesn't
-        // have (Doubling Season's), with nothing that acts from a
+        // have (Doubling Season's counters), with nothing that acts from a
         // graveyard.
         "Test Doubling Bear" => (
             "Creature — Bear",
             "{0}",
-            "If one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+            "If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.",
             vec![],
             Some(pt(2, 2)),
         ),
@@ -42871,6 +42893,148 @@ fn a_spells_delayed_death_trigger_naming_what_it_enchants_is_refused() {
     );
 }
 
+fn soldiers(game: &Game, p: PlayerId) -> usize {
+    game.permanents()
+        .values()
+        .filter(|perm| {
+            game.card(perm.card)
+                .is_some_and(|t| t.name.starts_with("Soldier"))
+                && game.owner(perm.card) == p
+        })
+        .count()
+}
+
+/// CR 614.1a, 614.5: each "twice that many of those tokens" doubles the
+/// two Soldiers once, so one makes 4 and two make 8; an opponent's
+/// doubles nothing of mine.
+#[test]
+fn each_token_doubler_doubles_the_tokens_you_create() {
+    let mut game = deal_both(
+        &[("Test Doubler", 2), ("Test Soldiers", 58)],
+        &[("Test Doubler", 30), ("Island", 30)],
+        &[("Test Doubler", 2), ("Test Soldiers", 3)],
+        &[("Test Doubler", 1)],
+    );
+    let make = |game: &mut Game| {
+        let before = soldiers(game, ME);
+        cast(game, "Test Soldiers", None);
+        resolve(game);
+        soldiers(game, ME) - before
+    };
+    assert_eq!(make(&mut game), 2, "no doubler");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Doubler", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    assert_eq!(make(&mut game), 2, "theirs doubles nothing of mine");
+    cast(&mut game, "Test Doubler", None);
+    resolve(&mut game);
+    assert_eq!(make(&mut game), 4, "one");
+    cast(&mut game, "Test Doubler", None);
+    resolve(&mut game);
+    assert_eq!(make(&mut game), 8, "two");
+}
+
+/// A token copy made one at a time has no count to double: with a
+/// doubler out, it is refused by name; without, it is made.
+#[test]
+fn a_token_copy_doubled_is_refused() {
+    let mut game = deal(
+        &[("Test Doubler", 1), ("Memnite", 10), ("Test Mirror", 49)],
+        &[("Island", 60)],
+        &[("Test Doubler", 1), ("Memnite", 1), ("Test Mirror", 2)],
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = memnites(&game)[0];
+    cast(
+        &mut game,
+        "Test Mirror",
+        Some(vec![Target::Object(memnite)]),
+    );
+    resolve(&mut game);
+    assert_eq!(memnites(&game).len(), 2, "copied once");
+    cast(&mut game, "Test Doubler", None);
+    resolve(&mut game);
+    cast(
+        &mut game,
+        "Test Mirror",
+        Some(vec![Target::Object(memnite)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a token doubled as an instruction makes one");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Empower Jace's one Jace token and embalm's one copy have no count to
+/// double either: with a doubler out, each is refused by name.
+#[test]
+fn a_jace_or_an_embalmed_copy_doubled_is_refused() {
+    let doubled = |r: Result<Decision, Rejected>| match r {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a token doubled as an instruction makes one");
+        }
+        other => panic!("{other:?}"),
+    };
+    let mut game = deal_both(
+        &[
+            ("Forest", 40),
+            ("Arcane Amphisbaena", 10),
+            ("Test Doubler", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Forest", 2),
+            ("Arcane Amphisbaena", 1),
+            ("Test Doubler", 1),
+        ],
+        &[],
+    );
+    cast(&mut game, "Test Doubler", None);
+    resolve(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Arcane Amphisbaena", None);
+    resolve(&mut game);
+    step(&mut game, Answer::Act(Action::Pass));
+    doubled(game.step(Answer::Act(Action::Pass)));
+
+    let mut game = deal_both(
+        &[("Plains", 30), ("Sacred Cat", 20), ("Test Doubler", 10)],
+        &[("Swamp", 30), ("Doom Blade", 30)],
+        &[("Plains", 3), ("Sacred Cat", 1), ("Test Doubler", 1)],
+        &[("Swamp", 2), ("Doom Blade", 1)],
+    );
+    cast(&mut game, "Test Doubler", None);
+    resolve(&mut game);
+    let cat = bladed(&mut game, "Plains", "Sacred Cat");
+    let d = step(&mut game, Answer::Act(Action::CopyFromGraveyard(cat)));
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    doubled(game.step(Answer::Act(Action::Pass)));
+}
+
+/// Quina's "those tokens plus a 1/1 green Frog creature token" is no
+/// doubling, and is refused by name.
+#[test]
+fn a_token_replacement_other_than_doubling_is_refused() {
+    let c = CardText {
+        oracle: Oracle::OneFace(
+            "If one or more tokens would be created under your control, those tokens plus a 1/1 green Frog creature token are created instead.".into(),
+        ),
+        ..card("Test Doubler")
+    };
+    assert_eq!(
+        Game::reads(&c).0.map(|u| u.node).as_deref(),
+        Some("tokens created replaced by other than twice that many")
+    );
+}
+
 /// A card the engine can't run, milled into a graveyard, can be returned
 /// from there to the battlefield only as a refusal by name: it can't be a
 /// permanent the game runs.
@@ -42899,7 +43063,10 @@ fn a_card_the_engine_cant_run_returned_from_a_graveyard_is_refused() {
     match game.step(Answer::Act(Action::Pass)) {
         Err(Rejected::Refused { card, refusal }) => {
             assert_eq!(card, "Test Doubling Bear");
-            assert!(refusal.node.contains("Replacement"), "{refusal:?}");
+            assert!(
+                refusal.node.contains("counters put replaced"),
+                "{refusal:?}"
+            );
         }
         other => panic!("{other:?}"),
     }

@@ -371,6 +371,9 @@ impl Game {
         let Some(copied) = self.known_arc(source).cloned() else {
             unreachable!("only a known card's ability resolves")
         };
+        if self.refuse_doubled_token(at.controller, &copied.text.name) {
+            return;
+        }
         let values = match excepted(&copied, except, None) {
             Ok(v) => v,
             Err(refusal) => {

@@ -16059,6 +16059,60 @@ pub struct MoreCounters {
     pub more: u32,
 }
 
+/// Exalted Sunborn's "If one or more tokens would be created under your
+/// control, twice that many of those tokens are created instead.": a
+/// replacement effect (CR 614.1a) on tokens created under the control of
+/// its permanent's controller. Each applies once to an event (CR 614.5),
+/// so with several, in whatever order their controller chooses (CR
+/// 616.1), the count doubles once for each. `None` when `parts` is no
+/// replacement of tokens created; a refusal by name when it is one the
+/// engine can't run, Quina's "plus a 1/1 green Frog" among them.
+pub fn doubles_tokens(bind: &[Objects], parts: &[i::Static]) -> Option<Result<(), String>> {
+    let [i::Static::Replacement { event, instead }] = parts else {
+        return None;
+    };
+    let i::Event::Creates { by, what, under } = &**event else {
+        return None;
+    };
+    let refused = |what: &str| Err(format!("tokens created replaced {what}"));
+    Some((|| {
+        if !matches!(by, i::Actor::Passive | i::Actor::AnEffect) {
+            return refused("when one actor creates them");
+        }
+        if *under != Some(i::Player::You) {
+            return refused("under other than your control");
+        }
+        let [bound] = bind else {
+            return refused("of other than the tokens the event binds");
+        };
+        let tokens = i::Filter {
+            kind: Some(i::Noun::Token),
+            ..i::Filter::default()
+        };
+        if bound.quant != Quant::AtLeast(i::Amount::N(1)) || bound.filter != tokens {
+            return refused("of some tokens only");
+        }
+        if what.quant != Quant::Introduced(0) || what.filter != i::Filter::default() {
+            return refused("of other than what the ability binds");
+        }
+        let [i::Effect::CreateThose {
+            by: i::Actor::Passive | i::Actor::ThatEffect,
+            n: i::Amount::Twice(that_many),
+            those,
+        }] = instead.as_slice()
+        else {
+            return refused("by other than twice that many");
+        };
+        if **that_many != i::Amount::ThatMany
+            || those.quant != Quant::Bound(0)
+            || those.filter != tokens
+        {
+            return refused("by other than twice that many of those tokens");
+        }
+        Ok(())
+    })())
+}
+
 /// The static `parts` as a `MoreCounters`, under the `Let` binding the
 /// permanent they are put on. `None` when it is no replacement of
 /// counters being put; a refusal by name when it is one the engine can't
