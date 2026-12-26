@@ -14700,6 +14700,10 @@ fn event(o: &mut Out, e: &Event) {
                 Condition::OpponentsTurn => o.w("during an opponent's turn"),
                 Condition::TheirTurn => o.w("during their turn"),
                 Condition::DuringCombat => o.w("during combat"),
+                Condition::InStep(s) => {
+                    o.w("during");
+                    step(o, s);
+                }
                 // "attacks while saddled": the attacker, said once.
                 Condition::Is { what, filter: f }
                     if matches!(&**e, Event::Attacks(x) if x == what)

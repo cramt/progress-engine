@@ -906,7 +906,7 @@ cost: {1}{U}{R}
 > Haste
 > Into the TARDIS — Whenever The Ninth Doctor becomes untapped during your untap step, you get an additional upkeep step after this step.
 = Keywords([Keyword { name: "haste", param: None }])
-= BROKE at "step" after: into the tardis — whenever ~ becomes untapped during your untap
+= Labelled { label: "into the tardis", ability: Triggered { trigger: When(While { event: BecomesUntapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: InStep(Untap(Yours)) }), effect: [AdditionalSteps { who: Some(You), n: N(1), step: Upkeep, after: ThisStep }], limits: [] } }
 
 ## The Royal Scions
 face: The Royal Scions

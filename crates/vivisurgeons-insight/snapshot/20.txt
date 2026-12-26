@@ -237,7 +237,7 @@ cost: {1}{W}{U}
 > When this enchantment enters, you gain 2 life and draw a card.
 > Whenever you cast an instant spell during your main phase, you may return this enchantment to its owner's hand.
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: N(2) }, Draw { who: You, n: N(1) }], limits: [] }
-= BROKE at "main" after: whenever you cast an instant spell during your
+= Triggered { trigger: When(While { event: Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")]], kind: Some(Spell), posts: [], or: None } } }, cond: InStep(Main(Yours)) }), effect: [May { who: You, then: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Dragon Engine
 face: Dragon Engine

@@ -16633,4 +16633,26 @@ mod round_b138 {
                 == 2
         );
     }
+
+    #[test]
+    fn saddles_a_mount_or_crews_a_vehicle_during_a_step() {
+        // Canyon Vaulter, Reckless Velocitaur, Dovin's Acuity
+        // ([saddles-or-crews]).
+        let a = trees(
+            "Canyon Vaulter",
+            "Creature — Kor Pilot",
+            "Whenever this creature saddles a Mount or crews a Vehicle during your main phase, that Mount or Vehicle gains flying until end of turn.",
+        );
+        assert!(a.contains("saddle: true"), "{a}");
+        assert!(a.contains("saddle: false"), "{a}");
+        assert!(a.contains("cond: InStep(Main(Yours))"), "{a}");
+        assert!(a.contains("quant: Bounds([Bound(1), Bound(0)])"), "{a}");
+        // Near miss: "during" before what is no step is refused.
+        let b = trees(
+            "Dovin's Acuity",
+            "Enchantment",
+            "Whenever you cast an instant spell during your second turn, you may return this enchantment to its owner's hand.",
+        );
+        assert!(b.contains("[None]"), "{b}");
+    }
 }

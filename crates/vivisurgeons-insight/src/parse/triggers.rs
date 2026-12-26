@@ -693,6 +693,9 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         // "Whenever this creature crews a Vehicle": tapped to pay its crew
         // cost (CR 702.122a).
         |p| { p.verb("crew")?; let v = objects(p)?; Some(Event::Crews { by: what.clone(), what: v, saddle: false }) },
+        // "Whenever this creature saddles a Mount": tapped to pay its saddle
+        // cost (CR 702.171a), as "that saddled it" reads ([saddles-or-crews]).
+        |p| { p.verb("saddle")?; let v = objects(p)?; Some(Event::Crews { by: what.clone(), what: v, saddle: true }) },
         // "When this creature exploits a creature": its controller
         // sacrificed one as its exploit ability resolved (CR 702.110b).
         |p| { p.verb("exploit")?; let v = objects(p)?; Some(Event::Exploits { by: what.clone(), what: v }) },
@@ -795,6 +798,10 @@ pub(super) fn trigger(p: &mut P) -> Option<Trigger> {
                 |p| p.words("during an opponent 's turn").map(|_| Condition::OpponentsTurn),
                 |p| p.words("during their turn").map(|_| Condition::TheirTurn),
                 |p| p.words("during combat").map(|_| Condition::DuringCombat),
+                // "… crews a Vehicle during your main phase" (Canyon
+                // Vaulter): only while it's that step, as "if it's your main
+                // phase" reads `InStep` ([saddles-or-crews]).
+                |p| { p.word("during")?; step(p).map(Condition::InStep) },
                 // "Whenever this creature attacks while saddled": the
                 // attacker is saddled (CR 702.171b).
                 |p| {

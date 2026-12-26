@@ -91,13 +91,13 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3572/3812 (93.7%) | 7357/7603 (96.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3574/3812 (93.8%) | 7359/7603 (96.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 204/554 (36.8%) | 870/1235 (70.4%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 4972/5452 (91.2%) | 10469/10969 (95.4%) | |
+| All of Standard | 4974/5452 (91.2%) | 10471/10969 (95.5%) | |
 | EDHREC top 2000 | 1902/1987 (95.7%) | 3753/3847 (97.6%) | |
 | EDHREC top 5000 | 4510/4977 (90.6%) | 9585/10083 (95.1%) | |
-| Commander precons | 5252/6151 (85.4%) | 11269/12228 (92.2%) | |
+| Commander precons | 5253/6151 (85.4%) | 11270/12228 (92.2%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3753/3753 (100%) |
-| All parsed abilities | 55088/55107 (99.97%) |
+| All parsed abilities | 55092/55111 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
