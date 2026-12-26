@@ -4337,6 +4337,16 @@ doubler is out, and any other replacement of tokens created (Quina's
 Elspeth, Storm Slayer, each carrying another ability the engine doesn't
 offer (warp, a loyalty ability). The replay is unchanged.
 
+Then "Choose one or both —" and "Choose one or more —" (CR 700.2a,
+700.2d): Pinecone Strike's caster chooses either mode or the pair, and
+Clash of the Eikons's any nonempty set of its three, each mode with
+targets of its own and one with no legal target left out. A choice bound
+by more than its number, each mode a different player's or escalate paid
+per mode, is still refused by name. **That ran 14 more cards, 2,094 of
+3,825 (54.7%), 1,790 of them whole (46.8%)**, Pinecone Strike, Clash of
+the Eikons and Brilliance Unleashed among them. The milestone is
+unchanged; the full replay follows 6 more lines.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

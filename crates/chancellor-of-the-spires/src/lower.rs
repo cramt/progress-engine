@@ -5289,7 +5289,8 @@ pub fn spell_with_linked(
 }
 
 /// A modal spell's choices (CR 700.2): each set of modes its "Choose one
-/// —" or "Choose two —" lets its caster choose, by their indexes in its
+/// —", "Choose two —", "Choose one or both —" or "Choose one or more —"
+/// lets its caster choose, by their indexes in its
 /// text, and their instructions, lowered apart with targets of their own
 /// (CR 700.2c), or the node they can't be lowered at, so a spell can be
 /// cast with the modes the engine runs. Several modes are their
@@ -5312,12 +5313,18 @@ pub fn modes(
     let [i::Effect::Modal { choose, modes }] = modal else {
         return None;
     };
-    let n = match choose {
-        i::Choose::One => 1,
+    // How many modes a choice may hold.
+    let sizes = match choose {
+        i::Choose::One => 1..=1,
         // Kolaghan's Command's "Choose two —".
         i::Choose::N(n) if found.is_none() && (2..=modes.len()).contains(&(*n as usize)) => {
-            *n as usize
+            *n as usize..=*n as usize
         }
+        // Decoy Ploy's "Choose one or both —": either mode alone, or the
+        // two, each once (CR 700.2d).
+        i::Choose::OneOrBoth if found.is_none() && modes.len() == 2 => 1..=2,
+        // "Choose one or more —": any of the modes but none, each once.
+        i::Choose::OneOrMore if found.is_none() => 1..=modes.len(),
         _ => return Some(Err(format!("a modal spell choosing {}", short(choose)))),
     };
     // The engine holds a choice of modes as 16 bits (`game::Modes`).
@@ -5326,8 +5333,8 @@ pub fn modes(
     }
     let Some(found) = found else {
         let apart: Vec<Result<Program, String>> = modes.iter().map(|m| spell(bind, m)).collect();
-        return Some(Ok(combinations(modes.len(), n)
-            .into_iter()
+        return Some(Ok(sizes
+            .flat_map(|n| combinations(modes.len(), n))
             .map(|chosen| {
                 let lowered = joined(bind, modes, &apart, &chosen);
                 (chosen, lowered)

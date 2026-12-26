@@ -819,7 +819,7 @@ impl fmt::Display for Modes {
 enum SpellText {
     /// Its paragraphs in order.
     One(Program),
-    /// "Choose one —", "Choose two —" (CR 700.2): each choice of modes and
+    /// "Choose one —", "Choose one or both —" (CR 700.2): each choice of modes and
     /// their instructions, or why the engine can't run them, refused if it
     /// is chosen.
     Modes(Vec<(Modes, Result<Program, Unrunnable>)>),

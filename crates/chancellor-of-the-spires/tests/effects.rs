@@ -2046,6 +2046,45 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black, Color::Red],
             None,
         ),
+        // Two ways of choosing modes the engine still refuses: "Each mode
+        // must target a different player." and escalate's cost per mode.
+        "Different Players Strike" => (
+            "Sorcery",
+            "{R}",
+            "Choose one or both. Each mode must target a different player.\n• Target player draws a card.\n• Target player gains 3 life.",
+            vec![Color::Red],
+            None,
+        ),
+        "Escalated Strike" => (
+            "Sorcery",
+            "{R}",
+            "Escalate {1} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• This spell deals 2 damage to any target.\n• Target player discards a card.",
+            vec![Color::Red],
+            None,
+        ),
+        // Pinecone Strike's "Choose one or both —", its modes made cheap.
+        "One or Both Strike" => (
+            "Instant",
+            "{R}",
+            "Choose one or both —\n• This spell deals 2 damage to any target.\n• Target player discards a card.",
+            vec![Color::Red],
+            None,
+        ),
+        "One or Both Smash" => (
+            "Instant",
+            "{R}",
+            "Choose one or both —\n• This spell deals 2 damage to any target.\n• Destroy target artifact.",
+            vec![Color::Red],
+            None,
+        ),
+        // Clash of the Eikons' "Choose one or more —".
+        "One or More Strike" => (
+            "Instant",
+            "{R}",
+            "Choose one or more —\n• This spell deals 2 damage to any target.\n• Target player discards a card.\n• You gain 4 life.",
+            vec![Color::Red],
+            None,
+        ),
         "Kaya's Quick Guile" => (
             "Instant",
             "{W}",
@@ -2223,7 +2262,6 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
-        // "Choose one or both", which the engine doesn't run yet.
         // Cemetery Recruitment's return bound for the sentence after, from
         // a graveyard other than the hand's owner's.
         "Test Foreign Recruitment" => (
@@ -2239,13 +2277,6 @@ fn invented(name: &str) -> Option<CardText> {
             "{1}{B}",
             "Target opponent returns target creature card from your graveyard to the battlefield.",
             vec![Color::Black],
-            None,
-        ),
-        "Either Command" => (
-            "Instant",
-            "{R}",
-            "Choose one or both —\n• This spell deals 3 damage to each opponent.\n• Creatures you control get +1/+1 until end of turn.",
-            vec![Color::Red],
             None,
         ),
         // A card back from the graveyard at instant speed.
@@ -14624,6 +14655,124 @@ fn kolaghans_command_chooses_two_modes_and_follows_both() {
     assert_eq!(creature(&game, "Flying Men"), None);
 }
 
+/// Me with `spell` and a Mountain, them with Flying Men, at my main phase.
+fn a_spell_against_flying_men(spell: &str) -> (Game, CardId, ObjectId) {
+    let mut game = deal_both(
+        &[("Mountain", 30), (spell, 30)],
+        &[("Island", 40), ("Flying Men", 20)],
+        &[("Mountain", 1), (spell, 1)],
+        &[("Island", 1), ("Flying Men", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    let men = creature(&game, "Flying Men").expect("theirs");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let card = in_hand(&game, ME, spell).unwrap();
+    (game, card, men)
+}
+
+/// CR 700.2a, 700.2d: "Choose one or both —" offers either mode alone and
+/// the two together, never one twice; CR 608.2c: both chosen are followed
+/// in the order written, a target for each, so they discard a card and
+/// their Flying Men die.
+#[test]
+fn a_spell_choosing_one_or_both_offers_each_mode_and_the_pair() {
+    let (mut game, strike, men) = a_spell_against_flying_men("One or Both Strike");
+    let their_hand = game.player(THEM).hand().len();
+    let Decision::Mode { modes: offered, .. } = step(&mut game, Answer::Act(Action::Cast(strike)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(offered, vec![mode(0), mode(1), modes(&[0, 1])]);
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Mode(modes(&[0, 1]))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots.len(), 2, "a target for each mode");
+    let mut d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Object(men), Target::Player(THEM)]),
+    );
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    let mut d = resolve(&mut game);
+    while let Decision::Discard { hand, count, .. } = d {
+        d = step(&mut game, Answer::Discard(hand[..count].to_vec()));
+    }
+    assert_eq!(game.player(THEM).hand().len(), their_hand - 1);
+    assert_eq!(creature(&game, "Flying Men"), None);
+}
+
+/// CR 700.2a: with no artifact to target, "Destroy target artifact" can't
+/// be chosen, alone or with the other mode.
+#[test]
+fn a_spell_choosing_one_or_both_leaves_out_a_mode_with_no_target() {
+    let (mut game, smash, _) = a_spell_against_flying_men("One or Both Smash");
+    let Decision::Mode { modes: offered, .. } = step(&mut game, Answer::Act(Action::Cast(smash)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(offered, vec![mode(0)]);
+    assert!(
+        game.clone().step(Answer::Mode(modes(&[0, 1]))).is_err(),
+        "both"
+    );
+}
+
+/// CR 700.2a, 700.2d: "Choose one or more —" of three modes offers every
+/// choice but none, each mode at most once; one alone is followed alone.
+#[test]
+fn a_spell_choosing_one_or_more_offers_every_choice_but_none() {
+    let (mut game, strike, _) = a_spell_against_flying_men("One or More Strike");
+    let life = game.player(ME).life();
+    let Decision::Mode { modes: offered, .. } = step(&mut game, Answer::Act(Action::Cast(strike)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(
+        offered,
+        vec![
+            mode(0),
+            mode(1),
+            mode(2),
+            modes(&[0, 1]),
+            modes(&[0, 2]),
+            modes(&[1, 2]),
+            modes(&[0, 1, 2]),
+        ]
+    );
+    let mut d = step(&mut game, Answer::Mode(mode(2)));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 4);
+    assert!(creature(&game, "Flying Men").is_some());
+}
+
+/// A choice of modes bound by more than their number stays refused by
+/// name: each mode a different player's, or escalate paid per mode (CR
+/// 702.120a), never offered for free.
+#[test]
+fn modes_bound_by_their_players_or_by_escalate_are_refused() {
+    for (card, node) in [
+        ("Different Players Strike", "DifferentPlayers"),
+        ("Escalated Strike", "escalate"),
+    ] {
+        let game = deal(
+            &[("Mountain", 30), (card, 30)],
+            &[("Island", 60)],
+            &[(card, 1)],
+        );
+        let c = in_hand(&game, ME, card).unwrap();
+        let refusal = game.refusal(c).expect("refused");
+        assert!(refusal.node.contains(node), "{card}: {refusal:?}");
+    }
+}
+
 /// CR 702.42a, 702.42b: Kaya's Guile with entwine offers every mode at
 /// once beside each pair, and that choice costs entwine's {1} more; it
 /// follows all four in the order written: their Flying Men sacrificed, a
@@ -14932,19 +15081,6 @@ fn two_modes_each_naming_a_target_player_are_refused_not_merged() {
         panic!("{:?}", game.decision())
     };
     assert_eq!(slots.len(), 1);
-}
-
-/// "Choose one or both —" is refused by name, not read as "choose one".
-#[test]
-fn a_modal_spell_choosing_one_or_both_is_refused() {
-    let game = deal(
-        &[("Mountain", 30), ("Either Command", 30)],
-        &[("Island", 60)],
-        &[("Either Command", 1)],
-    );
-    let c = in_hand(&game, ME, "Either Command").unwrap();
-    let refusal = game.refusal(c).expect("refused");
-    assert!(refusal.node.contains("choosing OneOrBoth"), "{refusal:?}");
 }
 
 /// CR 608.2c, 700.2a: Pyroblast's "Destroy target permanent if it's
