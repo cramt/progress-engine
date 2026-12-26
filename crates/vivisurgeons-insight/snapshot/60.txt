@@ -602,7 +602,7 @@ cost: {3}{G}
 > Whenever enchanted creature or another modified creature you control dies, create X 1/1 colorless Spirit creature tokens, where X is that creature's power. (Equipment, Auras you control, and counters are modifications.)
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
-= BROKE at "you" after: whenever enchanted creature or another modified creature
+= BROKE at "dies" after: whenever enchanted creature or another modified creature you control
 
 ## Outrageous Robbery
 face: Outrageous Robbery

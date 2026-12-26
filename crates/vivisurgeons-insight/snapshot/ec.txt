@@ -464,7 +464,7 @@ face: Long Feng, Grand Secretariat
 type: Legendary Creature — Human Advisor
 cost: {1}{B/G}{B/G}
 > Whenever another creature you control or a land you control is put into a graveyard from the battlefield, put a +1/+1 counter on target creature you control.
-= BROKE at "land" after: whenever another creature you control or a
+= Triggered { trigger: When(PutInto { what: Objects { quant: One, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None }) } }, to: AGraveyard, from: Battlefield }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Mana Tithe
 face: Mana Tithe

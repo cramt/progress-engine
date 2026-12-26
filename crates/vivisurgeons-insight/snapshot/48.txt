@@ -1115,7 +1115,7 @@ type: Legendary Creature — Human Knight
 cost: {3}{R}{R}
 > Whenever Syr Carah or an instant or sorcery spell you control deals damage to a player, exile the top card of your library. You may play that card this turn.
 > {T}: Syr Carah deals 1 damage to any target.
-= BROKE at "spell" after: whenever ~ or an instant or sorcery
+= BROKE at "deals" after: whenever ~ or an instant or sorcery spell you control
 = Activated { cost: [Tap], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(1), to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Tawnos's Coffin

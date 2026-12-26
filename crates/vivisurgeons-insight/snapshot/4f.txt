@@ -172,7 +172,7 @@ cost: {4}{B}
 > Negative Energy Cone — Whenever an attacking creature you control or a blocking creature an opponent controls dies, create a 2/2 black Zombie creature token.
 > {5}{B}: Return this card from your graveyard to the battlefield tapped.
 = Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "a" after: negative energy cone — whenever an attacking creature you control or
+= Labelled { label: "negative energy cone", ability: Triggered { trigger: When(Dies(Objects { quant: One, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[State(Blocking), Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None }) } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] } }
 = Activated { cost: [Mana(Mana(["5", "B"]))], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: true, transformed: false, under: None, order: None }], limits: [] }
 
 ## Defiant Bloodlord

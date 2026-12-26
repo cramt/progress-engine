@@ -3476,6 +3476,40 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 .posts
                 .iter()
                 .any(|q| matches!(q, Post::Greatest { .. } | Post::Least(_)));
+            // "another creature you control or a land you control" (Long
+            // Feng): each filter with its own article and its posts
+            // ([one-or-another-subject]).
+            if let Some(x) = f.or.as_deref() {
+                // A card list's shared zone ("a red creature card or an
+                // artifact creature card from your hand") is said once; a
+                // permanent's controller is said with each.
+                if !greatest
+                    && f.kind.is_none()
+                    && x.or.is_none()
+                    && !f.posts.is_empty()
+                    && !x.posts.is_empty()
+                {
+                    let head = Filter {
+                        or: None,
+                        ..f.clone()
+                    };
+                    let other = head.alts.len() == 1
+                        && head.alts[0].first() == Some(&Adj::State(State::Other));
+                    if other {
+                        let mut h = head;
+                        h.alts[0].remove(0);
+                        o.w("another");
+                        filter(o, &h, n);
+                    } else {
+                        syn::a_any(o);
+                        filter_q(o, &head, n, true);
+                    }
+                    o.w("or");
+                    syn::a_any(o);
+                    filter_q(o, x, n, true);
+                    return;
+                }
+            }
             if greatest {
                 syn::the_greatest(o);
             } else {

@@ -1005,7 +1005,7 @@ cost: {2}{G}
 > Whenever a creature you control or a creature spell you control becomes the target of a spell or ability an opponent controls, draw a card.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "creature" after: whenever a creature you control or a
+= Triggered { trigger: When(BecomesTarget { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [Controller(You)], or: None }) } }, of: Some(Objects { quant: One, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(AnOpponent)], or: None } }) }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Swat Away
 face: Swat Away

@@ -86,3 +86,43 @@ fn cant_activate_except_names_the_kinds_it_spares() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn one_or_another_subject_is_one_object_either_filter_holds_of() {
+    // Long Feng, Grand Secretariat ([one-or-another-subject]): "another"
+    // is the creature's alone.
+    let (a, ls) = trees(
+        "Legendary Creature — Human Advisor",
+        "Whenever another creature you control or a land you control is put into a graveyard from the battlefield, put a +1/+1 counter on target creature you control.",
+    );
+    assert!(
+        a.contains("PutInto { what: Objects { quant: One, filter: Filter { alts: [[State(Other), Type(\"creature\")]], kind: None, posts: [Controller(You)], or: Some(Filter { alts: [[Type(\"land\")]], kind: None, posts: [Controller(You)], or: None }) } }"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Surrak, Elusive Hunter: the second is a spell.
+    let (b, ls) = trees(
+        "Legendary Creature — Human Warrior",
+        "Whenever a creature you control or a creature spell you control becomes the target of a spell or ability an opponent controls, draw a card.",
+    );
+    assert!(
+        b.contains("or: Some(Filter { alts: [[Type(\"creature\")]], kind: Some(Spell), posts: [Controller(You)], or: None })"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: "or" before a second predicate is still one subject's
+    // two events.
+    let (c, ls) = trees(
+        "Creature — Human",
+        "Whenever a creature you control attacks or blocks, you gain 1 life.",
+    );
+    assert!(c.contains("Or(["), "{c}");
+    assert!(!c.contains("or: Some("), "{c}");
+    round_trips(&ls);
+    // Near miss: a second object that says "another" of itself is refused.
+    let (_, ls) = trees(
+        "Creature — Human",
+        "Whenever a creature you control or another land you control dies, you gain 1 life.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

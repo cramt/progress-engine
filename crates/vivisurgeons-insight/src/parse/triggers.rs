@@ -548,7 +548,26 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
         |p| { let who = player(p)?; p.verb("tap")?; let what = objects(p)?; Some(Event::Taps { who, what }) },
         |p| {
             // "enters or attacks": one subject, several predicates.
-            let what = objects(p)?;
+            let mut what = objects(p)?;
+            // "another creature you control or a land you control" (Long
+            // Feng), "a creature you control or a creature spell you
+            // control" (Surrak): one object either filter holds of, as
+            // [groups-and-groups] joins two plural groups
+            // ([one-or-another-subject]).
+            if let Some(b) = p.attempt(|p| {
+                p.word("or")?;
+                let b = objects(p)?;
+                let one = |x: &Objects| matches!(x.quant, Quant::One | Quant::Another) && !x.filter.posts.is_empty() && x.filter.or.is_none();
+                (one(&what) && b.quant == Quant::One && one(&b)).then_some(b)
+            }) {
+                if what.quant == Quant::Another {
+                    what.quant = Quant::One;
+                    for g in &mut what.filter.alts {
+                        g.insert(0, Adj::State(State::Other));
+                    }
+                }
+                what.filter.or = Some(Box::new(b.filter));
+            }
             let first = predicate(p, &what)?;
             let mut v = vec![first];
             while let Some(e) = p.attempt(|p| { p.word("or")?; predicate(p, &what) }) {

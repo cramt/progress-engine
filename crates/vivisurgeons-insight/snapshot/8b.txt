@@ -142,7 +142,7 @@ cost: {1}{G}{W}
 > Constellation — Whenever Calix or another enchantment you control enters, put a +1/+1 counter on target creature.
 > Whenever Calix or an enchanted creature you control deals combat damage to a player, you may create a token that's a copy of a nonlegendary enchantment you control. Do this only once each turn.
 = Labelled { label: "constellation", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfOrAnother(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), filter: Filter { alts: [[Type("enchantment")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [] } }
-= BROKE at "control" after: whenever ~ or an enchanted creature you
+= BROKE at "deals" after: whenever ~ or an enchanted creature you control
 
 ## Carrionette
 face: Carrionette
