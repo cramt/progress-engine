@@ -17484,4 +17484,25 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn dealt_combat_damage_by_is_the_combat_damage_event_this_turn() {
+        // Blitzball, Lost Monarch of Ifnir ([dealt-combat-damage-by]).
+        let (a, ls) = trees(
+            "Enchantment",
+            "At the beginning of your end step, if an opponent was dealt combat damage by a legendary creature this turn, draw a card.",
+        );
+        assert!(
+            a.contains("DidThisTurn(DealsCombatDamageTo { what: Objects { quant: One"),
+            "{a}"
+        );
+        assert!(a.contains("to: Player(AnOpponent) })"), "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: damage of any kind "by" a source is no combat damage.
+        let (_, ls) = trees(
+            "Enchantment",
+            "At the beginning of your end step, if an opponent was dealt damage by a legendary creature this turn, draw a card.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }

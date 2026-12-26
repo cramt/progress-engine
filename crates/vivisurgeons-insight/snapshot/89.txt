@@ -108,7 +108,7 @@ cost: {3}
 > {T}: Add one mana of any color.
 > GOOOOAAAALLL! — {T}, Sacrifice this artifact: Draw two cards. Activate only if an opponent was dealt combat damage by a legendary creature this turn.
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
-= BROKE at "by" after: gooooaaaalll ! — {T} , sacrifice this artifact : draw two cards . activate only if an opponent was dealt combat damage
+= Labelled { label: "gooooaaaalll!", ability: Activated { cost: [Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(2) }], limits: [OnlyIf(DidThisTurn(DealsCombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None } }, to: Player(AnOpponent) }))] } }
 
 ## Bloodcrazed Socialite
 face: Bloodcrazed Socialite

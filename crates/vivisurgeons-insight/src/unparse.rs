@@ -16108,6 +16108,30 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 damage_kind(o, *damage);
                 o.w("this turn");
             }
+            // "an opponent was dealt combat damage by a legendary creature
+            // this turn" ([dealt-combat-damage-by]).
+            Event::DealsCombatDamageToPlayer(what)
+            | Event::DealsCombatDamageTo {
+                what,
+                to: Recipient::Player(_),
+            } => {
+                let who = match &**e {
+                    Event::DealsCombatDamageTo {
+                        to: Recipient::Player(w),
+                        ..
+                    } => w.clone(),
+                    _ => Player::APlayer,
+                };
+                player(o, &who);
+                o.w(if player_num(&who) == Num::Pl {
+                    "were dealt"
+                } else {
+                    "was dealt"
+                });
+                o.w("combat damage by");
+                objects(o, what);
+                o.w("this turn");
+            }
             Event::LosesLife(who) => {
                 player(o, who);
                 syn::did_tense(o, "lost", out(|o| o.verb("lose", player_num(who))));

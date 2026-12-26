@@ -439,6 +439,18 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| {
                     p.one_of(&["was dealt", "were dealt", "has been dealt", "have been dealt"])?;
                     let damage = super::triggers::damage_kind(p)?;
+                    // "an opponent was dealt combat damage by a legendary
+                    // creature this turn" (Blitzball): the creature dealt
+                    // it, the event a combat damage trigger reads
+                    // ([dealt-combat-damage-by]).
+                    if damage == DamageKind::Combat {
+                        if let Some(by) = p.attempt(|p| { p.word("by")?; objects(p) }) {
+                            return Some(match who {
+                                Player::APlayer => Event::DealsCombatDamageToPlayer(by),
+                                _ => Event::DealsCombatDamageTo { what: by, to: Recipient::Player(who.clone()) },
+                            });
+                        }
+                    }
                     Some(Event::PlayerDealtDamage { who: who.clone(), damage })
                 },
                 // "If you played a land this turn, add {B} instead" (River
