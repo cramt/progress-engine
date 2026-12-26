@@ -2248,6 +2248,19 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             }
             Some(v)
         },
+        // "Creatures with flying can't attack you or block creatures you
+        // control" (Storm, Windrider): two rules, as below
+        // ([cant-attack-or-block]).
+        |p| {
+            p.words("can't attack")?;
+            let pl = alt!(p; player_simple, |p| p.word("you").map(|_| Player::You))?;
+            p.words("or block")?;
+            let f = filter(p)?;
+            Some(vec![
+                Static::Restrict { what: what.clone(), rule: Restriction::CantAttackPlayer(pl) },
+                Static::Restrict { what: what.clone(), rule: Restriction::CantBlockAny(f) },
+            ])
+        },
         // "can't block or be blocked by non-Spirit creatures": two rules.
         |p| {
             p.words("can't block or be blocked by")?;

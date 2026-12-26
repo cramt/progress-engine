@@ -17444,6 +17444,39 @@ fn statics_unended(o: &mut Out, ss: &[Static]) {
                 continue;
             }
         }
+        // "can't attack you or block creatures you control" (Storm,
+        // Windrider): two rules, one object said once ([cant-attack-or-block]).
+        if let (
+            Static::Restrict {
+                what,
+                rule: Restriction::CantAttackPlayer(pl),
+            },
+            Some(
+                next @ Static::Restrict {
+                    what: w2,
+                    rule: Restriction::CantBlockAny(f),
+                },
+            ),
+        ) = (s, ss.get(i + 1))
+        {
+            if what == w2 {
+                let apart = out(|o| {
+                    static_full(o, s);
+                    syn::joiner(o, false);
+                    static_full(o, next);
+                });
+                let joined = out(|o| {
+                    objects(o, what);
+                    o.w("can't attack");
+                    player(o, pl);
+                    o.w("or block");
+                    filter(o, f, Num::Pl);
+                });
+                syn::gapped(o, apart, joined);
+                i += 2;
+                continue;
+            }
+        }
         // An Is followed by what the new object has: "is an Insect artifact
         // creature with base power and toughness 0/1"; the pairs a size
         // said with the types makes are read by `sized`.

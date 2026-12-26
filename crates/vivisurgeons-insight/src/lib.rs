@@ -16740,4 +16740,38 @@ mod round_b138 {
         );
         assert!(!c.contains("State(Equipped)"), "{c}");
     }
+
+    #[test]
+    fn cant_attack_a_player_or_block() {
+        // Storm, Windrider ([cant-attack-or-block]).
+        let text = "Creatures with flying can't attack you or block creatures you control.";
+        let ls = lines(
+            "Storm, Windrider",
+            "Legendary Creature — Human Mutant Hero",
+            text,
+        );
+        let a = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            a.contains("rule: CantAttackPlayer(You) }, Restrict {"),
+            "{a}"
+        );
+        assert!(a.contains("rule: CantBlockAny(Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)]"), "{a}");
+        assert!(
+            ls.iter().all(|l| matches!(l.round_trip(), Some(Ok(())))),
+            "{a}"
+        );
+        // Near miss: "or block" with no player before it is "can't attack
+        // or block", another rule.
+        let b = trees(
+            "Storm",
+            "Creature",
+            "Creatures with flying can't attack or block creatures you control.",
+        );
+        assert!(!b.contains("CantAttackPlayer"), "{b}");
+    }
 }

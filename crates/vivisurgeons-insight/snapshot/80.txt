@@ -924,7 +924,7 @@ cost: {1}{G}{W}{W}
 > Creatures with flying can't attack you or block creatures you control.
 > Whenever you cast a spell that targets one or more creatures, those creatures gain flying until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "creatures" after: creatures with flying can't attack you or block
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }, rule: CantAttackPlayer(You) }, Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None } }, rule: CantBlockAny(Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None }) }])
 = Let { bind: [/* trigger */ Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [Targets(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } } }), effect: [Modify { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }], limits: [] } }
 
 ## Sultai Monument
