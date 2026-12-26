@@ -524,6 +524,17 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             })
         },
         |p| { let who = player(p)?; p.verb("cast")?; let what = objects(p)?; Some(casts(who, what)) },
+        // "an opponent gains control of a permanent from you" (Zidane)
+        // ([gains-control-from]).
+        |p| {
+            let who = player(p)?;
+            p.verb("gain")?;
+            p.words("control of")?;
+            let what = objects(p)?;
+            p.word("from")?;
+            let from = player(p)?;
+            Some(Event::GainsControl { who, what, from })
+        },
         |p| { let who = player(p)?; p.verb("gain")?; p.word("life")?; Some(Event::GainsLife(who)) },
         |p| {
             let who = player(p)?;

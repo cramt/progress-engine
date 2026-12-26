@@ -14647,6 +14647,15 @@ fn event(o: &mut Out, e: &Event) {
             o.w("are dealt");
             damage_kind(o, *damage);
         }
+        // [gains-control-from]
+        Event::GainsControl { who, what, from } => {
+            player(o, who);
+            o.verb("gain", player_num(who));
+            o.w("control of");
+            objects(o, what);
+            o.w("from");
+            player(o, from);
+        }
         Event::Casts { who, what } => {
             player(o, who);
             o.verb("cast", player_num(who));
@@ -15238,6 +15247,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::Unlocks { who: p, .. }
         | Event::WinsFlip { who: p, .. }
         | Event::LosesControl { who: p, .. }
+        | Event::GainsControl { who: p, .. }
         | Event::RingTempts(p)
         | Event::DrawsExceptFirstInDrawStep(p) => Subject::Player(p),
         _ => return None,

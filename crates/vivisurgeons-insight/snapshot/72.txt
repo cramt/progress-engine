@@ -787,7 +787,7 @@ cost: {3}{R}{R}{R}
 > At the beginning of each player's upkeep, that player gains control of this enchantment.
 > When you gain control of this enchantment from another player, choose a creature you control and an opponent. Flip a coin. If you lose the flip, that opponent gains control of that creature.
 = Triggered { trigger: At(Upkeep(Each)), effect: [Performed { by: That, effect: GainControl { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, dur: Permanent } }], limits: [] }
-= BROKE at "from" after: when you gain control of this enchantment
+= BROKE at "a" after: when you gain control of this enchantment from another player , choose
 
 ## Ruthless Waterbender
 face: Ruthless Waterbender

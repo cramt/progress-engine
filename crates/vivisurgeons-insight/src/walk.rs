@@ -2277,6 +2277,11 @@ impl Walk for Event {
                 Walk::walk(who, v);
                 Walk::walk(what, v);
             }
+            Event::GainsControl { who, what, from } => {
+                Walk::walk(who, v);
+                Walk::walk(what, v);
+                Walk::walk(from, v);
+            }
             Event::RingTempts(f0) => {
                 Walk::walk(f0, v);
             }

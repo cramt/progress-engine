@@ -5560,6 +5560,15 @@ pub enum Event {
         who: Player,
         what: Objects,
     },
+    /// "Whenever an opponent gains control of a permanent from you"
+    /// (Zidane, Tantalus Thief): control of the object changes from `from`
+    /// to `who`; unlike `LosesControl`, the object leaving the
+    /// battlefield is not this event ([gains-control-from]).
+    GainsControl {
+        who: Player,
+        what: Objects,
+        from: Player,
+    },
     /// "Whenever the Ring tempts you" (Nazgûl): the player chooses a
     /// Ring-bearer as the Ring tempts them, each time, even with no
     /// creature to choose (CR 701.54a, 701.54d) ([ring-tempts]).

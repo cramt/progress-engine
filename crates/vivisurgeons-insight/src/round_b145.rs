@@ -250,3 +250,31 @@ fn activated_this_turn_is_the_activate_event() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn gains_control_from_is_the_control_change() {
+    // Zidane, Tantalus Thief ([gains-control-from]).
+    let (a, ls) = trees(
+        "Legendary Creature — Human Mutant",
+        "Whenever an opponent gains control of a permanent from you, you create a Treasure token.",
+    );
+    assert!(
+        a.contains("When(GainsControl { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent)"),
+        "{a}"
+    );
+    assert!(a.contains("from: You })"), "{a}");
+    round_trips(&ls);
+    // Near miss: losing control stays `LosesControl`.
+    let (b, ls) = trees(
+        "Enchantment",
+        "When you lose control of this enchantment, draw a card.",
+    );
+    assert!(b.contains("When(LosesControl { who: You"), "{b}");
+    round_trips(&ls);
+    // Near miss: "gains control of" with no "from" is no trigger.
+    let (_, ls) = trees(
+        "Creature — Human",
+        "Whenever an opponent gains control of a permanent, you create a Treasure token.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}
