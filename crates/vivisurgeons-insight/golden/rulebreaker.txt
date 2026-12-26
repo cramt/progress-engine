@@ -1,0 +1,77 @@
+## Daxiver, Izzet Electromancer
+face: Daxiver, Izzet Electromancer
+type: Legendary Creature — Goblin Wizard
+cost: {1}{U}{R}
+> Rulebreaker — If Daxiver, Izzet Electromancer is your Commander, you may include instant and sorcery cards of any color in your deck regardless of color identity.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: IfNameIsYourCommander, rules: [AnyIdentity { cards: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [], or: None }, said: IncludeOfAnyColor }] }]) }
+
+## Maular, the Next Evolution
+face: Maular, the Next Evolution
+type: Legendary Creature — Dinosaur Mutant
+cost: {5}{G}{G}
+> Rulebreaker — A deck with this commander can have creature cards with mana value 7 or greater of any color identity and any basic land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [AnyIdentity { cards: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [With(Compare { stat: ManaValue, op: Ge, value: N(7) })], or: None }, said: OfAnyColorIdentity }, AnyIdentity { cards: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+
+## Grizzlegom, Hurloon Hero
+face: Grizzlegom, Hurloon Hero
+type: Legendary Creature — Minotaur Warrior
+cost: {5}{R}{G}
+> Rulebreaker — A deck with this commander can have any land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [AnyIdentity { cards: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+
+## Tolabow, Loch Rascal
+face: Tolabow, Loch Rascal
+type: Legendary Creature — Otter
+cost: {2}{U}{U}
+> Rulebreaker — If Tolabow, Loch Rascal is your commander, the color identity of instant and sorcery cards in your deck can include one color of your choice not in your commander's color identity, and your deck can have any basic land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: IfNameIsYourCommander, rules: [OneMoreColor { cards: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [], or: None } }, AnyIdentity { cards: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+
+## Whtz, the Bibliophile
+face: Whtz, the Bibliophile
+type: Legendary Creature — Homunculus
+cost: {1}{W}{U}
+> Rulebreaker — A deck with this commander has no maximum deck size.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [NoMaximumSize] }]) }
+
+## Valko Indorian
+face: Valko Indorian
+type: Legendary Creature — Human Wizard
+cost: {3}{B}
+> Rulebreaker — A deck with this commander can have Phyrexian cards of any color identity and any basic land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [AnyIdentity { cards: Filter { alts: [[Subtype("phyrexian")]], kind: Some(Card), posts: [], or: None }, said: OfAnyColorIdentity }, AnyIdentity { cards: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+
+## Arvad of the Weatherlight
+face: Arvad of the Weatherlight
+type: Legendary Creature — Human Knight
+cost: {2}{W}{B}
+> Rulebreaker — If Arvad of the Weatherlight is your Commander, you may include legendary permanents of any color in your deck regardless of color identity.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: IfNameIsYourCommander, rules: [AnyIdentity { cards: Filter { alts: [[Supertype("legendary")]], kind: Some(Permanent), posts: [], or: None }, said: IncludeOfAnyColor }] }]) }
+
+## The Everforger
+face: The Everforger
+type: Legendary Artifact Creature — Construct
+cost: {6}
+> Rulebreaker — A deck with this commander can have artifact creature and Equipment cards of any color identity and any basic land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [AnyIdentity { cards: Filter { alts: [[Type("artifact"), Type("creature")], [Subtype("equipment")]], kind: Some(Card), posts: [], or: None }, said: OfAnyColorIdentity }, AnyIdentity { cards: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+
+## The Unluckiest Planeswalker
+face: The Unluckiest Planeswalker
+type: Legendary Planeswalker
+cost: {2}{R}
+> Rulebreaker — A deck with this commander can have Aura cards of any color identity and any basic land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [AnyIdentity { cards: Filter { alts: [[Subtype("aura")]], kind: Some(Card), posts: [], or: None }, said: OfAnyColorIdentity }, AnyIdentity { cards: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+
+## Valko Indorian, Researcher
+face: Valko Indorian, Researcher
+type: Legendary Creature — Human Wizard
+cost: {W}{U}
+> Rulebreaker — If Valko Indorian, Researcher is your Commander, you may include all artifacts and enchantments in your deck regardless of color identity.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: IfNameIsYourCommander, rules: [AnyIdentity { cards: Filter { alts: [[Type("artifact")], [Type("enchantment")]], kind: None, posts: [], or: None }, said: IncludeAll }] }]) }
+
+## Seluma, Light of Aysen
+face: Seluma, Light of Aysen
+type: Legendary Creature — Angel Warrior
+cost: {4}{W}
+> Rulebreaker — A deck with this commander can have Angel cards of any color identity and any basic land cards.
+= Labelled { label: "rulebreaker", ability: Static([DeckWith { commander: ThisCommander, rules: [AnyIdentity { cards: Filter { alts: [[Subtype("angel")]], kind: Some(Card), posts: [], or: None }, said: OfAnyColorIdentity }, AnyIdentity { cards: Filter { alts: [[Supertype("basic"), Type("land")]], kind: Some(Card), posts: [], or: None }, said: Any }] }]) }
+

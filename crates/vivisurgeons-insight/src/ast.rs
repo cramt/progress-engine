@@ -961,6 +961,57 @@ pub fn self_ref_in(zone: Vec<Post>) -> Objects {
     }
 }
 
+/// How a Rulebreaker names the deck it changes. All three mean the deck
+/// this card is the commander of; the tree keeps which was printed so it
+/// can be said again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CommanderSaid {
+    /// "A deck with this commander …"
+    ThisCommander,
+    /// "A deck with ~ as commander …"
+    NameAsCommander,
+    /// "If ~ is your commander, …"
+    IfNameIsYourCommander,
+}
+
+/// One rule of deck construction a Rulebreaker changes.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DeckRule {
+    /// "Aura cards of any color identity", "any basic land cards": cards
+    /// the filter matches may be in the deck whatever their color identity
+    /// and whatever mana they could produce, an exception to CR 903.5c and
+    /// 903.5d.
+    AnyIdentity {
+        cards: Filter,
+        said: AnyIdentitySaid,
+    },
+    /// "the color identity of instant and sorcery cards in your deck can
+    /// include one color of your choice not in your commander's color
+    /// identity": CR 903.5c checks the cards the filter matches against
+    /// the commander's identity and one more colour. It is chosen once, so
+    /// every card it lets in shares the colour.
+    OneMoreColor { cards: Filter },
+    /// "has no maximum deck size": CR 903.5a's exactly 100 cards becomes
+    /// at least 100.
+    NoMaximumSize,
+}
+
+/// The words a [`DeckRule::AnyIdentity`] was printed in, which mean the
+/// same.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AnyIdentitySaid {
+    /// "can have Aura cards of any color identity"
+    OfAnyColorIdentity,
+    /// "can have any basic land cards"
+    Any,
+    /// "you may include instant and sorcery cards of any color in your
+    /// deck regardless of color identity"
+    IncludeOfAnyColor,
+    /// "you may include all artifacts and enchantments in your deck
+    /// regardless of color identity"
+    IncludeAll,
+}
+
 /// Where a conditional's own clause ("if …", "for each …") is said: before
 /// the effects it governs or after them. Reading order, which a reference
 /// back counts in, follows it ([backref]).
@@ -5807,6 +5858,15 @@ pub enum Static {
     /// nine cards named ~": a deck-construction rule that replaces the
     /// limit of four (CR 100.2a) for this card.
     DeckCanHave(Option<u32>),
+    /// Rulebreaker: "A deck with this commander can have Aura cards of any
+    /// color identity and any basic land cards." Rules of deck construction
+    /// a commander changes for its own deck, in the order printed. No rule
+    /// of the CR defines the keyword yet; each `DeckRule` says which rule it
+    /// is an exception to.
+    DeckWith {
+        commander: CommanderSaid,
+        rules: Vec<DeckRule>,
+    },
     Control(Objects),
     /// "You may exert this creature as it attacks. When you do, …": an
     /// optional cost to attack (CR 701.43d, 508.1g); `then` is the

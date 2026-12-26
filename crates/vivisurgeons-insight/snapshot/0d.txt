@@ -296,7 +296,7 @@ type: Legendary Enchantment Creature — Background
 cost: {5}
 > If Faceless One is your commander, choose a color before the game begins. Faceless One is the chosen color.
 > Choose a Background (You can have a Background as a second commander.)
-= BROKE at "," after: if ~ is your commander
+= BROKE at "choose" after: if ~ is your commander ,
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Fatal Fumes

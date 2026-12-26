@@ -73,6 +73,13 @@ pub(super) fn cause_gerund(p: &mut P, what: &Objects) -> Option<Event> {
 }
 
 pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
+    if let Some(s) = p.attempt(|p| {
+        let s = deck_with(p)?;
+        p.end_sentence()?;
+        Some(vec![s])
+    }) {
+        return Some(s);
+    }
     // "All creatures able to block this creature do so." ([all-able-block]).
     if let Some(s) = p.attempt(|p| {
         let (what, rule, this_turn) = all_able_block(p)?;
@@ -2873,4 +2880,92 @@ pub(super) fn opening_hand(p: &mut P) -> Option<Ability> {
             if_you_do,
         },
     ))
+}
+
+/// Rulebreaker's sentence: "A deck with this commander can have Aura cards
+/// of any color identity and any basic land cards.", "If ~ is your
+/// Commander, you may include …", "A deck with this commander has no
+/// maximum deck size."
+fn deck_with(p: &mut P) -> Option<Static> {
+    alt!(p;
+        |p| {
+            p.words("a deck with")?;
+            let commander = alt!(p;
+                |p| p.words("this commander").map(|_| CommanderSaid::ThisCommander),
+                |p| p.words("~ as commander").map(|_| CommanderSaid::NameAsCommander),
+            )?;
+            let rules = alt!(p;
+                |p| p.words("has no maximum deck size").map(|_| vec![DeckRule::NoMaximumSize]),
+                |p| { p.words("can have")?; can_have(p) },
+            )?;
+            Some(Static::DeckWith { commander, rules })
+        },
+        |p| {
+            p.words("if ~ is your commander ,")?;
+            let mut rules = vec![deck_clause(p)?];
+            while let Some(more) = p.attempt(|p| {
+                p.words(", and")?;
+                deck_clause(p)
+            }) {
+                rules.push(more);
+            }
+            Some(Static::DeckWith { commander: CommanderSaid::IfNameIsYourCommander, rules })
+        },
+    )
+}
+
+/// What follows "can have": "Aura cards of any color identity and any
+/// basic land cards".
+fn can_have(p: &mut P) -> Option<Vec<DeckRule>> {
+    let mut rules = vec![can_have_one(p)?];
+    while let Some(more) = p.attempt(|p| {
+        p.word("and")?;
+        can_have_one(p)
+    }) {
+        rules.push(more);
+    }
+    Some(rules)
+}
+
+fn can_have_one(p: &mut P) -> Option<DeckRule> {
+    alt!(p;
+        |p| {
+            p.word("any")?;
+            let cards = filter(p)?;
+            Some(DeckRule::AnyIdentity { cards, said: AnyIdentitySaid::Any })
+        },
+        |p| {
+            let cards = filter(p)?;
+            p.words("of any color identity")?;
+            Some(DeckRule::AnyIdentity { cards, said: AnyIdentitySaid::OfAnyColorIdentity })
+        },
+    )
+}
+
+/// One clause after "If ~ is your commander,".
+fn deck_clause(p: &mut P) -> Option<DeckRule> {
+    alt!(p;
+        |p| {
+            p.words("you may include all")?;
+            let cards = filter(p)?;
+            p.words("in your deck regardless of color identity")?;
+            Some(DeckRule::AnyIdentity { cards, said: AnyIdentitySaid::IncludeAll })
+        },
+        |p| {
+            p.words("you may include")?;
+            let cards = filter(p)?;
+            p.words("of any color in your deck regardless of color identity")?;
+            Some(DeckRule::AnyIdentity { cards, said: AnyIdentitySaid::IncludeOfAnyColor })
+        },
+        |p| {
+            p.words("the color identity of")?;
+            let cards = filter(p)?;
+            p.words("in your deck can include one color of your choice not in your commander 's color identity")?;
+            Some(DeckRule::OneMoreColor { cards })
+        },
+        |p| {
+            p.words("your deck can have")?;
+            can_have_one(p)
+        },
+    )
 }

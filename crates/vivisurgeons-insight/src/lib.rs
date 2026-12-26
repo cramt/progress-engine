@@ -17224,3 +17224,61 @@ mod round_b139_each_of {
         assert!(!b.contains("RemoveCounters"), "{b}");
     }
 }
+
+#[cfg(test)]
+mod rulebreaker {
+    use super::*;
+    use ast::*;
+
+    fn lines(name: &str, text: &str) -> Vec<Line> {
+        read_face(
+            &Face {
+                name,
+                type_line: "Legendary Creature — Human",
+                text,
+            },
+            name,
+        )
+    }
+
+    #[test]
+    fn a_rulebreaker_reads_as_the_deck_rules_it_changes_and_says_them_again() {
+        let l = lines(
+            "The Unluckiest Planeswalker",
+            "Rulebreaker — A deck with this commander can have Aura cards of any color identity and any basic land cards.",
+        );
+        let Ok(Ability::Labelled { ability, .. }) = &l[0].parsed else {
+            panic!("{}", l[0].text)
+        };
+        let Ability::Static(s) = &**ability else {
+            panic!("{ability:?}")
+        };
+        assert!(
+            matches!(&s[..], [Static::DeckWith { commander: CommanderSaid::ThisCommander, rules }]
+            if matches!(&rules[..], [
+                DeckRule::AnyIdentity { said: AnyIdentitySaid::OfAnyColorIdentity, .. },
+                DeckRule::AnyIdentity { said: AnyIdentitySaid::Any, .. },
+            ]))
+        );
+        assert!(matches!(l[0].round_trip(), Some(Ok(()))));
+    }
+
+    /// No card data says who is a trans character, and a set allowlist is
+    /// a rule about printings: both must stay unread, so a deck under them
+    /// is judged by no one rather than wrongly.
+    #[test]
+    fn a_rulebreaker_no_card_data_decides_does_not_parse() {
+        for (name, text) in [
+            (
+                "Alesha, Who Makes History",
+                "Rulebreaker — A deck with Alesha as commander can have trans characters of any color identity and any basic land cards.",
+            ),
+            (
+                "The Mystery Booster",
+                "Rulebreaker companion — A deck with this commander or companion can have ONLY cards from any Mystery Booster set and playtest cards of any color identity, as well as any basic land cards.",
+            ),
+        ] {
+            assert!(lines(name, text)[0].parsed.is_err(), "{name}");
+        }
+    }
+}

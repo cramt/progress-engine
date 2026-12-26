@@ -18659,6 +18659,7 @@ fn static_other(o: &mut Out, s: &Static) {
             }
             o.w("cards named ~");
         }
+        Static::DeckWith { commander, rules } => deck_with(o, *commander, rules),
         Static::Control(x) => {
             o.w("you control");
             objects(o, x);
@@ -19767,6 +19768,65 @@ fn untapped(e: &Effect) -> (Effect, bool) {
         _ => false,
     };
     (e, tapped)
+}
+
+/// Rulebreaker's sentence, as `statics::deck_with` reads it.
+fn deck_with(o: &mut Out, commander: CommanderSaid, rules: &[DeckRule]) {
+    let one = |o: &mut Out, r: &DeckRule, lead: &str| match r {
+        DeckRule::AnyIdentity { cards, said } => match said {
+            AnyIdentitySaid::Any => {
+                o.w(lead);
+                o.w("any");
+                filter(o, cards, Num::Pl);
+            }
+            AnyIdentitySaid::OfAnyColorIdentity => {
+                o.w(lead);
+                filter(o, cards, Num::Pl);
+                o.w("of any color identity");
+            }
+            AnyIdentitySaid::IncludeAll => {
+                o.w("you may include all");
+                filter(o, cards, Num::Pl);
+                o.w("in your deck regardless of color identity");
+            }
+            AnyIdentitySaid::IncludeOfAnyColor => {
+                o.w("you may include");
+                filter(o, cards, Num::Pl);
+                o.w("of any color in your deck regardless of color identity");
+            }
+        },
+        DeckRule::OneMoreColor { cards } => {
+            o.w("the color identity of");
+            filter(o, cards, Num::Pl);
+            o.w("in your deck can include one color of your choice not in your commander's color identity");
+        }
+        DeckRule::NoMaximumSize => o.w("has no maximum deck size"),
+    };
+    match commander {
+        CommanderSaid::ThisCommander | CommanderSaid::NameAsCommander => {
+            o.w(match commander {
+                CommanderSaid::ThisCommander => "a deck with this commander",
+                _ => "a deck with ~ as commander",
+            });
+            for (i, r) in rules.iter().enumerate() {
+                let lead = if i == 0 { "can have" } else { "and" };
+                if matches!(r, DeckRule::NoMaximumSize) {
+                    one(o, r, "");
+                } else {
+                    one(o, r, lead);
+                }
+            }
+        }
+        CommanderSaid::IfNameIsYourCommander => {
+            o.w("if ~ is your commander,");
+            for (i, r) in rules.iter().enumerate() {
+                if i > 0 {
+                    o.w(", and");
+                }
+                one(o, r, "your deck can have");
+            }
+        }
+    }
 }
 
 #[cfg(test)]

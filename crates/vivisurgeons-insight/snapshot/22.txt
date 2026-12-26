@@ -132,7 +132,7 @@ cost: {6}
 > Impossible Girl — If Clara Oswald is your commander, choose a color before the game begins. Clara Oswald is the chosen color.
 > If a triggered ability of a Doctor you control triggers, that ability triggers an additional time.
 > Doctor's companion (You can have two commanders if the other is the Doctor.)
-= BROKE at "," after: impossible girl — if ~ is your commander
+= BROKE at "choose" after: impossible girl — if ~ is your commander ,
 = Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [[Subtype("doctor")]], kind: None, posts: [Controller(You)], or: None } }, cause: None }])
 = Keywords([Keyword { name: "doctor's companion", param: None }])
 

@@ -813,6 +813,18 @@ impl Walk for Cost {
     }
 }
 
+impl Walk for DeckRule {
+    #[allow(clippy::all)]
+    fn walk(&mut self, v: &mut dyn Visitor) {
+        match self {
+            DeckRule::AnyIdentity { cards, .. } => {
+                Walk::walk(cards, v);
+            }
+            _ => {}
+        }
+    }
+}
+
 impl Walk for Declaration {
     #[allow(clippy::all)]
     fn walk(&mut self, v: &mut dyn Visitor) {
@@ -3263,6 +3275,11 @@ impl Walk for Static {
             }
             Static::DamageLifeFloor { who, .. } => {
                 Walk::walk(who, v);
+            }
+            Static::DeckWith { rules, .. } => {
+                for x0 in (rules).iter_mut() {
+                    Walk::walk(x0, v);
+                }
             }
             Static::Control(f0) => {
                 Walk::walk(f0, v);
