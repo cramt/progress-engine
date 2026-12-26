@@ -265,6 +265,8 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
         |p| { p.verb("exile")?; let what = objects(p)?; Some(Event::Exiles { who: who.clone(), what }) },
         |p| { p.verb("exert")?; let what = objects(p)?; Some(Event::Exerts { who: who.clone(), what }) },
         |p| { p.verb("become")?; p.words("the monarch")?; Some(Event::BecomesMonarch(who.clone())) },
+        // "Whenever a player loses the game" ([loses-the-game]).
+        |p| { p.verb("lose")?; p.words("the game")?; Some(Event::LosesGame(who.clone())) },
         // "Whenever you become the target of a spell" (Amulet of
         // Safekeeping, Dormant Gomazoa) ([you-or-permanent-targeted]).
         |p| { p.verb("become")?; p.words("the target of")?; let of = p.attempt(objects); Some(Event::PlayerBecomesTarget { who: who.clone(), of }) },
@@ -414,7 +416,7 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             }
             v.extend(items.into_iter().map(|(_, _, e)| e));
             // A lone verb the rules below read is theirs to read.
-            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::PlayerBecomesTarget { .. } | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. } | Event::LosesControl { .. }) {
+            if v.len() == 1 && !matches!(v[0], Event::AttacksWith { .. } | Event::PlayerAttacks { .. } | Event::PlaysLand { .. } | Event::TapsFor { .. } | Event::CountersPut { .. } | Event::Puts { .. } | Event::Exiles { .. } | Event::Performs { .. } | Event::Exerts { .. } | Event::BecomesMonarch(_) | Event::LosesGame(_) | Event::PlayerBecomesTarget { .. } | Event::CommitsCrime(_) | Event::FacesDilemma(_) | Event::Expends { .. } | Event::Unlocks { .. } | Event::WinsFlip { .. } | Event::LosesControl { .. }) {
                 return None;
             }
             Some(if v.len() == 1 { v.remove(0) } else { Event::Or(v) })

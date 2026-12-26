@@ -126,3 +126,27 @@ fn another_player_becomes_the_monarch() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn a_player_losing_the_game_is_a_trigger_event() {
+    // Blood Tyrant, Curse of Vengeance, Zenos yae Galvus ([loses-the-game]).
+    let (a, ls) = trees(
+        "Creature — Vampire",
+        "Whenever a player loses the game, put five +1/+1 counters on this creature.",
+    );
+    assert!(a.contains("trigger: When(LosesGame(APlayer))"), "{a}");
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Enchantment — Aura Curse",
+        "When enchanted player loses the game, you gain X life and draw X cards, where X is the number of spite counters on this Aura.",
+    );
+    assert!(b.contains("trigger: When(LosesGame(Enchanted))"), "{b}");
+    round_trips(&ls);
+    // Near miss: only a player loses the game; a creature subject stays
+    // unread.
+    let (_, ls) = trees(
+        "Creature",
+        "Whenever a creature loses the game, put five +1/+1 counters on this creature.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

@@ -14444,6 +14444,11 @@ fn event(o: &mut Out, e: &Event) {
             o.verb("become", player_num(who));
             o.w("the monarch");
         }
+        Event::LosesGame(who) => {
+            player(o, who);
+            o.verb("lose", player_num(who));
+            o.w("the game");
+        }
         Event::CommitsCrime(who) => {
             player(o, who);
             o.verb("commit", player_num(who));
@@ -15137,6 +15142,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
             ..
         } => Subject::Player(who),
         Event::BecomesMonarch(p)
+        | Event::LosesGame(p)
         | Event::CommitsCrime(p)
         | Event::FacesDilemma(p)
         | Event::Expends { who: p, .. }

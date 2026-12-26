@@ -943,7 +943,7 @@ cost: {4}{B}{B}
 > Partner (You can have two commanders if both have partner.)
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })), effect: [PutCounters { n: N(2), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "," after: whenever another player loses the game
+= BROKE at "as" after: whenever another player loses the game , you gain life equal to that player 's life total
 = Keywords([Keyword { name: "partner", param: None }])
 
 ## Shrieking Drake

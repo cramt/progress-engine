@@ -170,7 +170,7 @@ cost: {4}{U}{B}{R}
 > Whenever a player loses the game, put five +1/+1 counters on this creature.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
 = BROKE at "lost" after: at the beginning of your upkeep , each player loses 1 life . put a <pt> counter on this creature for each 1 life
-= BROKE at "," after: whenever a player loses the game
+= Triggered { trigger: When(LosesGame(APlayer)), effect: [PutCounters { n: N(5), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Blossoming Wreath
 face: Blossoming Wreath

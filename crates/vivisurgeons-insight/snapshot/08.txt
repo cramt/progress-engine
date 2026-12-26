@@ -645,7 +645,7 @@ cost: {2}{U}{B}
 > Whenever a player loses the game, if they were attacked this turn by an Assassin you controlled, you win the game.
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[State(Other), Subtype("assassin")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), has: [], per: None }])
-= BROKE at "," after: whenever a player loses the game
+= BROKE at "this" after: whenever a player loses the game , if they were attacked
 
 ## Ranging Raptors
 face: Ranging Raptors

@@ -5524,6 +5524,9 @@ pub enum Event {
     /// "Whenever an opponent becomes the monarch", "until an opponent becomes
     /// the monarch": the player takes the designation (CR 726.1).
     BecomesMonarch(Player),
+    /// "Whenever a player loses the game", "When enchanted player loses
+    /// the game": any of the ways to lose it (CR 104.3) ([loses-the-game]).
+    LosesGame(Player),
     /// "Whenever you win a coin flip", "whenever a player wins a coin flip",
     /// "whenever you lose a coin flip": a flip with a call the player won or
     /// lost (CR 705.2, [wins-coin-flip]).

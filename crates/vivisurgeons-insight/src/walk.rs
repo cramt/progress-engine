@@ -2258,6 +2258,9 @@ impl Walk for Event {
             Event::BecomesMonarch(f0) => {
                 Walk::walk(f0, v);
             }
+            Event::LosesGame(f0) => {
+                Walk::walk(f0, v);
+            }
             Event::WinsFlip { who, .. } => {
                 Walk::walk(who, v);
             }
