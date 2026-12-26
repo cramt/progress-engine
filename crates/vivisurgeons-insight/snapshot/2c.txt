@@ -852,7 +852,7 @@ face: Sword Coast Sailor
 type: Legendary Enchantment — Background
 cost: {1}{U}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, this creature can't be blocked this turn."
-= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Owner(You)], or: None } }, ability: Triggered { trigger: InterveningIf(When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(APlayer)] }), Not(HasMore { who: AnOpponent, what: Life, than: That })), effect: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] } }])
 
 ## Thassa's Intervention
 face: Thassa's Intervention

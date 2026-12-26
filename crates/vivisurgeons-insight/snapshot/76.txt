@@ -320,7 +320,7 @@ face: Guild Artisan
 type: Legendary Enchantment — Background
 cost: {1}{R}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, you create two Treasure tokens." (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
-= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Owner(You)], or: None } }, ability: Triggered { trigger: InterveningIf(When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(APlayer)] }), Not(HasMore { who: AnOpponent, what: Life, than: That })), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] } }])
 
 ## Gutter Skulker // Gutter Shortcut
 face: Gutter Skulker

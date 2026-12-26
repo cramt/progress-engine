@@ -50,3 +50,24 @@ fn remove_all_of_them_removes_the_kind_the_condition_counted() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn no_opponent_has_more_is_not_even_one_opponent_having_more() {
+    // Guild Artisan, Sword Coast Sailor ([no-opponent-has-more]).
+    let (a, ls) = trees(
+        "Legendary Enchantment — Background",
+        "Commander creatures you own have \"Whenever this creature attacks a player, if no opponent has more life than that player, this creature can't be blocked this turn.\"",
+    );
+    assert!(
+        a.contains("Not(HasMore { who: AnOpponent, what: Life, than: That })"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: "no opponent has more" of something no `Holding` names
+    // is refused, so the line stays unread.
+    let (_, ls) = trees(
+        "Legendary Enchantment — Background",
+        "Commander creatures you own have \"Whenever this creature attacks a player, if no opponent has more creatures than that player, this creature can't be blocked this turn.\"",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

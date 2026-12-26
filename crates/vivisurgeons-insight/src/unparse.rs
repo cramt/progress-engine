@@ -16840,13 +16840,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
             }
             o.verb("have", player_num(who));
             o.w("more");
-            match what {
-                Holding::Life => o.w("life"),
-                Holding::CardsInHand => o.w("cards in hand"),
-                Holding::CardsInGraveyard => o.w("cards in their graveyard"),
-                Holding::Opponents => o.w("opponents"),
-                Holding::Counters(k) => counters_held(o, k),
-            }
+            held(o, what);
             o.w("than");
             player(o, than);
         }
@@ -16988,8 +16982,31 @@ fn past(o: &mut Out, c: &Condition) {
     }
 }
 
+/// What a player has more of in `Condition::HasMore`.
+fn held(o: &mut Out, what: &Holding) {
+    match what {
+        Holding::Life => o.w("life"),
+        Holding::CardsInHand => o.w("cards in hand"),
+        Holding::CardsInGraveyard => o.w("cards in their graveyard"),
+        Holding::Opponents => o.w("opponents"),
+        Holding::Counters(k) => counters_held(o, k),
+    }
+}
+
 fn not_condition(o: &mut Out, c: &Condition) {
     match c {
+        // "no opponent has more life than that player" (Guild Artisan)
+        // ([no-opponent-has-more]).
+        Condition::HasMore {
+            who: Player::AnOpponent,
+            what,
+            than,
+        } => {
+            o.w("no opponent has more");
+            held(o, what);
+            o.w("than");
+            player(o, than);
+        }
         Condition::TheirTurn => {
             let turn = |o: &mut Out| {
                 syn::their(o);

@@ -1105,7 +1105,7 @@ face: Veteran Soldier
 type: Legendary Enchantment — Background
 cost: {1}{W}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, for each opponent, create a 1/1 white Soldier creature token that's tapped and attacking that opponent."
-= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Owner(You)], or: None } }, ability: Triggered { trigger: InterveningIf(When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(APlayer)] }), Not(HasMore { who: AnOpponent, what: Life, than: That })), effect: [ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: Some(Player(That)) } }] }], limits: [] } }])
 
 ## War Machine, Legacy of Iron
 face: War Machine, Legacy of Iron

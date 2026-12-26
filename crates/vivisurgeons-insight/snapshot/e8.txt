@@ -39,7 +39,7 @@ face: Agent of the Shadow Thieves
 type: Legendary Enchantment — Background
 cost: {1}{B}
 > Commander creatures you own have "Whenever this creature attacks a player, if no opponent has more life than that player, put a +1/+1 counter on this creature. It gains deathtouch and indestructible until end of turn."
-= BROKE at "life" after: commander creatures you own have " whenever this creature attacks a player , if no opponent has more
+= Static([HasAbility { what: Objects { quant: Plural, filter: Filter { alts: [[State(Commander), Type("creature")]], kind: None, posts: [Owner(You)], or: None } }, ability: Triggered { trigger: InterveningIf(When(AttacksAnyOf { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(APlayer)] }), Not(HasMore { who: AnOpponent, what: Life, than: That })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "deathtouch", param: None }, Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }], limits: [] } }])
 
 ## Aid the Fallen
 face: Aid the Fallen

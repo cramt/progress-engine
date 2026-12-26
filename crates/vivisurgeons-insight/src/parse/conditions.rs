@@ -540,6 +540,15 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| p.words("another of your opponents").map(|_| Player::AnotherOpponentThan(Box::new(who.clone()))))?;
             Some(Condition::HasMore { who, what, than })
         },
+        // "if no opponent has more life than that player" (Guild Artisan):
+        // not even one opponent has more ([no-opponent-has-more]).
+        |p| {
+            p.words("no opponent has more")?;
+            let what = holding(p)?;
+            p.word("than")?;
+            let than = alt!(p; player_simple, |p| p.word("you").map(|_| Player::You))?;
+            Some(Condition::Not(Box::new(Condition::HasMore { who: Player::AnOpponent, what, than })))
+        },
         // "while you have the most life or are tied for most life"
         // (Preacher of the Schism) ([most-life]).
         |p| {
