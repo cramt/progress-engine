@@ -544,7 +544,7 @@ face: Mysterio, Master of Illusion
 type: Legendary Creature — Human Villain
 cost: {3}{U}
 > When Mysterio enters, create a 3/3 blue Illusion Villain creature token for each nontoken Villain you control. Exile those tokens when Mysterio leaves the battlefield.
-= BROKE at "when" after: when ~ enters , create a <pt> blue illusion villain creature token for each nontoken villain you control . exile those tokens
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* made */ Objects { quant: Made, filter: Filter { alts: [], kind: None, posts: [], or: None } }], then: [Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[State(Nontoken), Subtype("villain")]], kind: None, posts: [Controller(You)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["illusion", "villain", "creature"], keywords: [], abilities: [], named: None, attacking: None } }, DelayedWhen { event: Leaves { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: Battlefield }, then: [Exile(Objects { quant: Bound(0) /* made */, filter: Filter { alts: [], kind: Some(Token), posts: [], or: None } })] }] }], limits: [] }
 
 ## Nath of the Gilt-Leaf
 face: Nath of the Gilt-Leaf

@@ -17431,4 +17431,32 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn an_effect_then_when_it_leaves_is_a_delayed_trigger_on_the_leaving() {
+        // Mysterio, Master of Illusion ([trailing-when-leaves]).
+        let (a, ls) = trees(
+            "Creature — Human",
+            "When this creature enters, create a 3/3 blue Illusion creature token. Exile that token when this creature leaves the battlefield.",
+        );
+        assert!(
+            a.contains("DelayedWhen { event: Leaves { what: Objects { quant: SelfRef"),
+            "{a}"
+        );
+        assert!(a.contains("then: [Exile(Objects { quant: Bound(0)"), "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: only a leaving of the battlefield.
+        let (_, ls) = trees(
+            "Creature — Human",
+            "When this creature enters, create a 3/3 blue Illusion creature token. Exile that token when this creature dies.",
+        );
+        assert!(ls[0].parsed.is_err());
+        // Refused: "its owner's" said before the event would bind the
+        // event's object (Portcullis).
+        let (_, ls) = trees(
+            "Artifact",
+            "Whenever a creature enters, exile that creature. Return that card to the battlefield under its owner's control when this artifact leaves the battlefield.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }

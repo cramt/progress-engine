@@ -1,0 +1,7 @@
+# [trailing-when-leaves]
+
+**Text:** "When ~ enters, create a 3/3 blue Illusion Villain creature token for each nontoken Villain you control. Exile those tokens when ~ leaves the battlefield." (Mysterio, Master of Illusion)
+
+**Tree:** `DelayedWhen { event: Leaves { what, from: Battlefield }, then: [<the clause>] }`, the same node as the leading "When ~ leaves the battlefield, exile those tokens"; the renderer says either order (`syn::position`) for one clause after a leaving.
+
+**Status:** settled (b141): a delayed triggered ability the resolving ability creates (CR 603.7a), said after its effect as a trailing step is ("… at the beginning of the next end step", `Effect::Delayed`). Only a leaving of the battlefield, at the end of the sentence: "Exile that token when this creature dies." stays unread (near miss in `round_b141::an_effect_then_when_it_leaves_is_a_delayed_trigger_on_the_leaving`, which fails when any event is taken). Refused when the clause says "its owner's" or "its controller's": the resolver walks the event before the clause, so the pronoun, said first in the text, would bind the event's object; Portcullis's "Return that card to the battlefield under its owner's control when this artifact leaves the battlefield" read the artifact's owner, and stays unread until the resolver binds in text order here (the same test asserts it). Stangg's "Exile that token when ~ leaves the battlefield" breaks earlier, at "~ Twin". +1 ability.

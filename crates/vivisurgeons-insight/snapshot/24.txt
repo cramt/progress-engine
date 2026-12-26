@@ -649,7 +649,7 @@ cost: {6}{W}
 > Flying
 > Whenever a creature dealt damage by this creature this turn dies, put that card onto the battlefield under your control at the beginning of the next end step. Sacrifice the creature when you lose control of this creature.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "you" after: whenever a creature dealt damage by this creature this turn dies , put that card onto the battlefield under your control at the beginning of the next end step . sacrifice the creature when
+= BROKE at "." after: whenever a creature dealt damage by this creature this turn dies , put that card onto the battlefield under your control at the beginning of the next end step . sacrifice the creature when you lose control of this creature
 
 ## Shadowy Backstreet
 face: Shadowy Backstreet

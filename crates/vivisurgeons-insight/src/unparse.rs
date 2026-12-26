@@ -11142,10 +11142,32 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, on);
         }
         Effect::DelayedWhen { event: ev, then } => {
-            o.w("when");
-            event(o, ev);
-            o.w(",");
-            clauses(o, then, cx);
+            let before = out(|o| {
+                o.w("when");
+                event(o, ev);
+                o.w(",");
+                clauses(o, then, cx);
+            });
+            // "Exile those tokens when ~ leaves the battlefield"
+            // ([trailing-when-leaves]).
+            if then.len() == 1
+                && matches!(
+                    ev,
+                    Event::Leaves {
+                        from: Zone::Battlefield,
+                        ..
+                    }
+                )
+            {
+                let after = out(|o| {
+                    clauses(o, then, cx);
+                    o.w("when");
+                    event(o, ev);
+                });
+                syn::position(o, before, after);
+            } else {
+                o.add(before);
+            }
         }
         Effect::DelayedNext {
             event: ev,

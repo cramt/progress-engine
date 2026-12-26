@@ -742,7 +742,7 @@ cost: {1}{U}
 > Kicker {4}{U}
 > When this creature enters, copy the next instant or sorcery spell with mana value 2 or less you cast this turn when you cast it. If this creature was kicked, copy that spell twice instead. You may choose new targets for the copies.
 = Keywords([Keyword { name: "kicker", param: Some(Cost([Mana(Mana(["4", "U"]))])) }])
-= BROKE at "when" after: when this creature enters , copy the next instant or sorcery spell with mana value 2 or less you cast this turn
+= BROKE at "." after: when this creature enters , copy the next instant or sorcery spell with mana value 2 or less you cast this turn when you cast it
 
 ## Secret Passage
 face: Secret Passage

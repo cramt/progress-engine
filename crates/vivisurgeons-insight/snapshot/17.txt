@@ -1067,7 +1067,7 @@ cost: {2}{U}{R}
 > Flying
 > Sorcerous Elixir — Whenever this creature deals combat damage to a player, copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "when" after: sorcerous elixir — whenever this creature deals combat damage to a player , copy the next instant or sorcery spell you cast this turn
+= BROKE at "." after: sorcerous elixir — whenever this creature deals combat damage to a player , copy the next instant or sorcery spell you cast this turn when you cast it
 
 ## Unlucky Drop
 face: Unlucky Drop

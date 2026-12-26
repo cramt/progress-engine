@@ -365,7 +365,7 @@ cost: {U}{R}{W}
 > First strike
 > When this creature enters, copy the next spell you cast this turn when you cast it. You may choose new targets for the copy. (A copy of a permanent spell becomes a token.)
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "when" after: when this creature enters , copy the next spell you cast this turn
+= BROKE at "." after: when this creature enters , copy the next spell you cast this turn when you cast it
 
 ## Forever Young
 face: Forever Young

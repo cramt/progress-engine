@@ -424,6 +424,28 @@ pub(super) fn suffixed(p: &mut P, mut e: Effect) -> Effect {
                 step: s,
                 then: vec![e],
             };
+        } else if let Some(event) = p.attempt(|p| {
+            // "Exile those tokens when ~ leaves the battlefield" (Mysterio,
+            // Master of Illusion): a delayed trigger said after its effect
+            // ([trailing-when-leaves]). Only a leaving of the battlefield,
+            // and only at the sentence's end. Not when the effect says "its
+            // owner's" or "its controller's": the resolver walks the event
+            // first, so its object would take a pronoun said before it
+            // (Portcullis's "under its owner's control" became the
+            // artifact's owner).
+            let s = format!("{e:?}");
+            if s.contains("OwnerOf(Objects { quant: Unresolved") || s.contains("ControllerOf(Objects { quant: Unresolved") {
+                return None;
+            }
+            p.word("when")?;
+            let ev = event(p)?;
+            matches!(ev, Event::Leaves { from: Zone::Battlefield, .. }).then_some(())?;
+            matches!(p.peek(), Some(Tok::Period) | None).then_some(ev)
+        }) {
+            e = Effect::DelayedWhen {
+                event,
+                then: vec![e],
+            };
         } else {
             return e;
         }
