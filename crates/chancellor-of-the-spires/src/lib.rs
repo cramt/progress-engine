@@ -9,6 +9,7 @@
 pub mod arena;
 pub mod cards;
 pub mod deck;
+pub mod deckbuilding;
 pub mod game;
 pub mod layers;
 pub mod log;

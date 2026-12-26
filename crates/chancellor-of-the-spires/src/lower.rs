@@ -2907,6 +2907,56 @@ fn objects(o: &Objects) -> Result<Filter, String> {
     Ok(Filter(preds))
 }
 
+/// "Aura cards", "artifact creature and Equipment cards", "legendary
+/// permanents", "artifacts and enchantments": the cards a rule of deck
+/// construction is about, each matched by its own characteristics. A
+/// permanent named outside the battlefield is a permanent card (CR
+/// 110.4b).
+pub fn deck_cards(f: &i::Filter) -> Result<CardFilter, String> {
+    if f.or.is_some() {
+        return Err("a deck rule over two kinds of object".into());
+    }
+    let permanent = match f.kind {
+        None | Some(i::Noun::Card) => false,
+        Some(i::Noun::Permanent | i::Noun::PermanentCard) => true,
+        Some(ref other) => return Err(format!("a deck rule over {other:?}")),
+    };
+    let alts = f
+        .alts
+        .iter()
+        .map(|alt| {
+            objects(&Objects {
+                quant: Quant::All,
+                filter: i::Filter {
+                    alts: vec![alt.clone()],
+                    posts: f.posts.clone(),
+                    ..i::Filter::default()
+                },
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if alts.iter().flat_map(|f| &f.0).any(|p| {
+        !matches!(
+            p,
+            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+        )
+    }) {
+        return Err("a deck rule over more than a card's characteristics".into());
+    }
+    Ok(CardFilter(
+        alts.into_iter()
+            .map(|mut f| {
+                if permanent {
+                    f.0.push(Pred::IsAny(
+                        PERMANENT_TYPES.iter().copied().map(Prop::Type).collect(),
+                    ));
+                }
+                f
+            })
+            .collect(),
+    ))
+}
+
 /// "Any land on the battlefield": what an object entering as a copy may
 /// copy, a permanent the filter matches (CR 707.5).
 pub fn copy_of(o: &Objects) -> Result<Filter, String> {

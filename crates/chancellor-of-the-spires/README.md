@@ -592,6 +592,22 @@ later timestamp (CR 613.7a), effects on players and rules (CR 613.10–11),
 and conditional statics other than "as long as you control …" and "as
 long as it's your turn" (life totals, cards in hand, "if").
 
+## Deck construction
+
+`deckbuilding::judge` takes a deck's commanders and cards and says where
+each card stands against the commanders' colour identity (CR 903.5c):
+in it, let in by a Rulebreaker, outside, or unjudged. A Rulebreaker is
+read from the commander's own text by Insight (`Static::DeckWith`) and its
+filters are lowered here, so no Rulebreaker is kept by hand. Of the 14
+printed, 11 read; Alesha's "trans characters", The Mystery Booster's set
+allowlist and Hadran's "of power 4 or greater" don't, and a commander whose
+Rulebreaker doesn't read leaves every card outside its identity unjudged,
+not outside. A Rulebreaker never changes the commander's identity (CR
+903.4), only what the deck may hold, so Arcane Signet still makes only the
+commander's colours. Tolabow's one extra colour is chosen for the deck: the
+one that lets in the most of its instants and sorceries. `gauntlet identity`
+prints the judgement.
+
 ## Lowering
 
 `lower::card` lowers the statics `Modify`, `BasePt`, `BasePtEqual` (its
