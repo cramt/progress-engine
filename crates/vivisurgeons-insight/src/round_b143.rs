@@ -90,3 +90,39 @@ fn remove_those_counters_removes_the_kind_the_condition_counted() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn another_player_becomes_the_monarch() {
+    // Garland, M'Baku, Starscream ([becomes-the-monarch]).
+    let (a, ls) = trees(
+        "Legendary Creature — Human Knight",
+        "When this creature enters, target opponent becomes the monarch.",
+    );
+    assert!(
+        a.contains("Designation { who: TargetOpponent, what: Monarch }"),
+        "{a}"
+    );
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Creature",
+        "Whenever this creature deals combat damage to a player, if there is no monarch, that player becomes the monarch.",
+    );
+    assert!(
+        b.contains("Designation { who: That, what: Monarch }"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // You still read through your own arm.
+    let (c, _) = trees(
+        "Creature",
+        "When this creature enters, you become the monarch.",
+    );
+    assert!(c.contains("Designation { who: You, what: Monarch }"), "{c}");
+    // Near miss: only a player takes the designation; a creature subject
+    // stays unread.
+    let (_, ls) = trees(
+        "Creature",
+        "When this creature enters, target creature becomes the monarch.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

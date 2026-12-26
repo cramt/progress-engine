@@ -711,7 +711,7 @@ type: Legendary Artifact — Vehicle
 > Whenever you become the monarch, convert Starscream.
 = Keywords([Keyword { name: "living metal", param: None }])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "menace", param: None }, Keyword { name: "haste", param: None }])
-= BROKE at "monarch" after: whenever ~ deals combat damage to a player , if there is no monarch , that player becomes the
+= Triggered { trigger: InterveningIf(When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), NoMonarch), effect: [Designation { who: That, what: Monarch }], limits: [] }
 = Triggered { trigger: When(BecomesMonarch(You)), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Syncopate

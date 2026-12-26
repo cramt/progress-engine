@@ -2033,6 +2033,15 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             e.filter(|e| subject_of(e) == Some(who))
         },
         |p| p.words("you become the monarch").map(|_| Effect::Designation { who: Player::You, what: PlayerDesignation::Monarch }),
+        // "target opponent becomes the monarch" (Garland), "that player
+        // becomes the monarch" (Starscream): another player takes it
+        // (CR 726.1) ([becomes-the-monarch]).
+        |p| {
+            let who = player(p)?;
+            if who == Player::You { return None; }
+            p.words("becomes the monarch")?;
+            Some(Effect::Designation { who, what: PlayerDesignation::Monarch })
+        },
         // [day-night]
         |p| p.words("it becomes day").map(|_| Effect::ItBecomes(DayNight::Day)),
         |p| p.words("it becomes night").map(|_| Effect::ItBecomes(DayNight::Night)),
