@@ -868,12 +868,14 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
                 then.extend(more);
             }
         }
+        let mut instead = vec![Effect::May {
+            who: Player::You,
+            then,
+        }];
+        created_as(&event, &mut instead);
         return Some(vec![Static::Replacement {
             event: Box::new(event),
-            instead: vec![Effect::May {
-                who: Player::You,
-                then,
-            }],
+            instead,
         }]);
     }
     // "that player searches the top four cards of that library instead"
@@ -970,10 +972,64 @@ pub(super) fn replacement(p: &mut P) -> Option<Vec<Static>> {
             instead.extend(more);
         }
     }
+    created_as(&event, &mut instead);
     Some(vec![Static::Replacement {
         event: Box::new(event),
         instead,
     }])
+}
+
+/// "If you would create one or more tokens, you may instead create that
+/// many 2/2 green Cat creature tokens with haste or …" (Jinnie Fay), "If you
+/// would create a Fish token, create a 3/3 blue Shark creature token
+/// instead" (Fisher's Talent): the creating player's own "create" replaces
+/// what the tokens are, not the tokens; they are still created by the
+/// creating effect, each as the named token ([tokens-created-as]). "That
+/// many", or a lone "a" when the event names one token; one creation alone,
+/// so Bilbo's "a Food token and a Treasure token" stays two creations.
+fn created_as(event: &Event, instead: &mut [Effect]) {
+    let Event::Creates {
+        by: Actor::Player(by),
+        what,
+        ..
+    } = event
+    else {
+        return;
+    };
+    if what.filter.kind != Some(Noun::Token) {
+        return;
+    }
+    let one = what.quant == Quant::One;
+    fn as_those(e: &mut Effect, by: &Player, one: bool) -> bool {
+        match e {
+            Effect::Create { who, n, token }
+                if who == by && (*n == Amount::ThatMany || (one && *n == Amount::N(1))) =>
+            {
+                *e = Effect::CreateThoseAs {
+                    by: Actor::Player(by.clone()),
+                    n: Amount::ThatMany,
+                    token: token.clone(),
+                };
+                true
+            }
+            Effect::Or(es) if !one => {
+                let mut t = es.clone();
+                (t.iter_mut().all(|e| as_those(e, by, one)))
+                    .then(|| *es = t)
+                    .is_some()
+            }
+            _ => false,
+        }
+    }
+    match instead {
+        [Effect::May { who, then }] if who == by && then.len() == 1 => {
+            as_those(&mut then[0], by, one);
+        }
+        [e] => {
+            as_those(e, by, one);
+        }
+        _ => {}
+    }
 }
 
 pub(super) fn static_body(p: &mut P) -> Option<Vec<Static>> {

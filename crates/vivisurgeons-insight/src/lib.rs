@@ -13,6 +13,8 @@ pub mod lint;
 pub mod parse;
 #[cfg(test)]
 mod round_b142;
+#[cfg(test)]
+mod round_b143;
 pub mod unparse;
 pub mod vocab;
 pub mod walk;

@@ -11051,6 +11051,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 .iter()
                 .map(|e| match e {
                     Effect::Create { who, n, token } => Some((who, n, token)),
+                    // Jinnie Fay's "create that many Cats or that many Dogs".
+                    Effect::CreateThoseAs {
+                        by: Actor::Player(who),
+                        n,
+                        token,
+                    } => Some((who, n, token)),
                     _ => None,
                 })
                 .collect();
@@ -19090,7 +19096,26 @@ fn static_other(o: &mut Out, s: &Static) {
         }
         Static::Replacement { event, instead } => {
             let w = out(|o| would(o, event));
-            replacement(o, w, instead, &Cx::default());
+            // [tokens-created-as]: "that many" of an event that names one
+            // token is "a" (Fisher's Talent).
+            let one = match &**event {
+                Event::Creates { what, .. } if what.quant == Quant::One => {
+                    let mut v = instead.clone();
+                    for e in &mut v {
+                        if let Effect::CreateThoseAs {
+                            n,
+                            by: Actor::Player(_),
+                            ..
+                        } = e
+                        {
+                            *n = Amount::N(1);
+                        }
+                    }
+                    Some(v)
+                }
+                _ => None,
+            };
+            replacement(o, w, one.as_ref().unwrap_or(instead), &Cx::default());
         }
         Static::CastWithoutPaying => o.w("you may cast this spell without paying its mana cost"),
         Static::ProtectionDoesntRemove(what) => {
