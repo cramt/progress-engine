@@ -679,6 +679,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::IsDealtDamage(_)
         | Event::IsDealtExcessDamage { .. }
         | Event::PlayerDealtDamage { .. }
+        | Event::PlayersDealtDamage { .. }
         | Event::GainsLife(_)
         | Event::RollsDice { .. }
         | Event::LosesLife(_)
@@ -714,6 +715,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::BeginsExtraTurn(_)
         | Event::NthCounterPutOn { .. }
         | Event::IsAttacked(_)
+        | Event::PlayersAttacked(_)
         | Event::DealsNoncombatDamageTo { .. }
         | Event::TapsFor { .. }
         | Event::AddsMana { .. }

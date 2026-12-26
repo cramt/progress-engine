@@ -1,0 +1,7 @@
+# [players-dealt-damage]
+
+**Text:** "When one or more of your opponents are dealt combat damage during your turn" (Fblthp, Impossibly Lost), "Whenever one or more opponents are dealt noncombat damage" (Master of Barbs), "Whenever one or more of your opponents are attacked" (Party Dude)
+
+**Tree:** `Event::PlayersDealtDamage { who: AnOpponent | APlayer, damage }`, rendered back "one or more [of your] opponents are dealt …" (named rewrite `syn::one_or_more_opponents`, which says "of your" or not, as `syn::an_opponent` does). Not `PlayerDealtDamage { who: AnOpponent }`, which is one event per opponent dealt damage ([dealt-damage-player]). "are attacked" is `Event::PlayersAttacked(AnOpponent)`, rendered the same way.
+
+**Status:** settled (b145): "one or more" makes the event the damage being dealt, so combat damage dealt to two opponents at once (CR 510.2: all combat damage is dealt simultaneously) triggers Fblthp once, not twice; CR 603.2c, an ability triggers once each time its trigger event occurs. Party Dude's opponents are attacked as attackers are declared (CR 508.3a), once in a combat however many of them the attackers attack. Unread: "deal combat damage to one or more of your opponents" as a recipient (Hordewing Skaab, Nelly Borca, Molten Lavamancer), "one or more opponents lose life" (Emet-Selch of the Third Seat), `Event::IsAttacked`'s renderer, which says "enchanted player" whatever player it holds (only `Enchanted` is ever built), "one or more opponents each lose exactly 1 life" (Ob Nixilis, Captive Kingpin).

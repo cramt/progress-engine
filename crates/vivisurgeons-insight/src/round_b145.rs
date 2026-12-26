@@ -126,3 +126,51 @@ fn one_or_another_subject_is_one_object_either_filter_holds_of() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn one_or_more_opponents_dealt_damage_is_one_event() {
+    // Fblthp, Impossibly Lost ([players-dealt-damage]).
+    let (a, ls) = trees(
+        "Legendary Creature — Homunculus",
+        "When one or more of your opponents are dealt combat damage during your turn, draw two cards.",
+    );
+    assert!(
+        a.contains("When(While { event: PlayersDealtDamage { who: AnOpponent, damage: Combat }, cond: ItsYourTurn })"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Master of Barbs: "of your" left out.
+    let (b, ls) = trees(
+        "Creature — Human Assassin",
+        "Whenever one or more opponents are dealt noncombat damage, creatures you control get +1/+0 until end of turn.",
+    );
+    assert!(
+        b.contains("PlayersDealtDamage { who: AnOpponent, damage: Noncombat }"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: "an opponent is dealt" is one event per opponent.
+    let (c, ls) = trees(
+        "Creature — Human",
+        "Whenever an opponent is dealt noncombat damage, creatures you control get +1/+0 until end of turn.",
+    );
+    assert!(
+        c.contains("PlayerDealtDamage { who: AnOpponent, damage: Noncombat }"),
+        "{c}"
+    );
+    round_trips(&ls);
+    // Near miss: "one or more of your opponents" with another verb is not
+    // read as dealt damage.
+    let (_, ls) = trees(
+        "Creature — Human",
+        "Whenever one or more of your opponents gain life, draw a card.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+    // Party Dude: attacked, once however many are.
+    let (d, ls) = trees(
+        "Enchantment — Class",
+        "Whenever one or more of your opponents are attacked, draw a card.",
+    );
+    assert!(d.contains("When(PlayersAttacked(AnOpponent))"), "{d}");
+    round_trips(&ls);
+}

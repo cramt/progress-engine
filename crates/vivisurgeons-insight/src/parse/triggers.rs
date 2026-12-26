@@ -321,6 +321,21 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             let damage = damage_kind(p)?;
             Some(Event::PlayerDealtDamage { who: Player::You, damage })
         },
+        // "When one or more of your opponents are dealt combat damage"
+        // (Fblthp): one event however many are dealt it at once
+        // ([players-dealt-damage]).
+        |p| {
+            let who = match p.one_of(&["one or more of your opponents", "one or more opponents", "one or more players"])? {
+                "one or more players" => Player::APlayer,
+                _ => Player::AnOpponent,
+            };
+            if p.attempt(|p| p.words("are attacked")).is_some() {
+                return Some(Event::PlayersAttacked(who));
+            }
+            p.words("are dealt")?;
+            let damage = damage_kind(p)?;
+            Some(Event::PlayersDealtDamage { who, damage })
+        },
         // "When excess damage is dealt to the creature an opponent controls
         // this way" (Rhino's Rampage): the damage said first, the same
         // event as "is dealt excess damage" ([dealt-excess-damage]).

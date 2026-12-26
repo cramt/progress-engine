@@ -1965,6 +1965,9 @@ impl Walk for Event {
             Event::PlayerDealtDamage { who, .. } => {
                 Walk::walk(who, v);
             }
+            Event::PlayersDealtDamage { who, .. } => {
+                Walk::walk(who, v);
+            }
             Event::Casts { who, what } => {
                 Walk::walk(who, v);
                 Walk::walk(what, v);
@@ -2137,6 +2140,9 @@ impl Walk for Event {
                 Walk::walk(on, v);
             }
             Event::IsAttacked(f0) => {
+                Walk::walk(f0, v);
+            }
+            Event::PlayersAttacked(f0) => {
                 Walk::walk(f0, v);
             }
             Event::Puts { who, what, to } => {

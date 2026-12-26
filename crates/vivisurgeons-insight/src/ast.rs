@@ -5165,6 +5165,15 @@ pub enum Event {
         who: Player,
         damage: DamageKind,
     },
+    /// "When one or more of your opponents are dealt combat damage"
+    /// (Fblthp, Impossibly Lost), "Whenever one or more opponents are dealt
+    /// noncombat damage" (Master of Barbs): one event however many of
+    /// `who` are dealt damage at once, where `PlayerDealtDamage` is one per
+    /// player (CR 603.2c) ([players-dealt-damage]).
+    PlayersDealtDamage {
+        who: Player,
+        damage: DamageKind,
+    },
     Casts {
         who: Player,
         what: Objects,
@@ -5378,6 +5387,10 @@ pub enum Event {
     },
     /// "enchanted player is attacked".
     IsAttacked(Player),
+    /// "Whenever one or more of your opponents are attacked" (Party Dude):
+    /// one event as attackers are declared however many of `who` they
+    /// attack (CR 508.3a, 603.2c) ([players-dealt-damage]).
+    PlayersAttacked(Player),
     /// "you put a Cave onto the battlefield", "you put a card into your hand".
     Puts {
         who: Player,

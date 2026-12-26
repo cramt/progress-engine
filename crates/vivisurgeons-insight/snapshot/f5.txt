@@ -680,7 +680,7 @@ cost: {G}
 = Activated { cost: [Mana(Mana(["1", "G"]))], effect: [ClassLevel(2)], limits: [] }
 = Triggered { trigger: When(PutInto { what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, to: AGraveyard, from: Battlefield }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 = Activated { cost: [Mana(Mana(["4", "G"]))], effect: [ClassLevel(3)], limits: [] }
-= BROKE at "are" after: whenever one or more of your opponents
+= Triggered { trigger: When(PlayersAttacked(AnOpponent)), effect: [Where { then: [Modify { what: Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }], limits: [] }
 
 ## Phyrexian Hulk
 face: Phyrexian Hulk

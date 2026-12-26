@@ -233,6 +233,15 @@ pub fn an_opponent(o: &mut Out) {
     any_of(o, &["an opponent", "one of your opponents"]);
 }
 
+/// "one or more opponents", "one or more of your opponents"
+/// ([players-dealt-damage]), as `an_opponent` says "your" or not.
+pub fn one_or_more_opponents(o: &mut Out) {
+    any_of(
+        o,
+        &["one or more opponents", "one or more of your opponents"],
+    );
+}
+
 /// "is an Insect creature with base power and toughness 0/1" and "has
 /// base power and toughness 9/9": one base size (CR 613.4b), said with
 /// "with" after a type and with "has" on its own.

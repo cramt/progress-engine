@@ -14627,6 +14627,15 @@ fn event(o: &mut Out, e: &Event) {
             o.w("dealt");
             damage_kind(o, *damage);
         }
+        // [players-dealt-damage]
+        Event::PlayersDealtDamage { who, damage } => {
+            match who {
+                Player::AnOpponent => syn::one_or_more_opponents(o),
+                _ => o.w("one or more players"),
+            }
+            o.w("are dealt");
+            damage_kind(o, *damage);
+        }
         Event::Casts { who, what } => {
             player(o, who);
             o.verb("cast", player_num(who));
@@ -14996,6 +15005,13 @@ fn event(o: &mut Out, e: &Event) {
             objects(o, on);
         }
         Event::IsAttacked(_) => o.w("enchanted player is attacked"),
+        Event::PlayersAttacked(who) => {
+            match who {
+                Player::AnOpponent => syn::one_or_more_opponents(o),
+                _ => o.w("one or more players"),
+            }
+            o.w("are attacked");
+        }
         Event::Puts { who, what, to } => {
             player(o, who);
             o.verb("put", player_num(who));
@@ -15201,6 +15217,7 @@ fn event_subject(e: &Event) -> Option<Subject<'_>> {
         | Event::Expends { who: p, .. }
         | Event::GainsLife(p)
         | Event::PlayerDealtDamage { who: p, .. }
+        | Event::PlayersDealtDamage { who: p, .. }
         | Event::PlayerBecomesTarget { who: p, .. }
         | Event::RollsDice { who: p, .. }
         | Event::LosesLife(p)

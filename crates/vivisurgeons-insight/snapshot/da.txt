@@ -259,7 +259,7 @@ face: Fblthp, Impossibly Lost
 type: Legendary Creature — Homunculus
 cost: {1}{U}
 > When one or more of your opponents are dealt combat damage during your turn, draw two cards. If your library has no cards in it, you win the game. Fblthp's owner shuffles him into their library. (If you draw from an empty library this way, you still win the game.)
-= BROKE at "are" after: when one or more of your opponents
+= Triggered { trigger: When(While { event: PlayersDealtDamage { who: AnOpponent, damage: Combat }, cond: ItsYourTurn }), effect: [Draw { who: You, n: N(2) }, If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Library(You))], or: None } }), op: Eq, value: N(0) }, then: [WinGame(You)] }, ShuffleInto { who: OwnerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Fledgling Dragon
 face: Fledgling Dragon
