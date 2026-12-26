@@ -757,7 +757,7 @@ cost: {1}{G}
 > Flash
 > Any player may cast Sliver spells as though they had flash.
 = Keywords([Keyword { name: "flash", param: None }])
-= BROKE at "though" after: any player may cast sliver spells as
+= Static([CastAsThoughFlash { who: Each, what: Objects { quant: Plural, filter: Filter { alts: [[Subtype("sliver")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Rakshasa Gravecaller
 face: Rakshasa Gravecaller

@@ -172,3 +172,21 @@ fn other_than_the_card_and_the_chosen_creature_is_other_than_each() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn any_player_may_cast_as_though_flash_is_each_player() {
+    // Quick Sliver, Tidal Barracuda, Vernal Equinox ([any-player-may]).
+    let (a, ls) = trees(
+        "Creature — Sliver",
+        "Any player may cast Sliver spells as though they had flash.",
+    );
+    assert!(a.contains("CastAsThoughFlash { who: Each, what:"), "{a}");
+    round_trips(&ls);
+    // Near miss: "any opponent may" is not read for this permission; the
+    // guard takes "any player" alone, so the line stays unread.
+    let (_, ls) = trees(
+        "Creature",
+        "Any opponent may cast spells as though they had flash.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

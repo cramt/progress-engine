@@ -1404,7 +1404,12 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
         },
         |p| { p.words("you control")?; objects(p).map(|o| vec![Static::Control(o)]) },
         |p| {
-            p.words("you may cast")?;
+            // "Any player may cast Sliver spells as though they had flash" (Quick
+            // Sliver): each player may ([any-player-may]).
+            let who = alt!(p;
+                |p| p.words("you may cast").map(|_| Player::You),
+                |p| p.words("any player may cast").map(|_| Player::Each),
+            )?;
             let mut what = objects(p)?;
             // "colorless spells and artifact spells": two kinds, one list.
             if let Some(more) = p.attempt(|p| { p.word("and")?; objects(p) }) {
@@ -1421,9 +1426,10 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
                     |p| { let c = costs(p)?; p.words("as an additional cost to cast it")?; Some(c) },
                 )
             }) {
+                if who != Player::You { return None; }
                 return Some(vec![Static::CastAsThoughFlashFor { what, cost }]);
             }
-            let cast = Static::CastAsThoughFlash { who: Player::You, what };
+            let cast = Static::CastAsThoughFlash { who, what };
             // "You may cast this spell as though it had flash if you control
             // a Human": the permission only while the condition holds.
             Some(vec![match p.attempt(|p| { p.word("if")?; condition(p) }) {

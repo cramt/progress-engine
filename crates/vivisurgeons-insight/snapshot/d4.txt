@@ -1111,7 +1111,7 @@ type: Creature — Fish
 cost: {3}{U}
 > Any player may cast spells as though they had flash.
 > Your opponents can't cast spells during your turn.
-= BROKE at "they" after: any player may cast spells as though
+= Static([CastAsThoughFlash { who: Each, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }])
 = Static([AsLongAs { order: Trailing, cond: ItsYourTurn, then: [PlayerRestrict { who: EachOpponent, rules: [CantCast(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } })] }] }])
 
 ## Undead Augur

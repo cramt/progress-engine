@@ -1012,7 +1012,7 @@ face: Vernal Equinox
 type: Enchantment
 cost: {3}{G}
 > Any player may cast creature and enchantment spells as though they had flash.
-= BROKE at "spells" after: any player may cast creature and enchantment
+= Static([CastAsThoughFlash { who: Each, what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")], [Type("enchantment")]], kind: Some(Spell), posts: [], or: None } } }])
 
 ## Vhal, Candlekeep Researcher
 face: Vhal, Candlekeep Researcher

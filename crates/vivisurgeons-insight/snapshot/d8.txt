@@ -19,7 +19,7 @@ face: Aluren
 type: Enchantment
 cost: {2}{G}{G}
 > Any player may cast creature spells with mana value 3 or less without paying their mana costs and as though they had flash.
-= BROKE at "mana" after: any player may cast creature spells with
+= BROKE at "paying" after: any player may cast creature spells with mana value 3 or less without
 
 ## Ancestor's Chosen
 face: Ancestor's Chosen

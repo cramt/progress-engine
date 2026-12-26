@@ -96,8 +96,8 @@ reports every one. The lists in `milestones/` say where they came from, and
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 220/554 (39.7%) | 887/1235 (71.8%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
 | All of Standard | 5011/5452 (91.9%) | 10510/10969 (95.8%) | |
 | EDHREC top 2000 | 1904/1987 (95.8%) | 3756/3847 (97.6%) | |
-| EDHREC top 5000 | 4530/4977 (91.0%) | 9607/10083 (95.3%) | |
-| Commander precons | 5282/6151 (85.9%) | 11306/12228 (92.5%) | |
+| EDHREC top 5000 | 4532/4977 (91.1%) | 9609/10083 (95.3%) | |
+| Commander precons | 5283/6151 (85.9%) | 11307/12228 (92.5%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3756/3756 (100%) |
-| All parsed abilities | 55217/55236 (99.97%) |
+| All parsed abilities | 55220/55239 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading
