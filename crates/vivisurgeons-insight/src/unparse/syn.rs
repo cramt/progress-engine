@@ -2533,6 +2533,20 @@ pub fn at_end_of_combat(o: &mut Out, spelled: Out) {
     alt(o, vec![spelled, of("at end of combat")]);
 }
 
+/// [at-end-of-combat]: "At end of combat on your turn", "At the end of
+/// combat on your turn" (Sidequest: Play Blitzball) is "at the beginning
+/// of your end of combat step" (CR 511.2).
+pub fn at_end_of_combat_on_your_turn(o: &mut Out, spelled: Out) {
+    alt(
+        o,
+        vec![
+            spelled,
+            of("at end of combat on your turn"),
+            of("at the end of combat on your turn"),
+        ],
+    );
+}
+
 /// Named rewrite [target-before-delayed]: "destroy target blocking
 /// creature at end of combat" (Silent Assassin) is "choose target
 /// blocking creature. At the beginning of the end of combat step,

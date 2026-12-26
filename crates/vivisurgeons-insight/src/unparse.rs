@@ -14165,6 +14165,8 @@ fn at_step(o: &mut Out, s: &Step, printed: bool) {
     });
     if matches!(s, Step::EndOfCombat(Whose::EachTurns | Whose::The)) {
         syn::at_end_of_combat(o, said);
+    } else if matches!(s, Step::EndOfCombat(Whose::Yours)) {
+        syn::at_end_of_combat_on_your_turn(o, said);
     } else {
         o.add(said);
     }

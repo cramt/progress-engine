@@ -534,7 +534,7 @@ cost: {G}{U}{R}
 > Raid — At end of combat on your turn, if you attacked this turn, create a Treasure token.
 = Keywords([Keyword { name: "first strike", param: None }, Keyword { name: "reach", param: None }])
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [[Supertype("legendary"), Type("artifact")]], kind: Some(Card), posts: [In(AGraveyard)], or: Some(Filter { alts: [[Supertype("legendary"), Type("land")]], kind: Some(Card), posts: [In(AGraveyard)], or: None }) } }], ability: Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), PutCounters { n: N(1), kind: "discovery", on: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, May { who: You, then: [Cast { verb: Play, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [In(Exile), WithCounter(Some("discovery"))], or: None } }, payment: ManaCost, dur: ThisTurn }] }], limits: [] } }
-= BROKE at "," after: raid — at end of combat on your turn
+= Labelled { label: "raid", ability: Triggered { trigger: InterveningIf(At(EndOfCombat(Yours)), YouAttackedThisTurn), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] } }
 
 ## Ledev Champion
 face: Ledev Champion

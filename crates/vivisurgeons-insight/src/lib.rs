@@ -4261,6 +4261,24 @@ mod round_nine_b {
     }
 
     #[test]
+    fn end_of_combat_on_your_turn_is_your_end_of_combat_step() {
+        let a = read(
+            "Enchantment",
+            "At end of combat on your turn, draw a card.\nAt the end of combat on your turn, draw a card.",
+        );
+        let s = format!("{a:?}");
+        assert_eq!(s.matches("At(EndOfCombat(Yours))").count(), 2, "{s}");
+        // Near miss: "the end of combat" is read only with "on your turn".
+        let face = Face {
+            name: "Some Card",
+            type_line: "Enchantment",
+            text: "At the end of combat, draw a card.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        assert!(l[0].parsed.is_err(), "{:?}", l[0].parsed.as_ref().ok());
+    }
+
+    #[test]
     fn what_an_other_is_other_than_is_never_the_card() {
         let tree = |type_line: &str, text: &str| {
             let face = Face {

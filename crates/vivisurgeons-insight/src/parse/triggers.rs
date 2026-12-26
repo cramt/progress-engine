@@ -770,6 +770,15 @@ pub(super) fn trigger(p: &mut P) -> Option<Trigger> {
                 None => Some(Trigger::At(s)),
             }
         },
+        // "At end of combat on your turn" (Lara Croft, Tomb Raider), "At the
+        // end of combat on your turn" (Sidequest: Play Blitzball): the end
+        // of combat step of your turns only ([at-end-of-combat]).
+        |p| {
+            p.word("at")?;
+            p.attempt(|p| p.word("the"));
+            p.words("end of combat on your turn")?;
+            Some(Trigger::At(Step::EndOfCombat(Whose::Yours)))
+        },
         // "At end of combat, …": as each end of combat step begins (CR
         // 511.2), printed so every one ([printed-the-step]).
         |p| p.words("at end of combat").map(|_| Trigger::At(Step::EndOfCombat(Whose::EachTurns))),

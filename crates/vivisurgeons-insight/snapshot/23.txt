@@ -672,7 +672,7 @@ cost: {2}{R}{R}
 > Raid — At end of combat on your turn, if you attacked this turn, create a Junk token for each opponent you attacked. (It's an artifact with "{T}, Sacrifice this token: Exile the top card of your library. You may play that card this turn. Activate only as a sorcery.")
 > Whenever you sacrifice a Junk, add {R}.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "," after: raid — at end of combat on your turn
+= BROKE at "." after: raid — at end of combat on your turn , if you attacked this turn , create a junk token for each opponent you attacked
 = Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("junk")]], kind: None, posts: [], or: None } } }), effect: [AddMana(Symbols(Mana(["R"])))], limits: [] }
 
 ## Rowan's Grim Search

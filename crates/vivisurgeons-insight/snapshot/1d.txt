@@ -791,7 +791,7 @@ cost: {2}{R}
 > At the beginning of combat on your turn, target creature you control gets +2/+0 until end of turn.
 > At the end of combat on your turn, if a player was dealt 6 or more combat damage this turn, transform this enchantment, then attach it to a creature you control.
 = Triggered { trigger: At(Combat(Yours)), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
-= BROKE at "turn" after: at the end of combat on your
+= BROKE at "combat" after: at the end of combat on your turn , if a player was dealt 6 or more
 
 ## Sidequest: Play Blitzball // World Champion, Celestial Weapon
 face: World Champion, Celestial Weapon
