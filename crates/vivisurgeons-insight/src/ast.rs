@@ -3573,6 +3573,10 @@ pub enum Payment {
 pub enum PlayerRule {
     LifeTotalCantChange,
     CantCast(Objects),
+    /// "You can't sacrifice Treasure tokens" (Quark, Humble Proprietor):
+    /// the player can't, for a cost or an effect; another player still can
+    /// ([cant-sacrifice]).
+    CantSacrifice(Objects),
     /// "Players can't play lands." (Worms of the Earth): the special action
     /// of playing a land (CR 116.2a, 305.1), not the land entering the
     /// battlefield some other way ([cant-play-lands]).

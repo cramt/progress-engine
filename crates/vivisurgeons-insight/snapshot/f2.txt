@@ -742,7 +742,7 @@ type: Legendary Creature — Ferengi Rogue
 cost: {2}{R}
 > You can't sacrifice Treasure tokens.
 > At the beginning of each upkeep, create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any color.")
-= BROKE at "." after: you can't sacrifice treasure tokens
+= Static([PlayerRestrict { who: You, rules: [CantSacrifice(Objects { quant: Plural, filter: Filter { alts: [[Subtype("treasure")]], kind: Some(Token), posts: [], or: None } })] }])
 = Triggered { trigger: At(Upkeep(EachTurns)), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }], limits: [] }
 
 ## Raka Sanctuary

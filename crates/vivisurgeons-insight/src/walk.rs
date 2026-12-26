@@ -2593,6 +2593,9 @@ impl Walk for PlayerRule {
             PlayerRule::CantCast(f0) => {
                 Walk::walk(f0, v);
             }
+            PlayerRule::CantSacrifice(f0) => {
+                Walk::walk(f0, v);
+            }
             PlayerRule::CantPlayLands(f0) => {
                 Walk::walk(f0, v);
             }

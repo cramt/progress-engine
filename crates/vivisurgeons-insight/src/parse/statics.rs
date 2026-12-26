@@ -2715,6 +2715,8 @@ pub(super) fn player_rule_bare(p: &mut P) -> Option<PlayerRule> {
         },
         |p| p.words("search libraries").map(|_| PlayerRule::CantSearchLibraries),
         |p| { p.word("cast")?; objects(p).map(PlayerRule::CantCast) },
+        // "You can't sacrifice Treasure tokens" ([cant-sacrifice]).
+        |p| { p.word("sacrifice")?; objects(p).map(PlayerRule::CantSacrifice) },
         // "can't play lands" ([cant-play-lands]).
         |p| {
             p.word("play")?;

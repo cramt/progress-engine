@@ -4264,6 +4264,28 @@ mod round_nine_b {
     }
 
     #[test]
+    fn you_cant_sacrifice_is_a_rule_of_the_player() {
+        let a = read(
+            "Legendary Creature — Ferengi Citizen",
+            "You can't sacrifice Treasure tokens.",
+        );
+        let s = format!("{a:?}");
+        assert!(
+            s.contains("PlayerRestrict { who: You, rules: [CantSacrifice(Objects"),
+            "{s}"
+        );
+        // Near miss: "can't sacrifice" with nothing to sacrifice says nothing.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Enchantment",
+            text: "Players can't sacrifice.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        let s = format!("{:?}", l[0].parsed.as_ref().ok());
+        assert!(!s.contains("CantSacrifice"), "{s}");
+    }
+
+    #[test]
     fn hasnt_dealt_damage_yet_is_no_such_damage_this_game() {
         let a = read(
             "Creature — Beast",

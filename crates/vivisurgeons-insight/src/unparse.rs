@@ -8639,6 +8639,10 @@ fn player_rule(o: &mut Out, r: &PlayerRule) {
             o.w("cast");
             objects(o, x);
         }
+        PlayerRule::CantSacrifice(x) => {
+            o.w("sacrifice");
+            objects(o, x);
+        }
         // A land played leaves the zone it is named in.
         PlayerRule::CantPlayLands(x) => {
             o.w("play");
