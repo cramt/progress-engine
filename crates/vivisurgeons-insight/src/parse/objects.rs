@@ -2935,7 +2935,9 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             // control" (Garnet), "from each of two creatures you control"
             // (Dyadrine): as many as the player picks, each one acted on
             // ([each-of-chosen]).
-            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget | Quant::AnyNumber | Quant::N(_)).then_some(o)
+            // "each of up to two Soldiers you control" (SOLDIER Military
+            // Program) the same.
+            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget | Quant::AnyNumber | Quant::N(_) | Quant::UpTo(_)).then_some(o)
         },
         // "two or more of those creatures": some of an earlier noun.
         |p| {

@@ -860,7 +860,7 @@ cost: {2}{W}
 > At the beginning of combat on your turn, choose one. If you control a commander, you may choose both instead.
 > • Create a 1/1 white Soldier creature token.
 > • Put a +1/+1 counter on each of up to two Soldiers you control.
-= BROKE at "." after: at the beginning of combat on your turn , choose one . if you control a commander , you may choose both instead . • create a <pt> white soldier creature token . • put a <pt> counter on each of up to two soldiers you control
+= Triggered { trigger: At(Combat(Yours)), effect: [Modal { choose: Upgrade { base: One, cond: YouControl(Objects { quant: One, filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }), to: N(2), may: true }, modes: [[Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: UpTo(N(2)), filter: Filter { alts: [[Subtype("soldier")]], kind: None, posts: [Controller(You)], or: None } } }]] }], limits: [] }
 
 ## Sage-Eye Harrier
 face: Sage-Eye Harrier

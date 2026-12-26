@@ -3608,6 +3608,11 @@ fn objects_plain(o: &mut Out, x: &Objects) {
             filter(o, f, n);
         }
         Quant::UpTo(k) => {
+            // "each of up to two Soldiers you control": as many as the
+            // player picks, each acted on ([each-of-chosen]).
+            if *k != Amount::N(1) && f.posts.iter().all(|p| !p.is_pool()) {
+                syn::each_of(o);
+            }
             o.w("up to");
             amount(o, k);
             if f.kind.is_none() && f.alts.is_empty() && matches!(&f.posts[..], [p] if p.is_pool()) {

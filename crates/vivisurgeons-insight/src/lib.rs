@@ -7080,7 +7080,8 @@ mod round_nine_d {
             "When this creature enters, put a +1/+1 counter on each of up to two other creatures.",
         );
         assert!(!s.contains("OtherTarget"), "{s}");
-        assert!(!s.contains("Some(Triggered"), "{s}");
+        // Since b142 it reads as up to two chosen ones ([each-of-chosen]).
+        assert!(s.contains("quant: UpTo(N(2))"), "{s}");
     }
 
     /// Hinata: "Spells you cast cost {1} less to cast for each target" counts

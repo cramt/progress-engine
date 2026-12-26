@@ -144,3 +144,20 @@ fn those_counters_it_had_go_on_the_target() {
     );
     assert!(!b.contains("PutThoseCounters"), "{b}");
 }
+
+#[test]
+fn each_of_up_to_two_is_up_to_two() {
+    // SOLDIER Military Program ([each-of-chosen]).
+    let (a, ls) = trees(
+        "Enchantment",
+        "At the beginning of combat on your turn, put a +1/+1 counter on each of up to two Soldiers you control.",
+    );
+    assert!(a.contains("on: Objects { quant: UpTo(N(2))"), "{a}");
+    round_trips(&ls);
+    // Near miss: "one or more" picks no number, as in round_b139_each_of.
+    let (b, _) = trees(
+        "Enchantment",
+        "At the beginning of combat on your turn, put a +1/+1 counter on each of one or more Soldiers you control.",
+    );
+    assert!(!b.contains("PutCounters"), "{b}");
+}
