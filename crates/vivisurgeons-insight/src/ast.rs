@@ -4524,6 +4524,17 @@ pub fn chosen_for_each_player(es: &mut [Effect]) {
                 o.quant = Quant::Each;
                 o.filter.posts.push(Post::Marked(Marked::Chosen));
             }
+            // "For each opponent, choose a land card that player owns
+            // exiled this way. You may play the chosen cards …" (Ensign
+            // Pavel Chekov): said as chosen already, every card chosen in
+            // the loop, not one bound outside it.
+            if matches!(o.quant, Quant::Unresolved(_))
+                && o.filter.alts.is_empty()
+                && o.filter.or.is_none()
+                && o.filter.posts == [Post::Marked(Marked::Chosen)]
+            {
+                o.quant = Quant::Each;
+            }
             true
         }
     }

@@ -16335,4 +16335,31 @@ mod round_b137 {
         );
         assert!(!c.contains("op: Lt"), "{c}");
     }
+
+    #[test]
+    fn the_chosen_cards_after_a_choice_per_opponent_are_every_card_chosen() {
+        // Ensign Pavel Chekov ([each-player-chose], [title-surname-short-name]).
+        let a = trees(
+            "Creature — Human",
+            "When this creature enters, each opponent exiles the top three cards of their library. For each opponent, choose a land card that player owns exiled this way. You may play the chosen cards for as long as they remain exiled.",
+        );
+        assert!(
+            a.contains("ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Opponent), posts: [], or: None } }, then: [Choose(Objects(Objects { quant: One")
+                && a.contains("quant: Each, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Chosen)]"),
+            "{a}"
+        );
+        // Near miss: "the exiled cards" are every card exiled, not the
+        // chosen ones.
+        let b = trees(
+            "Creature — Human",
+            "When this creature enters, each opponent exiles the top three cards of their library. For each opponent, choose a land card that player owns exiled this way. You may play the exiled cards for as long as they remain exiled.",
+        );
+        assert!(
+            !b.contains(
+                "quant: Each, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Exiled)]"
+            ),
+            "{b}"
+        );
+        assert!(b.contains("Choose(Objects"), "{b}");
+    }
 }

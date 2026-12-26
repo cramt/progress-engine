@@ -75,6 +75,14 @@ pub fn mark_self(text: &str, names: &[&str], legendary: bool) -> String {
                     }
                 }
             }
+            // "Captain Kathryn Janeway" is "Captain Janeway" and "Dr.
+            // Beverly Crusher" "Dr. Crusher": a title and a surname, the
+            // first word and the last of a name of three or more words
+            // with no comma ([title-surname-short-name]).
+            let words: Vec<&str> = n.split(' ').collect();
+            if words.len() >= 3 && !n.contains(',') && !["The", "A", "An"].contains(&words[0]) {
+                all.push(format!("{} {}", words[0], words[words.len() - 1]));
+            }
         }
     }
     // "As long as you control a Gideon planeswalker" (Gideon of the
@@ -494,6 +502,25 @@ mod tests {
         let toks = lex(&text);
         assert!(toks.contains(&Tok::SelfRef));
         assert!(!toks.contains(&Tok::Word("blocked".into())));
+    }
+
+    /// [title-surname-short-name]: "Dr. Crusher" is Dr. Beverly Crusher.
+    #[test]
+    fn a_title_and_surname_is_the_card() {
+        let text = mark_self(
+            "Whenever you gain life, put a +1/+1 counter on Dr. Crusher.",
+            &["Dr. Beverly Crusher"],
+            true,
+        );
+        assert!(lex(&text).contains(&Tok::SelfRef), "{text}");
+        // Near miss: a name that opens with an article is not a title
+        // ("The Minstrel" is not The Wandering Minstrel's short name).
+        let text = mark_self(
+            "Whenever The Minstrel attacks, draw a card.",
+            &["The Wandering Minstrel"],
+            true,
+        );
+        assert!(!lex(&text).contains(&Tok::SelfRef), "{text}");
     }
 
     /// [short-name-planeswalker-type]: "a Gideon planeswalker" is the

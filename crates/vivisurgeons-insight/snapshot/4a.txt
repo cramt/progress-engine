@@ -326,7 +326,7 @@ cost: {2}{W}
 > If you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 > Whenever you gain life, put a +1/+1 counter on Dr. Crusher.
 = Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(GainsLife(You)) }])
-= BROKE at "." after: whenever you gain life , put a <pt> counter on dr
+= Triggered { trigger: When(GainsLife(You)), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Dryad's Revival
 face: Dryad's Revival

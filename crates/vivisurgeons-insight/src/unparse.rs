@@ -3042,6 +3042,10 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::AnyOtherTarget { n, .. } => amount_num(n),
         // "one or more creatures … deals": the verb may agree with "one".
         Quant::AtLeast(Amount::N(1)) => Num::Any,
+        // "each permanent chosen this way becomes" or "the chosen
+        // permanents become" (Kitesail Larcenist): one subject said either
+        // way ([each-player-chose]).
+        Quant::Each if x.filter.posts == [Post::Marked(Marked::Chosen)] => Num::Any,
         Quant::Each
         | Quant::One
         | Quant::Another
@@ -3181,7 +3185,16 @@ fn objects(o: &mut Out, x: &Objects) {
                 },
             )
         });
-        syn::each_player_chose(o, spelled, those);
+        let the_chosen = out(|o| {
+            objects_plain(
+                o,
+                &Objects {
+                    quant: Quant::Unresolved(Hint::Antecedent),
+                    filter: f.clone(),
+                },
+            )
+        });
+        syn::each_player_chose(o, spelled, those, the_chosen);
         return;
     }
     // "copy each of those spells twice" after "a spell cast this way"

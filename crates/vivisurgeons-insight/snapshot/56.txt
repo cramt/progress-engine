@@ -178,7 +178,7 @@ cost: {2}{R}
 > • Discard a card, then draw a card.
 > • Create a 1/1 red Officer creature token.
 > • Creatures you control get +1/+0 until end of turn.
-= BROKE at "," after: whenever captain kirk enters or attacks
+= BROKE at "." after: whenever ~ enters or attacks , choose one . if you have no cards in hand , choose one or more instead
 
 ## Circle of the Moon Druid
 face: Circle of the Moon Druid

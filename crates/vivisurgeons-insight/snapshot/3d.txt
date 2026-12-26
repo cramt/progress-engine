@@ -183,7 +183,7 @@ cost: {2}{B}
 > When Commander Musiker enters, choose one —
 > • Exile up to one target card from a graveyard. You gain 2 life.
 > • Investigate. You lose 2 life. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-= BROKE at "," after: when commander musiker enters
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: One, modes: [[Exile(Objects { quant: Target { n: N(1), up_to: true }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } }), GainLife { who: You, n: N(2) }], [Action { by: None, name: "investigate", n: None }, LoseLife { who: You, n: N(2) }]] }], limits: [] }
 
 ## Contract Hero
 face: Contract Hero

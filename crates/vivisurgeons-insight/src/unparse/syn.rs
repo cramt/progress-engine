@@ -2466,9 +2466,11 @@ pub fn an_additional_time(o: &mut Out) {
 /// Named rewrite [each-player-chose]: "each permanent chosen this way"
 /// (Druid of Purification) is what "those permanents" or "them" says
 /// in the sentence after each player chose (The Legend of Yangchen,
-/// Dredge the Mire): every object the players chose.
-pub fn each_player_chose(o: &mut Out, spelled: Out, those: Out) {
-    alt(o, vec![spelled, those]);
+/// Dredge the Mire): every object the players chose. After "For each
+/// opponent, choose …" Oracle also says it "the chosen cards" (Ensign
+/// Pavel Chekov, Kitesail Larcenist).
+pub fn each_player_chose(o: &mut Out, spelled: Out, those: Out, the_chosen: Out) {
+    alt(o, vec![spelled, those, the_chosen]);
 }
 
 /// Named rewrite [revealed-until]: "reveals cards from the top of

@@ -130,7 +130,7 @@ type: Legendary Creature — Human Officer
 cost: {2}{G}
 > When Captain Archer enters, create Porthos, a legendary 1/1 green Dog creature token.
 > Federation — {G}, {T}: Target creature you control gets +X/+X until end of turn, where X is the number of creature types among non-Borg creatures you control. Activate only as a sorcery.
-= BROKE at "," after: when captain archer enters
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Green], types: ["legendary", "dog", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Porthos" }], limits: [] }
 = Labelled { label: "federation", ability: Activated { cost: [Mana(Mana(["G"])), Tap], effect: [Where { then: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: Some(Pt { power: X, toughness: X, signed: true }), gains: [], dur: UntilEndOfTurn }], x: NumberOfCreatureTypes(Objects { quant: Plural, filter: Filter { alts: [[Non("borg"), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [SorcerySpeed] } }
 
 ## Carmen, Cruel Skymarcher
