@@ -2978,6 +2978,24 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(1, 1)),
         ),
+        // An Aura's enchant ability saying it, checked again by the
+        // state-based actions (CR 704.5m).
+        "Nontoken Charm" => (
+            "Enchantment — Aura",
+            "{W}",
+            "Enchant nontoken creature\nEnchanted creature gets +1/+1.",
+            vec![Color::White],
+            None,
+        ),
+        // The Mighty Thor, Jane Foster's "target nontoken artifact or
+        // creature", of creatures alone.
+        "Nontoken Strike" => (
+            "Instant",
+            "{W}",
+            "Destroy target nontoken creature.",
+            vec![Color::White],
+            None,
+        ),
         _ => return None,
     };
     Some(CardText {
@@ -11527,6 +11545,87 @@ fn creature_tokens_you_control_are_only_the_tokens() {
         assert!(chars[&t].has(chancellor_of_the_spires::model::Keyword::Vigilance));
     }
     assert!(!chars[&ambusher].has(chancellor_of_the_spires::model::Keyword::Vigilance));
+}
+
+/// CR 111.1: "target nontoken creature" can target a creature card on the
+/// battlefield and never a token, whose being one no characteristic says:
+/// my Test Ambusher, not the two Soldiers Raise the Alarm made.
+#[test]
+fn a_nontoken_target_is_never_a_token() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Test Ambusher", 10),
+            ("Raise the Alarm", 10),
+            ("Nontoken Strike", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Test Ambusher", 1),
+            ("Raise the Alarm", 1),
+            ("Nontoken Strike", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Raise the Alarm", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    let tokens = game
+        .permanents()
+        .keys()
+        .filter(|id| game.is_token(**id))
+        .count();
+    assert_eq!(tokens, 2);
+    let targets = |game: &Game, name: &str| {
+        let c = in_hand(game, ME, name).unwrap();
+        let d = game.clone().step(Answer::Act(Action::Cast(c)));
+        let Ok(Decision::Targets { slots, .. }) = d else {
+            panic!("{name}: {d:?}")
+        };
+        let mut slot = slots[0].clone();
+        slot.sort();
+        slot
+    };
+    assert_eq!(
+        targets(&game, "Nontoken Strike"),
+        vec![Target::Object(ambusher)]
+    );
+}
+
+/// CR 303.4a, 704.5m: an Aura with "Enchant nontoken creature" enchants
+/// my Test Ambusher and stays on it, the state-based actions reading its
+/// being no token from the battlefield as its target did.
+#[test]
+fn an_aura_enchanting_a_nontoken_creature_stays_on_it() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Test Ambusher", 15),
+            ("Nontoken Charm", 15),
+        ],
+        &[("Forest", 60)],
+        &[("Plains", 1), ("Test Ambusher", 1), ("Nontoken Charm", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    cast(
+        &mut game,
+        "Nontoken Charm",
+        Some(vec![Target::Object(ambusher)]),
+    );
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, ambusher), pt(2, 2));
+    assert!(game.permanents().values().any(|p| game
+        .card(p.card)
+        .is_some_and(|t| t.name == "Nontoken Charm")));
 }
 
 /// CR 110.1, 611.3a: Test Bastion's "Other permanents you control have

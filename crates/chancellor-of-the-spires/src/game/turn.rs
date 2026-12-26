@@ -1405,6 +1405,8 @@ impl Game {
                                 || !f.0.iter().all(|pred| match pred {
                                     Pred::YouControl => oc.controller == c.controller,
                                     Pred::OpponentsControl => oc.controller != c.controller,
+                                    // CR 111.6, 109.3: from the battlefield.
+                                    Pred::Nontoken => !self.battlefield.objects[&o].token,
                                     other => Filter(vec![other.clone()]).matches_card(oc),
                                 })
                         }

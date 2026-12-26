@@ -12866,6 +12866,9 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
                 // Read from combat, not from the source (CR 508.1k).
                 | Pred::Attacking
                 | Pred::AttackingOrBlocking
+                // Whether it is a token, read from the battlefield (CR 111.6,
+                // 109.3).
+                | Pred::Nontoken
         )
     }) {
         return Err("a target relative to its source".into());

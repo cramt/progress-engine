@@ -4371,6 +4371,15 @@ whole (47.3%)**: Deadly Precision, Eaten Alive, Silence the Echo, Soaring
 Stoneglider and Stir Up Trouble. The cards whose other way is behold or
 blight, a discard or a target refuse at that.
 
+Then "nontoken" in a target: The Mighty Thor, Jane Foster's "exile up to
+one target nontoken artifact or creature" reads whether each permanent
+is a token from the battlefield, since being one is no characteristic
+(CR 111.6, 109.3), and so do the state-based actions checking an Aura's
+"Enchant nontoken creature" (CR 704.5m). **That ran 3 more cards, 2,115
+of 3,825 (55.3%), 1,811 of them whole (47.3%)**: The Mighty Thor, Jane
+Foster, Uneasy Partings and Wiccan, Rising Magician. "Target creature
+token" is still refused, as a target of a kind of object.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

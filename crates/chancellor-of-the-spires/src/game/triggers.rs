@@ -74,6 +74,9 @@ impl Game {
                     // CR 110.5: its status, of a permanent on the
                     // battlefield, which every object here is.
                     Pred::Tapped(t) => self.permanents[&o].tapped == *t,
+                    // CR 111.6, 109.3: a token or not, which is no
+                    // characteristic, of the object on the battlefield.
+                    Pred::Nontoken => !self.battlefield.objects[&o].token,
                     other => Filter(vec![other.clone()]).matches_card(c),
                 })
             }),
