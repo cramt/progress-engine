@@ -934,7 +934,7 @@ cost: {5}{B}{R}
 > Haste
 > The Balrog can't be blocked except by legendary creatures.
 > When The Balrog dies, destroy target artifact or creature an opponent controls.
-= BROKE at "turn" after: this spell costs {1} less to cast for each permanent sacrificed this
+= Static([CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: Some(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [DoneThisTurn { who: APlayer, verbs: [Sacrificed] }], or: None } }) }])
 = Keywords([Keyword { name: "haste", param: None }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedExceptBy(Filter { alts: [[Supertype("legendary"), Type("creature")]], kind: None, posts: [], or: None }) }])
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact")], [Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }, no_regen: false }], limits: [] }

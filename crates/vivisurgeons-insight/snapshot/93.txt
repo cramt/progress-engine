@@ -497,7 +497,7 @@ type: Creature — Merfolk Advisor
 cost: {2}{U}
 > This creature can't be blocked as long as you've sacrificed an artifact this turn.
 > Whenever this creature attacks, draw a card, then discard a card.
-= BROKE at "sacrificed" after: this creature can't be blocked as long as you've
+= Static([AsLongAs { order: Trailing, cond: DidThisTurn(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } } }), then: [Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Triggered { trigger: When(Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }, Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }], limits: [] }
 
 ## Fury of the Horde

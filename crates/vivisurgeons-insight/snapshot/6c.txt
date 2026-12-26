@@ -138,7 +138,7 @@ face: Bonecache Overseer
 type: Creature — Squirrel Warlock
 cost: {B}
 > {T}, Pay 1 life: Draw a card. Activate only if three or more cards left your graveyard this turn or if you've sacrificed a Food this turn.
-= BROKE at "sacrificed" after: {T} , pay 1 life : draw a card . activate only if three or more cards left your graveyard this turn or if you've
+= Activated { cost: [Tap, PayLife(N(1))], effect: [Draw { who: You, n: N(1) }], limits: [OnlyIf(Or([DidThisTurn(Leaves { what: Objects { quant: AtLeast(N(3)), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } }, from: Graveyard(You) }), DidThisTurn(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("food")]], kind: None, posts: [], or: None } } })]))] }
 
 ## Book of Rass
 face: Book of Rass

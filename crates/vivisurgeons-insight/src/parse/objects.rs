@@ -1940,6 +1940,12 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.words("this turn")?;
             Some(Post::DoneThisTurn { who: Player::You, verbs })
         },
+        // "for each permanent sacrificed this turn" (The Balrog, Durin's
+        // Bane): sacrificed by any player ([sacrificed-this-turn]).
+        |p| {
+            p.words("sacrificed this turn")?;
+            Some(Post::DoneThisTurn { who: Player::APlayer, verbs: vec![PastVerb::Sacrificed] })
+        },
         |p| p.one_of(&["they've cast this turn", "that player has cast this turn"]).map(|_| Post::CastThisTurn(Player::That)),
         // "that player or that planeswalker's controller controls".
         |p| {

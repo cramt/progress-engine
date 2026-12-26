@@ -310,7 +310,7 @@ cost: {2}{R}
 > During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with this creature.
 > {T}, Sacrifice a land: Add {R}{R}.
 = Triggered { trigger: When(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } } }), effect: [Exile(Objects { quant: N(N(1)), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } })], limits: [] }
-= BROKE at "sacrificed" after: during your turn , as long as you've
+= Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [AsLongAs { order: Leading, cond: DidThisTurn(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken)]], kind: Some(Permanent), posts: [], or: None } } }), then: [PlayFrom { verb: Play, what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }, zone: Exile }] }] }])
 = Activated { cost: [Tap, Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } })], effect: [AddMana(Symbols(Mana(["R", "R"])))], limits: [] }
 
 ## Exploration Broodship

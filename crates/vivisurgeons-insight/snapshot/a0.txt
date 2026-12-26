@@ -174,7 +174,7 @@ type: Legendary Creature — Human Villain
 cost: {6}{B}
 > This spell costs {3} less to cast if you've sacrificed a permanent this turn.
 > Flying
-= BROKE at "sacrificed" after: this spell costs {3} less to cast if you've
+= Static([If { order: Trailing, cond: DidThisTurn(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }), then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["3"]), less: true, per: None }] }])
 = Keywords([Keyword { name: "flying", param: None }])
 
 ## Craftwork Crusher

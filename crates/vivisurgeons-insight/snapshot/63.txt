@@ -833,7 +833,7 @@ cost: {4}{R}
 > This spell costs {3} less to cast if you've sacrificed an artifact this turn.
 > This spell can't be countered. (This includes by the ward ability.)
 > Suspicious Detonation deals 4 damage to target creature.
-= BROKE at "sacrificed" after: this spell costs {3} less to cast if you've
+= Static([If { order: Trailing, cond: DidThisTurn(Sacrifices { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("artifact")]], kind: None, posts: [], or: None } } }), then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["3"]), less: true, per: None }] }])
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
 = Spell([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }])
 

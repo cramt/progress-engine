@@ -11,6 +11,8 @@ pub mod golden;
 pub mod lex;
 pub mod lint;
 pub mod parse;
+#[cfg(test)]
+mod round_b142;
 pub mod unparse;
 pub mod vocab;
 pub mod walk;

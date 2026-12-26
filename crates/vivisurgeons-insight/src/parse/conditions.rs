@@ -325,9 +325,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             ]))
         },
         // "you sacrificed a creature this way", "you sacrificed a permanent
-        // this turn".
+        // this turn", "if you've sacrificed an artifact this turn" (Count
+        // Nefaria, Furtive Courier) ([sacrificed-this-turn]).
         |p| {
-            let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;
+            let who = alt!(p;
+                |p| p.one_of(&["you", "you've"]).map(|_| Player::You),
+                player_simple,
+            )?;
             p.word("sacrificed")?;
             let what = objects(p)?;
             let e = Box::new(Event::Sacrifices { who, what });

@@ -5522,6 +5522,11 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("other than a");
             filter(o, f, Num::Sg);
         }
+        // "each permanent sacrificed this turn": by any player.
+        Post::DoneThisTurn {
+            who: Player::APlayer,
+            verbs,
+        } if verbs == &[PastVerb::Sacrificed] => o.w("sacrificed this turn"),
         Post::DoneThisTurn { who, verbs } => {
             match who {
                 Player::You => o.w("you've"),
@@ -15979,6 +15984,15 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 ..
             } => {
                 event(o, e);
+                o.w("this turn");
+            }
+            // "you've sacrificed an artifact this turn" ([sacrificed-this-turn]).
+            Event::Sacrifices {
+                who: Player::You,
+                what,
+            } => {
+                syn::did_this_turn(o, true, "sacrificed");
+                objects(o, what);
                 o.w("this turn");
             }
             Event::Sacrifices { who, what } => {
