@@ -4274,6 +4274,22 @@ of them whole (46.0%)**: Salvation Engine and Pull Through the Weft.
 Leonardo's Technique and Behold the Sinister Six! now stop at what their
 targets are beyond where. The replay is unchanged.
 
+Then a target card in a graveyard of a printed mana value: Carnage,
+Crimson Chaos's "return target creature card with mana value 3 or less
+from your graveyard to the battlefield" offers only the cards of that
+mana value there (CR 202.3), an {X} counted as 0 (CR 202.3e), and is
+checked again as it resolves (CR 608.2b). Any other description of the
+card ("with different names", "with total mana value", "mana value X or
+less") is still refused. **That ran 9 more cards, 2,073 of 3,825
+(54.2%), 1,771 of them whole (46.3%)**: Leonardo's Technique, Driver of
+the Dead, Rewrite Regrets, Scrounge for Eternity, Daily Bugle Reporters
+and 4 more. The milestone is unchanged; the full replay follows 184,249
+lines (from 184,127) and one more game to the end, 533. Goblin
+Engineer's activated ability now runs, and game 962192240 gives up going
+back at it where it used to refuse: its search found Syr Ginger, the
+Meal Ender first, and with Chainsaw forced as the find it replays to the
+end.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

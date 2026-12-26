@@ -13125,13 +13125,25 @@ fn graveyard_card(o: &Objects) -> Option<Result<TargetSpec, String>> {
 /// Carnage's "with mana value 3 or less", the card's own mana value there
 /// (CR 202.3), an {X} in its cost counted as 0 (CR 202.3e).
 fn graveyard_card_filter(f: &i::Filter) -> Result<CardFilter, String> {
-    if f.posts.len() != 1 {
+    let (wheres, rest): (Vec<&Post>, Vec<&Post>) =
+        f.posts.iter().partition(|p| matches!(p, Post::In(_)));
+    let printed = |p: &&Post| {
+        matches!(
+            p,
+            Post::With(i::Compare {
+                stat: i::Stat::ManaValue,
+                value: i::Amount::N(_),
+                ..
+            })
+        )
+    };
+    if wheres.len() != 1 || !rest.iter().all(printed) {
         return Err("a target card in a graveyard with more than where it is".into());
     }
     card_filter(&Objects {
         quant: Quant::One,
         filter: i::Filter {
-            posts: Vec::new(),
+            posts: rest.into_iter().cloned().collect(),
             ..f.clone()
         },
     })

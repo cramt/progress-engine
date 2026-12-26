@@ -1761,6 +1761,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Carnage, Crimson Chaos's return, for nothing.
+        "Free Small Raise" => (
+            "Sorcery",
+            "{0}",
+            "Return target creature card with mana value 2 or less from your graveyard to the battlefield.",
+            vec![],
+            None,
+        ),
         // Mox Diamond's replacement on a creature, for nothing.
         "Diamond Hound Test" => (
             "Creature — Dog",
@@ -42999,6 +43007,64 @@ fn a_colossus_put_onto_the_battlefield_with_a_card_leaving_the_graveyard_it_coun
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// CR 202.3: Carnage, Crimson Chaos's "return target creature card with
+/// mana value 3 or less from your graveyard to the battlefield", here 2 or
+/// less, offers Grizzly Bears, of mana value 2, and not Hill Giant, of 4.
+#[test]
+fn a_target_card_in_a_graveyard_with_a_mana_value_is_only_one_of_that_mana_value() {
+    let mut game = deal_both(
+        &[
+            ("Grizzly Bears", 10),
+            ("Hill Giant", 10),
+            ("Test Discard Two", 10),
+            ("Free Small Raise", 10),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Grizzly Bears", 1),
+            ("Hill Giant", 1),
+            ("Test Discard Two", 1),
+            ("Free Small Raise", 1),
+        ],
+        &[("Island", 1)],
+    );
+    cast(&mut game, "Test Discard Two", None);
+    let Decision::Discard { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let pick = |n: &str| {
+        *hand
+            .iter()
+            .find(|c| game.card(**c).unwrap().name == n)
+            .unwrap_or_else(|| panic!("{n} in hand"))
+    };
+    let (bears, giant) = (pick("Grizzly Bears"), pick("Hill Giant"));
+    step(&mut game, Answer::Discard(vec![bears, giant]));
+    let raise = in_hand(&game, ME, "Free Small Raise").expect("in hand");
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(Action::Cast(raise))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots, vec![vec![Target::Card(bears)]]);
+    let mut d = step(&mut game, Answer::Targets(vec![Target::Card(bears)]));
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    assert!(creature(&game, "Grizzly Bears").is_some());
+    assert!(game.player(ME).graveyard().contains(&giant));
+}
+
+/// Behold the Sinister Six!'s "with different names" is more than a target
+/// card's own mana value: refused, not dropped.
+#[test]
+fn a_target_card_in_a_graveyard_with_different_names_is_refused() {
+    let (refused, _) = Game::reads(&card("Behold the Sinister Six!"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a target card in a graveyard with more than where it is"
+    );
 }
 
 /// CR 707.5: their Clone, entering as a copy of a creature, may become one
