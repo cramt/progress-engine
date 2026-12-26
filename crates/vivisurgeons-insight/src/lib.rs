@@ -4289,14 +4289,14 @@ mod round_nine_b {
         let s = format!("{a:?}");
         assert!(s.contains("Not(InStep(Main(Yours)))"), "{s}");
         assert!(s.contains("Not(InStep(Upkeep(Yours)))"), "{s}");
-        // Near miss: "it isn't your turn" is a turn, not a step.
-        let face = Face {
-            name: "Some Card",
-            type_line: "Instant",
-            text: "Draw a card. If it isn't your turn, draw a card.",
-        };
-        let l = read_face_unresolved(&face, "Some Card");
-        let s = format!("{:?}", l[0].parsed.as_ref().ok());
+        // Near miss: "it's not your turn" is a turn, not a step. It must
+        // parse, or a missing `InStep` proves nothing.
+        let a = read(
+            "Instant",
+            "Draw a card. If it's not your turn, draw a card.",
+        );
+        let s = format!("{a:?}");
+        assert!(s.contains("NotYourTurn"), "{s}");
         assert!(!s.contains("InStep"), "{s}");
     }
 
