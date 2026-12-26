@@ -596,6 +596,18 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
             ));
             Some(Event::Enters { what: what.clone(), under, state })
         },
+        // "When it dies under your control this turn" (Desperate Measures):
+        // the object referred to, which you controlled as it died
+        // ([dies-under-your-control]). Only of a reference; a described
+        // creature says "a creature you control dies".
+        |p| {
+            p.verb("die")?;
+            p.words("under your control")?;
+            matches!(what.quant, Quant::Unresolved(_)).then_some(())?;
+            let mut x = what.clone();
+            x.filter.posts.push(Post::Controller(Player::You));
+            Some(Event::Dies(x))
+        },
         |p| p.verb("die").map(|_| Event::Dies(what.clone())),
         // "Whenever a creature you control attacks a player alone" (Yuriko,
         // Blade of the Mighty) ([attacks-alone]).

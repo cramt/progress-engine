@@ -14332,6 +14332,19 @@ fn event(o: &mut Out, e: &Event) {
             syn::the_battlefield(o);
             enters_rest(o, under, state);
         }
+        // "When it dies under your control this turn"
+        // ([dies-under-your-control]).
+        Event::Dies(x)
+            if matches!(
+                x.quant,
+                Quant::Bound(_) | Quant::LinkedBound { .. } | Quant::Unresolved(_)
+            ) && x.filter.posts.last() == Some(&Post::Controller(Player::You)) =>
+        {
+            let mut without = x.clone();
+            without.filter.posts.pop();
+            obj_subj(o, &without, "die");
+            o.w("under your control");
+        }
         Event::Dies(x) => obj_subj(o, x, "die"),
         Event::AttacksAlone { what, at } => {
             obj_subj(o, what, "attack");

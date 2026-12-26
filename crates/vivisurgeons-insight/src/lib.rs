@@ -17394,4 +17394,21 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn it_dies_under_your_control_is_the_referent_you_controlled_as_it_died() {
+        // Desperate Measures ([dies-under-your-control]).
+        let (a, ls) = trees(
+            "Instant",
+            "Target creature gets +1/-1 until end of turn. When it dies under your control this turn, draw two cards.",
+        );
+        assert!(a.contains("DelayedWhen { event: Dies(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [Controller(You)]"), "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: a described creature says "a creature you control dies".
+        let (_, ls) = trees(
+            "Enchantment",
+            "Whenever a creature dies under your control, draw a card.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }
