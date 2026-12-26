@@ -4681,6 +4681,15 @@ fn posts_said(o: &mut Out, ps: &[Post], n: Num) {
             i += 2;
             continue;
         }
+        // "creatures other than ~ and the chosen creature" (Zenos yae
+        // Galvus): "other than" said once ([other-than-self-and]).
+        if let (Post::OtherThanSelf, Some(Post::OtherThanObject(x))) = (&ps[i], ps.get(i + 1)) {
+            post(o, &ps[i], n);
+            o.w("and");
+            objects(o, x);
+            i += 2;
+            continue;
+        }
         // "that each have a different mana value 3 or less": the bound
         // follows the post that says the values differ.
         if let (Post::DifferentValues(s), Some(Post::With(c))) = (&ps[i], ps.get(i + 1)) {

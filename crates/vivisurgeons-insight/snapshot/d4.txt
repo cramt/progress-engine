@@ -1204,8 +1204,8 @@ type: Legendary Creature — Human Noble Warrior
 cost: {3}{B}{B}
 > My First Friend — When Zenos yae Galvus enters, choose a creature an opponent controls. Until end of turn, creatures other than Zenos yae Galvus and the chosen creature get -2/-2.
 > When the chosen creature leaves the battlefield, transform Zenos yae Galvus.
-= BROKE at "and" after: my first friend — when ~ enters , choose a creature an opponent controls . until end of turn , creatures other than ~
-= Triggered { trigger: When(Leaves { what: Objects { quant: Unresolved(Antecedent), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } }, from: Battlefield }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Labelled { label: "my first friend", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(AnOpponent)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [OtherThanSelf, OtherThanObject(Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } })], or: None } }, pt: Some(Pt { power: N(-2), toughness: N(-2), signed: true }), gains: [], dur: UntilEndOfTurn }] }], limits: [] } }
+= Triggered { trigger: When(Leaves { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Chosen)], or: None } }, from: Battlefield }), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Zenos yae Galvus // Shinryu, Transcendent Rival
 face: Shinryu, Transcendent Rival

@@ -150,3 +150,25 @@ fn a_player_losing_the_game_is_a_trigger_event() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn other_than_the_card_and_the_chosen_creature_is_other_than_each() {
+    // Zenos yae Galvus ([other-than-self-and]).
+    let (a, ls) = trees(
+        "Legendary Creature — Human Noble Warrior",
+        "When this creature enters, choose a creature an opponent controls. Until end of turn, creatures other than this creature and the chosen creature get -2/-2.",
+    );
+    assert!(
+        a.contains("posts: [OtherThanSelf, OtherThanObject(Objects { quant: Bound(0)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: a new target after "and" is not an object referred back
+    // to; the guard refuses it, so the line stays unread (widening the
+    // guard to any object reads it).
+    let (_, ls) = trees(
+        "Creature",
+        "When this creature enters, creatures other than this creature and target creature get -2/-2 until end of turn.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

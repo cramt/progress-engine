@@ -2098,6 +2098,18 @@ fn total_of_the_chosen(q: Post) -> Vec<Post> {
 /// X or less" says the values differ and bounds each.
 fn posts_one(p: &mut P, counter: bool) -> Option<Vec<Post>> {
     alt!(p;
+        // "creatures other than ~ and the chosen creature get -2/-2" (Zenos
+        // yae Galvus): other than each, so two posts ([other-than-self-and]).
+        // Only the card and one object referred back to.
+        |p| {
+            p.words("other than")?;
+            let me = self_noun(p)?;
+            if me.quant == Quant::Granter { return None; }
+            p.word("and")?;
+            let o = objects(p)?;
+            (matches!(o.quant, Quant::Unresolved(_)) && o.filter.or.is_none()).then_some(())?;
+            Some(vec![Post::OtherThanSelf, Post::OtherThanObject(Box::new(o))])
+        },
         // "an ability of an artifact, creature, or land that isn't a mana
         // ability" (Immolation Shaman): the ability's source, and what is
         // said of an ability after it is the ability's ([ability-of]).
