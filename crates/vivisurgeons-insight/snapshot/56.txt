@@ -207,7 +207,7 @@ cost: {2}{U}
 face: Homicidal Brute
 type: Creature — Human Mutant
 > At the beginning of your end step, if this creature didn't attack this turn, tap this creature, then transform it.
-= BROKE at "attack" after: at the beginning of your end step , if this creature didn't
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), Not(Attacked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, this_combat: false })), effect: [Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Clash of Titans
 face: Clash of Titans

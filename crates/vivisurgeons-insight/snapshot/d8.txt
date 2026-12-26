@@ -902,7 +902,7 @@ cost: {U}
 > At the beginning of the next end step, destroy all non-Wall creatures that player controls that didn't attack this turn. Ignore this effect for each creature the player didn't control continuously since the beginning of the turn.
 = Static([CastOnly([OnlyIf(And([OpponentsTurn, Before(AttackersDeclared)]))])])
 = BROKE at "turn" after: creatures the active player controls attack this
-= BROKE at "didn't" after: at the beginning of the next end step , destroy all non-wall creatures that player controls that
+= BROKE at "this" after: at the beginning of the next end step , destroy all non-wall creatures that player controls that didn't attack this turn . ignore
 
 ## Skoa, Embermage
 face: Skoa, Embermage

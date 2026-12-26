@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3754/3754 (100%) |
-| All parsed abilities | 55184/55203 (99.97%) |
+| All parsed abilities | 55189/55208 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

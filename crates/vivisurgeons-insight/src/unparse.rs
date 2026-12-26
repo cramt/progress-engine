@@ -5089,6 +5089,17 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 }
             }
         }
+        // "that didn't attack this turn" ([didnt-attack]).
+        Post::Not(q) if matches!(&**q, Post::Attacked { .. }) => {
+            if let Post::Attacked { this_combat } = &**q {
+                o.w("that didn't attack");
+                o.w(if *this_combat {
+                    "this combat"
+                } else {
+                    "this turn"
+                });
+            }
+        }
         Post::Not(q) => {
             o.w(if n == Num::Sg {
                 "that isn't"
@@ -16955,6 +16966,16 @@ fn not_condition(o: &mut Out, c: &Condition) {
                 turn(o);
             });
             syn::its_not(o, isnt, its_not);
+        }
+        // "if this creature didn't attack this turn" ([didnt-attack]).
+        Condition::Attacked { what, this_combat } => {
+            objects(o, what);
+            o.w("didn't attack");
+            o.w(if *this_combat {
+                "this combat"
+            } else {
+                "this turn"
+            });
         }
         // "if it isn't your main phase" (Dose of Dawnglow) ([not-in-step]).
         Condition::InStep(s) => {

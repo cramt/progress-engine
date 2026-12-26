@@ -967,7 +967,7 @@ cost: {B}{B}{B}
 > At the beginning of your upkeep, sacrifice this enchantment unless you pay 2 life.
 > At the beginning of the end step, destroy all untapped creatures that didn't attack this turn, except for creatures that couldn't attack.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [PayLife(N(2))] }], limits: [] }
-= BROKE at "didn't" after: at the beginning of the end step , destroy all untapped creatures that
+= BROKE at "for" after: at the beginning of the end step , destroy all untapped creatures that didn't attack this turn , except
 
 ## Sharkey, Tyrant of the Shire
 face: Sharkey, Tyrant of the Shire

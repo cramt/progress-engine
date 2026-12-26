@@ -868,7 +868,7 @@ face: The Fifth Doctor
 type: Legendary Creature — Time Lord Doctor
 cost: {2}{W}{U}
 > Peaceful Coexistence — At the beginning of your end step, put a +1/+1 counter on each creature you control that didn't attack or enter this turn. Untap those creatures.
-= BROKE at "didn't" after: peaceful coexistence — at the beginning of your end step , put a <pt> counter on each creature you control that
+= BROKE at "or" after: peaceful coexistence — at the beginning of your end step , put a <pt> counter on each creature you control that didn't attack
 
 ## The Grey Havens
 face: The Grey Havens

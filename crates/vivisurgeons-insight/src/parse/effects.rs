@@ -4041,6 +4041,14 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
         // is always a player in Oracle text, the singular "they"; objects
         // are "each of them".
         |p| p.word("them").map(|_| Recipient::Player(Player::That)),
+        // "this enchantment deals X damage to the player" (Monsoon, Angel's
+        // Trumpet): the player named before, as "that player" and as a
+        // subject's "the player" reads ([that-player]); "the player who …"
+        // describes one instead.
+        |p| {
+            p.words("the player")?;
+            (!matches!(p.peek_word(), Some("who" | "with" | "of" | "to" | "that" | "or"))).then_some(Recipient::Player(Player::That))
+        },
         // The damage's own source ([damage-to-itself]).
         |p| p.word("itself").map(|_| Recipient::Itself),
         |p| objects(p).map(Recipient::Objects),

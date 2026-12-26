@@ -14,7 +14,7 @@ cost: {3}
 > All creatures have vigilance.
 > At the beginning of each player's end step, tap all untapped creatures that player controls that didn't attack this turn. This artifact deals damage to the player equal to the number of creatures tapped this way.
 = Static([Modify { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "vigilance", param: None }], per: None }])
-= BROKE at "didn't" after: at the beginning of each player 's end step , tap all untapped creatures that player controls that
+= Triggered { trigger: At(EndStep(Each)), effect: [Tap(Objects { quant: All, filter: Filter { alts: [[State(Untapped), Type("creature")]], kind: None, posts: [Controller(That), Not(Attacked { this_combat: false })], or: None } }), Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Marked(Tapped)], or: None } }), to: [Player(That)], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Animate Land
 face: Animate Land

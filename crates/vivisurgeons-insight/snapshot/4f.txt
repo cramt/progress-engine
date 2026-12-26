@@ -485,7 +485,7 @@ face: Mad Dog
 type: Creature — Dog
 cost: {1}{R}
 > At the beginning of your end step, if this creature didn't attack or come under your control this turn, sacrifice it.
-= BROKE at "attack" after: at the beginning of your end step , if this creature didn't
+= BROKE at "or" after: at the beginning of your end step , if this creature didn't attack
 
 ## Maggot Therapy
 face: Maggot Therapy

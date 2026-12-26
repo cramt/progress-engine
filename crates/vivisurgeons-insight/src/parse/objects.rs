@@ -1802,6 +1802,13 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             let this_combat = p.one_of(&["this combat", "this turn"])? == "this combat";
             Some(Post::Attacked { this_combat })
         },
+        // "all untapped creatures that didn't attack this turn" (Season of
+        // the Witch): never declared as an attacker then ([didnt-attack]).
+        |p| {
+            p.words("that didn't attack")?;
+            let this_combat = p.one_of(&["this combat", "this turn"])? == "this combat";
+            Some(Post::Not(Box::new(Post::Attacked { this_combat })))
+        },
         |p| p.words("who lost life this turn").map(|_| Post::LostLifeThisTurn),
         // "target player who controls more creatures than they do" (Oath of
         // Druids): "they" is the player choosing, said before

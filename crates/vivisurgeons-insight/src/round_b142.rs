@@ -73,3 +73,51 @@ fn a_permanent_sacrificed_this_turn_is_any_players() {
     );
     assert!(!c.contains("DoneThisTurn"), "{c}");
 }
+
+#[test]
+fn didnt_attack_this_turn_is_not_attacked() {
+    // Air Nomad Student, Aggression, Angel's Trumpet ([didnt-attack]).
+    let (a, ls) = trees(
+        "Creature — Human Monk",
+        "At the beginning of your end step, if this creature didn't attack this turn, put a +1/+1 counter on it.",
+    );
+    assert!(
+        a.contains("Not(Attacked { what: Objects { quant: SelfRef"),
+        "{a}"
+    );
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Artifact",
+        "At the beginning of each player's end step, tap all untapped creatures that player controls that didn't attack this turn.",
+    );
+    assert!(b.contains("Not(Attacked { this_combat: false })"), "{b}");
+    round_trips(&ls);
+    // Near miss: with no "this turn" or "this combat" there is no combat
+    // the words name. It stays unread, and an arm widened to a bare
+    // "didn't attack" reads it as `Not(Attacked ..)` (checked by widening).
+    let (c, _) = trees(
+        "Creature — Human Monk",
+        "At the beginning of your end step, if this creature didn't attack, put a +1/+1 counter on it.",
+    );
+    assert!(!c.contains("Attacked"), "{c}");
+}
+
+#[test]
+fn damage_to_the_player_is_that_player() {
+    // Monsoon, Angel's Trumpet ([that-player]).
+    let (a, ls) = trees(
+        "Enchantment",
+        "At the beginning of each player's end step, tap all untapped Islands that player controls and this enchantment deals X damage to the player, where X is the number of Islands tapped this way.",
+    );
+    assert!(a.contains("to: [Player(That)]"), "{a}");
+    round_trips(&ls);
+    // Near miss: "the player with …" describes a player, never names the
+    // one before. An earlier arm reads it ([most-life]), so this guards
+    // the reading; no corpus recipient says "the player who|with|of|to …".
+    let (b, ls) = trees(
+        "Enchantment",
+        "At the beginning of your end step, this enchantment deals 2 damage to the player with the most life.",
+    );
+    assert!(ls[0].parsed.is_ok(), "{b}");
+    assert!(!b.contains("to: [Player(That)]"), "{b}");
+}

@@ -479,7 +479,7 @@ cost: {X}{5}{R}
 > Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)
 > Let the Galaxy Burn deals X plus 2 damage to each creature that didn't enter this turn.
 = Keywords([Keyword { name: "cascade", param: None }])
-= BROKE at "didn't" after: ~ deals x plus 2 damage to each creature that
+= BROKE at "enter" after: ~ deals x plus 2 damage to each creature that didn't
 
 ## Lethargy Trap
 face: Lethargy Trap

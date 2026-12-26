@@ -937,7 +937,7 @@ face: Total War
 type: Enchantment
 cost: {3}{R}
 > Whenever a player attacks with one or more creatures, destroy all untapped non-Wall creatures that player controls that didn't attack, except for creatures the player hasn't controlled continuously since the beginning of the turn.
-= BROKE at "didn't" after: whenever a player attacks with one or more creatures , destroy all untapped non-wall creatures that player controls that
+= BROKE at "," after: whenever a player attacks with one or more creatures , destroy all untapped non-wall creatures that player controls that didn't attack
 
 ## Trumpeting Herd
 face: Trumpeting Herd

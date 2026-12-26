@@ -254,7 +254,7 @@ face: Erg Raiders
 type: Creature — Human Warrior
 cost: {1}{B}
 > At the beginning of your end step, if this creature didn't attack this turn, it deals 2 damage to you unless it came under your control this turn.
-= BROKE at "attack" after: at the beginning of your end step , if this creature didn't
+= BROKE at "came" after: at the beginning of your end step , if this creature didn't attack this turn , it deals 2 damage to you unless it
 
 ## Ethereal Haze
 face: Ethereal Haze

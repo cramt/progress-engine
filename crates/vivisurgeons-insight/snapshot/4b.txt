@@ -24,7 +24,7 @@ cost: {3}{W}
 > Flying
 > At the beginning of your end step, if this creature didn't attack this turn, put a +1/+1 counter on it.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "attack" after: at the beginning of your end step , if this creature didn't
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), Not(Attacked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, this_combat: false })), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Akoum Firebird
 face: Akoum Firebird

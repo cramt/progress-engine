@@ -1302,6 +1302,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let this_combat = p.one_of(&["this combat", "this turn"])? == "this combat";
                     Some(Condition::Attacked { what: what.clone(), this_combat })
                 },
+                // "if this creature didn't attack this turn" (Air Nomad
+                // Student, Aggression) ([didnt-attack]).
+                |p| {
+                    p.words("didn't attack")?;
+                    let this_combat = p.one_of(&["this combat", "this turn"])? == "this combat";
+                    Some(Condition::Not(Box::new(Condition::Attacked { what: what.clone(), this_combat })))
+                },
                 |p| { p.one_of(&["is", "are"])?; p.words("face down")?; Some(Condition::FaceDown(what.clone())) },
                 // "a card is exiled with this land".
                 |p| {
