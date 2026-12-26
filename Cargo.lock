@@ -1300,6 +1300,7 @@ name = "gauntlet-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chancellor-of-the-spires",
  "chip-decklist",
  "chip-scryfall",
  "chip-stats",

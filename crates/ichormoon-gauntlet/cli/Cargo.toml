@@ -20,6 +20,9 @@ chip-decklist.workspace = true
 gauntlet-toml.workspace = true
 
 chip-scryfall.workspace = true
+# What a deck may hold by colour identity is a rule of the game, and the
+# rules engine reads each commander's Rulebreaker through Insight.
+chancellor-of-the-spires.workspace = true
 ureq.workspace = true
 flate2.workspace = true
 chip-stats.workspace = true

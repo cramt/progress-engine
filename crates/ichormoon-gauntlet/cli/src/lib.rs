@@ -17,6 +17,7 @@ mod answer;
 mod casting;
 mod copy;
 mod effects;
+pub mod identity;
 mod landdrop;
 mod lands;
 mod library;

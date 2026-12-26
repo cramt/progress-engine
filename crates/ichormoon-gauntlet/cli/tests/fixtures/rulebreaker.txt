@@ -1,0 +1,5 @@
+1x The Unluckiest Planeswalker [Commander{top}]
+1x Control Magic [Aura]
+10x Plains [Land]
+1x Counterspell [Removal]
+10x Mountain [Land]

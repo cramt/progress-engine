@@ -68,6 +68,7 @@ gauntlet-toml = { path = "crates/ichormoon-gauntlet/toml" }
 gauntlet-sim = { path = "crates/ichormoon-gauntlet/sim" }
 chip-stats = { path = "crates/reality-chip/stats" }
 vivisurgeons-insight = { path = "crates/vivisurgeons-insight" }
+chancellor-of-the-spires = { path = "crates/chancellor-of-the-spires" }
 metamorph-sheet = { path = "crates/phyrexian-metamorph/sheet" }
 mockery-core = { path = "crates/mirage-mockery/core" }
 

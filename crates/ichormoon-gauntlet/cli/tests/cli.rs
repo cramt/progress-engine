@@ -6374,3 +6374,42 @@ fn a_cycle_on_a_commander_the_line_names_is_refused() {
     );
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// `identity` is what `scryfall check` reads its colour identity verdict
+/// from, so a Rulebreaker's exception is decided here and nowhere in jq.
+#[test]
+fn identity_lets_in_what_a_rulebreaker_allows_and_nothing_else() {
+    let out = Command::new(env!("CARGO_BIN_EXE_gauntlet"))
+        .arg("identity")
+        .arg(fixture("rulebreaker.txt"))
+        .arg("--index")
+        .arg(fixture("rulebreaker-index.jsonl"))
+        .output()
+        .expect("binary should run");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let standing = |name: &str| {
+        report["cards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap_or_else(|| panic!("no line for {name}"))["standing"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    assert_eq!(standing("Control Magic"), "rulebreaker");
+    assert_eq!(standing("Plains"), "rulebreaker");
+    assert_eq!(standing("Counterspell"), "outside");
+    assert_eq!(standing("Mountain"), "in_identity");
+    // The identity stays the commander's; the colours the deck needs mana
+    // of are what it let in.
+    assert_eq!(report["identity"], "R");
+    assert_eq!(report["colors"], "WUR");
+    assert_eq!(report["max_size"], 100);
+}

@@ -101,14 +101,18 @@ holds the flags and the measured runs.
 **Vivisurgeon's Insight** (`crates/vivisurgeons-insight/`, binary `insight`) is a
 spike, not a product: a grammar that reads Oracle text into a typed ability
 tree, and counts how much of Magic it covers. Its README holds the numbers and
-the verdict. Only Chancellor of the Spires depends on it.
+the verdict. Chancellor of the Spires and Mirage Mockery depend on it, and
+Gauntlet reaches it through Chancellor.
 
 **Chancellor of the Spires** (`crates/chancellor-of-the-spires/`) is the rules
 engine: the layer system (CR 613) over a battlefield state, and a game of
 Commander as a typed Rust state machine that stops at every decision
 (`game::Game`, `step(Answer) -> Decision`, ADR-0043), so far turns, priority,
 land drops and basic lands' mana, with what is true now derived by ascent
-from Insight's trees.
+from Insight's trees. Its `deckbuilding` judges a deck's cards against its
+commanders' colour identity (CR 903.5c) under the rules a Rulebreaker
+commander changes, read from the card by Insight and never kept by hand;
+`gauntlet identity` prints that, and `scryfall check` reads it.
 [docs/research/rules-engine.md](docs/research/rules-engine.md) is the plan. It
 must build for `wasm32-unknown-unknown`, so ascent's `par` (rayon) is on only off wasm.
 The Comprehensive Rules are pinned by hash in `crates/chancellor-of-the-spires/cr/pin.json`

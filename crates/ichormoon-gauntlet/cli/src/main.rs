@@ -61,6 +61,19 @@ enum Command {
         #[facet(args::named, default)]
         index: Option<PathBuf>,
     },
+    /// Judge each card of a deck against its commanders' colour identity,
+    /// under their Rulebreakers, and emit it as JSON.
+    ///
+    /// What `scryfall check` reads its identity verdict from, so the rule
+    /// lives where it can be tested.
+    Identity {
+        /// Deck file: a `.deck.toml`, or Archidekt's text export.
+        #[facet(args::positional)]
+        file: PathBuf,
+        /// Card index (default: the synced one).
+        #[facet(args::named, default)]
+        index: Option<PathBuf>,
+    },
     /// Convert Archidekt's text export into a `.deck.toml`, printed to stdout.
     ///
     /// Archidekt's categories become declared ones, typed by its naming
@@ -243,6 +256,13 @@ fn main() -> Result<()> {
                 })
                 .collect();
             println!("{}", facet_json::to_string_pretty(&augmented)?);
+            Ok(())
+        }
+        Command::Identity { file, index } => {
+            let text = std::fs::read_to_string(&file)
+                .with_context(|| format!("reading decklist {}", file.display()))?;
+            let report = gauntlet_cli::identity::report(&file, &text, index.as_deref())?;
+            println!("{}", facet_json::to_string_pretty(&report)?);
             Ok(())
         }
         Command::Import { file } => {
