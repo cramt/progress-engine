@@ -1933,6 +1933,7 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             let verb = |p: &mut P| alt!(p;
                 |p| p.word("cycled").map(|_| PastVerb::Cycled),
                 |p| p.word("discarded").map(|_| PastVerb::Discarded),
+                |p| p.word("sacrificed").map(|_| PastVerb::Sacrificed),
             );
             let mut verbs = vec![verb(p)?];
             while let Some(v) = p.attempt(|p| { p.word("or")?; verb(p) }) { verbs.push(v); }
@@ -2916,7 +2917,11 @@ fn objects_read(p: &mut P) -> Option<Objects> {
             p.words("each of")?;
             let o = objects(p)?;
             // "each of up to two other target creatures" (Alharu) too.
-            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget).then_some(o)
+            // "remove a lore counter from each of any number of Sagas you
+            // control" (Garnet), "from each of two creatures you control"
+            // (Dyadrine): as many as the player picks, each one acted on
+            // ([each-of-chosen]).
+            matches!(o.quant, Quant::Target { .. } | Quant::OtherTarget { .. } | Quant::AnyTarget { .. } | Quant::AnyOtherTarget { .. } | Quant::AnyNumberOfTarget | Quant::AnyNumberOfOtherTarget | Quant::AnyNumber | Quant::N(_)).then_some(o)
         },
         // "two or more of those creatures": some of an earlier noun.
         |p| {

@@ -655,7 +655,7 @@ face: Pyre-Sledge Arsonist
 type: Creature — Lizard Shaman
 cost: {2}{R}
 > {1}, {T}: This creature deals X damage to any target, where X is the number of permanents you've sacrificed this turn.
-= BROKE at "sacrificed" after: {1} , {T} : this creature deals x damage to any target , where x is the number of permanents you've
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Objects(Objects { quant: AnyTarget { n: N(1), up_to: false }, filter: Filter { alts: [], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [DoneThisTurn { who: You, verbs: [Sacrificed] }], or: None } }) }], limits: [] }
 
 ## Quicksmith Rebel
 face: Quicksmith Rebel

@@ -1894,7 +1894,8 @@ pub enum Post {
     NotOwnedBy(Player),
     /// "a creature named Hanweir Garrison": another card, by name.
     NamedCard(String),
-    /// "each card you've cycled or discarded this turn".
+    /// "each card you've cycled or discarded this turn", "permanents you've
+    /// sacrificed this turn".
     DoneThisTurn {
         who: Player,
         verbs: Vec<PastVerb>,
@@ -1906,6 +1907,10 @@ pub enum Post {
 pub enum PastVerb {
     Cycled,
     Discarded,
+    /// "permanents you've sacrificed this turn" (Obsessive Pursuit): each
+    /// is in a graveyard or elsewhere now, a new object (CR 400.7), so the
+    /// post is what the count looks back on ([sacrificed-this-turn]).
+    Sacrificed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

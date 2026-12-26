@@ -5532,6 +5532,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
                 o.w(match v {
                     PastVerb::Cycled => "cycled",
                     PastVerb::Discarded => "discarded",
+                    PastVerb::Sacrificed => "sacrificed",
                 });
             }
             o.w("this turn");
@@ -9533,6 +9534,13 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             amount_a(o, n);
             counter_noun(o, kind, amount_num(n));
             o.w("from");
+            // "from each of any number of Sagas you control" (Garnet)
+            // ([each-of-chosen]).
+            if matches!(&from.quant, Quant::AnyNumber)
+                || matches!(&from.quant, Quant::N(k) if *k != Amount::N(1))
+            {
+                syn::each_of(o);
+            }
             objects(o, from);
         }
         Effect::Modify {

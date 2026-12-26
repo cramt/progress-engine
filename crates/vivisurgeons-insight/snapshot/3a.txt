@@ -155,7 +155,7 @@ cost: {4}{R}
 > 0: Remove a loyalty counter from each of any number of permanents you control. Exile that many cards from the top of your library. You may play them this turn.
 = Triggered { trigger: At(EndStep(Yours)), effect: [Where { then: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: X, to: [Player(EachOpponent)], unpreventable: false, excess_to: None }], x: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
 = Loyalty { change: N(1), effect: [ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } }, then: [AddMana(Symbols(Mana(["R"])))] }] }
-= BROKE at "." after: 0 : remove a loyalty counter from each of any number of permanents you control
+= Loyalty { change: N(0), effect: [RemoveCounters { n: N(1), kind: "loyalty", from: Objects { quant: AnyNumber, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }, With { bind: [/* exiled */ Objects { quant: N(ThatMany), filter: Filter { alts: [], kind: Some(Card), posts: [In(TopOfLibrary(You))], or: None } }], then: [Exile(Objects { quant: Introduced(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), May { who: You, then: [Cast { verb: Play, what: Objects { quant: Bound(0) /* exiled */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, payment: ManaCost, dur: ThisTurn }] }] }] }
 
 ## Churning Reservoir
 face: Churning Reservoir

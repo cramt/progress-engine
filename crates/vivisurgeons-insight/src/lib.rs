@@ -16970,3 +16970,81 @@ mod round_b139 {
         );
     }
 }
+
+#[cfg(test)]
+mod round_b139_sacrificed {
+    use super::*;
+
+    fn trees(text: &str) -> (String, Vec<Line>) {
+        let face = Face {
+            name: "Some Card",
+            type_line: "Artifact",
+            text,
+        };
+        let ls = read_face(&face, "Some Card");
+        let t = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        (t, ls)
+    }
+
+    #[test]
+    fn sacrificed_this_turn_is_done_this_turn() {
+        // Obsessive Pursuit, Pyre-Sledge Arsonist, Korvold
+        // ([sacrificed-this-turn]).
+        let (a, ls) = trees("{1}, {T}: This artifact deals X damage to any target, where X is the number of permanents you've sacrificed this turn.");
+        assert!(
+            a.contains("DoneThisTurn { who: You, verbs: [Sacrificed] }"),
+            "{a}"
+        );
+        for l in ls {
+            assert!(matches!(l.round_trip(), Some(Ok(()))), "{}", l.text);
+        }
+        // Near miss: "this way" is the sacrifice the ability made, no
+        // action of the turn.
+        let (b, _) = trees("{1}, {T}: This artifact deals X damage to any target, where X is the number of permanents you've sacrificed this way.");
+        assert!(!b.contains("DoneThisTurn"), "{b}");
+    }
+}
+
+#[cfg(test)]
+mod round_b139_each_of {
+    use super::*;
+
+    fn trees(text: &str) -> (String, Vec<Line>) {
+        let face = Face {
+            name: "Some Card",
+            type_line: "Creature — Human",
+            text,
+        };
+        let ls = read_face(&face, "Some Card");
+        let t = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        (t, ls)
+    }
+
+    #[test]
+    fn each_of_a_count_is_that_count() {
+        // Garnet, Dyadrine, Chandra, Legacy of Fire ([each-of-chosen]).
+        for (text, quant) in [
+            ("Whenever this creature attacks, you may remove a lore counter from each of any number of Sagas you control.", "quant: AnyNumber"),
+            ("Whenever you attack, you may remove a +1/+1 counter from each of two creatures you control.", "quant: N(N(2))"),
+        ] {
+            let (a, ls) = trees(text);
+            assert!(a.contains(&format!("from: Objects {{ {quant}")), "{a}");
+            for l in ls {
+                assert!(matches!(l.round_trip(), Some(Ok(()))), "{}", l.text);
+            }
+        }
+        // Near miss: "each of" a set with no count is no choice of how many.
+        let (b, _) = trees("Whenever you attack, remove a +1/+1 counter from each of one or more creatures you control.");
+        assert!(!b.contains("RemoveCounters"), "{b}");
+    }
+}

@@ -693,7 +693,7 @@ cost: {5}{B}{R}{G}
 > This spell costs {1} less to cast for each card type among permanents you've sacrificed this turn.
 > Flying, trample, haste
 > Whenever Korvold deals combat damage to a player, put X +1/+1 counters on Korvold and draw X cards, where X is the number of permanent types among cards in your graveyard.
-= BROKE at "sacrificed" after: this spell costs {1} less to cast for each card type among permanents you've
+= Static([CostChangePer { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["1"]), less: true, per: NumberOfCardTypes(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [DoneThisTurn { who: You, verbs: [Sacrificed] }], or: None } }) }])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }, Keyword { name: "haste", param: None }])
 = BROKE at "types" after: whenever ~ deals combat damage to a player , put x <pt> counters on ~ and draw x cards , where x is the number of permanent
 
