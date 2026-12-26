@@ -585,6 +585,26 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
             None => p.i = before_commas,
         }
     }
+    // "a white or blue instant or sorcery spell" (Mindsparker), "target
+    // black or green creature or planeswalker" (Essence Burn): colours,
+    // then a second "or" between bare types, is each colour with each type
+    // ([colours-by-types]). The type after "or" is read here and crossed
+    // with every alternative at the end, once the colours share the first.
+    let colours = |g: &[Adj]| !g.is_empty() && g.iter().all(|a| matches!(a, Adj::Color(_)));
+    let crossed = match groups.split_last() {
+        Some((last, init))
+            if !init.is_empty()
+                && init.iter().all(|g| colours(g))
+                && matches!(last.split_last(), Some((Adj::Type(_), cs)) if colours(cs)) =>
+        {
+            p.attempt(|p| {
+                p.word("or")?;
+                let g = group(p)?;
+                matches!(g.as_slice(), [Adj::Type(_)]).then_some(g)
+            })
+        }
+        _ => None,
+    };
     // A counter takes no type words: "enchantment and counter" is two clauses.
     let kind = match or_kind {
         Some(_) => None,
@@ -884,6 +904,17 @@ pub(super) fn filter(p: &mut P) -> Option<Filter> {
         } else if !article_again && posts.is_empty() {
             share_trailing(kind.as_ref(), &mut posts, &or);
         }
+    }
+    if let Some(extra) = crossed {
+        groups = groups
+            .into_iter()
+            .flat_map(|g| {
+                let mut other = g.clone();
+                other.pop();
+                other.extend(extra.iter().cloned());
+                [g, other]
+            })
+            .collect();
     }
     Some(Filter {
         alts: groups,

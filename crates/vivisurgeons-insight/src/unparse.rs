@@ -3978,11 +3978,39 @@ fn is_typed(a: &Adj) -> bool {
     matches!(a, Adj::Type(_) | Adj::Subtype(_))
 }
 
+/// The colours and the card types of alternatives that are each colour
+/// with each type, colour by colour ("white or blue instant or sorcery":
+/// white instant, white sorcery, blue instant, blue sorcery), two or more
+/// of each ([colours-by-types]).
+fn colours_by_types(alts: &[Vec<Adj>]) -> Option<(Vec<Adj>, Vec<Adj>)> {
+    let mut cs: Vec<Adj> = Vec::new();
+    let mut ts: Vec<Adj> = Vec::new();
+    for g in alts {
+        let [c @ Adj::Color(_), t @ Adj::Type(_)] = g.as_slice() else {
+            return None;
+        };
+        if !cs.contains(c) {
+            cs.push(c.clone());
+        }
+        if !ts.contains(t) {
+            ts.push(t.clone());
+        }
+    }
+    let product: Vec<Vec<Adj>> = cs
+        .iter()
+        .flat_map(|c| ts.iter().map(move |t| vec![c.clone(), t.clone()]))
+        .collect();
+    (cs.len() >= 2 && ts.len() >= 2 && product == alts).then_some((cs, ts))
+}
+
 /// The groups as printed: undoes the sharing `filter` did, where "red
 /// instant or sorcery" gave "red" to both and "white or black creature"
 /// gave "creature" to both.
 fn printed_groups(alts: &[Vec<Adj>]) -> Vec<Vec<Adj>> {
     let mut g: Vec<Vec<Adj>> = alts.to_vec();
+    if colours_by_types(alts).is_some() {
+        return g;
+    }
     // "a Faerie or Wizard permanent spell": "permanent" said once, last.
     if g.len() > 1 && g.iter().all(|x| x.last() == Some(&Adj::Permanent)) {
         let n = g.len();
@@ -4489,6 +4517,19 @@ fn groups_words(
     extra: usize,
     another: bool,
 ) {
+    // "white or blue instant or sorcery" (Mindsparker): each colour with
+    // each type, said as the colours and then the types ([colours-by-types]).
+    if let (Some((cs, ts)), 0) = (colours_by_types(groups), extra) {
+        for (i, c) in cs.iter().enumerate() {
+            kinds_sep(o, i, cs.len());
+            adj(o, c, None);
+        }
+        for (j, t) in ts.iter().enumerate() {
+            kinds_sep(o, j, ts.len());
+            adj(o, t, (nouns && j + 1 == ts.len()).then_some(n));
+        }
+        return;
+    }
     let len = groups.len() + extra;
     // "the basic, Sphere, and Locus lands": in a list with a group of no
     // type at all, a group of subtypes before a last group that ends in a

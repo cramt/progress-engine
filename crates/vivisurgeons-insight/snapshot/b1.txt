@@ -519,7 +519,7 @@ cost: {1}{R}{R}
 > First strike (This creature deals combat damage before creatures without first strike.)
 > Whenever an opponent casts a white or blue instant or sorcery spell, this creature deals 2 damage to that player.
 = Keywords([Keyword { name: "first strike", param: None }])
-= BROKE at "creature" after: whenever an opponent casts a white or blue instant or sorcery spell , this
+= Triggered { trigger: When(Casts { who: AnOpponent, what: Objects { quant: One, filter: Filter { alts: [[Color(White), Type("instant")], [Color(White), Type("sorcery")], [Color(Blue), Type("instant")], [Color(Blue), Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }), effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(That)], unpreventable: false, excess_to: None }], limits: [] }
 
 ## Minotaur Skullcleaver
 face: Minotaur Skullcleaver

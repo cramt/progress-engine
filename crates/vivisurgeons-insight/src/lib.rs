@@ -16415,4 +16415,24 @@ mod round_b137 {
         );
         assert!(!b.contains("WasDealtDamageThisTurn { by: None"), "{b}");
     }
+
+    #[test]
+    fn colours_then_types_are_each_colour_with_each_type() {
+        // Mindsparker, Essence Burn ([colours-by-types]).
+        let a = trees(
+            "Creature — Elemental",
+            "Whenever an opponent casts a white or blue instant or sorcery spell, this creature deals 2 damage to that player.",
+        );
+        assert!(
+            a.contains("alts: [[Color(White), Type(\"instant\")], [Color(White), Type(\"sorcery\")], [Color(Blue), Type(\"instant\")], [Color(Blue), Type(\"sorcery\")]]"),
+            "{a}"
+        );
+        // Near miss: a subtype after the second "or" is an alternative of
+        // its own, not one each colour takes.
+        let b = trees(
+            "Creature — Elemental",
+            "Whenever an opponent casts a white or blue instant or Wizard spell, this creature deals 2 damage to that player.",
+        );
+        assert!(!b.contains("[Color(White), Subtype(\"wizard\")]"), "{b}");
+    }
 }

@@ -1028,7 +1028,7 @@ cost: {4}{R/G}{R/G}
 > When Wort enters, create two 1/1 red and green Goblin Warrior creature tokens.
 > Each red or green instant or sorcery spell you cast has conspire. (As you cast the spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose new targets for the copy.)
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Red, Green], types: ["goblin", "warrior", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
-= BROKE at "spell" after: each red or green instant or sorcery
+= Static([Modify { what: Objects { quant: Each, filter: Filter { alts: [[Color(Red), Type("instant")], [Color(Red), Type("sorcery")], [Color(Green), Type("instant")], [Color(Green), Type("sorcery")]], kind: Some(Spell), posts: [Cast(You)], or: None } }, pt: None, has: [Keyword { name: "conspire", param: None }], per: None }])
 
 ## Wrenn and Seven
 face: Wrenn and Seven
