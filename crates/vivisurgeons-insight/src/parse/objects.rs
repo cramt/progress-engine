@@ -402,10 +402,17 @@ pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
         // "enchanted creature" or "enchanted player" is the one this Aura
         // enchants (`Quant::Enchanted`, `Player::Enchanted`).
         if matches!(s, State::Enchanted | State::Equipped) {
-            let before = p.i.checked_sub(1).and_then(|j| p.t.get(j));
-            let after_quant = matches!(before, Some(Tok::Word(b)) if matches!(b.as_str(),
+            let at = |k: usize| p.i.checked_sub(k).and_then(|j| p.t.get(j));
+            let quant = |t: Option<&Tok>| {
+                matches!(t, Some(Tok::Word(b)) if matches!(b.as_str(),
                 "target" | "all" | "each" | "a" | "an" | "another" | "more" | "any"
-                    | "that's" | "are" | "is" | "it's" | "was" | "were" | "or"));
+                    | "that's" | "are" | "is" | "it's" | "was" | "were" | "or"))
+            };
+            // "target attacking equipped creature" (Item Shopkeep): after
+            // another state that follows the quantifier ([state-after-state]).
+            let after_state =
+                matches!(at(1), Some(Tok::Word(b)) if state_word(b).is_some()) && quant(at(2));
+            let after_quant = quant(at(1)) || after_state;
             let player =
                 matches!(p.t.get(p.i + 1), Some(Tok::Word(n)) if n == "player" || n == "players");
             if !after_quant || player {

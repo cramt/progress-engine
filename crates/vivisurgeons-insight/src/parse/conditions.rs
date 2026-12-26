@@ -1290,6 +1290,15 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     p.words("this turn")?;
                     Some(Condition::DidThisTurn(Box::new(Event::Enters { what: what.clone(), under, state: None })))
                 },
+                // "if this creature didn't enter the battlefield this turn"
+                // (Cactuar): the same, negated ([didnt-enter-this-turn]).
+                |p| {
+                    p.words("didn't enter")?;
+                    p.attempt(|p| p.words("the battlefield"));
+                    p.words("this turn")?;
+                    let entered = Event::Enters { what: what.clone(), under: None, state: None };
+                    Some(Condition::Not(Box::new(Condition::DidThisTurn(Box::new(entered)))))
+                },
                 // "a nonland permanent left the battlefield this turn".
                 |p| {
                     p.words("left the battlefield this turn")?;

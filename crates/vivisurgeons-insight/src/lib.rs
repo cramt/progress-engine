@@ -16684,4 +16684,60 @@ mod round_b138 {
         );
         assert!(b.contains("[None]"), "{b}");
     }
+
+    #[test]
+    fn didnt_enter_this_turn() {
+        // Cactuar ([didnt-enter-this-turn]).
+        let text = "At the beginning of your end step, if this creature didn't enter the battlefield this turn, return it to its owner's hand.";
+        let ls = lines("Cactuar", "Creature — Cactus", text);
+        let a = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            a.contains("Not(DidThisTurn(Enters { what: Objects { quant: SelfRef"),
+            "{a}"
+        );
+        assert!(
+            ls.iter().all(|l| matches!(l.round_trip(), Some(Ok(())))),
+            "{a}"
+        );
+        // Near miss: under a player's control is another test, not read here.
+        let b = trees(
+            "Cactuar",
+            "Creature — Cactus",
+            "At the beginning of your end step, if this creature didn't enter the battlefield under your control this turn, return it to its owner's hand.",
+        );
+        assert!(b.contains("[None]"), "{b}");
+    }
+
+    #[test]
+    fn a_state_after_a_state() {
+        // Item Shopkeep ([state-after-state]).
+        let a = trees(
+            "Item Shopkeep",
+            "Creature — Human",
+            "Whenever you attack, target attacking equipped creature gains menace until end of turn.",
+        );
+        assert!(
+            a.contains("alts: [[State(Attacking), State(Equipped), Type(\"creature\")]]"),
+            "{a}"
+        );
+        // Near miss: with no quantifier before the first state, "equipped
+        // creature" is still the one this Equipment equips.
+        let b = trees(
+            "Item Shopkeep",
+            "Artifact — Equipment",
+            "Equipped creature gets +1/+0.",
+        );
+        assert!(b.contains("quant: Equipped"), "{b}");
+        let c = trees(
+            "Item Shopkeep",
+            "Artifact — Equipment",
+            "Attacking equipped creature gets +1/+0.",
+        );
+        assert!(!c.contains("State(Equipped)"), "{c}");
+    }
 }

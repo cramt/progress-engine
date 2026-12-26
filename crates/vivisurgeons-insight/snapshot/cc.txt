@@ -1110,7 +1110,7 @@ type: Legendary Creature — Zombie Warrior
 cost: {2}{U}{B}
 > Whenever another Zombie you control dies, if it didn't have decayed, create a 2/2 black Zombie creature token with decayed. (It can't block. When it attacks, sacrifice it at end of combat.)
 > At the beginning of your end step, you may sacrifice a Zombie. If you do, draw a card.
-= BROKE at "didn't" after: whenever another zombie you control dies , if it
+= BROKE at "have" after: whenever another zombie you control dies , if it didn't
 = Triggered { trigger: At(EndStep(Yours)), effect: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: One, filter: Filter { alts: [[Subtype("zombie")]], kind: None, posts: [], or: None } } }] }, IfYouDo([Draw { who: You, n: N(1) }])], limits: [] }
 
 ## Wonderscape Sage

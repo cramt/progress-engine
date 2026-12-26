@@ -16925,6 +16925,17 @@ fn not_condition(o: &mut Out, c: &Condition) {
                 objects(o, what);
                 o.w("hasn't been exerted this turn");
             }
+            // "this creature didn't enter the battlefield this turn"
+            // (Cactuar) ([didnt-enter-this-turn]).
+            if let Event::Enters {
+                what, under: None, ..
+            } = &**e
+            {
+                objects(o, what);
+                o.w("didn't enter");
+                syn::the_battlefield(o);
+                o.w("this turn");
+            }
         }
         Condition::SameName { what, as_any_of } => {
             objects(o, what);

@@ -130,7 +130,7 @@ cost: {G}
 > Trample
 > At the beginning of your end step, if this creature didn't enter the battlefield this turn, return it to its owner's hand.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "enter" after: at the beginning of your end step , if this creature didn't
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), Not(DidThisTurn(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }))), effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Cemetery Gatekeeper
 face: Cemetery Gatekeeper

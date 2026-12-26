@@ -654,7 +654,7 @@ face: Item Shopkeep
 type: Creature — Human Citizen
 cost: {1}{R}
 > Whenever you attack, target attacking equipped creature gains menace until end of turn. (It can't be blocked except by two or more creatures.)
-= BROKE at "creature" after: whenever you attack , target attacking equipped
+= Triggered { trigger: When(YouAttack), effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), State(Equipped), Type("creature")]], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "menace", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Ivory Giant
 face: Ivory Giant
