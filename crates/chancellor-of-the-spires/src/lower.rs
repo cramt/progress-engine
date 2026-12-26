@@ -2129,25 +2129,16 @@ fn static_ability(
 fn static_objects(o: &Objects) -> Result<Filter, String> {
     let (o, counted) = peel_counters(o)?;
     let o = &o;
-    let token = o.filter.kind == Some(i::Noun::Token);
-    let filter = if token {
-        i::Filter {
-            kind: None,
-            alts: if o.filter.alts.is_empty() {
-                vec![vec![]]
-            } else {
-                o.filter.alts.clone()
-            },
-            ..o.filter.clone()
-        }
-    } else {
-        of_permanents(&o.filter).ok_or("a filter over a kind of object")?
+    let token = of_tokens(&o.filter);
+    let filter = match &token {
+        Some(f) => f.clone(),
+        None => of_permanents(&o.filter).ok_or("a filter over a kind of object")?,
     };
     let mut f = objects(&Objects {
         quant: o.quant.clone(),
         filter,
     })?;
-    if token {
+    if token.is_some() {
         f.0.push(Pred::Token);
     }
     f.0.extend(counted.into_iter().map(Pred::Counter));
@@ -6868,8 +6859,10 @@ fn attacker(o: &Objects) -> Result<Filter, String> {
 }
 
 fn entering(o: &Objects) -> Result<Filter, String> {
+    // Belladonna Took's "Whenever a token you control enters": read of
+    // the permanent entered (`TriggerEvent::Enters`, matched by `Seen`).
     let all = |o: &Objects| {
-        objects(&Objects {
+        battlefield_objects(&Objects {
             quant: Quant::All,
             filter: o.filter.clone(),
         })
@@ -14453,7 +14446,9 @@ fn permanents_paid(o: &Objects) -> Result<(u32, Filter), String> {
         Quant::N(i::Amount::N(n)) => *n,
         q => return Err(format!("a cost of {} permanents", short(q))),
     };
-    let mut f = objects(&Objects {
+    // Hardened Tactician's "Sacrifice a token", read from the battlefield
+    // (`Game::sacrificable`).
+    let mut f = battlefield_objects(&Objects {
         quant: Quant::All,
         filter: o.filter.clone(),
     })?;
@@ -14468,6 +14463,7 @@ fn permanents_paid(o: &Objects) -> Result<(u32, Filter), String> {
                 | Pred::IsAny(_)
                 | Pred::YouControl
                 | Pred::Nontoken
+                | Pred::Token
                 | Pred::ManaValue(..)
                 | Pred::Pt(..)
                 | Pred::Attacking
@@ -14594,6 +14590,36 @@ fn each_permanent(o: &Objects) -> Objects {
         filter: of_permanents(&o.filter).unwrap_or_else(|| o.filter.clone()),
         ..o.clone()
     }
+}
+
+/// "Tokens", "a token you control": the filter's words over permanents,
+/// without its noun, for a reader of the battlefield to add `Pred::Token`
+/// to; `None` if its noun isn't "token".
+fn of_tokens(f: &i::Filter) -> Option<i::Filter> {
+    (f.kind == Some(i::Noun::Token)).then(|| i::Filter {
+        kind: None,
+        alts: if f.alts.is_empty() {
+            vec![vec![]]
+        } else {
+            f.alts.clone()
+        },
+        ..f.clone()
+    })
+}
+
+/// `objects`, for a filter read only of permanents on the battlefield,
+/// through `Seen`: there "a token" is one that is (CR 111.1), which is no
+/// characteristic (CR 109.3), so no reader of `Chars` alone may take it.
+fn battlefield_objects(o: &Objects) -> Result<Filter, String> {
+    let token = of_tokens(&o.filter);
+    let mut f = objects(&Objects {
+        quant: o.quant.clone(),
+        filter: token.clone().unwrap_or_else(|| o.filter.clone()),
+    })?;
+    if token.is_some() {
+        f.0.push(Pred::Token);
+    }
+    Ok(f)
 }
 
 /// A filter said of "permanents" as one with no noun, which `objects`
@@ -16398,8 +16424,10 @@ pub fn evasion(parts: &[i::Static]) -> Option<Result<Evasion, String>> {
     if !(what.quant == Quant::SelfRef && what.filter == i::Filter::default()) {
         return None;
     }
+    // Duskwatch Hunter's "can't be blocked by tokens", read of each
+    // blocker on the battlefield (`Game::evades_none`).
     let blockers = |f: &i::Filter| {
-        objects(&Objects {
+        battlefield_objects(&Objects {
             quant: Quant::Plural,
             filter: f.clone(),
         })

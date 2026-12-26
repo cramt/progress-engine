@@ -501,7 +501,7 @@ impl Filter {
             Pred::HasKeyword(k) => c.has(*k),
             Pred::LacksKeyword(k) => !c.has(*k),
             Pred::Token => {
-                unreachable!("only a static's filter says \"tokens\", read on the battlefield")
+                unreachable!("\"tokens\" is read only of the battlefield, through `Seen` (`lower::battlefield_objects`, `static_objects`)")
             }
             Pred::Counter(_) => {
                 unreachable!("a filter read off characteristics never says counters (`lower::objects`, `card_you_control`)")

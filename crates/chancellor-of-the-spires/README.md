@@ -4396,6 +4396,20 @@ Time's Exile and The Final Days. Spider-Man Noir's "the number of
 counters on it" counts another creature's counters and is still
 refused.
 
+Then "token" as a noun, wherever only a permanent on the battlefield is
+read: Hardened Tactician's "{1}, Sacrifice a token: Draw a card." may
+sacrifice only a token of its controller's, Belladonna Took's "Whenever
+a token you control enters" triggers only for one, and Duskwatch
+Hunter's "This creature can't be blocked by tokens." is blocked only by
+cards. Being a token is no characteristic (CR 111.1, 109.3), so each is
+read of the permanent through what the battlefield records, as
+"nontoken" in a target is. A trigger on a token dying reads it as it
+last existed. **That ran 2 more cards, 2,122 of 3,825 (55.5%), and 4
+more whole, 1,820 (47.6%)**: Belladonna Took and Duskwatch Hunter run,
+and Hardened Tactician and Lord Dregg, Insect Invader now run whole.
+"Untap all tokens you control" and a token in a target are still
+refused.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -1592,6 +1592,29 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Hardened Tactician's, Belladonna Took's and Duskwatch Hunter's
+        // "token" sentences, for nothing.
+        "Test Token Tactician" => (
+            "Creature — Human Soldier",
+            "{0}",
+            "{0}, Sacrifice a token: Draw a card.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Token Greeter" => (
+            "Creature — Halfling",
+            "{0}",
+            "Whenever a token you control enters, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Token Evader" => (
+            "Creature — Wolf",
+            "{0}",
+            "This creature can't be blocked by tokens.",
+            vec![],
+            Some(pt(2, 2)),
+        ),
         // A spell counting counters on itself, which no permanent is.
         "Test Tally Spell" => (
             "Sorcery",
@@ -44012,4 +44035,182 @@ fn counters_on_a_spell_itself_are_refused_not_read_as_none() {
         panic!("{r:?}")
     };
     assert!(refusal.node.contains("counters"), "{refusal:?}");
+}
+
+/// A board of mine: Raise the Alarm's two Soldier tokens, Test Ambusher
+/// (a card), and `with`.
+fn tokens_beside_a_card(with: &str) -> Game {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            (with, 10),
+            ("Test Ambusher", 10),
+            ("Raise the Alarm", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            (with, 1),
+            ("Test Ambusher", 1),
+            ("Raise the Alarm", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, with, None);
+    resolve(&mut game);
+    cast(&mut game, "Test Ambusher", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Raise the Alarm", None);
+    resolve(&mut game);
+    game
+}
+
+/// CR 111.1, 701.21a: Hardened Tactician's "Sacrifice a token" may
+/// sacrifice either Soldier token, never Test Ambusher or itself, which
+/// are cards; with no token it can't be activated.
+#[test]
+fn sacrifice_a_token_sacrifices_only_a_token() {
+    let mut game = tokens_beside_a_card("Test Token Tactician");
+    let tactician = creature(&game, "Test Token Tactician").unwrap();
+    let soldiers: std::collections::BTreeSet<_> = tokens_made(&game).into_iter().collect();
+    assert_eq!(soldiers.len(), 2);
+    let mut d = activate(&mut game, tactician);
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    let Decision::Sacrifice { legal, .. } = d else {
+        panic!("a sacrifice: {d:?}")
+    };
+    assert_eq!(
+        legal
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>(),
+        soldiers
+    );
+
+    let mut none = deal(
+        &[
+            ("Plains", 30),
+            ("Test Token Tactician", 10),
+            ("Test Ambusher", 10),
+        ],
+        &[("Forest", 60)],
+        &[("Test Token Tactician", 1), ("Test Ambusher", 1)],
+    );
+    cast(&mut none, "Test Token Tactician", None);
+    resolve(&mut none);
+    cast(&mut none, "Test Ambusher", None);
+    resolve(&mut none);
+    let tactician = creature(&none, "Test Token Tactician").unwrap();
+    let Decision::Priority { actions, .. } = none.decision() else {
+        panic!("priority")
+    };
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, Action::Activate(x) if x.source == tactician)),
+        "no token to sacrifice"
+    );
+}
+
+/// CR 111.1, 603.6a: Belladonna Took's "Whenever a token you control
+/// enters" triggers for each Soldier Raise the Alarm makes and not for
+/// Test Ambusher, a card.
+#[test]
+fn a_token_entering_triggers_and_a_card_entering_doesnt() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Test Token Greeter", 10),
+            ("Test Ambusher", 10),
+            ("Raise the Alarm", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Test Token Greeter", 1),
+            ("Test Ambusher", 1),
+            ("Raise the Alarm", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Token Greeter", None);
+    resolve(&mut game);
+    let life = game.player(ME).life();
+    cast(&mut game, "Test Ambusher", None);
+    resolve_all(&mut game);
+    assert_eq!(game.player(ME).life(), life, "no trigger for a card");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Raise the Alarm", None);
+    resolve_all(&mut game);
+    let Decision::Order { triggers, .. } = game.decision() else {
+        panic!("two triggers to order: {:?}", game.decision())
+    };
+    assert_eq!(triggers.len(), 2, "one for each Soldier");
+    step(&mut game, Answer::Order((0..triggers.len()).collect()));
+    resolve_all(&mut game);
+    assert_eq!(game.player(ME).life(), life + 2, "one for each Soldier");
+}
+
+/// CR 509.1b: Duskwatch Hunter's "This creature can't be blocked by
+/// tokens.": their Soldier token can't block it; Test Ambusher, a card,
+/// can.
+#[test]
+fn a_creature_that_cant_be_blocked_by_tokens_is_blocked_by_a_card() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Test Token Evader", 20)],
+        &[
+            ("Plains", 30),
+            ("Test Ambusher", 15),
+            ("Raise the Alarm", 15),
+        ],
+        &[("Test Token Evader", 1)],
+        &[("Plains", 2), ("Test Ambusher", 1), ("Raise the Alarm", 1)],
+    );
+    cast(&mut game, "Test Token Evader", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Test Ambusher", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Raise the Alarm", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let evader = creature(&game, "Test Token Evader").unwrap();
+    let ambusher = creature(&game, "Test Ambusher").unwrap();
+    let soldier = tokens_made(&game)[0];
+    attack_to_blockers(&mut game, evader);
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(soldier, evader)]))
+        .is_err());
+    assert!(game.step(Answer::Block(vec![(ambusher, evader)])).is_ok());
+}
+
+/// The cards that say "token" in a cost, an enters trigger and a block
+/// restriction all read.
+#[test]
+fn the_token_cards_read() {
+    for real in [
+        "Hardened Tactician",
+        "Lord Dregg, Insect Invader",
+        "Belladonna Took",
+        "Duskwatch Hunter",
+    ] {
+        let (refused, _) = Game::reads(&card(real));
+        assert!(refused.is_none(), "{real}: {refused:?}");
+    }
 }
