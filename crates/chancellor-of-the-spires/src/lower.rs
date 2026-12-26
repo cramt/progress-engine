@@ -16593,6 +16593,15 @@ pub enum OwnCostBy {
     /// Affinity's "{1} less to cast for each [text] you control": one for
     /// each of the caster's permanents the filter matches (CR 702.41a).
     Each(Filter),
+    /// Tolarian Terror's "{1} less to cast for each instant and sorcery
+    /// card in your graveyard": `each` for each card in the caster's
+    /// graveyard the filter matches by its own characteristics, as the
+    /// total cost is determined, the spell itself on the stack by then
+    /// (CR 601.2a, 601.2f).
+    InYourGraveyard {
+        each: u32,
+        of: CardFilter,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -16615,6 +16624,7 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
             _ => return None,
         },
         [i::Static::Where { inner, x }] => (None, &**inner, Some(x)),
+        [change @ i::Static::CostChange { per: Some(_), .. }] => (None, change, None),
         _ => return None,
     };
     let i::Static::CostChange {
@@ -16630,23 +16640,53 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
         return None;
     }
     Some((|| {
-        if per.is_some() {
-            return Err("a spell's own cost change for each".into());
-        }
         if !less {
             return Err("a spell's own cost increase".into());
         }
-        let by = match x {
-            None => OwnCostBy::N(
-                by.0.iter()
-                    .map(|s| s.parse::<u32>().ok())
-                    .sum::<Option<u32>>()
-                    .ok_or("a cost change of coloured mana")?,
-            ),
-            Some(i::Amount::Total {
-                stat: i::Stat::Power,
-                of,
-            }) if by.0 == ["X"] => {
+        let generic = || {
+            by.0.iter()
+                .map(|s| s.parse::<u32>().ok())
+                .sum::<Option<u32>>()
+                .ok_or("a cost change of coloured mana")
+        };
+        let by = match (x, per) {
+            (None, None) => OwnCostBy::N(generic()?),
+            (None, Some(per)) => {
+                let yours = Post::In(i::Zone::Graveyard(i::Player::You));
+                if per.quant != Quant::Plural || !per.filter.posts.contains(&yours) {
+                    return Err(
+                        "a spell's own cost change for each of other than cards in your graveyard"
+                            .into(),
+                    );
+                }
+                let of = card_filter(&Objects {
+                    quant: Quant::One,
+                    filter: i::Filter {
+                        posts: per
+                            .filter
+                            .posts
+                            .iter()
+                            .filter(|p| **p != yours)
+                            .cloned()
+                            .collect(),
+                        ..per.filter.clone()
+                    },
+                })?;
+                OwnCostBy::InYourGraveyard {
+                    each: generic()?,
+                    of,
+                }
+            }
+            (Some(_), Some(_)) => {
+                return Err("a spell's own cost change for each, by an amount".into())
+            }
+            (
+                Some(i::Amount::Total {
+                    stat: i::Stat::Power,
+                    of,
+                }),
+                None,
+            ) if by.0 == ["X"] => {
                 let f = objects(&Objects {
                     quant: Quant::All,
                     filter: of.filter.clone(),
@@ -16662,7 +16702,7 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
                 }
                 OwnCostBy::TotalPower(Filter(rest))
             }
-            Some(x) => return Err(format!("a spell's own cost change by {}", short(x))),
+            (Some(x), None) => return Err(format!("a spell's own cost change by {}", short(x))),
         };
         let Some(cond) = cond else {
             return Ok(OwnCostChange { by, when: None });

@@ -4609,6 +4609,18 @@ more whole, 1,872 (48.9%)**: Radiant Strike and Puppet Crafting, and
 Sapling Nursery whole. The milestone is unchanged; the full replay plays
 539 games to the end (from 538) and follows 186,042 lines (from 185,969).
 
+Then a spell's cost less for each card in its caster's graveyard:
+Tolarian Terror's "This spell costs {1} less to cast for each instant and
+sorcery card in your graveyard." The cards are counted as the total cost
+is determined, the spell on the stack by then (CR 601.2a, 601.2f), each
+by its own characteristics; a card there the engine doesn't know, or
+can't read, refuses the cast by name, never counted as one that doesn't
+match. A "for each" of anything but cards in your graveyard is refused.
+**That ran 3 more cards, 2,173 of 3,825 (56.8%), and 3 more whole, 1,875
+(49.0%)**: Tolarian Terror, Chitin Gravestalker and Ravenous Cosmozoan.
+Diamond Weapon, Tecton and The Dawning Archaic now stop at another
+ability. The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

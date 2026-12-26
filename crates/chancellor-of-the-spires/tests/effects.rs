@@ -1752,6 +1752,28 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Instants and a discard for Tolarian Terror's graveyard.
+        "Test Cantrip" => (
+            "Instant",
+            "{0}",
+            "You gain 1 life.",
+            vec![],
+            None,
+        ),
+        "Test Crowd Spell" => (
+            "Creature — Human",
+            "{4}",
+            "This spell costs {1} less to cast for each creature you control.",
+            vec![],
+            Some(pt(2, 2)),
+        ),
+        "Test Discard" => (
+            "Sorcery",
+            "{0}",
+            "Discard a card.",
+            vec![],
+            None,
+        ),
         "Test Green Banner" => (
             "Enchantment",
             "{0}",
@@ -41801,6 +41823,103 @@ fn affinity_takes_one_for_each_artifact_its_caster_controls() {
         .count();
     assert_eq!(artifacts, 3, "theirs too");
     assert_eq!(owed(&game), "{3}{U}{U}", "theirs isn't mine");
+}
+
+/// CR 601.2f: Tolarian Terror's "This spell costs {1} less to cast for
+/// each instant and sorcery card in your graveyard." costs {6}{U} with
+/// none, {5}{U} with a sorcery and the Island it discarded there, {3}{U}
+/// with two instants more, and still {3}{U} once their graveyard has one
+/// too.
+#[test]
+fn tolarian_terror_costs_one_less_for_each_instant_in_its_casters_graveyard() {
+    let mut game = deal_both(
+        &[
+            ("Island", 30),
+            ("Tolarian Terror", 10),
+            ("Test Cantrip", 10),
+            ("Test Discard", 10),
+        ],
+        &[("Island", 40), ("Test Cantrip", 20)],
+        &[
+            ("Island", 2),
+            ("Tolarian Terror", 1),
+            ("Test Cantrip", 2),
+            ("Test Discard", 1),
+        ],
+        &[("Test Cantrip", 1)],
+    );
+    let owed = |game: &Game| {
+        let c = in_hand(game, ME, "Tolarian Terror").unwrap();
+        match step(&mut game.clone(), Answer::Act(Action::Cast(c))) {
+            Decision::Pay { owed, .. } => owed.to_string(),
+            d => panic!("{d:?}"),
+        }
+    };
+    play(&mut game, "Island");
+    assert_eq!(owed(&game), "{6}{U}");
+    let island = in_hand(&game, ME, "Island").unwrap();
+    cast(&mut game, "Test Discard", None);
+    let (_, _, _, hand) = next_discard(&mut game);
+    assert!(hand.contains(&island));
+    step(&mut game, Answer::Discard(vec![island]));
+    assert!(game.player(ME).graveyard().contains(&island));
+    assert_eq!(owed(&game), "{5}{U}", "a land card is neither");
+    cast(&mut game, "Test Cantrip", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Cantrip", None);
+    resolve(&mut game);
+    assert_eq!(owed(&game), "{3}{U}");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Cantrip", None);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).graveyard().len(), 1);
+    my_next_main(&mut game);
+    assert_eq!(owed(&game), "{3}{U}", "theirs isn't mine");
+}
+
+/// "For each creature you control" counts permanents, not cards in a
+/// graveyard: a spell's own cost change by it is refused by name.
+#[test]
+fn a_spells_own_cost_for_each_permanent_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Crowd Spell"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a spell's own cost change for each of other than cards in your graveyard"
+    );
+}
+
+/// A card in my graveyard whose characteristics can't be read may or may
+/// not be an instant, so Tolarian Terror's cost is refused by name, never
+/// counted without it.
+#[test]
+fn a_cost_counting_a_graveyard_with_a_card_the_layers_cant_read_is_refused() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Tolarian Terror", 10),
+            ("Test Discard", 10),
+            (UNREADABLE, 10),
+        ],
+        &[("Island", 60)],
+        &[("Tolarian Terror", 1), ("Test Discard", 1), (UNREADABLE, 1)],
+    );
+    let gizmo = in_hand(&game, ME, UNREADABLE).unwrap();
+    cast(&mut game, "Test Discard", None);
+    let (_, _, _, hand) = next_discard(&mut game);
+    assert!(hand.contains(&gizmo));
+    step(&mut game, Answer::Discard(vec![gizmo]));
+    assert!(game.player(ME).graveyard().contains(&gizmo));
+    let terror = in_hand(&game, ME, "Tolarian Terror").unwrap();
+    match game.step(Answer::Act(Action::Cast(terror))) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Tolarian Terror");
+            assert_eq!(
+                refusal.node,
+                "a spell's own cost for each card in a graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 /// Affinity for what a filter reads of its source, not of the permanent,

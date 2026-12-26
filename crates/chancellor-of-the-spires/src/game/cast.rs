@@ -746,7 +746,9 @@ impl Game {
                     .characteristics()
                     .values()
                     .any(|c| c.controller == p && f.matches_card(c) && c.pt.is_none()),
-                lower::OwnCostBy::N(_) | lower::OwnCostBy::Each(_) => false,
+                lower::OwnCostBy::N(_)
+                | lower::OwnCostBy::Each(_)
+                | lower::OwnCostBy::InYourGraveyard { .. } => false,
             });
         if powerless {
             return Err(refused(Unrunnable::new(
@@ -1249,6 +1251,37 @@ impl Game {
                         .values()
                         .filter(|c| c.controller == p && f.matches_card(c))
                         .count() as u32,
+                    // CR 404.2: the caster's graveyard is face up, but a
+                    // card in it the engine doesn't know, or whose
+                    // characteristics it can't read, is no count: the
+                    // cast is refused for `step`.
+                    lower::OwnCostBy::InYourGraveyard { each, of } => {
+                        let printed: Option<Vec<&Chars>> = self.players[p.0 as usize]
+                            .graveyard
+                            .iter()
+                            .map(|c| self.known(*c).and_then(|k| k.printed.as_ref()))
+                            .collect();
+                        match printed {
+                            Some(printed) => {
+                                each * printed.into_iter().filter(|ch| of.matches(ch)).count()
+                                    as u32
+                            }
+                            None => {
+                                self.unknowable.borrow_mut().get_or_insert_with(|| {
+                                    Rejected::Refused {
+                                        card: self.face_name(card).unwrap_or("a spell").to_string(),
+                                        refusal: Unrunnable::new(
+                                            "a spell's own cost for each card in a graveyard",
+                                            "reads the cards in a graveyard by what they are, \
+                                             and one of them is hidden or unread",
+                                        ),
+                                    }
+                                });
+                                // zero: the cast is refused, so this total is never paid.
+                                0
+                            }
+                        }
+                    }
                 };
             }
         }
