@@ -4240,6 +4240,36 @@ mod round_nine_b {
     }
 
     #[test]
+    fn also_after_a_leading_if_leaves_no_node() {
+        let a = read(
+            "Sorcery",
+            "Draw a card. If you control a Wizard, also put a +1/+1 counter on each creature you control.",
+        );
+        let s = format!("{a:?}");
+        assert!(s.contains("If { order: Leading"), "{s}");
+        assert!(s.contains("PutCounters"), "{s}");
+        // Near miss: after a leading "instead" the clause replaces what came
+        // before, and "also" can't add to it.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text: "Draw a card. If you control a Wizard, instead also draw two cards.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        let s = format!("{:?}", l[0].parsed.as_ref().ok());
+        assert!(!s.contains("Instead"), "{s}");
+        // Near miss: an "other" object after "also" would take the spell
+        // said in the condition for what it is other than (Moment of Glory).
+        let face = Face {
+            name: "Some Card",
+            type_line: "Sorcery",
+            text: "Put a +1/+1 counter on target creature you control. If this spell was cast from a graveyard, also put a +1/+1 counter on each other creature you control.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        assert!(l[0].parsed.is_err(), "{:?}", l[0].parsed.as_ref().ok());
+    }
+
+    #[test]
     fn becoming_unprepared_removes_the_designation_and_only_after_becomes() {
         let a = read(
             "Enchantment — Aura",

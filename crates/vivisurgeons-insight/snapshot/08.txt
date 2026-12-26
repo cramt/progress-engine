@@ -187,7 +187,7 @@ cost: {2}{B}
 > Regenerate target creature. Draw a card. (The next time the creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)
 > Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, also regenerate each other creature you control.
 = Spell([Regenerate(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }), Draw { who: You, n: N(1) }])
-= BROKE at "regenerate" after: spell mastery — if there are two or more instant and/or sorcery cards in your graveyard , also
+= BROKE at "." after: spell mastery — if there are two or more instant and/or sorcery cards in your graveyard , also regenerate each other creature you control
 
 ## Devout Lightcaster
 face: Devout Lightcaster

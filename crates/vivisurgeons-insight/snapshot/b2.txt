@@ -324,7 +324,7 @@ face: Finale of Glory
 type: Sorcery
 cost: {X}{W}{W}
 > Create X 2/2 white Soldier creature tokens with vigilance. If X is 10 or more, also create X 4/4 white Angel creature tokens with flying and vigilance.
-= BROKE at "create" after: create x <pt> white soldier creature tokens with vigilance . if x is 10 or more , also
+= Spell([Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [Keyword { name: "vigilance", param: None }], abilities: [], named: None, attacking: None } }, If { order: Leading, cond: AmountIs { n: X, op: Ge, value: N(10) }, then: [Create { who: You, n: X, token: Token { tapped: false, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), colors: [White], types: ["angel", "creature"], keywords: [Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }], abilities: [], named: None, attacking: None } }] }])
 
 ## Fire-Rim Form
 face: Fire-Rim Form

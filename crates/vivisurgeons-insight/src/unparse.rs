@@ -10548,6 +10548,9 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 o.w("if");
                 condition(o, cond);
                 o.w(",");
+                // "If this spell was cast from a graveyard, also put …"
+                // (Moment of Glory) ([also-imperative]).
+                syn::also(o);
                 clauses(o, then, cx);
             });
             if then.len() == 1 {

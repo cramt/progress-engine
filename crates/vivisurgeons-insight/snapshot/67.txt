@@ -626,7 +626,7 @@ type: Sorcery
 cost: {W}
 > Put a +1/+1 counter on target creature you control. If this spell was cast from a graveyard, also put a +1/+1 counter on each other creature you control.
 > Flashback {4}{W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)
-= BROKE at "put" after: put a <pt> counter on target creature you control . if this spell was cast from a graveyard , also
+= BROKE at "." after: put a <pt> counter on target creature you control . if this spell was cast from a graveyard , also put a <pt> counter on each other creature you control
 = Keywords([Keyword { name: "flashback", param: Some(Cost([Mana(Mana(["4", "W"]))])) }])
 
 ## Nimbleclaw Adept
