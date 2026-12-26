@@ -2008,7 +2008,12 @@ impl Game {
                     self.end_together(began);
                 }
                 // CR 701.21a: the player sacrifices their own.
-                Effect::SacrificeChosen { who: w, n, filter } => {
+                Effect::SacrificeChosen {
+                    who: w,
+                    n,
+                    filter,
+                    into,
+                } => {
                     let Some(q) = who(w) else {
                         // CR 508.5: the player it attacked, even once
                         // removed from combat, which the engine doesn't
@@ -2036,6 +2041,10 @@ impl Game {
                     let legal = self.sacrificable(q, &filter);
                     let count = self.amount(&at, n).min(legal.len() as u32);
                     if count == 0 {
+                        // None sacrificed is none to name (CR 609.3).
+                        if let Some(s) = into {
+                            at.objects.insert(s, Vec::new());
+                        }
                         continue;
                     }
                     self.waiting = Waiting::Sacrifice {
@@ -2043,7 +2052,10 @@ impl Game {
                         spell: at.what.card(),
                         count,
                         filter,
-                        then: AfterSacrifice::Resolving(resume),
+                        then: match into {
+                            Some(s) => AfterSacrifice::Binding(resume, s),
+                            None => AfterSacrifice::Resolving(resume),
+                        },
                     };
                     return;
                 }
@@ -4954,6 +4966,8 @@ impl Game {
             }
             // CR 107.1b: a negative power or toughness gains or loses no life. One with none, or that the engine has no
             // record of, is refused.
+            lower::Amount::PowerOf(o) if self.sacrificed_none(at, o) => 0, // zero: no permanent was sacrificed, so there is no power to count
+            lower::Amount::ToughnessOf(o) if self.sacrificed_none(at, o) => 0, // zero: no permanent was sacrificed, so there is no toughness to count
             lower::Amount::PowerOf(o) => match self.now_or_last(at, o).and_then(|c| c.pt) {
                 Some(p) => p.power.max(0) as u32,
                 None => {
@@ -5220,6 +5234,10 @@ impl Game {
                     .map(|(o, _)| *o),
                 _ => None,
             },
+            Obj::SacrificedBy(s) => match at.objects.get(&s).map(Vec::as_slice) {
+                Some([o]) => Some(*o),
+                _ => None,
+            },
             // None made is none to name; several, refused before this.
             Obj::Made(s) => match at.objects.get(&s).map(Vec::as_slice) {
                 Some([o]) => Some(*o),
@@ -5242,6 +5260,12 @@ impl Game {
                 .map(|c| c.controller)
                 .or_else(|| self.last_known.get(&o).map(|l| l.chars.controller)),
         }
+    }
+
+    /// Whether `on` is the permanent an instruction sacrificed, and it
+    /// sacrificed none.
+    fn sacrificed_none(&self, at: &Resuming, on: Obj) -> bool {
+        matches!(on, Obj::SacrificedBy(s) if at.objects.get(&s).is_some_and(Vec::is_empty))
     }
 
     pub(super) fn now_or_last(&self, at: &Resuming, on: Obj) -> Option<Chars> {

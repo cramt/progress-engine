@@ -1565,6 +1565,9 @@ enum AfterSacrifice {
     /// An instruction the spell or ability is following, which goes on
     /// after it (CR 608.2c, 701.21a).
     Resolving(Resuming),
+    /// As `Resolving`, the permanents sacrificed bound to the slot, which
+    /// "the sacrificed creature" names.
+    Binding(Resuming, Slot),
     /// As `Resolving`, an instruction that has each of several players
     /// sacrifice at once, this player the only one with a choice (CR
     /// 101.4).

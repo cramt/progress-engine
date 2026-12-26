@@ -4566,6 +4566,19 @@ search to the hand beside it, or a second put, is refused by name.
 unchanged; with the "unless" rule before it, the full replay follows
 185,907 lines (from 185,857).
 
+Then an instruction's sacrifice binds the permanent it sacrificed:
+Tribute to Hunger's "Target opponent sacrifices a creature of their
+choice. You gain life equal to that creature's toughness." The
+permanent sacrificed is read as it last existed (CR 608.2h), and none
+sacrificed, the opponent controlling no creature, gains nothing (CR
+609.3). Rhovanion Rampager's "you may sacrifice another creature. If
+you do, put a number of +1/+1 counters on this creature equal to the
+sacrificed creature's power" lowers the same way, and the card now stops at its
+second ability. **That ran 1 more card, 2,167 of 3,825 (56.7%), and 1
+more whole, 1,868 (48.8%)**: Tribute to Hunger. The milestone is
+unchanged; the full replay plays 538 games to the end (from 537) and
+follows 185,950 lines (from 185,907).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

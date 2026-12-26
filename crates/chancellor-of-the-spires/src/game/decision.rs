@@ -470,7 +470,9 @@ impl Game {
                 legal: self.sacrificable(*player, filter),
                 why: match then {
                     AfterSacrifice::SpellRest | AfterSacrifice::Ability => Sacrificing::Cost,
-                    AfterSacrifice::Resolving(_) => Sacrificing::Instruction,
+                    AfterSacrifice::Resolving(_) | AfterSacrifice::Binding(..) => {
+                        Sacrificing::Instruction
+                    }
                     AfterSacrifice::Each(_) => Sacrificing::EachPlayer,
                 },
             },

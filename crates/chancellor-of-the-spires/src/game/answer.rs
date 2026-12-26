@@ -1543,6 +1543,7 @@ impl Game {
                         self.cost_object.insert(*seq, CostObject::Sacrificed(*o));
                     }
                 }
+                let bound = chosen.clone();
                 // Sacrificed together, one event (CR 603.2c).
                 let began = self.begin_together();
                 for o in chosen {
@@ -1553,6 +1554,10 @@ impl Game {
                     AfterSacrifice::SpellRest => self.cards_or_return(player, spell),
                     AfterSacrifice::Ability => self.return_for_ability(player, spell),
                     AfterSacrifice::Resolving(resume) | AfterSacrifice::Each(resume) => {
+                        self.follow(resume)
+                    }
+                    AfterSacrifice::Binding(mut resume, s) => {
+                        resume.objects.insert(s, bound);
                         self.follow(resume)
                     }
                 }

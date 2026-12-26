@@ -902,6 +902,40 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // Tribute to Hunger, for {0}.
+        "Test Tribute" => (
+            "Instant",
+            "{0}",
+            "Target opponent sacrifices a creature of their choice. You gain life equal to that creature's toughness.",
+            vec![Color::Black],
+            None,
+        ),
+        // Tribute to Hunger's reference saying more than its binder.
+        "Test Tribute Narrowed" => (
+            "Instant",
+            "{0}",
+            "Target opponent sacrifices a creature of their choice. You gain life equal to that green creature's toughness.",
+            vec![Color::Black],
+            None,
+        ),
+        // An instruction acting on the creature a "may" sacrificed.
+        "Test Tap Sacrificed" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, you may sacrifice another creature. If you do, tap that creature.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
+        // A 3/1 for {0}, whose power is neither its toughness nor 1.
+        "Test Brute" => ("Creature — Ogre", "{0}", "", vec![Color::Red], Some(pt(3, 1))),
+        // Rhovanion Rampager's "may" sacrifice, as it enters, for {0}.
+        "Test Rampager" => (
+            "Creature — Human",
+            "{0}",
+            "When this creature enters, you may sacrifice another creature. If you do, put a number of +1/+1 counters on this creature equal to the sacrificed creature's power.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
         // The Spot's Portal's "unless you control", of an artifact, for {0}.
         "Test Unless Artifact" => (
             "Instant",
@@ -40628,6 +40662,142 @@ fn chart_a_course_discards_unless_you_attacked_this_turn() {
     );
     cast(&mut game, "Test Raid Draw", None);
     assert!(discards(&mut game), "they attacked, not I");
+}
+
+/// Tribute to Hunger's two creatures of theirs, Ornithopter (0/2) and
+/// Memnite (1/1), a Memnite of mine, and the Tribute in my hand.
+fn tribute_against(theirs: &[&str]) -> Game {
+    let mut game = deal_both(
+        &[("Island", 40), ("Memnite", 10), ("Test Tribute", 10)],
+        &[("Island", 30), ("Ornithopter", 15), ("Memnite", 15)],
+        &[("Memnite", 1), ("Test Tribute", 1)],
+        &[("Ornithopter", 1), ("Memnite", 1)],
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    for name in theirs {
+        cast_as(&mut game, THEM, name, None);
+        resolve(&mut game);
+    }
+    my_next_main(&mut game);
+    game
+}
+
+/// CR 701.21a, 608.2h: Tribute to Hunger's "Target opponent sacrifices a
+/// creature of their choice. You gain life equal to that creature's
+/// toughness.": they choose, and I gain the toughness of the one they
+/// sacrificed, as it last existed: 2 for Ornithopter, 1 for Memnite.
+#[test]
+fn tribute_to_hunger_gains_the_toughness_of_the_creature_they_chose() {
+    let game = tribute_against(&["Ornithopter", "Memnite"]);
+    for (name, gained) in [("Ornithopter", 2), ("Memnite", 1)] {
+        let mut game = game.clone();
+        let life = game.player(ME).life();
+        cast(&mut game, "Test Tribute", Some(vec![Target::Player(THEM)]));
+        let d = resolve(&mut game);
+        let Decision::Sacrifice {
+            player: THEM,
+            count: 1,
+            legal,
+            ..
+        } = d
+        else {
+            panic!("{d:?}")
+        };
+        assert_eq!(legal.len(), 2, "theirs, not my Memnite");
+        assert!(legal
+            .iter()
+            .all(|o| game.characteristics()[o].controller == THEM));
+        let chosen = *legal
+            .iter()
+            .find(|o| {
+                game.card(game.permanents()[*o].card)
+                    .is_some_and(|t| t.name == name)
+            })
+            .expect("theirs");
+        step(&mut game, Answer::Sacrifice(vec![chosen]));
+        assert!(!game.permanents().contains_key(&chosen));
+        assert_eq!(game.player(ME).life(), life + gained, "{name}");
+    }
+}
+
+/// "That green creature" of "a creature": a reference narrower than the
+/// sacrifice's binder names what it may not have been, refused by name.
+#[test]
+fn the_sacrificed_creature_named_more_narrowly_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Tribute Narrowed"));
+    let r = refused.expect("refused");
+    assert_eq!(r.node, "the sacrificed permanent, filtered", "{r:?}");
+}
+
+/// CR 400.7: the creature sacrificed is gone, so "tap that creature"
+/// would find nothing; acting on it is refused by name, only what is read
+/// of it lowering.
+#[test]
+fn an_instruction_acting_on_the_creature_sacrificed_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Tap Sacrificed"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "an instruction acting on the sacrificed permanent",
+        "{r:?}"
+    );
+}
+
+/// CR 609.3: with no creature to sacrifice, none is, and the toughness of
+/// none gains no life.
+#[test]
+fn tribute_to_hunger_against_no_creature_gains_nothing() {
+    let mut game = tribute_against(&[]);
+    let life = game.player(ME).life();
+    cast(&mut game, "Test Tribute", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life);
+}
+
+/// Rhovanion Rampager's "you may sacrifice another creature" cast beside a
+/// 3/1: its trigger's "may" asked.
+fn rampager_offered() -> (Game, ObjectId, ObjectId) {
+    let mut game = deal(
+        &[("Island", 40), ("Test Brute", 10), ("Test Rampager", 10)],
+        &[("Island", 60)],
+        &[("Test Brute", 1), ("Test Rampager", 1)],
+    );
+    cast(&mut game, "Test Brute", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Test Brute").expect("cast");
+    cast(&mut game, "Test Rampager", None);
+    resolve(&mut game);
+    let rampager = creature(&game, "Test Rampager").expect("cast");
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    (game, memnite, rampager)
+}
+
+/// CR 608.2c, 608.2h: Rhovanion Rampager's "you may sacrifice another
+/// creature. If you do, put a number of +1/+1 counters on this creature
+/// equal to the sacrificed creature's power.": the 3/1, not the Rampager
+/// itself, offered; sacrificed, its power, 3, as counters.
+#[test]
+fn rhovanion_rampager_grows_by_the_power_of_the_creature_sacrificed() {
+    let (mut game, memnite, rampager) = rampager_offered();
+    let d = step(&mut game, Answer::May(true));
+    let Decision::Sacrifice { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(legal, vec![memnite], "another creature");
+    step(&mut game, Answer::Sacrifice(vec![memnite]));
+    assert!(!game.permanents().contains_key(&memnite));
+    assert_eq!(game.counters_on(rampager, &Counter::PlusOne), 3);
+}
+
+/// Declined, nothing is sacrificed and no counter is put.
+#[test]
+fn rhovanion_rampager_declined_grows_nothing() {
+    let (mut game, memnite, rampager) = rampager_offered();
+    step(&mut game, Answer::May(false));
+    assert!(game.permanents().contains_key(&memnite));
+    assert_eq!(game.counters_on(rampager, &Counter::PlusOne), 0);
 }
 
 /// CR 608.2c: The Spot's Portal's "You lose 2 life unless you control a

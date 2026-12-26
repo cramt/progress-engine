@@ -3719,6 +3719,9 @@ pub enum Effect {
         who: Who,
         n: Amount,
         filter: Filter,
+        /// Rhovanion Rampager's "the sacrificed creature": the permanents
+        /// sacrificed, bound here, none if none was.
+        into: Option<Slot>,
     },
     /// Wayward Guide-Beast's "return a land you control to its owner's
     /// hand": `n` of the permanents the controller controls that `filter`
@@ -4564,6 +4567,11 @@ pub enum Obj {
     /// permanent an instruction made and bound here. Lowered only for an
     /// Attach, which refuses as it resolves where it made several.
     Made(Slot),
+    /// Tribute to Hunger's "that creature's toughness", Rhovanion
+    /// Rampager's "the sacrificed creature's power": the one permanent an
+    /// instruction sacrificed and bound here, as it last existed (CR
+    /// 608.2h).
+    SacrificedBy(Slot),
 }
 
 /// What an instruction acts on: one object, or each permanent a filter
@@ -6806,6 +6814,7 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                     who: Who::Defending,
                     n: Amount::N(*n),
                     filter: Filter(Vec::new()),
+                    into: None,
                 }],
             },
             condition: None,
@@ -7071,6 +7080,9 @@ struct Scope<'a> {
     /// How many instructions lowered so far put cards into a hand. "This
     /// way" names the one that did only while there is one.
     hand_puts: u32,
+    /// The slots of permanents an instruction sacrifices, "the sacrificed
+    /// creature", with what its binder said they are.
+    sacrificing: BTreeMap<Slot, i::Filter>,
     /// The slot the cards an instruction before exiled from the top of a
     /// library, or from a graveyard, are bound to, "exiled this way".
     exiled: Option<Slot>,
@@ -7152,6 +7164,7 @@ impl<'a> Scope<'a> {
             discarded: None,
             put_in_hand: None,
             hand_puts: 0,
+            sacrificing: BTreeMap::new(),
             exiled: None,
             flickered: Vec::new(),
             flickered_binders: BTreeMap::new(),
@@ -7687,6 +7700,30 @@ impl<'a> Scope<'a> {
             Quant::Introduced(_) | Quant::Bound(_) if self.made_by(o).is_some() => {
                 Err("one of the permanents an instruction made".into())
             }
+            Quant::Introduced(i) | Quant::Bound(i) if matches!(self.found(i.into()), Some(Ok(s)) if self.sacrificing.contains_key(&s)) =>
+            {
+                let Some(Ok(slot)) = self.found(i.into()) else {
+                    unreachable!("matched")
+                };
+                // Said again as sacrificed, or as some of what its binder
+                // said ("that creature" of "an attacking creature").
+                let restated = matches!(
+                    o.filter.posts.as_slice(),
+                    [] | [Post::Marked(i::Marked::Sacrificed)]
+                ) && o.filter.or.is_none()
+                    && o.filter.kind.is_none();
+                let binder = self.sacrificing.get(&slot);
+                let of_binder = binder.is_some_and(|b| {
+                    o.filter
+                        .alts
+                        .iter()
+                        .all(|a| b.alts.iter().any(|had| a.iter().all(|w| had.contains(w))))
+                });
+                if !restated || !of_binder {
+                    return Err("the sacrificed permanent, filtered".into());
+                }
+                Ok(Obj::SacrificedBy(slot))
+            }
             Quant::Introduced(i) | Quant::Bound(i) if self.found(i.into()).is_some() => {
                 let slot = self.found(i.into()).expect("found")?;
                 // `Obj::Found` is the permanent a found card became; a card
@@ -7824,7 +7861,7 @@ impl<'a> Scope<'a> {
                     // acting on it would find nothing (CR 400.7), so only
                     // what is read of it, as it last existed, lowers.
                     None => match self.obj(o)? {
-                        Obj::Sacrificed => {
+                        Obj::Sacrificed | Obj::SacrificedBy(_) => {
                             Err("an instruction acting on the sacrificed permanent".into())
                         }
                         // Only what is read of it lowers yet: nothing has
@@ -8000,7 +8037,8 @@ impl<'a> Scope<'a> {
                 | Obj::Sacrificed
                 | Obj::Tapped
                 | Obj::Attached
-                | Obj::Made(_) => Err(
+                | Obj::Made(_)
+                | Obj::SacrificedBy(_) => Err(
                     "damage to its own source, what it is attached to, a card found or one a cost paid with"
                         .into(),
                 ),
@@ -9062,7 +9100,12 @@ impl<'a> Scope<'a> {
                     if another {
                         filter.0.push(Pred::Other);
                     }
-                    Effect::SacrificeChosen { who, n, filter }
+                    Effect::SacrificeChosen {
+                        who,
+                        n,
+                        filter,
+                        into: None,
+                    }
                 }
             }
             i::Effect::Move {
@@ -9731,9 +9774,13 @@ impl<'a> Scope<'a> {
                     i::Amount::X => self.resolved_amount(k)?,
                     // Station's "equal to the tapped creature's power":
                     // the one permanent its cost named, read as it is or
-                    // as it last existed (CR 608.2h).
+                    // as it last existed (CR 608.2h); Rhovanion Rampager's
+                    // "the sacrificed creature's power", the one an
+                    // instruction before sacrificed.
                     i::Amount::PowerOf(o) => match self.obj(o)? {
-                        obj @ (Obj::Tapped | Obj::Sacrificed) => Amount::PowerOf(obj),
+                        obj @ (Obj::Tapped | Obj::Sacrificed | Obj::SacrificedBy(_)) => {
+                            Amount::PowerOf(obj)
+                        }
                         _ => {
                             return Err(
                                 "counters as many as the power of other than a cost's".into()
@@ -12383,6 +12430,53 @@ impl<'a> Scope<'a> {
                 out.push(Effect::BindEach { on, into });
                 into
             }
+            // Tribute to Hunger's "Target opponent sacrifices a creature of
+            // their choice. You gain life equal to that creature's
+            // toughness.", Rhovanion Rampager's "you may sacrifice another
+            // creature. If you do, …": the sacrifice is of what the binder
+            // says, and the permanent sacrificed is bound for what follows.
+            [o] if matches!(o.quant, Quant::One | Quant::Another)
+                && o.filter.kind.is_none()
+                && matches!(then.first(), Some(first) if sacrifices_bound(first)) =>
+            {
+                let said = |e: &i::Effect| match e {
+                    i::Effect::Sacrifice { who, .. } => i::Effect::Sacrifice {
+                        who: who.clone(),
+                        what: o.clone(),
+                    },
+                    i::Effect::May { who, then: may } => i::Effect::May {
+                        who: who.clone(),
+                        then: std::iter::once(i::Effect::Sacrifice {
+                            who: i::Player::You,
+                            what: o.clone(),
+                        })
+                        .chain(may[1..].iter().cloned())
+                        .collect(),
+                    },
+                    _ => unreachable!("matched in the guard"),
+                };
+                let rest: Vec<i::Effect> = std::iter::once(said(&then[0]))
+                    .chain(then[1..].iter().cloned())
+                    .collect();
+                let into = self.new_slot();
+                self.sacrificing.insert(into, o.filter.clone());
+                self.withs.push(Some(into));
+                let lowered = self.effects(&rest);
+                self.withs.pop();
+                let mut lowered = lowered?;
+                // The sacrifice is the first instruction, or the price of
+                // the "may" that is.
+                let first = match lowered.first_mut() {
+                    Some(Effect::May(_, inner)) => inner.first_mut(),
+                    first => first,
+                };
+                let Some(Effect::SacrificeChosen { into: bound, .. }) = first else {
+                    return Err("a sacrifice bound as other than one chosen".into());
+                };
+                *bound = Some(into);
+                out.extend(lowered);
+                return Ok(out);
+            }
             _ => return Err("With".into()),
         };
         self.withs.push(Some(slot));
@@ -14732,6 +14826,24 @@ fn all_counters_on_itself(o: &Objects) -> bool {
 
 fn itself(o: &Objects) -> bool {
     o.quant == Quant::SelfRef && o.filter == i::Filter::default()
+}
+
+/// "Sacrifices it", "you may sacrifice it": of the one permanent the
+/// binder just before says, as nothing more.
+fn sacrifices_bound(e: &i::Effect) -> bool {
+    let bound =
+        |what: &Objects| what.quant == Quant::Introduced(0) && what.filter == i::Filter::default();
+    match e {
+        i::Effect::Sacrifice { what, .. } => bound(what),
+        i::Effect::May {
+            who: i::Player::You,
+            then,
+        } => matches!(then.first(), Some(i::Effect::Sacrifice {
+            who: i::Player::You,
+            what,
+        }) if bound(what)),
+        _ => false,
+    }
 }
 
 /// How many instructions among these, or in them, put cards into a hand.
