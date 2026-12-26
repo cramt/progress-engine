@@ -530,21 +530,27 @@ fn skyknight_squire_flies_from_its_third_counter() {
 
 #[test]
 fn a_line_the_engine_cant_lower_is_refused_by_name() {
-    // "For each red creature and green artifact you control" counts
-    // either of two alternatives of two words each, a filter the count
-    // doesn't lower.
+    // "For each nontoken red creature and green artifact you control"
+    // counts either of two alternatives, one saying whether it is a token,
+    // which is no characteristic (CR 109.3), inside a disjunction no
+    // reader of tokens looks into: a filter the count doesn't lower.
     const HUE_CHAMPION: Card = card(
         "Test Hue Champion",
         "Creature — Human Warrior",
-        "Trample\nThis creature gets +1/+1 for each red creature and green artifact you control.",
+        "Trample\nThis creature gets +1/+1 for each nontoken red creature and green artifact you control.",
         2,
         &[Color::Red],
         Some(pt(1, 1)),
     );
     let refusal = lower::card(&HUE_CHAMPION)
         .err()
-        .expect("a count of either of two two-word alternatives isn't lowered yet");
-    assert!(refusal.to_string().contains("no lowering"), "{refusal}");
+        .expect("a count of alternatives saying a token isn't lowered yet");
+    assert!(
+        refusal
+            .to_string()
+            .contains("no lowering for a filter with alternatives beyond characteristics"),
+        "{refusal}"
+    );
 }
 
 #[test]

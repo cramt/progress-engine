@@ -1736,6 +1736,29 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Radiant Strike's target, a status said of one of its
+        // alternatives, and one whose alternatives differ by two words.
+        "Test Tapped Strike" => (
+            "Instant",
+            "{0}",
+            "Destroy target artifact or tapped creature.",
+            vec![],
+            None,
+        ),
+        "Test Green Strike" => (
+            "Instant",
+            "{0}",
+            "Destroy target artifact or green creature.",
+            vec![],
+            None,
+        ),
+        "Test Green Banner" => (
+            "Enchantment",
+            "{0}",
+            "Artifacts and green creatures you control get +1/+1.",
+            vec![],
+            None,
+        ),
         // Hardened Tactician's, Belladonna Took's and Duskwatch Hunter's
         // "token" sentences, for nothing.
         "Test Token Tactician" => (
@@ -5738,6 +5761,145 @@ fn deadly_riposte_targets_only_a_tapped_creature() {
     resolve(&mut game);
     assert!(creature(&game, "Savannah Lions").is_none());
     assert_eq!(game.player(ME).life(), 22);
+}
+
+/// The targets a spell from my hand offers as I cast it, its one slot's.
+fn one_slot_targets(game: &mut Game, name: &str) -> Vec<Target> {
+    let c = in_hand(game, ME, name).expect("in hand");
+    let Decision::Targets { slots, .. } = game.clone().step(Answer::Act(Action::Cast(c))).unwrap()
+    else {
+        panic!("{:?}", game.decision())
+    };
+    let [slot] = slots.as_slice() else {
+        panic!("{slots:?}")
+    };
+    let mut slot = slot.clone();
+    slot.sort();
+    slot
+}
+
+/// CR 110.5, 115.1, 601.2c: Radiant Strike's "Destroy target artifact or
+/// tapped creature.", each alternative a whole filter: my untapped
+/// Ornithopter is an artifact, and my untapped Savannah Lions are neither,
+/// until they attack and tap.
+#[test]
+fn a_target_artifact_or_tapped_creature_is_either_whole() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Ornithopter", 10),
+            ("Test Tapped Strike", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 1),
+            ("Savannah Lions", 1),
+            ("Ornithopter", 1),
+            ("Test Tapped Strike", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    let thopter = creature(&game, "Ornithopter").unwrap();
+    assert_eq!(
+        one_slot_targets(&mut game, "Test Tapped Strike"),
+        vec![Target::Object(thopter)],
+        "an untapped creature is no target"
+    );
+    my_next_main(&mut game);
+    attack_with(&mut game, &[lions]);
+    let mut both = vec![Target::Object(lions), Target::Object(thopter)];
+    both.sort();
+    assert_eq!(one_slot_targets(&mut game, "Test Tapped Strike"), both);
+    cast(
+        &mut game,
+        "Test Tapped Strike",
+        Some(vec![Target::Object(lions)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Savannah Lions").is_none());
+    let (refused, _) = Game::reads(&card("Radiant Strike"));
+    assert!(refused.is_none(), "{refused:?}");
+}
+
+/// "Target artifact or green creature": an artifact, or a creature that
+/// is green, so my Dryad Arbor and Ornithopter and never my white
+/// Savannah Lions.
+#[test]
+fn a_target_artifact_or_green_creature_is_never_a_white_creature() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Ornithopter", 10),
+            ("Dryad Arbor", 10),
+            ("Test Green Strike", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 1),
+            ("Savannah Lions", 1),
+            ("Ornithopter", 1),
+            ("Dryad Arbor", 1),
+            ("Test Green Strike", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Dryad Arbor");
+    let arbor = creature(&game, "Dryad Arbor").unwrap();
+    let thopter = creature(&game, "Ornithopter").unwrap();
+    let mut both = vec![Target::Object(arbor), Target::Object(thopter)];
+    both.sort();
+    assert_eq!(one_slot_targets(&mut game, "Test Green Strike"), both);
+}
+
+/// CR 613.4c: "Artifacts and green creatures you control get +1/+1."
+/// reads each alternative whole as the layers go: my Ornithopter and
+/// Dryad Arbor get it, my white Savannah Lions don't.
+#[test]
+fn a_static_over_artifacts_and_green_creatures_misses_a_white_creature() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Ornithopter", 10),
+            ("Dryad Arbor", 10),
+            ("Test Green Banner", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 1),
+            ("Savannah Lions", 1),
+            ("Ornithopter", 1),
+            ("Dryad Arbor", 1),
+            ("Test Green Banner", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Green Banner", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Dryad Arbor");
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    let thopter = creature(&game, "Ornithopter").unwrap();
+    let arbor = creature(&game, "Dryad Arbor").unwrap();
+    assert_eq!(pt_of(&game, lions), pt(2, 1));
+    assert_eq!(pt_of(&game, thopter), pt(1, 3));
+    assert_eq!(pt_of(&game, arbor), pt(2, 2));
 }
 
 /// CR 110.5, 115.1: Asphyxiate's "Destroy target untapped creature.":
@@ -44649,7 +44811,10 @@ fn the_number_of_counters_on_itself_counts_every_kind_unless_one_is_named() {
 #[test]
 fn the_number_of_counters_on_another_is_not_its_sources() {
     let (refused, _) = Game::reads(&card("Spider-Man Noir"));
-    assert_eq!(refused.expect("refused").node, "a filter with alternatives");
+    assert_eq!(
+        refused.expect("refused").node,
+        "a filter over a kind of object"
+    );
 }
 
 /// A spell's "the number of charge counters on this card" has no

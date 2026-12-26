@@ -310,6 +310,13 @@ pub enum Pred {
     IsNot(Prop),
     /// "Artifact or enchantment": any of these.
     IsAny(Vec<Prop>),
+    /// Radiant Strike's "target artifact or tapped creature": any of these
+    /// whole filters, each alternative of the noun phrase read as one.
+    /// Only `lower::objects` makes one, of characteristics alone, and a
+    /// permanent target's (`Scope::permanent_target`), each alternative
+    /// what `target_filter` admits and a status besides, read only by
+    /// `Game::legal_targets`.
+    AnyOf(Vec<Filter>),
     /// "other": not the ability's own object.
     Other,
     /// "this creature": only the ability's own object.
@@ -365,6 +372,19 @@ pub enum Pred {
     /// target's filter (`lower::Scope::permanent_target`) and an
     /// intervening "if you control" (`lower::intervening`).
     Tapped(bool),
+}
+
+impl Pred {
+    /// Whether it reads an object's characteristics alone (CR 109.3), so
+    /// any reader of them can take it: a type, supertype, subtype or
+    /// colour, or any of several, or any of several filters of those.
+    pub fn of_characteristics(&self) -> bool {
+        match self {
+            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) => true,
+            Pred::AnyOf(fs) => fs.iter().all(|f| f.0.iter().all(Pred::of_characteristics)),
+            _ => false,
+        }
+    }
 }
 
 /// Whether a permanent has a counter of a kind on it, or any counter for
@@ -496,6 +516,7 @@ impl Filter {
             Pred::Is(prop) => prop.of(c),
             Pred::IsNot(prop) => !prop.of(c),
             Pred::IsAny(props) => props.iter().any(|p| p.of(c)),
+            Pred::AnyOf(fs) => fs.iter().any(|f| f.matches_card(c)),
             Pred::ManaValue(cmp, n) => cmp.holds(c.mana_value, *n),
             Pred::Pt(stat, cmp, n) => pt_holds(c, *stat, *cmp, *n),
             Pred::HasKeyword(k) => c.has(*k),
@@ -518,6 +539,7 @@ impl Filter {
             Pred::Is(prop) => prop.of(s.chars),
             Pred::IsNot(prop) => !prop.of(s.chars),
             Pred::IsAny(props) => props.iter().any(|p| p.of(s.chars)),
+            Pred::AnyOf(fs) => fs.iter().any(|f| f.matches(s)),
             Pred::Other => s.id != s.source,
             Pred::Itself => s.id == s.source,
             Pred::NotObject(o) => s.id != *o,

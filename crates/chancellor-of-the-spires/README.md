@@ -4591,6 +4591,24 @@ permanent the game has no record of is refused, never read as none.
 unchanged; with Insight's commits before it, the full replay follows
 185,969 lines of 586,347.
 
+Then a filter's alternatives, each read whole: Radiant Strike's "Destroy
+target artifact or tapped creature. You gain 3 life." Where the
+alternatives differ by more than one word each, every alternative's own
+words become a filter of their own and the object matches any of them,
+the words they all share and what is said after the noun ("you
+control") read once, outside. Off a target, each is of characteristics
+alone (CR 109.3), and one saying a token, an attack or the source is
+refused by name; a target's may also say a status (CR 110.5), read from
+the battlefield as it is chosen and checked again (CR 601.2c, 608.2b).
+Puppet Crafting's "Enchant artifact or non-Aura enchantment" and Sapling
+Nursery's "Treefolk and Forests you control" read the same way. A
+filter with no adjective at all, refused as "a filter with
+alternatives" before, is now refused as what it is: "a filter over a
+kind of object". **That ran 2 more cards, 2,170 of 3,825 (56.7%), and 3
+more whole, 1,872 (48.9%)**: Radiant Strike and Puppet Crafting, and
+Sapling Nursery whole. The milestone is unchanged; the full replay plays
+539 games to the end (from 538) and follows 186,042 lines (from 185,969).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -1854,11 +1854,7 @@ fn defined(a: &i::Amount) -> Result<DefinedCount, String> {
                 ..o.filter.clone()
             },
         })?;
-        if filter
-            .0
-            .iter()
-            .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-        {
+        if filter.0.iter().any(|p| !p.of_characteristics()) {
             return Err("counting cards in graveyards relative to a source".into());
         }
         Ok(filter)
@@ -2707,10 +2703,11 @@ pub fn cards_in_graveyards(o: &Objects) -> Option<Result<Amount, String>> {
             _ => unreachable!("one alternative at most"),
         };
         if filter.0.iter().any(|p| {
-            !matches!(
-                p,
-                Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-            )
+            !p.of_characteristics()
+                && !matches!(
+                    p,
+                    Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+                )
         }) {
             return Err("a card filter relative to its source".into());
         }
@@ -2769,10 +2766,39 @@ fn objects(o: &Objects) -> Result<Filter, String> {
                 }
             })
             .collect();
-        let Some(any) = any else {
-            return Err("a filter with alternatives".into());
-        };
-        preds.push(Pred::IsAny(any));
+        preds.push(match any {
+            Some(any) => Pred::IsAny(any),
+            // Puppet Crafting's "artifact or non-Aura enchantment",
+            // Essence Burn's "black or green creature or planeswalker":
+            // each alternative's own words a whole filter, of
+            // characteristics alone, since one of a source or of a player
+            // would be read inside a disjunction no reader of those looks
+            // into. The words they all say are read once, outside it.
+            None => {
+                let each = f
+                    .alts
+                    .iter()
+                    .map(|alt| {
+                        objects(&Objects {
+                            quant: Quant::All,
+                            filter: i::Filter {
+                                alts: vec![alt
+                                    .iter()
+                                    .filter(|a| !common.contains(a))
+                                    .cloned()
+                                    .collect()],
+                                ..i::Filter::default()
+                            },
+                        })
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                let any = Pred::AnyOf(each);
+                if !any.of_characteristics() {
+                    return Err("a filter with alternatives beyond characteristics".into());
+                }
+                any
+            }
+        });
         let rest = Objects {
             quant: Quant::All,
             filter: i::Filter {
@@ -2794,8 +2820,15 @@ fn objects(o: &Objects) -> Result<Filter, String> {
     {
         return Ok(Filter(preds));
     }
+    // Several alternatives were read above, so here a filter has none: a
+    // kind said with no adjective ("enchant permanent", "a spell",
+    // "counters on it"), or neither kind nor adjective.
     let [alt] = f.alts.as_slice() else {
-        return Err("a filter with alternatives".into());
+        return Err(match f.kind {
+            Some(_) => "a filter over a kind of object",
+            None => "a filter of no kind or adjective",
+        }
+        .into());
     };
     if f.kind.is_some() || f.or.is_some() {
         return Err("a filter over a kind of object".into());
@@ -2936,10 +2969,11 @@ pub fn deck_cards(f: &i::Filter) -> Result<CardFilter, String> {
         })
         .collect::<Result<Vec<_>, _>>()?;
     if alts.iter().flat_map(|f| &f.0).any(|p| {
-        !matches!(
-            p,
-            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-        )
+        !p.of_characteristics()
+            && !matches!(
+                p,
+                Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+            )
     }) {
         return Err("a deck rule over more than a card's characteristics".into());
     }
@@ -5846,14 +5880,15 @@ pub fn triggered(
             return Err(format!("a trigger in exile on {}", trigger_node(trigger)));
         };
         if let Some(p) = f.0.iter().find(|p| {
-            !matches!(
-                p,
-                Pred::Is(_)
-                    | Pred::IsNot(_)
-                    | Pred::IsAny(_)
-                    | Pred::YouControl
-                    | Pred::OpponentsControl
-            )
+            !p.of_characteristics()
+                && !matches!(
+                    p,
+                    Pred::Is(_)
+                        | Pred::IsNot(_)
+                        | Pred::IsAny(_)
+                        | Pred::YouControl
+                        | Pred::OpponentsControl
+                )
         }) {
             return Err(format!("a trigger in exile on a creature {p:?}"));
         }
@@ -7613,12 +7648,45 @@ impl<'a> Scope<'a> {
         let (o, counted) = peel_counters(o)?;
         // Deadly Riposte's "target tapped creature": its status (CR
         // 110.5), read from the battlefield the same way. Of one
-        // alternative only, which `target_filter` takes.
-        let (o, peeled) = match o.filter.alts.len() {
-            1 => peel_tapped(&o),
-            _ => (o, Vec::new()),
+        // alternative, which `target_filter` takes whole; Radiant Strike's
+        // "target artifact or tapped creature" says it of one of several,
+        // each then a filter of its own, with what is said after the noun
+        // ("you control") read of them all.
+        let (bare, peeled) = peel_tapped(&o);
+        let (o, peeled, alts) = match o.filter.alts.len() {
+            1 => (bare, peeled, None),
+            _ if peeled.iter().all(Vec::is_empty) => (o, Vec::new(), None),
+            _ => {
+                let each = bare
+                    .filter
+                    .alts
+                    .iter()
+                    .zip(peeled)
+                    .map(|(alt, status)| {
+                        let mut f = target_filter(&Objects {
+                            quant: Quant::All,
+                            filter: i::Filter {
+                                alts: vec![alt.clone()],
+                                kind: bare.filter.kind.clone(),
+                                ..i::Filter::default()
+                            },
+                        })?;
+                        f.0.extend(status);
+                        Ok(f)
+                    })
+                    .collect::<Result<Vec<_>, String>>()?;
+                let rest = Objects {
+                    filter: i::Filter {
+                        alts: vec![vec![]],
+                        ..bare.filter.clone()
+                    },
+                    ..bare
+                };
+                (rest, Vec::new(), Some(Pred::AnyOf(each)))
+            }
         };
         let with_counters = |mut f: Filter| {
+            f.0.extend(alts.iter().cloned());
             f.0.extend(counted.iter().cloned().map(Pred::Counter));
             f.0.extend(peeled.iter().flatten().cloned());
             f
@@ -8745,11 +8813,7 @@ impl<'a> Scope<'a> {
                         },
                     })?
                 };
-                if !of
-                    .0
-                    .iter()
-                    .all(|p| matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-                {
+                if !of.0.iter().all(|p| p.of_characteristics()) {
                     return Err("a source chosen by more than its colours and types".into());
                 }
                 Effect::PreventNextDamageFromChosen { of }
@@ -11574,11 +11638,7 @@ impl<'a> Scope<'a> {
                     quant: Quant::All,
                     filter: filter.clone(),
                 })?;
-                if filter
-                    .0
-                    .iter()
-                    .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-                {
+                if filter.0.iter().any(|p| !p.of_characteristics()) {
                     return Err(match on {
                         Obj::Target(_) => format!("{} of a target relative to its source", node()),
                         _ => format!("{} of a trigger's object by more than its type", node()),
@@ -11655,11 +11715,7 @@ impl<'a> Scope<'a> {
                             ..filter.clone()
                         },
                     })?;
-                    if filter
-                        .0
-                        .iter()
-                        .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-                    {
+                    if filter.0.iter().any(|p| !p.of_characteristics()) {
                         return Err(format!(
                             "{} of a card by more than its characteristics",
                             node()
@@ -13465,9 +13521,10 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
         filter,
     })?;
     if f.0.iter().any(|p| {
-        !matches!(
-            p,
-            Pred::Is(_)
+        !p.of_characteristics()
+            && !matches!(
+                p,
+                Pred::Is(_)
                 | Pred::IsNot(_)
                 | Pred::IsAny(_)
                 | Pred::YouControl
@@ -13484,7 +13541,7 @@ fn target_filter(o: &Objects) -> Result<Filter, String> {
                 // Whether it is a token, read from the battlefield (CR 111.6,
                 // 109.3).
                 | Pred::Nontoken
-        )
+            )
     }) {
         return Err("a target relative to its source".into());
     }
@@ -14383,10 +14440,7 @@ pub(crate) fn only_if(c: &i::Condition) -> Result<OnlyIf, String> {
             })?;
             // Counted per player, so a filter that says whose, or reads
             // its source, would count something else.
-            if f.0
-                .iter()
-                .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-            {
+            if f.0.iter().any(|p| !p.of_characteristics()) {
                 return Err(
                     "an activated ability limited by OnlyIf(ControlsMore) of a relative filter"
                         .into(),
@@ -15164,18 +15218,19 @@ fn permanents_paid(o: &Objects) -> Result<(u32, Filter), String> {
     // relative to the source, or to a player other than its controller,
     // would match the wrong permanents or none.
     if let Some(p) = f.0.iter().find(|p| {
-        !matches!(
-            p,
-            Pred::Is(_)
-                | Pred::IsNot(_)
-                | Pred::IsAny(_)
-                | Pred::YouControl
-                | Pred::Nontoken
-                | Pred::Token
-                | Pred::ManaValue(..)
-                | Pred::Pt(..)
-                | Pred::Attacking
-        )
+        !p.of_characteristics()
+            && !matches!(
+                p,
+                Pred::Is(_)
+                    | Pred::IsNot(_)
+                    | Pred::IsAny(_)
+                    | Pred::YouControl
+                    | Pred::Nontoken
+                    | Pred::Token
+                    | Pred::ManaValue(..)
+                    | Pred::Pt(..)
+                    | Pred::Attacking
+            )
     }) {
         return Err(format!("a cost of permanents {p:?}"));
     }
@@ -15360,10 +15415,15 @@ fn sacrificed(o: &Objects) -> Result<Filter, String> {
         filter,
     })?;
     if let Some(p) = f.0.iter().find(|p| {
-        !matches!(
-            p,
-            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::Nontoken | Pred::ManaValue(..)
-        )
+        !p.of_characteristics()
+            && !matches!(
+                p,
+                Pred::Is(_)
+                    | Pred::IsNot(_)
+                    | Pred::IsAny(_)
+                    | Pred::Nontoken
+                    | Pred::ManaValue(..)
+            )
     }) {
         return Err(format!("sacrificing permanents {p:?}"));
     }
@@ -15647,11 +15707,7 @@ pub fn affinity(k: &i::Keyword) -> Option<Result<OwnCostChange, String>> {
             quant: Quant::All,
             filter: o.filter.clone(),
         })?;
-        if f.0.is_empty()
-            || f.0
-                .iter()
-                .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-        {
+        if f.0.is_empty() || f.0.iter().any(|p| !p.of_characteristics()) {
             return Err("affinity for a relative filter".into());
         }
         Ok(OwnCostChange {
@@ -15776,10 +15832,11 @@ pub enum FromGraveyard {
 fn card_you_control(o: &Objects, what: &str) -> Result<YouControl, String> {
     let c = you_control(o)?;
     match c.any_of.iter().flat_map(|f| &f.0).find(|p| {
-        !matches!(
-            p,
-            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-        )
+        !p.of_characteristics()
+            && !matches!(
+                p,
+                Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+            )
     }) {
         Some(p) => Err(format!("{what} {p:?}")),
         None => Ok(c),
@@ -16148,10 +16205,11 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
             filter,
         })?;
         if f.0.iter().all(|p| {
-            matches!(
-                p,
-                Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-            )
+            p.of_characteristics()
+                || matches!(
+                    p,
+                    Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+                )
         }) {
             Ok(f)
         } else {
@@ -16469,10 +16527,11 @@ fn card_filter(o: &Objects) -> Result<CardFilter, String> {
         }
     }
     if alts.iter().flat_map(|f| &f.0).any(|p| {
-        !matches!(
-            p,
-            Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
-        )
+        !p.of_characteristics()
+            && !matches!(
+                p,
+                Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_) | Pred::ManaValue(..)
+            )
     }) {
         return Err("a card filter relative to its source".into());
     }
@@ -16596,11 +16655,7 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
                 // source.
                 let (yours, rest): (Vec<Pred>, Vec<Pred>) =
                     f.0.into_iter().partition(|p| *p == Pred::YouControl);
-                if yours.is_empty()
-                    || rest
-                        .iter()
-                        .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-                {
+                if yours.is_empty() || rest.iter().any(|p| !p.of_characteristics()) {
                     return Err(
                         "a spell's own cost change by the power of a relative filter".into(),
                     );
@@ -16620,10 +16675,7 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
                 })?;
                 // Read per player, so a filter that says whose, or reads a
                 // source, would read something else.
-                if f.0
-                    .iter()
-                    .any(|p| !matches!(p, Pred::Is(_) | Pred::IsNot(_) | Pred::IsAny(_)))
-                {
+                if f.0.iter().any(|p| !p.of_characteristics()) {
                     return Err("a spell's own cost change if an opponent controls none of a relative filter".into());
                 }
                 OwnCostIf::OpponentControlsNone(f)

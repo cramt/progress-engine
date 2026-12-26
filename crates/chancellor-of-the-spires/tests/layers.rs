@@ -474,3 +474,27 @@ fn cr_205_1a_set_types_replace_the_old_and_their_subtypes_go_with_them() {
     assert_eq!(c.types, set([CardType::Instant, CardType::Creature]));
     assert_eq!(ape().layer(), Layer::Type);
 }
+
+/// CR 109.3: Puppet Crafting's "Enchant artifact or non-Aura
+/// enchantment", read off a card's own characteristics: each alternative
+/// whole, so an enchantment that is an Aura matches neither, and a white
+/// creature neither the artifact nor the enchantment.
+#[test]
+fn a_card_matches_any_of_several_whole_filters_or_none() {
+    let pt = Pt {
+        power: 1,
+        toughness: 1,
+    };
+    let filter = Filter(vec![Pred::AnyOf(vec![
+        Filter(vec![Pred::Is(Prop::Type(CardType::Artifact))]),
+        Filter(vec![
+            Pred::IsNot(Prop::Subtype(Subtype::Other("Aura".into()))),
+            Pred::Is(Prop::Type(CardType::Enchantment)),
+        ]),
+    ])]);
+    let artifact = chars(&[CardType::Artifact], 1, None);
+    assert!(filter.matches_card(&artifact));
+    assert!(filter.matches_card(&enchantment(2)));
+    assert!(!filter.matches_card(&aura()));
+    assert!(!filter.matches_card(&creature(pt, 1, Color::White)));
+}

@@ -5,6 +5,47 @@
 use super::*;
 
 impl Game {
+    /// Whether a permanent target's predicate holds of `o`, which has
+    /// characteristics `c`, for a spell or ability controlled by `p` whose
+    /// source is `object`: a status, combat or counters read from the
+    /// battlefield, the rest from `c`.
+    fn target_pred_holds(
+        &self,
+        pred: &Pred,
+        o: ObjectId,
+        c: &Chars,
+        p: PlayerId,
+        object: Option<ObjectId>,
+    ) -> bool {
+        match pred {
+            Pred::YouControl => c.controller == p,
+            // CR 508.1k: an attacking creature, from combat.
+            Pred::Attacking => self.battlefield.attacking.contains(&o),
+            Pred::AttackingOrBlocking => {
+                self.battlefield.attacking.contains(&o) || self.battlefield.blocking.contains(&o)
+            }
+            Pred::OpponentsControl => c.controller != p,
+            Pred::DefendingControls => object.and_then(|o| self.defending(o)) == Some(c.controller),
+            // "Another target creature": not the ability's source
+            // (CR 113.7), which as it last existed, or as a card
+            // that is no permanent, is none of them, as for
+            // "any other target" below.
+            Pred::Other => object.is_none_or(|s| s != o),
+            Pred::Counter(c) => self.has_counter(o, c),
+            // CR 110.5: its status, of a permanent on the
+            // battlefield, which every object here is.
+            Pred::Tapped(t) => self.permanents[&o].tapped == *t,
+            // CR 111.6, 109.3: a token or not, which is no
+            // characteristic, of the object on the battlefield.
+            Pred::Nontoken => !self.battlefield.objects[&o].token,
+            Pred::AnyOf(fs) => fs.iter().any(|f| {
+                f.0.iter()
+                    .all(|pred| self.target_pred_holds(pred, o, c, p, object))
+            }),
+            other => Filter(vec![other.clone()]).matches_card(c),
+        }
+    }
+
     /// Every legal choice for a target slot of a spell or ability `p`
     /// controls (CR 115.1, 115.4): players still in the game, and
     /// permanents. Nothing on the engine's battlefield has hexproof, shroud
@@ -53,32 +94,10 @@ impl Game {
                 .map(Target::Player)
                 .collect(),
             TargetSpec::Permanent(filter) => permanents(&|o, c| {
-                filter.0.iter().all(|pred| match pred {
-                    Pred::YouControl => c.controller == p,
-                    // CR 508.1k: an attacking creature, from combat.
-                    Pred::Attacking => self.battlefield.attacking.contains(&o),
-                    Pred::AttackingOrBlocking => {
-                        self.battlefield.attacking.contains(&o)
-                            || self.battlefield.blocking.contains(&o)
-                    }
-                    Pred::OpponentsControl => c.controller != p,
-                    Pred::DefendingControls => {
-                        object.and_then(|o| self.defending(o)) == Some(c.controller)
-                    }
-                    // "Another target creature": not the ability's source
-                    // (CR 113.7), which as it last existed, or as a card
-                    // that is no permanent, is none of them, as for
-                    // "any other target" below.
-                    Pred::Other => object.is_none_or(|s| s != o),
-                    Pred::Counter(c) => self.has_counter(o, c),
-                    // CR 110.5: its status, of a permanent on the
-                    // battlefield, which every object here is.
-                    Pred::Tapped(t) => self.permanents[&o].tapped == *t,
-                    // CR 111.6, 109.3: a token or not, which is no
-                    // characteristic, of the object on the battlefield.
-                    Pred::Nontoken => !self.battlefield.objects[&o].token,
-                    other => Filter(vec![other.clone()]).matches_card(c),
-                })
+                filter
+                    .0
+                    .iter()
+                    .all(|pred| self.target_pred_holds(pred, o, c, p, object))
             }),
             TargetSpec::PermanentManaValueX { filter, cmp } => {
                 let filter = match x {
