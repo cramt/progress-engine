@@ -436,6 +436,14 @@ pub(super) fn single_event(p: &mut P) -> Option<Event> {
             let on = objects(p)?;
             Some(Event::CountersPut { by: None, counters: Event::counters(n, kind), on })
         },
+        // "Whenever a time counter is removed from this card"
+        // ([counters-removed]).
+        |p| {
+            let (n, kind) = counters_phrase(p)?;
+            p.one_of(&["are removed from", "is removed from"])?;
+            let from = objects(p)?;
+            Some(Event::CountersRemoved { counters: Event::counters(n, kind), from })
+        },
         |p| {
             let of = objects_no_player(p)?;
             p.tok(&Tok::Possessive)?;

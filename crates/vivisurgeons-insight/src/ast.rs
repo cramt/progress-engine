@@ -5189,6 +5189,15 @@ pub enum Event {
         counters: Objects,
         on: Objects,
     },
+    /// "Whenever a time counter is removed from this card", "Whenever one
+    /// or more loyalty counters are removed from ~": `counters`, as
+    /// `CountersPut` holds them, leave `from` ([counters-removed]). "a
+    /// counter" (`One`) triggers once per counter removed; "one or more"
+    /// once per event.
+    CountersRemoved {
+        counters: Objects,
+        from: Objects,
+    },
     TappedForMana(Objects),
     /// "an opponent draws their second card each turn".
     DrawsNth {

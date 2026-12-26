@@ -697,6 +697,7 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         | Event::PlaysLand { .. }
         | Event::Creates { .. }
         | Event::CountersPut { .. }
+        | Event::CountersRemoved { .. }
         | Event::TappedForMana(_)
         | Event::DrawsNth { .. }
         | Event::DrawsExceptFirstInDrawStep(_)

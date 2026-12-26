@@ -209,7 +209,7 @@ cost: {2}{R}{R}
 > Whenever a time counter is removed from this card while it's exiled, destroy target nonbasic land.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: Some(Card), posts: [In(Graveyard(EachOpponent))], or: None } }) }])
 = BROKE at "." after: suspend x — {X} {3} {R}
-= BROKE at "this" after: whenever a time counter is removed from
+= Triggered { trigger: When(While { event: CountersRemoved { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("time"))), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, cond: In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile } }), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("basic"), Type("land")]], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] }
 
 ## Eastfarthing Farmer
 face: Eastfarthing Farmer

@@ -1381,6 +1381,10 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             )
         },
         |p| { p.word("it's")?; p.one_of(&["on", "in"])?; let zone = zone(p)?; Some(Condition::In { what: antecedent(), zone }) },
+        // "Whenever a time counter is removed from this card while it's
+        // exiled" (Aeon Chronicler): in exile, as "this card is exiled"
+        // reads ([is-exiled], [counters-removed]).
+        |p| { p.words("it's exiled")?; Some(Condition::In { what: antecedent(), zone: Zone::Exile }) },
         // "if it's attacking one of your opponents" (Scriv's Contract): the
         // post "that's attacking …" of the object referred to.
         |p| {

@@ -16848,4 +16848,46 @@ mod round_b138 {
         );
         assert!(!b.contains("Counter(None)"), "{b}");
     }
+
+    #[test]
+    fn a_counter_is_removed_from() {
+        // Aeon Chronicler, Chandra, Fire Artisan ([counters-removed]).
+        let text =
+            "Whenever a time counter is removed from this card while it's exiled, draw a card.";
+        let ls = lines("Aeon Chronicler", "Creature — Avatar", text);
+        let a = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            a.contains("While { event: CountersRemoved { counters: Objects { quant: One"),
+            "{a}"
+        );
+        assert!(
+            a.contains("cond: In { what: Objects { quant: SelfRef"),
+            "{a}"
+        );
+        assert!(
+            ls.iter().all(|l| matches!(l.round_trip(), Some(Ok(())))),
+            "{a}"
+        );
+        let b = trees(
+            "Chandra",
+            "Legendary Planeswalker — Chandra",
+            "Whenever one or more loyalty counters are removed from Chandra, she deals that much damage to target opponent.",
+        );
+        assert!(
+            b.contains("CountersRemoved { counters: Objects { quant: AtLeast(N(1))"),
+            "{b}"
+        );
+        // Near miss: "removed" with no counters said is not this event.
+        let c = trees(
+            "Chandra",
+            "Creature",
+            "Whenever a creature is removed from combat, draw a card.",
+        );
+        assert!(!c.contains("CountersRemoved"), "{c}");
+    }
 }

@@ -1,0 +1,7 @@
+# [counters-removed]
+
+**Text:** "Whenever a time counter is removed from this card while it's exiled, draw a card." (Aeon Chronicler, Benalish Commander, Detritivore, Dinosaurs on a Spaceship, Fungal Behemoth, Roiling Horror), "Whenever one or more loyalty counters are removed from ~, she deals that much damage …" (Chandra, Fire Artisan), "Whenever a +1/+1 counter is removed from this creature" (Protean Hydra), "Whenever one or more time counters are removed from this enchantment" (Regenerations Restored)
+
+**Tree:** `Event::CountersRemoved { counters, from }`, the mirror of `CountersPut { counters, on }`: `counters` is `Event::counters(n, kind)`, `One` for "a counter", `AtLeast(1)` for "one or more", `Counter(None)` with no kind. "while it's exiled" is the event's `While { cond: In { it, Exile } }`, as "while this card is exiled" reads ([is-exiled]); rendered "it's exiled" or as before.
+
+**Status:** settled (b138): new event. "a time counter is removed" and "one or more … are removed" are kept apart by `counters.quant`, since the first triggers once for each counter removed and the second once for the event that removed them, as "a +1/+1 counter is put on" and "one or more +1/+1 counters are put on" already are. Only after a counter phrase ("a creature is removed from combat" is refused, near miss `round_b138::a_counter_is_removed_from`). +9 abilities. Unread: "When the last time counter is removed from this card" (Suspend's own wording, Riftmarked Knight, Veiling Oddity, Orcish Mine, Alaundo's grant): one event, the counter that leaves none.

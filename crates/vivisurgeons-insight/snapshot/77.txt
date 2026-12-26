@@ -844,7 +844,7 @@ cost: {3}{B}{B}
 > Whenever a time counter is removed from this card while it's exiled, target player loses 1 life and you gain 1 life.
 = BROKE at "total" after: ~ 's power and toughness are each equal to your life total minus the life
 = BROKE at "." after: suspend x — {X} {B} {B} {B}
-= BROKE at "this" after: whenever a time counter is removed from
+= Triggered { trigger: When(While { event: CountersRemoved { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("time"))), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, cond: In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile } }), effect: [LoseLife { who: Target, n: N(1) }, GainLife { who: You, n: N(1) }], limits: [] }
 
 ## Rune-Scarred Demon
 face: Rune-Scarred Demon

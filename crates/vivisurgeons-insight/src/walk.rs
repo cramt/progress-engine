@@ -2049,6 +2049,10 @@ impl Walk for Event {
                 Walk::walk(counters, v);
                 Walk::walk(on, v);
             }
+            Event::CountersRemoved { counters, from } => {
+                Walk::walk(counters, v);
+                Walk::walk(from, v);
+            }
             Event::TappedForMana(f0) => {
                 Walk::walk(f0, v);
             }

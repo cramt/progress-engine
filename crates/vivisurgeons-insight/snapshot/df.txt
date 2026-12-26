@@ -67,7 +67,7 @@ cost: {3}{W}
 > Whenever a time counter is removed from this card while it's exiled, create a 1/1 white Soldier creature token.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("soldier")]], kind: None, posts: [Controller(You)], or: None } }) }])
 = BROKE at "." after: suspend x — {X} {W} {W}
-= BROKE at "this" after: whenever a time counter is removed from
+= Triggered { trigger: When(While { event: CountersRemoved { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("time"))), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, cond: In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile } }), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Black Widow, Deadly Hunter
 face: Black Widow, Deadly Hunter

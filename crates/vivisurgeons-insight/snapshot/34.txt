@@ -423,7 +423,7 @@ cost: {3}{G}
 > Whenever a time counter is removed from this card while it's exiled, you may put a +1/+1 counter on target creature.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [On(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })], or: None } }) }])
 = BROKE at "." after: suspend x — {X} {G} {G}
-= BROKE at "this" after: whenever a time counter is removed from
+= Triggered { trigger: When(While { event: CountersRemoved { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("time"))), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, cond: In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile } }), effect: [May { who: You, then: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }] }], limits: [] }
 
 ## Gargantuan Leech
 face: Gargantuan Leech

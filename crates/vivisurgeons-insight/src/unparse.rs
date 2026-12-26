@@ -14667,6 +14667,15 @@ fn event(o: &mut Out, e: &Event) {
             }
             objects(o, on);
         }
+        Event::CountersRemoved { counters, from } => {
+            counters_phrase(o, counters);
+            o.w(if quant_is_one(&counters.quant) {
+                "is removed from"
+            } else {
+                "are removed from"
+            });
+            objects(o, from);
+        }
         Event::TappedForMana(x) => {
             obj_subj(o, x, "are");
             o.w("tapped for mana");
@@ -15737,12 +15746,25 @@ fn condition_said(o: &mut Out, c: &Condition) {
             what,
             zone: Zone::Exile,
         } => {
-            objects(o, what);
             // "if this card is exiled" (Senu) and "if it remains exiled"
-            // say the same: it is in exile now ([is-exiled]).
-            let is = out(|o| o.verb("are exiled", obj_num(what)));
-            let remains = out(|o| o.verb("remain exiled", obj_num(what)));
-            syn::remains(o, remains, is);
+            // say the same: it is in exile now ([is-exiled]). "while it's
+            // exiled" (Aeon Chronicler) is the card said again by pronoun.
+            let named = |o: &mut Out| {
+                objects(o, what);
+                let is = out(|o| o.verb("are exiled", obj_num(what)));
+                let remains = out(|o| o.verb("remain exiled", obj_num(what)));
+                syn::remains(o, remains, is);
+            };
+            pronoun_or(
+                o,
+                what,
+                |o| {
+                    let its = out(|o| o.w("it's exiled"));
+                    let said = out(named);
+                    syn::remains(o, said, its);
+                },
+                named,
+            );
         }
         Condition::In {
             what,

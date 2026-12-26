@@ -7,7 +7,7 @@ cost: {3}{U}{U}
 > Whenever a time counter is removed from this card while it's exiled, draw a card.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }])
 = BROKE at "." after: suspend x — {X} {3} {U}
-= BROKE at "this" after: whenever a time counter is removed from
+= Triggered { trigger: When(While { event: CountersRemoved { counters: Objects { quant: One, filter: Filter { alts: [], kind: Some(Counter(Some("time"))), posts: [], or: None } }, from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, cond: In { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, zone: Exile } }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Alpine Moon
 face: Alpine Moon
