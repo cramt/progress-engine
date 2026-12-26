@@ -1390,7 +1390,7 @@ impl Game {
                 Waiting::Search {
                     player,
                     filter,
-                    enters,
+                    goes,
                     into,
                     mut resume,
                     ..
@@ -1427,7 +1427,7 @@ impl Game {
                         if let Some(refused) = self.breaks_presumption(c, &known) {
                             return Err(refused);
                         }
-                        match known.found_by(&filter, enters) {
+                        match known.found_by(&filter, goes.enters()) {
                             Ok(true) => {}
                             Ok(false) => return Err(Rejected::Illegal(answer)),
                             Err(refusal) => {

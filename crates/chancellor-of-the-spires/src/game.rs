@@ -2269,9 +2269,9 @@ enum Waiting {
     Search {
         player: PlayerId,
         filter: CardFilter,
-        /// Whether what it finds is put onto the battlefield, so must be
-        /// a card the engine runs.
-        enters: bool,
+        /// Where what it finds goes: onto the battlefield, it must be a
+        /// card the engine runs.
+        goes: lower::Goes,
         reveals: bool,
         into: Slot,
         resume: Resuming,
@@ -2863,8 +2863,8 @@ pub enum Decision {
         player: PlayerId,
         filter: CardFilter,
         reveals: bool,
-        /// Whether what it finds is put onto the battlefield.
-        enters: bool,
+        /// Where an instruction after puts what it finds.
+        goes: lower::Goes,
         known: Vec<CardId>,
         hidden: usize,
     },

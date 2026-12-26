@@ -3237,13 +3237,13 @@ pub enum Effect {
     MadnessToGraveyard,
     /// "Search your library for a Mountain or Forest card": `who`
     /// searches their library and may find a card the filter matches (CR
-    /// 701.23a–b), bound to `into`. `enters` if an instruction after puts
-    /// it onto the battlefield, so only a card the engine runs is found.
+    /// 701.23a–b), bound to `into`. `goes` where an instruction after
+    /// puts it: onto the battlefield, only a card the engine runs is found.
     Search {
         who: Who,
         filter: CardFilter,
         into: Slot,
-        enters: bool,
+        goes: Goes,
         /// "Reveal it", "reveal those cards": an instruction after shows
         /// the card found (CR 701.23a, 701.20a).
         reveals: bool,
@@ -4424,6 +4424,24 @@ pub enum Who {
     /// controller still in the game (CR 102.2, 800.4a). Among several, a
     /// choice the engine doesn't ask, refused by name as it resolves.
     AnOpponent,
+}
+
+/// Where an instruction after a search puts the card it finds, as far as
+/// the search needs to know.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Goes {
+    /// Onto the battlefield, so only a card the engine runs may be found.
+    Battlefield,
+    /// Into a graveyard, Entomb's.
+    Graveyard,
+    /// Anywhere else: a hand, the top of a library.
+    Elsewhere,
+}
+
+impl Goes {
+    pub fn enters(self) -> bool {
+        self == Goes::Battlefield
+    }
 }
 
 /// An object an instruction names: the ability's own source ("this
@@ -6912,8 +6930,8 @@ struct Scope<'a> {
     /// The slots whose cards were chosen from a hand, not a library.
     in_hand: BTreeSet<Slot>,
     /// What a search looks for, by the slot of the card it finds, and
-    /// whether that card is put onto the battlefield.
-    described: BTreeMap<Slot, (Objects, bool)>,
+    /// where an instruction after puts that card.
+    described: BTreeMap<Slot, (Objects, Goes)>,
     /// The described slots a search finds a card for.
     searched: BTreeSet<Slot>,
     /// The slots whose cards an instruction after the search reveals.
@@ -9944,7 +9962,7 @@ impl<'a> Scope<'a> {
                 let Cards::Bound(into) = self.cards(what)? else {
                     return Err(node());
                 };
-                let (described, enters) = self
+                let (described, goes) = self
                     .described
                     .get(&into)
                     .cloned()
@@ -9963,7 +9981,7 @@ impl<'a> Scope<'a> {
                     who,
                     filter: card_filter(&described)?,
                     into,
-                    enters,
+                    goes,
                     reveals: self.revealing.contains(&into),
                 }
             }
@@ -11552,8 +11570,7 @@ impl<'a> Scope<'a> {
                     .any(|p| matches!(p, Post::FromAmong(_))) =>
             {
                 let s = self.new_slot();
-                self.described
-                    .insert(s, (o.clone(), enters_battlefield(then)));
+                self.described.insert(s, (o.clone(), goes(then, true)));
                 if reveals_found(then) {
                     self.revealing.insert(s);
                 }
@@ -11595,7 +11612,7 @@ impl<'a> Scope<'a> {
                 let (Quant::UpTo(i::Amount::N(n)) | Quant::N(i::Amount::N(n))) = o.quant else {
                     unreachable!("matched")
                 };
-                let enters = moves_onto_battlefield(then);
+                let goes = goes(then, false);
                 let reveals = reveals_found(then);
                 let one = Objects {
                     quant: Quant::One,
@@ -11604,7 +11621,7 @@ impl<'a> Scope<'a> {
                 let mut each = Vec::new();
                 for _ in 0..n {
                     let s = self.new_slot();
-                    self.described.insert(s, (one.clone(), enters));
+                    self.described.insert(s, (one.clone(), goes));
                     if reveals {
                         self.revealing.insert(s);
                     }
@@ -15424,6 +15441,34 @@ fn moves_onto_battlefield(effects: &[i::Effect]) -> bool {
     })
 }
 
+/// Where the instructions after a search put what it found. With `bound`,
+/// only a move of the one card the search's binder binds onto the
+/// battlefield counts. A graveyard is only an instruction right after it
+/// putting what the binder binds there, Goblin Engineer's "put it into
+/// your graveyard"; Jarad's Orders' "the other into your graveyard", of
+/// one of the cards, is no graveyard.
+fn goes(effects: &[i::Effect], bound: bool) -> Goes {
+    let enters = if bound {
+        enters_battlefield(effects)
+    } else {
+        moves_onto_battlefield(effects)
+    };
+    let to_graveyard = effects.iter().any(|e| {
+        matches!(e, i::Effect::Move {
+            what,
+            to: i::Zone::Graveyard(_),
+            ..
+        } if what.quant == Quant::Bound(0) && what.filter == i::Filter::default())
+    });
+    if enters {
+        Goes::Battlefield
+    } else if to_graveyard {
+        Goes::Graveyard
+    } else {
+        Goes::Elsewhere
+    }
+}
+
 fn enters_battlefield(effects: &[i::Effect]) -> bool {
     effects.iter().any(|e| match e {
         i::Effect::Move {
@@ -16333,7 +16378,7 @@ pub fn typecycling(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, Prog
                         who: Who::You,
                         filter,
                         into: found,
-                        enters: false,
+                        goes: Goes::Elsewhere,
                         reveals: true,
                     },
                     Effect::ToHand {

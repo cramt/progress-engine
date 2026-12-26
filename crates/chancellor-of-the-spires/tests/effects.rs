@@ -1745,6 +1745,16 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // A creature the engine can't run, by a replacement it doesn't
+        // have (Doubling Season's), with nothing that acts from a
+        // graveyard.
+        "Test Doubling Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "If one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+            vec![],
+            Some(pt(2, 2)),
+        ),
         "Free Raise" => (
             "Sorcery",
             "{0}",
@@ -42736,6 +42746,40 @@ fn a_card_leaving_a_graveyard_for_the_battlefield_doesnt_see_itself_leave() {
         resolve(&mut game);
     }
     assert_eq!(game.player(ME).life(), 21, "the first saw the second leave");
+}
+
+/// A card the engine can't run, milled into a graveyard, can be returned
+/// from there to the battlefield only as a refusal by name: it can't be a
+/// permanent the game runs.
+#[test]
+fn a_card_the_engine_cant_run_returned_from_a_graveyard_is_refused() {
+    let mut game = deal_both(
+        &[
+            ("Free Mill", 1),
+            ("Free Raise", 1),
+            ("Test Doubling Bear", 38),
+        ],
+        &[("Island", 40)],
+        &[("Free Mill", 1), ("Free Raise", 1)],
+        &[("Island", 1)],
+    );
+    cast(&mut game, "Free Mill", None);
+    resolve(&mut game);
+    let bear = *game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Test Doubling Bear")
+        .expect("milled");
+    cast(&mut game, "Free Raise", Some(vec![Target::Card(bear)]));
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Test Doubling Bear");
+            assert!(refusal.node.contains("Replacement"), "{refusal:?}");
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 /// "Your graveyard" is the ability's controller's: an opponent's cards

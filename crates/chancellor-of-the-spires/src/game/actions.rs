@@ -494,6 +494,14 @@ impl Game {
         node: &str,
     ) -> Option<Rejected> {
         let name = || self.card(c).expect("a card put in is known").name.clone();
+        // A card the engine doesn't run can be in a graveyard, put there
+        // by a search or a discard, but can't be a permanent.
+        if let Err(r) = &self.known(c).expect("a card put in is known").runs {
+            return Some(Rejected::Refused {
+                card: name(),
+                refusal: r.clone(),
+            });
+        }
         // CR 303.4f: an Aura put onto the battlefield is attached to what
         // its controller chooses, which isn't asked here.
         if self

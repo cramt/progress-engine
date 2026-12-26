@@ -631,14 +631,14 @@ impl Game {
                     who: w,
                     filter,
                     into,
-                    enters,
+                    goes,
                     reveals,
                 } => {
                     let Some(q) = who(w) else { continue };
                     self.waiting = Waiting::Search {
                         player: q,
                         filter,
-                        enters,
+                        goes,
                         reveals,
                         into,
                         resume,

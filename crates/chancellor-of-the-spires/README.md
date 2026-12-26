@@ -1383,8 +1383,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-25 367 of the 500 replay to
-the end and 88.12% of their lines are followed** (27,897 of 31,659), 3
+Worked card by card from there, **on 2026-12-26 368 of the 500 replay to
+the end and 88.22% of their lines are followed** (27,931 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 416 games have no card the engine refuses before any game (from 21). The
@@ -4298,6 +4298,20 @@ battlefield (CR 608.2h). Anything but its characteristics (its counters,
 whether it's tapped) is still refused. **That ran 2 more cards, 2,075 of
 3,825 (54.2%), 1,773 of them whole (46.4%)**: Aunt May and Koth, the
 Geomancer. The replay is unchanged.
+
+Then where a search's find goes, which the decision now says: onto the
+battlefield, into a graveyard or elsewhere. The replay tried a card that
+later lines show acting but no line casts or plays first only for a find
+entering the battlefield; it now does so for a find put into a
+graveyard too, from where something can return it unseen. Goblin
+Engineer's "search your library for an artifact card, put it into your
+graveyard" finds Chainsaw, never cast and triggering later, before Syr
+Ginger, the Meal Ender, cast later. A card the engine can't run returned
+from a graveyard to the battlefield is now refused by name, where the
+game used to panic. **The milestone is 368 of 500 to the end, 88.22% of
+its lines** (27,931, from 27,897): game 962192240 replays to the end. The
+full replay goes 534 games to the end (from 533), 184,284 lines (from
+184,249).
 
 ## Speed
 

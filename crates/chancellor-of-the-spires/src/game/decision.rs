@@ -684,7 +684,7 @@ impl Game {
             Waiting::Search {
                 player,
                 filter,
-                enters,
+                goes,
                 reveals,
                 resume,
                 ..
@@ -695,7 +695,7 @@ impl Game {
                     player: *player,
                     filter: filter.clone(),
                     reveals: *reveals,
-                    enters: *enters,
+                    goes: *goes,
                     known: library
                         .iter()
                         .copied()
@@ -703,7 +703,7 @@ impl Game {
                             !found.contains(c)
                                 && self
                                     .known(*c)
-                                    .is_some_and(|k| k.found_by(filter, *enters) == Ok(true))
+                                    .is_some_and(|k| k.found_by(filter, goes.enters()) == Ok(true))
                         })
                         .collect(),
                     hidden: library.iter().filter(|c| self.known(**c).is_none()).count(),

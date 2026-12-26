@@ -14478,6 +14478,99 @@ fn searching(
     replay_searching(&m, &g, cards, &[], backtracks)
 }
 
+/// Goblin Engineer's shape: a search putting its find into a graveyard,
+/// Squee's upkeep trigger the next turn from there, a Memnite cast
+/// between. With `to` "graveyard" Squee, never cast and later triggering,
+/// is tried first, before the Memnite cast earlier, with no going back;
+/// with `to` "hand" the Memnite cast is still tried first. `searched` is
+/// the search and where it puts what it finds.
+fn entombed(searched: &str) -> Replay {
+    let entomber = face(
+        "Test Entomber",
+        "Land",
+        "",
+        &format!("{{T}}, Sacrifice this land: Search your library for {searched}, then shuffle."),
+        &[],
+    );
+    let said = format!("Search your library for {searched}, then shuffle.");
+    searching(
+        &format!(
+            "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Test Entomber].
+        alice activates an ability of [Test Entomber] ({said})
+        alice casts [Memnite].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Plains].
+        Turn 2: alice
+        alice puts triggered ability from [Squee, Goblin Nabob] onto the stack (At the beginning of your upkeep, you may return Squee, Goblin Nabob from your graveyard to your hand.).
+        [Squee, Goblin Nabob] is returned to alice's hand from the graveyard.
+        alice draws a card.
+        Turn 2: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        "
+        ),
+        &mut |n| match n {
+            "Test Entomber" => Some(entomber.clone()),
+            n => cards(n),
+        },
+        0,
+    )
+}
+
+#[test]
+fn a_find_into_a_graveyard_is_first_what_later_lines_show_acting() {
+    let first_find = |r: &Replay| {
+        r.trace
+            .iter()
+            .find(|t| t.did.starts_with("found "))
+            .map(|t| t.did.clone())
+    };
+    let r = entombed("a creature card, put it into your graveyard");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert_eq!(
+        first_find(&r).as_deref(),
+        Some("found Squee, Goblin Nabob, from the hidden library")
+    );
+    // A search for several cards orders each find the same way.
+    let r = entombed("up to two creature cards, put them into your graveyard");
+    assert_eq!(
+        first_find(&r).as_deref(),
+        Some("found Squee, Goblin Nabob, from the hidden library"),
+        "{:?}",
+        r.trace
+    );
+}
+
+#[test]
+fn a_find_into_a_hand_is_not_first_what_later_lines_show_acting() {
+    let r = entombed("a creature card, put it into your hand");
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did == "found Memnite, from the hidden library"),
+        "{:?}",
+        r.trace
+    );
+    // Squee in the hand doesn't trigger from the graveyard, and with no
+    // going back the replay can't try another find.
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::GaveUp(Divergence::Untriggered {
+            card: "Squee, Goblin Nabob".into()
+        })),
+        "{:?}",
+        r.trace
+    );
+}
+
 /// A find into a hand isn't ordered by the land types a later trigger
 /// counts: a line playing it names it, so the Swamp alice's spells need
 /// is still the first tried, though the Test Isle Imp counts Islands.

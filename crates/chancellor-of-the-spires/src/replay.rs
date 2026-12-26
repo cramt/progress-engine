@@ -2913,11 +2913,11 @@ impl Driver<'_> {
                         Decision::Search {
                             player,
                             filter,
-                            enters,
+                            goes,
                             known,
                             hidden,
                             reveals: false,
-                        } => self.search(player, &filter, enters, known, hidden)?,
+                        } => self.search(player, &filter, goes, known, hidden)?,
                         Decision::Priority { .. }
                             if !game.stack().is_empty() && game.turn() == turn =>
                         {
@@ -5350,11 +5350,11 @@ impl Driver<'_> {
             Decision::Search {
                 player,
                 filter,
-                enters,
+                goes,
                 known,
                 hidden,
                 ..
-            } => self.search(player, &filter, enters, known, hidden),
+            } => self.search(player, &filter, goes, known, hidden),
             Decision::May { card, .. } => self.may(card),
             Decision::ChooseName { player, card, .. } => self.choose_name(player, card),
             Decision::FromOutside { player, card, .. } => self.bring_from_outside(player, card),
@@ -12569,10 +12569,11 @@ impl Driver<'_> {
         &mut self,
         p: PlayerId,
         filter: &crate::lower::CardFilter,
-        enters: bool,
+        goes: crate::lower::Goes,
         known: Vec<CardId>,
         hidden: usize,
     ) -> Followed {
+        let enters = goes.enters();
         let mut tries: Vec<(Answer, String)> = Vec::new();
         for c in known {
             let name = self
@@ -12721,8 +12722,11 @@ impl Driver<'_> {
             // the battlefield found, so it is tried first, the rest in
             // their order behind it: Hour of Promise finding a second
             // Valakut, shown only by six triggers where one would have
-            // made four. A card found into a hand would still have to be
-            // cast or played to act there.
+            // made four. So is a search putting it into a graveyard,
+            // whose card something can return from there unseen: Goblin
+            // Engineer's Chainsaw, never cast and later triggering. A card
+            // found into a hand would still have to be cast or played to
+            // act there.
             //
             // Then, for a find that enters, any permanent of theirs later
             // lines show triggering: how many triggers a land's entering
@@ -12771,7 +12775,7 @@ impl Driver<'_> {
             names.sort_by_key(|n| {
                 (
                     self.hypothesis(n),
-                    enters && !unexplained.contains(n),
+                    goes != crate::lower::Goes::Elsewhere && !unexplained.contains(n),
                     enters && !triggering.contains(n),
                     std::cmp::Reverse(has.get(n).copied().filter(|_| enters)),
                 )
