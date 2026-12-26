@@ -15748,6 +15748,10 @@ pub enum OwnCostIf {
     /// "If an opponent controls no basic lands": some opponent of its
     /// caster controls no permanent the filter matches.
     OpponentControlsNone(Filter),
+    /// Ride's End's "if it targets a tapped permanent": a permanent the
+    /// filter matches, as a target of its own would, is among the targets
+    /// chosen for it (CR 601.2c, before its total cost, CR 601.2f).
+    Targets(Filter),
 }
 
 /// A spell's change to its own cost, as `OwnCostChange`, or `None` for any
@@ -15830,6 +15834,21 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
                     return Err("a spell's own cost change if an opponent controls none of a relative filter".into());
                 }
                 OwnCostIf::OpponentControlsNone(f)
+            }
+            i::Condition::Targets { what, target }
+                if what.quant == Quant::SelfRef && target.quant == Quant::One =>
+            {
+                // Read as a target slot's filter reads, a tapped status
+                // and an attack from the battlefield; one with an X no
+                // cost announces is refused there.
+                match Scope::new(&[]).permanent_target(target)? {
+                    TargetSpec::Permanent(f) => OwnCostIf::Targets(f),
+                    _ => {
+                        return Err(
+                            "a spell's own cost change if it targets other than a permanent".into(),
+                        )
+                    }
+                }
             }
             other => return Err(format!("a spell's own cost change if {}", short(other))),
         };

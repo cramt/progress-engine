@@ -2046,22 +2046,6 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black, Color::Red],
             None,
         ),
-        // Two ways of choosing modes the engine still refuses: "Each mode
-        // must target a different player." and escalate's cost per mode.
-        "Different Players Strike" => (
-            "Sorcery",
-            "{R}",
-            "Choose one or both. Each mode must target a different player.\n• Target player draws a card.\n• Target player gains 3 life.",
-            vec![Color::Red],
-            None,
-        ),
-        "Escalated Strike" => (
-            "Sorcery",
-            "{R}",
-            "Escalate {1} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• This spell deals 2 damage to any target.\n• Target player discards a card.",
-            vec![Color::Red],
-            None,
-        ),
         // Pinecone Strike's "Choose one or both —", its modes made cheap.
         "One or Both Strike" => (
             "Instant",
@@ -2082,6 +2066,30 @@ fn invented(name: &str) -> Option<CardText> {
             "Instant",
             "{R}",
             "Choose one or more —\n• This spell deals 2 damage to any target.\n• Target player discards a card.\n• You gain 4 life.",
+            vec![Color::Red],
+            None,
+        ),
+        // Two ways of choosing modes the engine still refuses: "Each mode
+        // must target a different player." and escalate's cost per mode.
+        "Different Players Strike" => (
+            "Sorcery",
+            "{R}",
+            "Choose one or both. Each mode must target a different player.\n• Target player draws a card.\n• Target player gains 3 life.",
+            vec![Color::Red],
+            None,
+        ),
+        "Escalated Strike" => (
+            "Sorcery",
+            "{R}",
+            "Escalate {1} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• This spell deals 2 damage to any target.\n• Target player discards a card.",
+            vec![Color::Red],
+            None,
+        ),
+        // Swampsnare Trap's "if it targets a creature with flying".
+        "Flyer Snare" => (
+            "Instant",
+            "{1}{R}",
+            "This spell costs {1} less to cast if it targets a creature with flying.\nDestroy target creature.",
             vec![Color::Red],
             None,
         ),
@@ -14771,6 +14779,45 @@ fn modes_bound_by_their_players_or_by_escalate_are_refused() {
         let refusal = game.refusal(c).expect("refused");
         assert!(refusal.node.contains(node), "{card}: {refusal:?}");
     }
+}
+
+/// CR 601.2c, 601.2f: "This spell costs {1} less to cast if it targets a
+/// creature with flying" is read from the targets chosen, which come
+/// before the total cost: {R} for their Flying Men, {1}{R} for my
+/// Memnite, which has no flying.
+#[test]
+fn a_spell_costs_less_only_if_it_targets_what_its_reduction_names() {
+    let mut game = deal_both(
+        &[("Mountain", 20), ("Memnite", 20), ("Flyer Snare", 20)],
+        &[("Island", 40), ("Flying Men", 20)],
+        &[("Mountain", 1), ("Memnite", 1), ("Flyer Snare", 1)],
+        &[("Island", 1), ("Flying Men", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Flying Men", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let men = creature(&game, "Flying Men").expect("theirs");
+    let memnite = creature(&game, "Memnite").expect("mine");
+    let snare = in_hand(&game, ME, "Flyer Snare").unwrap();
+    let Decision::Targets { .. } = step(&mut game, Answer::Act(Action::Cast(snare))) else {
+        panic!("{:?}", game.decision())
+    };
+    let owed = |t: ObjectId| match game.clone().step(Answer::Targets(vec![Target::Object(t)])) {
+        Ok(Decision::Pay { owed, .. }) => owed,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(owed(men).generic, 0, "a creature with flying");
+    assert_eq!(owed(memnite).generic, 1, "one without");
+    assert_eq!(
+        owed(men).shards,
+        owed(memnite).shards,
+        "the {{R}} either way"
+    );
 }
 
 /// CR 702.42a, 702.42b: Kaya's Guile with entwine offers every mode at

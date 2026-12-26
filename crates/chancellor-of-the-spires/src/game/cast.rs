@@ -1093,7 +1093,6 @@ impl Game {
         from_command: bool,
     ) {
         let slots = self.spell_targets(card);
-        let owed = self.total_cost(p, card, base);
         self.waiting = match slots.filter(|s| !s.is_empty()) {
             // CR 601.2c: targets are chosen before the cost is determined
             // and paid.
@@ -1101,12 +1100,12 @@ impl Game {
                 player: p,
                 card,
                 slots,
-                choosing: Choosing::Spell { owed, from_command },
+                choosing: Choosing::Spell { base, from_command },
             },
             None => Waiting::Paying {
                 player: p,
                 spell: card,
-                owed,
+                owed: self.total_cost(p, card, base),
                 paying: Paying::Spell {
                     from_command,
                     convoking: false,
@@ -1190,7 +1189,7 @@ impl Game {
             if change
                 .when
                 .as_ref()
-                .is_none_or(|w| self.own_cost_holds(w, p, &all))
+                .is_none_or(|w| self.own_cost_holds(w, p, card, &all))
             {
                 less += match &change.by {
                     lower::OwnCostBy::N(n) => *n,
@@ -1261,11 +1260,12 @@ impl Game {
     }
 
     /// Whether a spell's own cost change's condition holds for its caster
-    /// `p` as its total cost is determined (CR 601.2f).
+    /// `p` as its total cost is determined (CR 601.2f), the spell `card`.
     pub(super) fn own_cost_holds(
         &self,
         when: &lower::OwnCostIf,
         p: PlayerId,
+        card: CardId,
         all: &BTreeMap<ObjectId, Chars>,
     ) -> bool {
         match when {
@@ -1273,6 +1273,24 @@ impl Game {
                 .map(|q| PlayerId(q as u8))
                 .filter(|q| *q != p && !self.player(*q).left)
                 .any(|q| !all.values().any(|c| c.controller == q && f.matches_card(c))),
+            // CR 601.2c: the targets chosen, which come before the total
+            // cost; none yet is no reduction yet.
+            lower::OwnCostIf::Targets(f) => {
+                let chosen = self.stack.iter().rev().find_map(|o| match o {
+                    StackObject::Spell {
+                        card: c, targets, ..
+                    } if *c == card => Some(targets),
+                    _ => None,
+                });
+                let matching = self.legal_targets(
+                    &TargetSpec::Permanent(f.clone()),
+                    p,
+                    self.spell_chars(card).as_ref(),
+                    None,
+                    TargetX::Unannounced,
+                );
+                chosen.is_some_and(|ts| ts.iter().any(|t| matching.contains(t)))
+            }
         }
     }
 

@@ -4347,6 +4347,17 @@ per mode, is still refused by name. **That ran 14 more cards, 2,094 of
 the Eikons and Brilliance Unleashed among them. The milestone is
 unchanged; the full replay follows 6 more lines.
 
+Then a spell's cost read from its targets: Ride's End's "This spell costs
+{3} less to cast if it targets a tapped permanent." holds when a
+permanent its filter matches is among the targets chosen, which come
+before the total cost is determined (CR 601.2c, 601.2f), so the spell's
+cost is reckoned only once they are, and a floor (Trinisphere) still
+applies last. A condition on something other than one permanent target
+is refused. **That ran 13 more cards, 2,107 of 3,825 (55.1%), 1,803 of
+them whole (47.1%)**: Ride's End, Swampsnare Trap, Run Over and ten
+more. Dark Endurance ("blocking creature") and Uneasy Partings
+("nontoken" in a target's filter) still refuse there.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

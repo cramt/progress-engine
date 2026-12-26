@@ -1830,8 +1830,11 @@ enum TargetX {
 /// What targets are being chosen for (CR 601.2c, 603.3d).
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Choosing {
-    /// The spell on top of the stack, then its cost is paid.
-    Spell { owed: ManaCost, from_command: bool },
+    /// The spell on top of the stack, then its cost is paid: `base` is its
+    /// cost before cost changes, whose total is determined once its
+    /// targets are chosen (CR 601.2c, 601.2f), a reduction "if it targets"
+    /// one of them among them.
+    Spell { base: ManaCost, from_command: bool },
     /// The activated ability on top of the stack, from `object`, then its
     /// mana cost, if it has one, is paid (CR 602.2b).
     Ability {

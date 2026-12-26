@@ -331,7 +331,7 @@ impl Game {
                             self.pay_ability(player, spell, cards, owed);
                         }
                     }
-                    Choosing::Spell { owed, from_command } => {
+                    Choosing::Spell { base, from_command } => {
                         if let Some(StackObject::Spell { targets, .. }) = self.stack.back_mut() {
                             *targets = chosen.clone();
                         }
@@ -339,6 +339,11 @@ impl Game {
                             Some(StackObject::Spell { card, .. }) => *card,
                             _ => unreachable!("the spell is on top"),
                         };
+                        // CR 601.2f: its total cost, now its targets are
+                        // chosen. It is reckoned before the division (CR
+                        // 601.2d) only because no cost change here reads
+                        // one, so the order can't show.
+                        let owed = self.total_cost(player, spell, base);
                         // CR 601.2d: the division announced, then the
                         // cost determined and paid (CR 601.2f–h); one
                         // target takes it all, no choice.
