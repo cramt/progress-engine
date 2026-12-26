@@ -16435,4 +16435,20 @@ mod round_b137 {
         );
         assert!(!b.contains("[Color(White), Subtype(\"wizard\")]"), "{b}");
     }
+
+    #[test]
+    fn draw_another_card_is_an_additional_card() {
+        // Hymn of the Faller, Imoen ([another-card]).
+        let a = trees(
+            "Enchantment",
+            "At the beginning of your end step, draw a card. Draw another card if you control an artifact.",
+        );
+        assert!(
+            a.contains("then: [Draw { who: You, n: Additional(N(1)) }]"),
+            "{a}"
+        );
+        // Near miss: "another two cards" is not one more card.
+        let b = trees("Sorcery", "Draw a card. Draw another two cards.");
+        assert!(!b.contains("Additional(N(1))"), "{b}");
+    }
 }

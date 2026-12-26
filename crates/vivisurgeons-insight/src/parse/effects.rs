@@ -265,6 +265,14 @@ pub(super) fn cards(p: &mut P) -> Option<Amount> {
     }) {
         return Some(n);
     }
+    // "draw another card" (Hymn of the Faller) is "draw an additional
+    // card" ([another-card]).
+    if let Some(n) = p.attempt(|p| {
+        p.words("another card")?;
+        Some(Amount::Additional(Box::new(Amount::N(1))))
+    }) {
+        return Some(n);
+    }
     let n = alt!(p;
         |p| { p.words("up to")?; amount(p).map(|n| Amount::UpTo(Box::new(n))) },
         amount_a,

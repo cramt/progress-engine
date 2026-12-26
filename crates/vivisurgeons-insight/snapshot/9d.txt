@@ -561,7 +561,7 @@ cost: {1}{B}
 > Surveil 1, then you draw a card and lose 1 life. (To surveil 1, look at the top card of your library. You may put it into your graveyard.)
 > Void — If a nonland permanent left the battlefield this turn or a spell was warped this turn, draw another card.
 = Spell([Surveil(N(1)), Draw { who: You, n: N(1) }, LoseLife { who: You, n: N(1) }])
-= BROKE at "another" after: void — if a nonland permanent left the battlefield this turn or a spell was warped this turn , draw
+= Labelled { label: "void", ability: Spell([If { order: Leading, cond: Or([DidThisTurn(Leaves { what: Objects { quant: One, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } }, from: Battlefield }), DidThisTurn(CastUsing { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, keyword: "warp" })]), then: [Draw { who: You, n: Additional(N(1)) }] }]) }
 
 ## Ichor Explosion
 face: Ichor Explosion

@@ -952,7 +952,7 @@ cost: {4}{B}
 > Tevesh Szat, Doom of Fools can be your commander.
 > Partner
 = Loyalty { change: N(2), effect: [Create { who: You, n: N(2), token: Token { tapped: false, pt: Some(Pt { power: N(0), toughness: N(1), signed: false }), colors: [Black], types: ["thrull", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }
-= BROKE at "another" after: N(1) : you may sacrifice another creature or planeswalker . if you do , draw two cards , then draw
+= Loyalty { change: N(1), effect: [With { bind: [/* sacrificed */ Objects { quant: Another, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }], then: [May { who: You, then: [Sacrifice { who: You, what: Objects { quant: Introduced(0) /* sacrificed */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }, IfYouDo([Draw { who: You, n: N(2) }, If { order: Trailing, cond: Past(Is { what: Objects { quant: Bound(0) /* sacrificed */, filter: Filter { alts: [], kind: Some(Permanent), posts: [Marked(Sacrificed)], or: None } }, filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }), then: [Draw { who: You, n: Additional(N(1)) }] }])] }] }
 = Loyalty { change: N(-10), effect: [GainControl { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Commander), posts: [], or: None } }, dur: Permanent }, Move { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Commander), posts: [In(CommandZone)], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: Some(You), order: None }] }
 = Static([CanBeCommander])
 = Keywords([Keyword { name: "partner", param: None }])

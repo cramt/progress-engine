@@ -2980,3 +2980,9 @@ pub fn differently_named(o: &mut Out, spelled: Out, named: Out) {
 pub fn double_life_total(o: &mut Out, spelled: Out, double: Out) {
     alt(o, vec![spelled, double]);
 }
+
+/// Named rewrite [another-card]: "draw another card" (Hymn of the Faller,
+/// Imoen, Tevesh Szat) is "draw an additional card": one card more.
+pub fn another_card(o: &mut Out, additional: Out) {
+    alt(o, vec![additional, of("another card")]);
+}

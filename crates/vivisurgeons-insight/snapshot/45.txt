@@ -567,7 +567,7 @@ cost: {2}{U}
 > At the beginning of your end step, if you have the initiative, draw a card. Draw another card if you've completed a dungeon.
 > Choose a Background (You can have a Background as a second commander.)
 = Keywords([Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "another" after: at the beginning of your end step , if you have the initiative , draw a card . draw
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), HasInitiative(You)), effect: [Draw { who: You, n: N(1) }, If { order: Trailing, cond: CompletedDungeon(You), then: [Draw { who: You, n: Additional(N(1)) }] }], limits: [] }
 = Keywords([Keyword { name: "choose a background", param: None }])
 
 ## Inquisition

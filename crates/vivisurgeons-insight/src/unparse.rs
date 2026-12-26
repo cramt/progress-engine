@@ -8025,6 +8025,13 @@ fn cards(o: &mut Out, n: &Amount) {
             amount(o, a);
             o.noun("card", amount_num(a));
         }
+        Amount::Additional(a) if **a == Amount::N(1) => {
+            let additional = out(|o| {
+                amount_a(o, n);
+                o.noun("card", Num::Sg);
+            });
+            syn::another_card(o, additional);
+        }
         n => {
             amount_a(o, n);
             o.noun("card", amount_num(n));
