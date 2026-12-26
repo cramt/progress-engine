@@ -3284,12 +3284,15 @@ pub enum Effect {
         counters: Option<(Counter, u32)>,
     },
     /// Reanimate's "Put target creature card from a graveyard onto the
-    /// battlefield under your control": the card targeted in that slot,
-    /// if it is still there (CR 608.2b), entering under the controller of
-    /// the spell or ability (CR 110.2a).
+    /// battlefield under your control", Pull Through the Weft's "up to two
+    /// target land cards": the cards targeted in those slots, each
+    /// if it is still there (CR 608.2b), bound to `into` and put onto the
+    /// battlefield together under the controller of the spell or ability
+    /// (CR 110.2a).
     FromGraveyardToBattlefield {
-        slot: usize,
+        slots: Vec<usize>,
         tapped: bool,
+        into: Slot,
     },
     /// Replenish's "Return all enchantment cards from your graveyard to
     /// the battlefield": every card of those graveyards with the name, if
@@ -7834,6 +7837,51 @@ impl<'a> Scope<'a> {
                 )]);
             }
         }
+        // Pull Through the Weft's "return up to two target land cards from
+        // your graveyard to the battlefield tapped", Leonardo's
+        // Technique's "one or two target creature cards": one word
+        // "target", the slots past the least each up to one (CR 601.2c,
+        // 115.6), the cards put onto the battlefield together.
+        if let i::Effect::Move {
+            what,
+            from: None,
+            to: i::Zone::Battlefield,
+            tapped,
+            transformed: false,
+            under: None | Some(i::Player::You),
+            order: None,
+        } = e
+        {
+            let word = match &what.quant {
+                Quant::Target {
+                    n: i::Amount::N(k),
+                    up_to: true,
+                } if *k > 1 => Some((0, *k)),
+                Quant::Target {
+                    n: i::Amount::Between(least, most),
+                    up_to: false,
+                } if *most > 1 => Some((*least, *most)),
+                Quant::Target {
+                    n: i::Amount::N(k),
+                    up_to: false,
+                } if *k > 1 => Some((*k, *k)),
+                _ => None,
+            };
+            if let (Some((least, most)), Some(spec)) = (word, graveyard_card(what)) {
+                // Whether several distinct cards can be chosen is no one
+                // slot's legal list (CR 601.2c), which is all that whether
+                // it can be cast reads.
+                if least > 1 {
+                    return Err("at least two target cards in a graveyard".into());
+                }
+                let slots = self.slots_of_word(spec?, least, most);
+                return Ok(vec![Effect::FromGraveyardToBattlefield {
+                    slots,
+                    tapped: *tapped,
+                    into: self.new_slot(),
+                }]);
+            }
+        }
         Ok(vec![match e {
             i::Effect::Draw {
                 who: i::Player::Each,
@@ -8789,8 +8837,9 @@ impl<'a> Scope<'a> {
                 under: None | Some(i::Player::You),
                 order: None,
             } if self.graveyard_binder(what).is_some() => Effect::FromGraveyardToBattlefield {
-                slot: self.graveyard_binder(what).expect("a graveyard binder")?,
+                slots: vec![self.graveyard_binder(what).expect("a graveyard binder")?],
                 tapped: *tapped,
+                into: self.new_slot(),
             },
             // Zuko's Conviction's "Return target creature card from your
             // graveyard to your hand. If this spell was kicked, instead put
@@ -8860,17 +8909,26 @@ impl<'a> Scope<'a> {
                 transformed: false,
                 under: None | Some(i::Player::You),
                 order: None,
-            } if what.quant
-                == (Quant::Target {
+            } if matches!(
+                what.quant,
+                Quant::Target {
                     n: i::Amount::N(1),
-                    up_to: false,
-                })
-                && graveyard_card(what).is_some() =>
+                    ..
+                }
+            ) && graveyard_card(what).is_some() =>
             {
+                // "Up to one target" may be none (CR 115.6), which puts
+                // nothing onto the battlefield.
+                let up_to = matches!(what.quant, Quant::Target { up_to: true, .. });
                 let spec = graveyard_card(what).expect("a graveyard card")?;
                 Effect::FromGraveyardToBattlefield {
-                    slot: self.slot(spec),
+                    slots: vec![self.slot(if up_to {
+                        TargetSpec::UpToOne(Box::new(spec))
+                    } else {
+                        spec
+                    })],
                     tapped: *tapped,
+                    into: self.new_slot(),
                 }
             }
             // "Return a land card from your graveyard to your hand": one
@@ -13063,7 +13121,9 @@ fn graveyard_card(o: &Objects) -> Option<Result<TargetSpec, String>> {
     })())
 }
 
-/// What a target card in a graveyard is, its one post where it is.
+/// What a target card in a graveyard is: one post where it is, and
+/// Carnage's "with mana value 3 or less", the card's own mana value there
+/// (CR 202.3), an {X} in its cost counted as 0 (CR 202.3e).
 fn graveyard_card_filter(f: &i::Filter) -> Result<CardFilter, String> {
     if f.posts.len() != 1 {
         return Err("a target card in a graveyard with more than where it is".into());

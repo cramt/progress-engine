@@ -4257,6 +4257,23 @@ Hologram Stalker, Kishla Skimmer and 9 more. Dredger's Insight stops at
 its milled cards and Along the Crooked Way at amass. The replay is
 unchanged.
 
+Then target cards put onto the battlefield from a graveyard, up to one
+or several. Salvation Engine's "return up to one target artifact card
+from your graveyard to the battlefield" may choose none and return
+nothing (CR 115.6), and Pull Through the Weft's "return up to two target
+land cards from your graveyard to the battlefield tapped" is one word
+"target" of two slots, each up to one. The cards a word names leave the
+graveyard together, one event announced before the first enters (CR
+603.2c, 603.10a), and enter one at a time as Replenish's do. A card that
+counts its controller's graveyard as it enters (Diregraf Colossus) is
+refused beside a card leaving that graveyard, or one whose entering
+discards into it, or a copy that may become one that counts: putting
+them there one at a time, the game would count what the CR counts before
+any had moved. **That ran 2 more cards, 2,064 of 3,825 (54.0%), 1,761
+of them whole (46.0%)**: Salvation Engine and Pull Through the Weft.
+Leonardo's Technique and Behold the Sinister Six! now stop at what their
+targets are beyond where. The replay is unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

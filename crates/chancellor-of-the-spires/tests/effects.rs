@@ -1752,6 +1752,37 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Salvation Engine's return, and Pull Through the Weft's, of
+        // creature cards, for nothing.
+        "Free Raise Maybe" => (
+            "Sorcery",
+            "{0}",
+            "Return up to one target creature card from your graveyard to the battlefield.",
+            vec![],
+            None,
+        ),
+        // Mox Diamond's replacement on a creature, for nothing.
+        "Diamond Hound Test" => (
+            "Creature — Dog",
+            "{0}",
+            "If this creature would enter, you may discard a land card instead. If you do, put this creature onto the battlefield. If you don't, put it into its owner's graveyard.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Free Theft Two" => (
+            "Sorcery",
+            "{0}",
+            "Put up to two target creature cards from a graveyard onto the battlefield under your control.",
+            vec![],
+            None,
+        ),
+        "Free Raise Two" => (
+            "Sorcery",
+            "{0}",
+            "Return up to two target creature cards from your graveyard to the battlefield.",
+            vec![],
+            None,
+        ),
         // Heartstring Puller's trigger on a one-drop.
         "Cadet Caller" => (
             "Creature — Human",
@@ -42746,4 +42777,275 @@ fn a_token_leaving_a_graveyard_is_no_card_leaving_it() {
     assert!(creature(&game, "Cadet").is_none(), "destroyed");
     assert!(game.stack().is_empty(), "{:?}", game.stack());
     assert_eq!(game.player(ME).life(), 20);
+}
+
+/// Yard Watcher on the battlefield and four Grizzly Bears milled beside
+/// Free Mill, a sorcery, with these in hand.
+fn bears_milled_under_a_watcher(hand: &[(&'static str, usize)]) -> Game {
+    let mut mine = vec![("Yard Watcher", 1), ("Free Mill", 1)];
+    mine.extend_from_slice(hand);
+    let mut deck = mine.clone();
+    deck.push((
+        "Grizzly Bears",
+        40 - mine.iter().map(|(_, k)| k).sum::<usize>(),
+    ));
+    let mut game = deal_both(&deck, &[("Island", 40)], &mine, &[("Island", 1)]);
+    for c in ["Yard Watcher", "Free Mill"] {
+        cast(&mut game, c, None);
+        resolve(&mut game);
+    }
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Grizzly Bears"),
+        4
+    );
+    game
+}
+
+fn bears_in_graveyard(game: &Game) -> Vec<CardId> {
+    game.player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).unwrap().name == "Grizzly Bears")
+        .collect()
+}
+
+fn bears_on_battlefield(game: &Game) -> usize {
+    game.permanents()
+        .values()
+        .filter(|p| game.card(p.card).unwrap().name == "Grizzly Bears")
+        .count()
+}
+
+/// CR 115.6: Salvation Engine's "return up to one target artifact card
+/// from your graveyard to the battlefield", here of a creature card, with
+/// no target chosen returns nothing, and with one returns it.
+#[test]
+fn up_to_one_target_card_from_a_graveyard_may_enter_or_not() {
+    let mut game = bears_milled_under_a_watcher(&[("Free Raise Maybe", 1)]);
+    cast(&mut game, "Free Raise Maybe", Some(vec![Target::Nothing]));
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(bears_on_battlefield(&game), 0);
+    assert_eq!(bears_in_graveyard(&game).len(), 4);
+    assert_eq!(game.player(ME).life(), 20, "no card left the graveyard");
+    let mut game = bears_milled_under_a_watcher(&[("Free Raise Maybe", 1)]);
+    let bear = bears_in_graveyard(&game)[0];
+    cast(
+        &mut game,
+        "Free Raise Maybe",
+        Some(vec![Target::Card(bear)]),
+    );
+    resolve(&mut game);
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    assert_eq!(bears_on_battlefield(&game), 1);
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// CR 601.2c, 115.6, 603.2c: Free Raise Two's "Return up to two target
+/// creature cards from your graveyard to the battlefield" is one word
+/// "target", its slots offering the creature cards and not
+/// Free Mill, a sorcery card. Both Bears enter, and they left the
+/// graveyard together: Yard Watcher's "one or more cards leave" triggers
+/// once.
+#[test]
+fn several_target_cards_from_a_graveyard_enter_together() {
+    let mut game = bears_milled_under_a_watcher(&[("Free Raise Two", 1)]);
+    let mill = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).unwrap().name == "Free Mill")
+        .expect("Free Mill in the graveyard");
+    let raise = in_hand(&game, ME, "Free Raise Two").expect("in hand");
+    let Decision::Targets { slots, .. } = step(&mut game, Answer::Act(Action::Cast(raise))) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(slots.len(), 2);
+    let bears = bears_in_graveyard(&game);
+    for s in &slots {
+        assert!(bears.iter().all(|b| s.contains(&Target::Card(*b))), "{s:?}");
+        assert!(!s.contains(&Target::Card(mill)), "a sorcery card offered");
+    }
+    let mut d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Card(bears[0]), Target::Card(bears[1])]),
+    );
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    resolve(&mut game);
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    assert_eq!(bears_on_battlefield(&game), 2);
+    assert_eq!(bears_in_graveyard(&game).len(), 2);
+    assert_eq!(game.player(ME).life(), 21, "one event, one trigger");
+}
+
+/// Three Gravecrawlers, Zombies, discarded on my first turn and three
+/// Diregraf Colossi on their first, then my second turn's main phase with
+/// Free Theft Two in hand: mine and theirs.
+fn zombies_and_colossi() -> (Game, Vec<CardId>, Vec<CardId>) {
+    zombies_and_theirs(["Diregraf Colossus"; 3])
+}
+
+/// As `zombies_and_colossi`, they discarding these three instead.
+fn zombies_and_theirs(theirs: [&'static str; 3]) -> (Game, Vec<CardId>, Vec<CardId>) {
+    let mut their_deck: Vec<(&str, usize)> = vec![("Swamp", 20), ("Discard Three Test", 20)];
+    let mut their_hand: Vec<(&str, usize)> = vec![("Discard Three Test", 1)];
+    for n in theirs {
+        match their_hand.iter_mut().find(|(w, _)| *w == n) {
+            Some((_, k)) => *k += 1,
+            None => {
+                their_hand.push((n, 1));
+                their_deck.push((n, 10));
+            }
+        }
+    }
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Gravecrawler", 20),
+            ("Discard Three Test", 10),
+            ("Free Theft Two", 10),
+        ],
+        &their_deck,
+        &[
+            ("Gravecrawler", 3),
+            ("Discard Three Test", 1),
+            ("Free Theft Two", 1),
+        ],
+        &their_hand,
+    );
+    discard_three(&mut game, ["Gravecrawler", "Gravecrawler", "Gravecrawler"]);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Discard Three Test", None);
+    let Decision::Discard { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let mut colossi: Vec<CardId> = Vec::new();
+    for n in theirs {
+        let c = *hand
+            .iter()
+            .find(|c| !colossi.contains(c) && game.card(**c).is_some_and(|t| t.name == n))
+            .unwrap_or_else(|| panic!("{n} in their hand"));
+        colossi.push(c);
+    }
+    step(&mut game, Answer::Discard(colossi.clone()));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let crawlers: Vec<CardId> = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).unwrap().name == "Gravecrawler")
+        .collect();
+    assert_eq!(crawlers.len(), 3);
+    (game, crawlers, colossi)
+}
+
+/// CR 614.1c, 110.2a: Diregraf Colossus's "enters with a +1/+1 counter on
+/// it for each Zombie card in your graveyard" counts mine, under whose
+/// control it enters. Two of theirs put onto the battlefield together
+/// leave my graveyard as it was: three counters each.
+#[test]
+fn colossi_from_their_graveyard_count_mine_as_they_enter_together() {
+    let (mut game, _, colossi) = zombies_and_colossi();
+    cast(
+        &mut game,
+        "Free Theft Two",
+        Some(vec![Target::Card(colossi[0]), Target::Card(colossi[1])]),
+    );
+    resolve(&mut game);
+    while !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    let on: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).unwrap().name == "Diregraf Colossus")
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(on.len(), 2);
+    for o in on {
+        assert_eq!(game.counters_on(o, &Counter::PlusOne), 3);
+        assert_eq!(game.characteristics()[&o].controller, ME);
+    }
+}
+
+/// CR 614.1c: a Colossus of theirs put onto the battlefield with a Zombie
+/// of mine counts my graveyard as it was before the Zombie left it, which
+/// the game, putting them there one at a time, can't: refused.
+#[test]
+fn a_colossus_put_onto_the_battlefield_with_a_card_leaving_the_graveyard_it_counts_is_refused() {
+    let (mut game, crawlers, colossi) = zombies_and_colossi();
+    cast(
+        &mut game,
+        "Free Theft Two",
+        Some(vec![Target::Card(colossi[0]), Target::Card(crawlers[0])]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Diregraf Colossus");
+            assert_eq!(
+                refusal.node,
+                "FromGraveyardToBattlefield of a card counting a graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 707.5: their Clone, entering as a copy of a creature, may become one
+/// that counts my graveyard, which my Zombie put onto the battlefield with
+/// it leaves: refused.
+#[test]
+fn a_clone_put_onto_the_battlefield_with_a_card_leaving_my_graveyard_is_refused() {
+    let (mut game, crawlers, theirs) = zombies_and_theirs(["Clone", "Swamp", "Swamp"]);
+    cast(
+        &mut game,
+        "Free Theft Two",
+        Some(vec![Target::Card(theirs[0]), Target::Card(crawlers[0])]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Clone");
+            assert_eq!(
+                refusal.node,
+                "FromGraveyardToBattlefield of a card counting a graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A Diamond Hound Test of theirs entering with their Colossus has me
+/// discard a land card into my graveyard as it enters, which the Colossus
+/// would then count, though it counts it as it was: refused.
+#[test]
+fn a_colossus_put_onto_the_battlefield_with_a_card_that_discards_as_it_enters_is_refused() {
+    let (mut game, _, theirs) =
+        zombies_and_theirs(["Diregraf Colossus", "Diamond Hound Test", "Swamp"]);
+    cast(
+        &mut game,
+        "Free Theft Two",
+        Some(vec![Target::Card(theirs[0]), Target::Card(theirs[1])]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Diregraf Colossus");
+            assert_eq!(
+                refusal.node,
+                "FromGraveyardToBattlefield of a card counting a graveyard"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
 }

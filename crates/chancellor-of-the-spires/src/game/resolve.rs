@@ -645,45 +645,107 @@ impl Game {
                     };
                     return;
                 }
-                // CR 110.2a: under the control of the player putting it
-                // there. Followed again once it has entered, when it is no
-                // longer in the graveyard.
-                Effect::FromGraveyardToBattlefield { slot, tapped } => {
-                    if let Some(Target::Card(c)) = at.targets[slot] {
-                        // CR 101.2: a card still in its graveyard that a
-                        // lock says can't enter stays there, whatever else
-                        // its entering would ask; the rest of the
-                        // instructions are still followed.
-                        let in_graveyard = self.player(self.owner(c)).graveyard.contains(&c);
-                        if in_graveyard {
+                // CR 110.2a: under the control of the player putting them
+                // there. Bound as it starts, then one card at a time, as
+                // Replenish's are: they leave together, announced before
+                // the first enters (CR 603.2c, 603.10a).
+                Effect::FromGraveyardToBattlefield {
+                    slots,
+                    tapped,
+                    into,
+                } => {
+                    const NODE: &str = "FromGraveyardToBattlefield";
+                    if !at.found.contains_key(&into) {
+                        let mut cards = Vec::new();
+                        for s in slots {
+                            // An empty "up to" slot is no card (CR 115.6),
+                            // and a target that has left its graveyard is
+                            // illegal and isn't moved (CR 608.2b).
+                            let Some(Target::Card(c)) = at.targets[s] else {
+                                continue;
+                            };
+                            if !self.player(self.owner(c)).graveyard.contains(&c) {
+                                continue;
+                            }
+                            // CR 101.2: a card a lock says can't enter
+                            // stays there, whatever else its entering would
+                            // ask; the rest of the instructions are still
+                            // followed.
                             match self.cant_enter_from_graveyard(c) {
                                 Ok(false) => {}
-                                Ok(true) => {
-                                    self.entered();
-                                    continue;
-                                }
+                                Ok(true) => continue,
                                 Err(r) => {
                                     self.halted = Some(r);
                                     return;
                                 }
                             }
+                            if let Some(r) = self.refuse_from_graveyard(c, p, NODE) {
+                                self.halted = Some(r);
+                                return;
+                            }
+                            cards.push(c);
                         }
-                        if let Some(r) =
-                            self.refuse_from_graveyard(c, p, "FromGraveyardToBattlefield")
-                        {
-                            self.halted = Some(r);
-                            return;
+                        // CR 614.1c: a card counting its controller's
+                        // graveyard as it enters counts it as it was before
+                        // any of these left it, which the game, putting
+                        // them there one at a time, can't once another of
+                        // them leaves that graveyard, or a discard as one
+                        // enters fills it. Its own leaving is refused
+                        // above. A card entering as a copy may become one
+                        // that counts (CR 707.5).
+                        let counting = cards.iter().copied().find(|c| {
+                            self.runs_of(*c).enters.values().any(|e| {
+                                matches!(e, Enters::WithCountersPerCard { .. } | Enters::AsCopy(_))
+                            })
+                        });
+                        if let Some(c) = counting {
+                            if cards.iter().any(|x| {
+                                *x != c
+                                    && (self.owner(*x) == p
+                                        || self
+                                            .runs_of(*x)
+                                            .enters
+                                            .values()
+                                            .any(|e| matches!(e, Enters::DiscardOrGraveyard(_))))
+                            }) {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self
+                                        .card(c)
+                                        .expect("a target card is known")
+                                        .name
+                                        .clone(),
+                                    refusal: Unrunnable::new(
+                                        format!("{NODE} of a card counting a graveyard"),
+                                        "it enters with counters for each card in a graveyard, \
+                                         counted before the cards put there with it left, which \
+                                         the game counts only after some have",
+                                    ),
+                                });
+                                return;
+                            }
                         }
-                        let owner = self.owner(c);
-                        if self.players[owner.0 as usize].graveyard.contains(&c) {
-                            let left = self.players[owner.0 as usize].graveyard.take_card(c);
-                            self.left_graveyard(owner, left);
-                            self.entering.get_or_insert_with(Vec::new);
-                            self.enter(c, p, tapped, Then::Resume(Box::new(here)));
-                            return;
-                        }
+                        self.left_graveyard_together(&cards);
+                        at.found.insert(into, cards);
+                        self.entering.get_or_insert_with(Vec::new);
                     }
-                    self.entered();
+                    let Some(c) = at.found[&into].first().copied() else {
+                        self.entered();
+                        continue;
+                    };
+                    let mut again = here.clone();
+                    again.found = at.found.clone();
+                    again
+                        .found
+                        .get_mut(&into)
+                        .expect("bound above")
+                        .retain(|x| *x != c);
+                    let owner = self.owner(c);
+                    let _ = self.players[owner.0 as usize]
+                        .graveyard
+                        .take_card(c)
+                        .announced_before();
+                    self.enter(c, p, tapped, Then::Resume(Box::new(again)));
+                    return;
                 }
                 // Bound as it starts, then one card at a time, each
                 // entering under the control of the player following the
