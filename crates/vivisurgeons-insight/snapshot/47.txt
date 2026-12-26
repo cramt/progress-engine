@@ -814,7 +814,7 @@ face: Sold Out
 type: Instant
 cost: {3}{B}
 > Exile target creature. If it was dealt damage this turn, create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-= BROKE at "damage" after: exile target creature . if it was dealt
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Exile(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), If { order: Leading, cond: Is { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WasDealtDamageThisTurn { by: None, combat: false }], or: None } }, then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["clue"], keywords: [], abilities: [], named: Some("clue"), attacking: None } }] }]) }
 
 ## Stormcaller's Boon
 face: Stormcaller's Boon
@@ -1018,7 +1018,7 @@ cost: {1}{W}
 > At the beginning of each end step, if this creature was dealt damage this turn, put a +0/+1 counter on it.
 = Keywords([Keyword { name: "defender", param: None }])
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "damage" after: at the beginning of each end step , if this creature was dealt
+= Triggered { trigger: InterveningIf(At(EndStep(EachTurns)), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WasDealtDamageThisTurn { by: None, combat: false }], or: None } }), effect: [PutCounters { n: N(1), kind: "+0/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Way of the Wildspeaker
 face: Way of the Wildspeaker

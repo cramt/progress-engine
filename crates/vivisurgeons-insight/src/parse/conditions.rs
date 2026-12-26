@@ -1070,6 +1070,19 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     ]))
                 },
                 |p| { p.one_of(&["is", "are"])?; p.one_of(&["on", "in"])?; let zone = zone(p)?; Some(Condition::In { what: what.clone(), zone }) },
+                // "If it was dealt damage this turn, create a Clue token"
+                // (Sold Out), "if this creature was dealt damage this turn"
+                // (Wall of Resistance): the object post "that was dealt
+                // damage this turn" already reads, said of the subject
+                // ([was-dealt-damage-if]).
+                |p| {
+                    p.one_of(&["was", "were"])?;
+                    p.word("dealt")?;
+                    let combat = p.attempt(|p| p.word("combat")).is_some();
+                    p.words("damage this turn")?;
+                    let post = Post::WasDealtDamageThisTurn { by: None, combat };
+                    Some(Condition::Is { what: what.clone(), filter: Filter { posts: vec![post], ..Filter::default() } })
+                },
                 // "if this card is exiled" (Senu): in exile ([is-exiled]).
                 |p| {
                     p.one_of(&["is exiled", "are exiled"])?;

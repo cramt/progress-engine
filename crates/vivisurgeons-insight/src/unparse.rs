@@ -15401,6 +15401,27 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("type with");
             objects(o, x);
         }
+        // "if it was dealt damage this turn" (Sold Out) ([was-dealt-damage-if]).
+        Condition::Is { what, filter: f }
+            if f.alts.is_empty()
+                && f.kind.is_none()
+                && f.or.is_none()
+                && matches!(
+                    f.posts.as_slice(),
+                    [Post::WasDealtDamageThisTurn { by: None, .. }]
+                ) =>
+        {
+            let [Post::WasDealtDamageThisTurn { combat, .. }] = f.posts.as_slice() else {
+                unreachable!("matched a dealt-damage post")
+            };
+            pronoun_or(o, what, |o| o.w("it"), |o| objects(o, what));
+            o.verb("were", obj_num(what));
+            o.w("dealt");
+            if *combat {
+                o.w("combat");
+            }
+            o.w("damage this turn");
+        }
         Condition::Is { what, filter: f } => {
             pronoun_or(
                 o,

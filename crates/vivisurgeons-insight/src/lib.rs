@@ -16396,4 +16396,23 @@ mod round_b137 {
         );
         assert!(!b.contains("HasCounter"), "{b}");
     }
+
+    #[test]
+    fn if_it_was_dealt_damage_this_turn() {
+        // Sold Out, Wall of Resistance ([was-dealt-damage-if]).
+        let a = trees(
+            "Instant",
+            "Exile target creature. If it was dealt damage this turn, create a Clue token.",
+        );
+        assert!(
+            a.contains("cond: Is { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WasDealtDamageThisTurn { by: None, combat: false }]"),
+            "{a}"
+        );
+        // Near miss: damage by a named source is another post's.
+        let b = trees(
+            "Instant",
+            "Exile target creature. If it was dealt damage by a creature this turn, create a Clue token.",
+        );
+        assert!(!b.contains("WasDealtDamageThisTurn { by: None"), "{b}");
+    }
 }
