@@ -535,6 +535,9 @@ impl Walk for Condition {
             Condition::DidThisTurn(f0) => {
                 Walk::walk(&mut **f0, v);
             }
+            Condition::DidLastTurn(f0) => {
+                Walk::walk(&mut **f0, v);
+            }
             Condition::Total { what, cmp } => {
                 Walk::walk(what, v);
                 Walk::walk(cmp, v);

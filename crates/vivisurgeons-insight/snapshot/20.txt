@@ -292,7 +292,7 @@ face: Feast on the Fallen
 type: Enchantment
 cost: {2}{B}
 > At the beginning of each upkeep, if an opponent lost life last turn, put a +1/+1 counter on target creature you control.
-= BROKE at "last" after: at the beginning of each upkeep , if an opponent lost life
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), DidLastTurn(LosesLife(AnOpponent))), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], limits: [] }
 
 ## Fireshrieker
 face: Fireshrieker

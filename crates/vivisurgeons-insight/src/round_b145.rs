@@ -195,3 +195,38 @@ fn one_or_more_opponents_dealt_damage_is_one_event() {
     );
     round_trips(&ls);
 }
+
+#[test]
+fn did_last_turn_looks_at_the_whole_previous_turn() {
+    // Feast on the Fallen ([did-last-turn]).
+    let (a, ls) = trees(
+        "Enchantment",
+        "At the beginning of each upkeep, if an opponent lost life last turn, put a +1/+1 counter on target creature you control.",
+    );
+    assert!(a.contains("DidLastTurn(LosesLife(AnOpponent))"), "{a}");
+    round_trips(&ls);
+    // Command the Stage: damage dealt.
+    let (b, ls) = trees(
+        "Sorcery",
+        "At the beginning of each upkeep, if an opponent was dealt noncombat damage last turn, draw a card.",
+    );
+    assert!(
+        b.contains("DidLastTurn(PlayerDealtDamage { who: AnOpponent, damage: Noncombat })"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: "this turn" stays the current turn.
+    let (c, ls) = trees(
+        "Enchantment",
+        "At the beginning of your end step, if an opponent lost life this turn, draw a card.",
+    );
+    assert!(c.contains("DidThisTurn(LosesLife(AnOpponent))"), "{c}");
+    assert!(!c.contains("DidLastTurn"), "{c}");
+    round_trips(&ls);
+    // Near miss: another past event before "last turn" is refused.
+    let (_, ls) = trees(
+        "Enchantment",
+        "At the beginning of each upkeep, if an opponent searched their library last turn, draw a card.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

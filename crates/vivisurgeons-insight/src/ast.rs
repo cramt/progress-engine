@@ -6474,6 +6474,11 @@ pub enum Condition {
     YouAreStartingPlayer,
     /// "you created a token this turn".
     DidThisTurn(Box<Event>),
+    /// "if an opponent lost life last turn" (Feast on the Fallen), "if an
+    /// opponent was dealt noncombat damage last turn" (Command the Stage):
+    /// the event happened during the turn before this one, whoever's it
+    /// was ([did-last-turn]).
+    DidLastTurn(Box<Event>),
     /// "creatures you control have total power 10 or greater".
     Total {
         what: Objects,

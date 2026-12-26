@@ -16331,6 +16331,32 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 o.w("this turn");
             }
         },
+        // [did-last-turn]
+        Condition::DidLastTurn(e) => {
+            match &**e {
+                Event::GainsLife(who) => {
+                    player(o, who);
+                    o.w("gained life");
+                }
+                Event::LosesLife(who) => {
+                    player(o, who);
+                    o.w("lost life");
+                }
+                Event::PlayerDealtDamage { who, damage } => {
+                    player(o, who);
+                    o.w(if player_num(who) == Num::Pl {
+                        "were dealt"
+                    } else {
+                        "was dealt"
+                    });
+                    damage_kind(o, *damage);
+                }
+                // Never built ([did-last-turn]); said as the event's own
+                // turn so the round trip fails where it would be.
+                other => condition(o, &Condition::DidThisTurn(Box::new(other.clone()))),
+            }
+            o.w("last turn");
+        }
         Condition::Total { what, cmp } => {
             objects(o, what);
             o.w("have total");

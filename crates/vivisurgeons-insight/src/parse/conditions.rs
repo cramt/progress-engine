@@ -493,6 +493,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     Some(Event::Searches { who: who.clone(), zone: Zone::Library(w) })
                 },
             )?;
+            // "if an opponent lost life last turn" ([did-last-turn]): only
+            // the life and damage events, whose past the renderer says.
+            let life = matches!(e, Event::GainsLife(_) | Event::LosesLife(_) | Event::PlayerDealtDamage { .. });
+            if life && p.attempt(|p| p.words("last turn")).is_some() {
+                return Some(Condition::DidLastTurn(Box::new(e)));
+            }
             p.words("this turn")?;
             Some(Condition::DidThisTurn(Box::new(e)))
         },

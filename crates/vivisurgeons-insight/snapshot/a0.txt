@@ -368,7 +368,7 @@ face: First Response
 type: Enchantment
 cost: {3}{W}
 > At the beginning of each upkeep, if you lost life last turn, create a 1/1 white Soldier creature token.
-= BROKE at "last" after: at the beginning of each upkeep , if you lost life
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), DidLastTurn(LosesLife(You))), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [White], types: ["soldier", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Fishing Gear
 face: Fishing Gear
