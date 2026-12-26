@@ -17122,14 +17122,18 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 amount(o, value);
                 o.w(after);
             };
-            if let (Some(Post::On(on)), Some(Noun::Counter(Some(k)))) =
+            // "has three or more counters on it" (Warden of the Inner Sky):
+            // of every kind, no kind said.
+            if let (Some(Post::On(on)), Some(Noun::Counter(k))) =
                 (x.filter.posts.first(), &x.filter.kind)
             {
                 let has = out(|o| {
                     objects(o, on);
                     o.verb("have", obj_num(on));
                     bounded(o);
-                    counter_kind(o, k);
+                    if let Some(k) = k {
+                        counter_kind(o, k);
+                    }
                     o.w("counters on it");
                 });
                 let there_are = out(|o| {

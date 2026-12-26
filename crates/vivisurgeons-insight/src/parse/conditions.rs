@@ -1119,9 +1119,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                         |p| { p.words("fewer than")?; Some((number(p)?, Op::Lt)) },
                         |p| { p.word("exactly")?; Some((number(p)?, Op::Eq)) },
                     )?;
-                    let kind = counter_kind(p)?;
+                    // "has three or more counters on it" (Warden of the
+                    // Inner Sky): of every kind together, as the parity arm
+                    // below counts them ([fewer-counters-on]).
+                    let kind = p.attempt(counter_kind);
                     p.words("counters on it")?;
-                    let counters = Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Counter(Some(kind))), posts: vec![Post::On(Box::new(what.clone()))], ..Filter::default() } };
+                    let counters = Objects { quant: Quant::Plural, filter: Filter { kind: Some(Noun::Counter(kind)), posts: vec![Post::On(Box::new(what.clone()))], ..Filter::default() } };
                     Some(Condition::AmountIs { n: Amount::CountOf(Box::new(counters)), op, value: Amount::N(value) })
                 },
                 // "unless it has an even number of counters on it", "if it

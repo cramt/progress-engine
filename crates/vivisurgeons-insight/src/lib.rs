@@ -16819,4 +16819,33 @@ mod round_b138 {
             "{d}"
         );
     }
+
+    #[test]
+    fn n_or_more_counters_of_any_kind() {
+        // Warden of the Inner Sky, Gavel of the Righteous ([fewer-counters-on]).
+        let text = "As long as this creature has three or more counters on it, it has flying and vigilance.";
+        let ls = lines("Warden of the Inner Sky", "Creature — Human Soldier", text);
+        let a = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            a.contains("kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef"),
+            "{a}"
+        );
+        assert!(a.contains("op: Ge, value: N(3)"), "{a}");
+        assert!(
+            ls.iter().all(|l| matches!(l.round_trip(), Some(Ok(())))),
+            "{a}"
+        );
+        // Near miss: a kind is still read as the kind.
+        let b = trees(
+            "Warden",
+            "Creature",
+            "As long as this creature has three or more +1/+1 counters on it, it has flying.",
+        );
+        assert!(!b.contains("Counter(None)"), "{b}");
+    }
 }
