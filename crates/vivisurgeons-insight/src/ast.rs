@@ -6211,6 +6211,10 @@ pub enum Static {
     /// "This creature enters prepared.": a preparation card (CR 723) whose
     /// copy of its inset spell may be cast while it is prepared.
     EntersPrepared(Objects),
+    /// "Damage isn't removed from this creature during cleanup steps"
+    /// (Ancient Adamantoise): the cleanup step's removal of marked damage
+    /// (CR 514.2) skips it ([damage-not-removed]).
+    DamageNotRemoved(Objects),
     /// A "you may have" static followed by "When you do, …": a reflexive
     /// trigger on the choice (CR 603.12).
     Reflexive {

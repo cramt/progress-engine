@@ -18552,6 +18552,11 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("power and toughness are each equal to");
             measure(o, each_equal_to);
         }
+        Static::DamageNotRemoved(what) => {
+            o.w("damage isn't removed from");
+            objects(o, what);
+            o.w("during cleanup steps");
+        }
         Static::NoMaxHandSize(who) => {
             if *who == Player::Each {
                 o.w("players have");

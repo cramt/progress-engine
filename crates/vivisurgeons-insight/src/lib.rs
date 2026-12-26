@@ -4261,6 +4261,26 @@ mod round_nine_b {
     }
 
     #[test]
+    fn damage_isnt_removed_during_cleanup() {
+        let a = read(
+            "Creature — Turtle",
+            "Damage isn't removed from this creature during cleanup steps.",
+        );
+        assert!(
+            matches!(&a[0], Ability::Static(s) if matches!(&s[..], [Static::DamageNotRemoved(_)])),
+            "{a:?}"
+        );
+        // Near miss: with no step said, nothing says when it isn't removed.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Creature — Turtle",
+            text: "Damage isn't removed from this creature.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        assert!(l[0].parsed.is_err(), "{:?}", l[0].parsed.as_ref().ok());
+    }
+
+    #[test]
     fn it_isnt_your_main_phase_is_not_in_that_phase() {
         let a = read(
             "Instant",

@@ -3622,6 +3622,9 @@ impl Walk for Static {
             Static::EntersPrepared(f0) => {
                 Walk::walk(f0, v);
             }
+            Static::DamageNotRemoved(f0) => {
+                Walk::walk(f0, v);
+            }
             Static::Reflexive { inner, then } => {
                 Walk::walk(&mut **inner, v);
                 for x0 in (then).iter_mut() {

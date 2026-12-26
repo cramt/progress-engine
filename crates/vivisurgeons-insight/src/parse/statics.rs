@@ -84,6 +84,17 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     }) {
         return Some(s);
     }
+    // "Damage isn't removed from this creature during cleanup steps."
+    // (Ancient Adamantoise) ([damage-not-removed]).
+    if let Some(s) = p.attempt(|p| {
+        p.words("damage isn't removed from")?;
+        let what = objects(p)?;
+        p.words("during cleanup steps")?;
+        p.end_sentence()?;
+        Some(vec![Static::DamageNotRemoved(what)])
+    }) {
+        return Some(s);
+    }
     // "Damage can't be prevented." ([damage-cant-be-prevented]).
     if let Some(s) = p.attempt(|p| {
         let combat = p.attempt(|p| p.word("combat")).is_some();
