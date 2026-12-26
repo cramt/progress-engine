@@ -62,3 +62,31 @@ fn your_own_create_instead_is_the_replaced_tokens_as_another() {
     assert!(d.contains("instead: [Create { who: You, n: N(1)"), "{d}");
     assert!(!d.contains("CreateThoseAs"), "{d}");
 }
+
+#[test]
+fn remove_those_counters_removes_the_kind_the_condition_counted() {
+    // Prize Pig, Heirloom Mirror, Strixhaven Stadium ([remove-those-counters]).
+    let (a, ls) = trees(
+        "Creature — Boar",
+        "Whenever you gain life, put that many ribbon counters on this creature. Then if there are three or more ribbon counters on this creature, remove those counters and untap it.",
+    );
+    assert!(
+        a.contains("then: [RemoveAllCountersOf { kind: \"ribbon\", from: Objects { quant: SelfRef"),
+        "{a}"
+    );
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Artifact",
+        "Whenever a creature you control deals combat damage to an opponent, put a point counter on this artifact. Then if it has ten or more point counters on it, remove them all and that player loses the game.",
+    );
+    assert!(b.contains("RemoveAllCountersOf { kind: \"point\""), "{b}");
+    round_trips(&ls);
+    // Near miss: "those counters" after another clause of the branch is not
+    // the condition's; the guard refuses it, so the line stays unread
+    // (widening the guard to any distance reads it).
+    let (_, ls) = trees(
+        "Creature — Boar",
+        "Whenever you gain life, put that many ribbon counters on this creature. Then if there are three or more ribbon counters on this creature, draw a card and remove those counters.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

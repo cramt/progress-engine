@@ -724,7 +724,7 @@ type: Creature — Boar
 cost: {1}{G}
 > Whenever you gain life, put that many ribbon counters on this creature. Then if there are three or more ribbon counters on this creature, remove those counters and untap it.
 > {T}: Add one mana of any color.
-= BROKE at "untap" after: whenever you gain life , put that many ribbon counters on this creature . then if there are three or more ribbon counters on this creature , remove those counters and
+= Triggered { trigger: When(GainsLife(You)), effect: [PutCounters { n: ThatMany, kind: "ribbon", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("ribbon"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(3) }, then: [RemoveAllCountersOf { kind: "ribbon", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 = Activated { cost: [Tap], effect: [AddMana(Of { n: N(1), pick: AnyColor, within: None })], limits: [] }
 
 ## Rakdos, the Muscle

@@ -1462,6 +1462,25 @@ pub fn its_counters(o: &mut Out) {
     any_of(o, &["its", "their", "his", "her", "those"]);
 }
 
+/// Named rewrite [remove-those-counters]: "Then if there are three or more
+/// ribbon counters on this creature, remove those counters" (Prize Pig) is
+/// "… remove all ribbon counters from this creature": "those" points back
+/// to the counters the condition counted, which are all of that kind on
+/// it. "remove them" (Heirloom Mirror) and "remove them all" (Strixhaven
+/// Stadium) after "if it has N or more <kind> counters on it" say the
+/// same. The parser reads these only right after that condition.
+pub fn remove_those_counters(o: &mut Out, spelled: Out) {
+    alt(
+        o,
+        vec![
+            spelled,
+            of("remove those counters"),
+            of("remove them all"),
+            of("remove them"),
+        ],
+    );
+}
+
 /// The same of this card: "this card's counters", or "those counters"
 /// after "if it had counters on it" (Scolding Administrator, Iron
 /// Apprentice), where "it" is this card ([put-those-counters]).

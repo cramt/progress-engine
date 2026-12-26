@@ -1,0 +1,7 @@
+# [remove-those-counters]
+
+**Text:** "Then if there are three or more ribbon counters on this creature, remove those counters and untap it." (Prize Pig; Treasure Map, Cursed Recording, Primal Amulet, Hostile Hostel, Edgar, Charmed Groom, Beckett Mariner, Brass's Tunnel-Grinder), "Then if it has three or more ritual counters on it, remove them and transform it." (Heirloom Mirror, Smoldering Egg), "… remove them all and that player loses the game." (Strixhaven Stadium)
+
+**Tree:** `If { cond: AmountIs { n: CountOf(<kind> counters, posts: [On(O)]), op: Ge, .. }, then: [RemoveAllCountersOf { kind, from: O }, ..] }`
+
+**Status:** settled (b143): "those counters" and "them" point back to the counters the condition just counted, which are every counter of that kind on that object, so the removal is "remove all <kind> counters from O" (the tree `RemoveAllCountersOf` already holds for Oblivion Stone's spelled-out "remove all fate counters"). The parser takes the kind and object from the condition by reading it again from its "if" (`effects::counted_counters`, a function of the position alone), and only when the removal follows that condition's comma with at most "you may" between: "draw a card and remove those counters" stays unread (near miss in `round_b143`). Named rewrite `syn::remove_those_counters`: the spelled-out form, or "remove those counters", "remove them all", "remove them". +11 abilities, 0 trees moved.

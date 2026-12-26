@@ -1018,7 +1018,7 @@ face: Treasure Map
 type: Artifact
 cost: {2}
 > {1}, {T}: Scry 1. Put a landmark counter on this artifact. Then if there are three or more landmark counters on it, remove those counters, transform this artifact, and create three Treasure tokens. (They're artifacts with "{T}, Sacrifice this token: Add one mana of any color.")
-= BROKE at "this" after: {1} , {T} : scry 1 . put a landmark counter on this artifact . then if there are three or more landmark counters on it , remove those counters , transform
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Scry(N(1)), PutCounters { n: N(1), kind: "landmark", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("landmark"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(3) }, then: [RemoveAllCountersOf { kind: "landmark", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Create { who: You, n: N(3), token: Token { tapped: false, pt: None, colors: [], types: ["treasure"], keywords: [], abilities: [], named: Some("treasure"), attacking: None } }] }], limits: [] }
 
 ## Treasure Map // Treasure Cove
 face: Treasure Cove

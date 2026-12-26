@@ -205,6 +205,48 @@ pub(super) fn still(p: &mut P) -> Option<Keeps> {
 /// Toluz) names where the referred card is, as "exile that card from your
 /// graveyard" does, so a bare "it"/"them" takes the graveyard as an `In`
 /// post ([exile-it-from]).
+/// The counters a "those counters" here points back to: the kind and the
+/// object of the "if there are N or more <kind> counters on <object>,"
+/// condition that opens this clause's sentence ([remove-those-counters]).
+/// It reads that condition again from where it began, so the answer is a
+/// function of the position alone, as the memos need.
+fn counted_counters(p: &mut P, said: usize) -> Option<(CounterKind, Objects)> {
+    let here = p.i;
+    let word = |j: usize, w: &str| matches!(p.t.get(j), Some(Tok::Word(x)) if x == w);
+    let sentence = (0..here)
+        .rev()
+        .find(|&j| matches!(p.t[j], Tok::Period))
+        .map_or(0, |j| j + 1);
+    let at = (sentence..here).rev().find(|&j| word(j, "if"))?;
+    p.i = at + 1;
+    let got = p.attempt(|p| {
+        let c = condition(p)?;
+        p.tok(&Tok::Comma)?;
+        Some((c, p.i))
+    });
+    p.i = here;
+    let (c, end) = got?;
+    // The condition must be the one right before this clause ("…, you
+    // may remove those counters"): at most "you may" between them.
+    if here.saturating_sub(said) > end + 2 {
+        return None;
+    }
+    let Condition::AmountIs {
+        n: Amount::CountOf(counted),
+        ..
+    } = c
+    else {
+        return None;
+    };
+    let Some(Noun::Counter(Some(kind))) = counted.filter.kind.clone() else {
+        return None;
+    };
+    match &counted.filter.posts[..] {
+        [Post::On(on)] => Some((kind, (**on).clone())),
+        _ => None,
+    }
+}
+
 fn exiled_pronoun(p: &mut P) -> Option<Objects> {
     let mut what = objects(p)?;
     if what == antecedent() {
@@ -3220,6 +3262,21 @@ fn effect_more(p: &mut P) -> Option<Effect> {
             Some(Effect::PutCountersEach { counters, on })
         },
         |p| { p.words("remove all counters from")?; objects(p).map(Effect::RemoveAllCounters) },
+        // "Then if there are three or more ribbon counters on this creature,
+        // remove those counters" (Prize Pig): every counter of the kind the
+        // condition counted, on what it counted them on
+        // ([remove-those-counters]).
+        // "Then if it has three or more ritual counters on it, remove them"
+        // (Heirloom Mirror), "… remove them all" (Strixhaven Stadium).
+        |p| {
+            let said = alt!(p;
+                |p| p.words("remove those counters").map(|_| 3),
+                |p| p.words("remove them all").map(|_| 3),
+                |p| p.words("remove them").map(|_| 2),
+            )?;
+            let (kind, from) = counted_counters(p, said)?;
+            Some(Effect::RemoveAllCountersOf { kind, from })
+        },
         // "then remove all fate counters from all permanents" (Oblivion Stone).
         |p| {
             p.words("remove all")?;

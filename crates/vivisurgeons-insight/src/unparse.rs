@@ -12648,10 +12648,13 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, x);
         }
         Effect::RemoveAllCountersOf { kind, from } => {
-            o.w("remove all");
-            counter_kind(o, kind);
-            o.w("counters from");
-            objects(o, from);
+            let spelled = out(|o| {
+                o.w("remove all");
+                counter_kind(o, kind);
+                o.w("counters from");
+                objects(o, from);
+            });
+            syn::remove_those_counters(o, spelled);
         }
         Effect::LosesAllCounters(who) => {
             player(o, who);

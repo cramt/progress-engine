@@ -425,7 +425,7 @@ face: Heirloom Mirror
 type: Artifact
 cost: {1}{B}
 > {1}, {T}, Pay 1 life, Discard a card: Draw a card, mill a card, then put a ritual counter on this artifact. Then if it has three or more ritual counters on it, remove them and transform it. Activate only as a sorcery.
-= BROKE at "and" after: {1} , {T} , pay 1 life , discard a card : draw a card , mill a card , then put a ritual counter on this artifact . then if it has three or more ritual counters on it , remove them
+= Activated { cost: [Mana(Mana(["1"])), Tap, PayLife(N(1)), Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }, Mill { who: You, n: N(1) }, PutCounters { n: N(1), kind: "ritual", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Counter(Some("ritual"))), posts: [On(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } }), op: Ge, value: N(3) }, then: [RemoveAllCountersOf { kind: "ritual", from: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [SorcerySpeed] }
 
 ## Heirloom Mirror // Inherited Fiend
 face: Inherited Fiend
