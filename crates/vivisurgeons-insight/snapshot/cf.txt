@@ -751,7 +751,7 @@ face: Read the Runes
 type: Instant
 cost: {X}{U}
 > Draw X cards. For each card drawn this way, discard a card unless you sacrifice a permanent.
-= BROKE at "way" after: draw x cards . for each card drawn this
+= Spell([Draw { who: You, n: X }, ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Drawn)], or: None } }, then: [Unless { effect: Discard { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, who: You, cost: [Sacrifice(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } })] }] }])
 
 ## Recoup
 face: Recoup

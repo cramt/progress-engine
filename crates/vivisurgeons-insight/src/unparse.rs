@@ -3968,6 +3968,7 @@ fn marked_word(m: Marked) -> &'static str {
         Marked::Removed => "removed",
         Marked::PutOntoBattlefield => "put onto the battlefield",
         Marked::Manifested => "manifested",
+        Marked::Drawn => "drawn",
         Marked::Cast => "cast",
         Marked::Played => "played",
         Marked::Cycled => "cycled",

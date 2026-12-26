@@ -1155,6 +1155,7 @@ fn verb_matches(how: Marked, verb: &str) -> bool {
         Marked::Removed => has("RemoveCounters"),
         Marked::PutOntoBattlefield => has("Move>Battlefield") || has("PutOnto"),
         Marked::Manifested => has("manifest") || has("cloak"),
+        Marked::Drawn => has("Draw"),
         // A land is played through the same `Cast { verb: Play }`.
         Marked::Cast | Marked::Played => has("Cast"),
         // The card a trigger's or a static replacement's event cycled

@@ -1,0 +1,7 @@
+# [drawn-this-way]
+
+**Text:** "Draw cards equal to the greatest power among creatures you control. You lose life equal to the number of cards drawn this way." (Rise of the Deathbringer), "For each card drawn this way, discard a card unless you sacrifice a permanent." (Read the Runes), "then discard a card for each card drawn this way" (Ancient Excavation), "put an ingredient counter on it for each card drawn this way" (Communal Brewing), "You draw a card for each card drawn this way" (Struggle for Project Purity)
+
+**Tree:** `Objects { quant: Plural, filter: { kind: Some(Card), posts: [Marked(Drawn)] } }`, as "cards discarded this way" is `Marked(Discarded)` and "cards milled this way" `Marked(Milled)`; the resolver matches the mark to the effect's `Draw`.
+
+**Status:** settled (b141): the cards the draw before drew, by whichever player drew them (Communal Brewing's opponents, Struggle for Project Purity's each opponent). A mark of the effect before only with "this way" after the noun, as every `marked_this_way` mark: "For each card drawn, discard a card." stays unread (near miss in `round_b141::cards_drawn_this_way_are_the_cards_the_draw_before_drew`, which fails when "this way" is optional). "drawn" before a noun is not read as a mark. +5 abilities. Unread beside it: Explosion of Riches's trigger "Whenever a card is drawn this way" (a delayed trigger on the draw's cards), Messenger Jays (votes).

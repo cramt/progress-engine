@@ -43,7 +43,7 @@ type: Instant
 cost: {2}{U}{B}
 > Draw cards equal to the number of cards in your hand, then discard a card for each card drawn this way.
 > Basic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)
-= BROKE at "way" after: draw cards equal to the number of cards in your hand , then discard a card for each card drawn this
+= Spell([Draw { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }, Discard { who: You, what: Objects { quant: N(CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Drawn)], or: None } })), filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }])
 = Keywords([Keyword { name: "basic landcycling", param: Some(Cost([Mana(Mana(["2"]))])) }])
 
 ## Angelic Intervention

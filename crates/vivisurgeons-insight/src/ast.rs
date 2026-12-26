@@ -1995,6 +1995,9 @@ pub enum Marked {
     Played,
     /// "the cycled card": the card whose cycling ability the event is.
     Cycled,
+    /// "the number of cards drawn this way" (Rise of the Deathbringer): drawn
+    /// by the effect before ([drawn-this-way]). Only with "this way".
+    Drawn,
 }
 
 #[derive(Clone, Debug, PartialEq)]

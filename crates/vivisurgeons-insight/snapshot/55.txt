@@ -805,7 +805,7 @@ cost: {3}{U}
 > As this enchantment enters, choose Brotherhood or Enclave.
 > • Brotherhood — At the beginning of your upkeep, each opponent draws a card. You draw a card for each card drawn this way.
 > • Enclave — Whenever a player attacks you with one or more creatures, that player gets twice that many rad counters.
-= BROKE at "at" after: as this enchantment enters , choose brotherhood or enclave . • brotherhood —
+= Anchored { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, options: [AnchoredAbility { word: "brotherhood", ability: Triggered { trigger: At(Upkeep(Yours)), effect: [Draw { who: EachOpponent, n: N(1) }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Drawn)], or: None } }, then: [Draw { who: You, n: N(1) }] }], limits: [] } }, AnchoredAbility { word: "enclave", ability: Triggered { trigger: When(AttacksWith { who: APlayer, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: Some(Player(You)) }), effect: [GetCounters { who: That, n: Twice(ThatMany), kind: "rad" }], limits: [] } }] }
 
 ## Student of Ojutai
 face: Student of Ojutai

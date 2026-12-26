@@ -767,7 +767,7 @@ cost: {4}{B}
 > Choose one —
 > • Draw cards equal to the greatest power among creatures you control. You lose life equal to the number of cards drawn this way.
 > • All creatures get -3/-3 until end of turn.
-= BROKE at "way" after: choose one — • draw cards equal to the greatest power among creatures you control . you lose life equal to the number of cards drawn this
+= Spell([Modal { choose: One, modes: [[Draw { who: You, n: Greatest { stat: Power, among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } } }, LoseLife { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Marked(Drawn)], or: None } }) }], [Modify { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-3), toughness: N(-3), signed: true }), gains: [], dur: UntilEndOfTurn }]] }])
 
 ## Rune of Protection: Blue
 face: Rune of Protection: Blue

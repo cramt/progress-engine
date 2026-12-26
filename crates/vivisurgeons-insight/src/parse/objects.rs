@@ -2690,6 +2690,7 @@ fn marked_this_way(p: &mut P) -> Option<Marked> {
         |p| p.word("tapped").map(|_| Marked::Tapped),
         |p| p.word("removed").map(|_| Marked::Removed),
         |p| p.word("manifested").map(|_| Marked::Manifested),
+        |p| p.word("drawn").map(|_| Marked::Drawn),
     )
 }
 

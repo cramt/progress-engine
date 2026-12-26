@@ -17324,4 +17324,22 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn cards_drawn_this_way_are_the_cards_the_draw_before_drew() {
+        // Rise of the Deathbringer, Read the Runes, Ancient Excavation
+        // ([drawn-this-way]).
+        let (a, ls) = trees(
+            "Sorcery",
+            "Draw two cards. You lose life equal to the number of cards drawn this way.",
+        );
+        assert!(a.contains("posts: [Marked(Drawn)]"), "{a}");
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: "drawn" with no "this way" is no mark of the draw before.
+        let (b, _) = trees(
+            "Sorcery",
+            "Draw two cards. For each card drawn, discard a card.",
+        );
+        assert!(!b.contains("Marked(Drawn)"), "{b}");
+    }
 }
