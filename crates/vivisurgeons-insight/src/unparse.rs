@@ -16839,6 +16839,18 @@ fn not_condition(o: &mut Out, c: &Condition) {
             });
             syn::its_not(o, isnt, its_not);
         }
+        // "if it isn't your main phase" (Dose of Dawnglow) ([not-in-step]).
+        Condition::InStep(s) => {
+            let isnt = out(|o| {
+                o.w("it isn't");
+                step(o, s);
+            });
+            let its_not = out(|o| {
+                o.w("it's not");
+                step(o, s);
+            });
+            syn::its_not(o, isnt, its_not);
+        }
         // "none of those creatures attacked you" (Firemane Commando).
         Condition::Is { what, filter }
             if what.quant == Quant::AtLeast(Amount::N(1))

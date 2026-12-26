@@ -154,6 +154,13 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             Some(Condition::YourNthTurn(v))
         },
         |p| { p.word("it's")?; step(p).map(Condition::InStep) },
+        // "Then if it isn't your main phase, blight 2" (Dose of Dawnglow):
+        // not during that step or phase ([not-in-step]).
+        |p| {
+            p.one_of(&["it isn't", "it's not"])?;
+            let s = step(p)?;
+            Some(Condition::Not(Box::new(Condition::InStep(s))))
+        },
         // "it's the second creature spell you cast this turn".
         |p| {
             p.words("it's the")?;

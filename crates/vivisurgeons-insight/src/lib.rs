@@ -4261,6 +4261,26 @@ mod round_nine_b {
     }
 
     #[test]
+    fn it_isnt_your_main_phase_is_not_in_that_phase() {
+        let a = read(
+            "Instant",
+            "Draw a card. Then if it isn't your main phase, draw a card.\nDraw a card. If it's not your upkeep, draw a card.",
+        );
+        let s = format!("{a:?}");
+        assert!(s.contains("Not(InStep(Main(Yours)))"), "{s}");
+        assert!(s.contains("Not(InStep(Upkeep(Yours)))"), "{s}");
+        // Near miss: "it isn't your turn" is a turn, not a step.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Instant",
+            text: "Draw a card. If it isn't your turn, draw a card.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        let s = format!("{:?}", l[0].parsed.as_ref().ok());
+        assert!(!s.contains("InStep"), "{s}");
+    }
+
+    #[test]
     fn end_of_combat_on_your_turn_is_your_end_of_combat_step() {
         let a = read(
             "Enchantment",
