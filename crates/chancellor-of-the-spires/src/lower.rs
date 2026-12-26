@@ -4082,6 +4082,9 @@ pub enum Effect {
         /// Where `from`'s cards are: a library, or a graveyard they
         /// were milled into.
         found_in: FoundIn,
+        /// One must be chosen if any matches ("put a land card from
+        /// among them", no "may").
+        must: bool,
         up_to: u32,
         filter: CardFilter,
         total_mana_value: Option<u32>,
@@ -7026,6 +7029,9 @@ struct Scope<'a> {
     /// milled: in a graveyard, which only an instruction that knows it
     /// reads.
     in_graveyard: BTreeSet<Slot>,
+    /// The binder of a card `with` lowers next is chosen, not offered:
+    /// "put a land card from among them into your hand", no "may".
+    choose_one: bool,
     /// What a search looks for, by the slot of the card it finds, and
     /// where an instruction after puts that card.
     described: BTreeMap<Slot, (Objects, Goes)>,
@@ -7115,6 +7121,7 @@ impl<'a> Scope<'a> {
             sizes: BTreeMap::new(),
             in_hand: BTreeSet::new(),
             in_graveyard: BTreeSet::new(),
+            choose_one: false,
             described: BTreeMap::new(),
             searched: BTreeSet::new(),
             revealing: BTreeSet::new(),
@@ -10020,6 +10027,40 @@ impl<'a> Scope<'a> {
                     }],
                 );
             }
+            // Most Decrepit Old Bird's "put an instant or sorcery card
+            // from among them into your hand", Thranduil's "put up to two
+            // land cards from among them into your hand": the cards
+            // chosen bound as a binder of its own would bind them, one
+            // chosen if any matches, up to two none too.
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Hand(i::Player::You),
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if matches!(what.quant, Quant::One | Quant::UpTo(i::Amount::N(_)))
+                && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)]) =>
+            {
+                let chosen = i::Effect::Move {
+                    what: Objects {
+                        quant: Quant::Bound(0),
+                        filter: i::Filter::default(),
+                    },
+                    from: None,
+                    to: i::Zone::Hand(i::Player::You),
+                    tapped: false,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                };
+                self.choose_one = what.quant == Quant::One;
+                let lowered = self.with(std::slice::from_ref(what), &[chosen]);
+                // Unread if `with` refused before reaching it.
+                self.choose_one = false;
+                return lowered;
+            }
             // "Until end of turn, this land becomes a 3/3 black Beholder
             // creature with menace and \"Whenever this creature attacks,
             // exile target card from defending player's graveyard.\"":
@@ -12009,13 +12050,14 @@ impl<'a> Scope<'a> {
             // declined, or none matching (CR 609.3).
             [o] if (matches!(o.quant, Quant::UpTo(i::Amount::N(_)))
                 || o.quant == Quant::One
-                    && matches!(
-                        then.first(),
-                        Some(i::Effect::May {
-                            who: i::Player::You,
-                            ..
-                        })
-                    ))
+                    && (self.choose_one
+                        || matches!(
+                            then.first(),
+                            Some(i::Effect::May {
+                                who: i::Player::You,
+                                ..
+                            })
+                        )))
                 && matches!(o.filter.kind, Some(i::Noun::Card | i::Noun::PermanentCard))
                 && o.filter
                     .posts
@@ -12027,6 +12069,9 @@ impl<'a> Scope<'a> {
                     Quant::One => 1,
                     _ => unreachable!("matched"),
                 };
+                // "Put a land card from among them into your hand", with
+                // no "may": one, if one matches (CR 609.3).
+                let must = o.quant == Quant::One && std::mem::take(&mut self.choose_one);
                 let mut from = None;
                 let mut total_mana_value = None;
                 for p in &o.filter.posts {
@@ -12071,6 +12116,7 @@ impl<'a> Scope<'a> {
                 out.push(Effect::ChooseMatching {
                     from,
                     found_in,
+                    must,
                     up_to,
                     filter,
                     total_mana_value,

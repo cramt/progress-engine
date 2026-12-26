@@ -187,6 +187,10 @@ fn invented(name: &str) -> Option<CardText> {
         "Test Milled Restack" => ("Sorcery", "{0}", "Mill two cards, then put them on top of your library in any order.", vec![Color::Green], None),
         "Test Opponents Milled" => ("Sorcery", "{0}", "Each opponent mills three cards. You may put a land card from among them into your hand.", vec![Color::Black], None),
         // A milled card acted on as one found in a library.
+        // Speak Secrets and Silvan Rally, the adventures of Most
+        // Decrepit Old Bird and Thranduil, as sorceries for nothing.
+        "Test Speak Secrets" => ("Sorcery", "{0}", "Mill four cards, then put an instant or sorcery card from among them into your hand.", vec![Color::Blue], None),
+        "Test Silvan Rally" => ("Sorcery", "{0}", "Mill four cards, then put up to two land cards from among them into your hand.", vec![Color::Green], None),
         "Test Their Milled" => ("Sorcery", "{0}", "Target player mills three cards. You may put a land card from among them into your hand.", vec![Color::Black], None),
         "Test Milled Exile" => ("Sorcery", "{0}", "Mill a card, then exile that card.", vec![Color::Black], None),
         "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
@@ -44884,4 +44888,139 @@ fn cards_another_player_milled_that_a_later_instruction_reads_are_refused() {
         r.node, "cards milled by Player::Target that a later instruction reads",
         "{r:?}"
     );
+}
+
+/// `spell` cast on my first turn from a library of `library` and the one
+/// `spell`, in my hand, resolved to its choice among the four milled.
+fn milled_choice(spell: &str, library: &[(&str, usize)]) -> (Game, Vec<CardId>, u32) {
+    let mut cards = library.to_vec();
+    cards.push((spell, 1));
+    let mut game = deal(&cards, &[("Island", 60)], &[(spell, 1)]);
+    cast(&mut game, spell, None);
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(cards.len(), 4);
+    (game, cards, up_to)
+}
+
+fn named_among(game: &Game, cards: &[CardId], name: &str) -> Vec<CardId> {
+    cards
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).is_some_and(|t| t.name == name))
+        .collect()
+}
+
+/// CR 609.3: Speak Secrets's "put an instant or sorcery card from among
+/// them into your hand", with no "may", puts one if one matches: none
+/// chosen, or a land, isn't legal while a Lightning Bolt is among them.
+#[test]
+fn a_card_put_from_among_the_milled_is_chosen_if_one_matches() {
+    let (mut game, cards, up_to) = milled_choice(
+        "Test Speak Secrets",
+        &[("Forest", 25), ("Lightning Bolt", 25)],
+    );
+    assert_eq!(up_to, 1);
+    let bolt = named_among(&game, &cards, "Lightning Bolt")[0];
+    let forest = named_among(&game, &cards, "Forest")[0];
+    for illegal in [vec![], vec![Found::Card(forest)]] {
+        assert!(matches!(
+            game.step(Answer::Finds(illegal)),
+            Err(Rejected::Illegal(_))
+        ));
+    }
+    step(&mut game, Answer::Finds(vec![Found::Card(bolt)]));
+    assert!(game.player(ME).hand().contains(&bolt));
+    assert!(!game.player(ME).graveyard().contains(&bolt));
+}
+
+/// CR 609.3: none matching, none is put.
+#[test]
+fn a_card_put_from_among_the_milled_is_none_if_none_matches() {
+    let (mut game, cards, _) = milled_choice("Test Speak Secrets", &[("Forest", 50)]);
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::Finds(vec![]));
+    assert_eq!(game.player(ME).hand().len(), hand);
+    for c in &cards {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
+}
+
+/// Silvan Rally's "put up to two land cards from among them into your
+/// hand": two, one or none, never three or a nonland card.
+#[test]
+fn up_to_two_cards_put_from_among_the_milled() {
+    let (mut game, cards, up_to) = milled_choice(
+        "Test Silvan Rally",
+        &[("Forest", 45), ("Lightning Bolt", 5)],
+    );
+    assert_eq!(up_to, 2);
+    let forests = named_among(&game, &cards, "Forest");
+    assert!(forests.len() >= 2, "{forests:?}");
+    let three = cards[..3].iter().map(|c| Found::Card(*c)).collect();
+    assert!(matches!(
+        game.step(Answer::Finds(three)),
+        Err(Rejected::Illegal(_))
+    ));
+    if let Some(bolt) = named_among(&game, &cards, "Lightning Bolt").first() {
+        assert!(matches!(
+            game.step(Answer::Finds(vec![Found::Card(*bolt)])),
+            Err(Rejected::Illegal(_))
+        ));
+    }
+    step(
+        &mut game,
+        Answer::Finds(vec![Found::Card(forests[0]), Found::Card(forests[1])]),
+    );
+    assert!(game.player(ME).hand().contains(&forests[0]));
+    assert!(game.player(ME).hand().contains(&forests[1]));
+    for c in cards.iter().filter(|c| !forests[..2].contains(c)) {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
+}
+
+/// A hidden card left among them may have matched, so choosing none of
+/// a "put an instant or sorcery card" is refused by name, never taken
+/// as none matching.
+#[test]
+fn a_card_that_must_be_chosen_among_hidden_cards_is_refused() {
+    let mut game = (0..2000)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    DeckCards {
+                        hidden: 40,
+                        companion: None,
+                        ..deck(&[("Test Speak Secrets", 10)])
+                    },
+                    deck(&[("Island", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| named(g, g.player(ME).hand(), "Test Speak Secrets") >= 1)
+        .expect("a seed deals one");
+    game.presume_graveyard_inert();
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, "Test Speak Secrets", None);
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert!(
+        cards.iter().any(|c| game.card(*c).is_none()),
+        "a hidden one"
+    );
+    match game.step(Answer::Finds(vec![])) {
+        Err(Rejected::Refused { refusal, .. }) => assert_eq!(
+            refusal.node,
+            "a card that must be chosen if one matches, among hidden cards"
+        ),
+        other => panic!("{other:?}"),
+    }
 }

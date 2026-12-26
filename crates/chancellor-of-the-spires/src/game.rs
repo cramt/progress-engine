@@ -2129,6 +2129,8 @@ enum Waiting {
         into: Slot,
         hands: Vec<PlayerId>,
         hands_up_to: Option<u32>,
+        /// As many as `up_to` are chosen if as many match (CR 609.3).
+        must: bool,
         resume: Resuming,
     },
     /// `player` chooses cards of `cards` to exile, no two for the same
@@ -4342,6 +4344,37 @@ impl Game {
             face => face.up().map(|k| &k.text),
         }
     }
+    /// Of the cards a pending "from among them" choice offers, those its
+    /// filter matches, which a replay reads where a log never says which
+    /// was chosen. `None` with no such choice pending; refused for a card
+    /// hidden or one the filter can't read.
+    pub fn matching_offered(&self) -> Option<Result<Vec<CardId>, Unrunnable>> {
+        let Waiting::ChooseMatching {
+            cards,
+            filter,
+            enters,
+            ..
+        } = &self.waiting
+        else {
+            return None;
+        };
+        let mut matching = Vec::new();
+        for c in cards {
+            let Some(known) = self.known(*c) else {
+                return Some(Err(Unrunnable::new(
+                    "a hidden card offered among cards to choose",
+                    "offers a hidden card, which may match",
+                )));
+            };
+            match known.found_by(filter, *enters) {
+                Ok(true) => matching.push(*c),
+                Ok(false) => {}
+                Err(refusal) => return Some(Err(refusal)),
+            }
+        }
+        Some(Ok(matching))
+    }
+
     /// What the card is now: the copiable values a copy effect gave its
     /// permanent, or else the face of the card that is up (CR 707.2,
     /// 712.6).

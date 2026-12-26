@@ -3490,6 +3490,7 @@ impl Game {
                         into,
                         hands: Vec::new(),
                         hands_up_to: None,
+                        must: false,
                         resume: at,
                     };
                     return;
@@ -3497,6 +3498,7 @@ impl Game {
                 Effect::ChooseMatching {
                     from,
                     found_in,
+                    must,
                     up_to,
                     filter,
                     total_mana_value,
@@ -3516,6 +3518,7 @@ impl Game {
                         into,
                         hands: Vec::new(),
                         hands_up_to: None,
+                        must,
                         resume: at,
                     };
                     return;
@@ -3584,6 +3587,7 @@ impl Game {
                             into,
                             hands: rest.to_vec(),
                             hands_up_to: up_to,
+                            must: false,
                             resume: at,
                         };
                         return;

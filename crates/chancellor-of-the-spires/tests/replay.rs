@@ -598,6 +598,14 @@ fn cards(name: &str) -> Option<CardText> {
             ..face("Test Gizmo", "Artifact", "{0}", "", &[])
         }),
         "Test Trick" => Some(face("Test Trick", "Instant", "{1}", "You gain 1 life.", &[])),
+        // Midnight Tilling's text, for nothing.
+        "Test Tilling" => Some(face(
+            "Test Tilling",
+            "Sorcery",
+            "{0}",
+            "Mill four cards, then you may return a permanent card from among them to your hand.",
+            &[Color::Green],
+        )),
         // Relentless Assault for no mana.
         "Test Fury" => Some(face(
             "Test Fury",
@@ -16288,6 +16296,149 @@ fn an_ability_of_a_card_that_grants_itself_one_stops_the_replay() {
             End::Stopped { stop: Stop::Unfollowed { event, card: Some(card) }, .. }
                 if event == "Activates an ability beside one granted"
                     && card == "Test Raceway"
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A Tilling's four cards milled, `milled`, and then the lines `chosen`:
+/// what the replay of each choice begins from.
+fn tilled(milled: &str, chosen: &str) -> Replay {
+    let (_, r) = run(&format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice casts [Test Tilling].
+        alice mills {milled}.
+        {chosen}
+        alice plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+    ));
+    r
+}
+
+const PERMANENTS: &str = "[Forest], [Grizzly Bears], [Test Tilling], and [Island]";
+
+/// Magic Online names the card chosen from among milled cards, "chooses
+/// [X] with [Y]'s ability": that one is put into the hand, the others
+/// left in the graveyard.
+#[test]
+fn a_card_chosen_from_among_milled_cards_is_the_one_the_log_names() {
+    let r = tilled(
+        PERMANENTS,
+        "alice chooses Grizzly Bears with Test Tilling's ability.",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        named_in(&game, game.player(ALICE).hand(), "Grizzly Bears"),
+        1
+    );
+    let graveyard = game.player(ALICE).graveyard();
+    assert_eq!(named_in(&game, graveyard, "Grizzly Bears"), 0);
+    assert_eq!(named_in(&game, graveyard, "Island"), 1);
+}
+
+/// An ability's "may" is a line of its own before the choice, "chooses to
+/// use [Y]'s ability", read with it.
+#[test]
+fn a_milled_card_chosen_after_the_may_taken_is_the_one_the_log_names() {
+    let r = tilled(
+        PERMANENTS,
+        "alice chooses to use [Test Tilling]'s ability.
+        alice chooses Grizzly Bears with Test Tilling's ability.",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(
+        named_in(&game, game.player(ALICE).hand(), "Grizzly Bears"),
+        1
+    );
+}
+
+/// "chooses  with [Y]'s ability", the choice empty, is none chosen: the
+/// four stay.
+#[test]
+fn an_empty_choice_from_among_milled_cards_is_none_chosen() {
+    let r = tilled(PERMANENTS, "alice chooses  with Test Tilling's ability.");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    // The four milled and the Tilling.
+    assert_eq!(game.player(ALICE).graveyard().len(), 5);
+}
+
+/// With no line and none of them a permanent card, none was chosen.
+#[test]
+fn no_line_and_no_card_matching_from_among_milled_cards_is_none_chosen() {
+    let r = tilled(
+        "[Test Trick], [Test Trick], [Test Tilling], and [Test Trick]",
+        "",
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(game.player(ALICE).graveyard().len(), 5);
+}
+
+/// With no line where a card matched, which was chosen, if any, is
+/// unlogged: the replay stops by name rather than take none.
+#[test]
+fn no_line_where_a_milled_card_matches_stops_unlogged() {
+    let r = tilled(PERMANENTS, "");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::Unlogged { .. }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// A line naming a card that isn't among them is no choice the game
+/// offered.
+#[test]
+fn a_card_named_not_among_the_milled_cards_diverges() {
+    let r = tilled(
+        PERMANENTS,
+        "alice chooses Lightning Bolt with Test Tilling's ability.",
+    );
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { .. }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Two named where up to one is offered is no choice the game offered.
+#[test]
+fn more_milled_cards_named_than_offered_diverges() {
+    let r = tilled(
+        PERMANENTS,
+        "alice chooses Grizzly Bears and Forest with Test Tilling's ability.",
+    );
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { .. }),
+                ..
+            }
         ),
         "{:?}",
         r.end

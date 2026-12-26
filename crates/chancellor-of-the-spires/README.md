@@ -4492,6 +4492,22 @@ Town Greeter at "If you put a Town card into your hand this way". The
 milestone is unchanged; the full replay follows 185,701 lines (from
 185,694).
 
+Then a card put from among them with no "may": Speak Secrets's "Mill
+four cards, then put an instant or sorcery card from among them into
+your hand." chooses one if one matches (CR 609.3), and none chosen is
+illegal while a card left matches, refused by name while one left is
+hidden. Silvan Rally's "put up to two land cards from among them into
+your hand" chooses up to two. The replay reads the card chosen from
+among cards in a graveyard off Magic Online's "chooses [X] with [Y]'s
+ability" line, after the "chooses to use" of the ability's "may"; an
+empty choice there, or "declines to use", is none, and with no line
+none is taken only where none of them matches, and otherwise the
+replay stops at the choice unlogged. **That ran 2 more cards, 2,156 of
+3,825 (56.4%), and 2 more whole, 1,857 (48.5%)**: Most Decrepit Old
+Bird and Thranduil, Sindarin Liege. The milestone is unchanged; the
+full replay goes 537 games to the end (from 536), 185,757 lines (from
+185,701).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

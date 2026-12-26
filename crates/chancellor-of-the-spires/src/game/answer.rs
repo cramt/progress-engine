@@ -662,6 +662,7 @@ impl Game {
                     into,
                     hands,
                     hands_up_to,
+                    must,
                     mut resume,
                     ..
                 },
@@ -715,6 +716,41 @@ impl Game {
                 if total_mana_value.is_some_and(|most| total > most) {
                     return Err(Rejected::Illegal(answer));
                 }
+                // CR 609.3: as many as it says, if as many match. Fewer
+                // chosen is legal only if none left matches, which a
+                // hidden card left can't tell.
+                if must && chosen.len() < up_to as usize {
+                    let mut hidden = false;
+                    for c in cards.iter().filter(|c| chosen.iter().all(|(d, _)| d != *c)) {
+                        let Some(known) = self.known(*c) else {
+                            hidden = true;
+                            continue;
+                        };
+                        match known.found_by(&filter, enters) {
+                            Ok(false) => {}
+                            Ok(true) => return Err(Rejected::Illegal(answer)),
+                            Err(refusal) => {
+                                return Err(Rejected::Refused {
+                                    card: known.text.name.clone(),
+                                    refusal,
+                                })
+                            }
+                        }
+                    }
+                    if hidden {
+                        return Err(Rejected::Refused {
+                            card: self
+                                .face_name(resume.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "a card that must be chosen if one matches, among hidden cards",
+                                "chooses fewer cards than it must where a card not chosen is \
+                                 hidden, which may have matched",
+                            ),
+                        });
+                    }
+                }
                 for (c, named) in &chosen {
                     if let Some(named) = named {
                         self.cards[c.0 as usize].face = named.clone();
@@ -739,6 +775,7 @@ impl Game {
                             into,
                             hands: rest.to_vec(),
                             hands_up_to,
+                            must,
                             resume,
                         }
                     }

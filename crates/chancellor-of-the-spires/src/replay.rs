@@ -3128,6 +3128,24 @@ impl Driver<'_> {
                     "exiled them, each for a card type of its own (CR 205.2a)",
                 );
             }
+            // The cards chosen from among cards in a graveyard, as the
+            // engine asks (`choose_public`), which reads this line ahead.
+            Chooses {
+                player: q,
+                choice: log::Choice::Word(w),
+                by: None,
+            } if w.ends_with("'s ability")
+                // Read ahead already, as the "may" before it was.
+                && (self.consumed.contains(&i)
+                    || matches!(self.game().decision(),
+                        Decision::ChooseMatching { player, cards, .. }
+                            if player == self.seat(*q) && self.all_in_graveyards(player, &cards))) =>
+            {
+                if !self.until_consumed(i)? {
+                    return Err(unfollowed(None));
+                }
+                self.did(i, "chose them from among the cards milled (CR 701.17c)");
+            }
             // A coin flip's call, its side up and who won, as the engine
             // asks (`flip_coin`), which reads these lines ahead.
             Chooses {
@@ -5429,6 +5447,12 @@ impl Driver<'_> {
                 reveals: true,
                 ..
             } => self.choose_revealed(player, cards, up_to),
+            Decision::ChooseMatching {
+                player,
+                cards,
+                up_to,
+                ..
+            } if self.all_in_graveyards(player, &cards) => self.choose_public(player, cards, up_to),
             Decision::ChooseMatching {
                 player,
                 cards,
@@ -13800,6 +13824,108 @@ impl Driver<'_> {
         }
         self.consumed.insert(k);
         self.act(Answer::Reveal(unnamed))
+    }
+
+    /// Whether every card of `p`'s choice is a known one in `p`'s
+    /// graveyard, as cards `p` milled are: public, so a line names the card
+    /// chosen, and cards of one name there are alike.
+    fn all_in_graveyards(&self, p: PlayerId, cards: &[CardId]) -> bool {
+        let game = self.game.as_ref().expect("set up");
+        !cards.is_empty()
+            && cards.iter().all(|c| {
+                game.card(*c).is_some()
+                    && game.owner(*c) == p
+                    && game.player(p).graveyard().contains(c)
+            })
+    }
+
+    /// Cards chosen from among cards in a graveyard (Dredger's Insight's
+    /// "You may put an artifact, creature, or land card from among the
+    /// milled cards into your hand"): Magic Online names them on a line
+    /// of their own, "chooses [X] with [Y]'s ability", after the "chooses
+    /// to use" of the ability's "may", and prints none chosen as "chooses
+    /// with [Y]'s ability", the choice empty, or "declines to use". With
+    /// no such line, none is chosen only if none of the cards matches;
+    /// otherwise which was is unlogged, and the replay stops by name.
+    fn choose_public(&mut self, p: PlayerId, cards: Vec<CardId>, up_to: u32) -> Followed {
+        let mut uses = Vec::new();
+        let mut declined = false;
+        let mut said = None;
+        for (k, e) in self.entries.iter().enumerate().skip(self.at) {
+            if self.consumed.contains(&k)
+                || matches!(e.event, Event::Chat { .. } | Event::Watching { .. })
+            {
+                continue;
+            }
+            match &e.event {
+                Event::UsesAbility {
+                    player: q, uses: u, ..
+                } if self.seat(*q) == p => {
+                    uses.push(k);
+                    declined |= !u;
+                }
+                Event::Chooses {
+                    player: q,
+                    choice: log::Choice::Word(w),
+                    by: None,
+                } if self.seat(*q) == p => {
+                    said = w
+                        .rsplit_once(" with ")
+                        .filter(|(_, by)| by.ends_with("'s ability"))
+                        .map(|(what, _)| (k, what.trim().to_string()));
+                    break;
+                }
+                _ => break,
+            }
+        }
+        let chosen = match said {
+            Some((k, what)) if !what.is_empty() => {
+                let names: Vec<String> = cards.iter().map(|c| self.name_of(*c)).collect();
+                let Some(reading) = listed_names(&what, &names)
+                    .into_iter()
+                    .find(|r| r.len() <= up_to as usize)
+                else {
+                    return Err(Stop::Diverged(Divergence::NeverOffered {
+                        what: format!("choosing {what}, of the cards in a graveyard"),
+                    }));
+                };
+                self.consumed.insert(k);
+                // Cards of one name in one graveyard are alike: which of
+                // them is taken, nothing after can tell.
+                let mut left = cards;
+                let mut chosen = Vec::new();
+                for n in &reading {
+                    let at = left
+                        .iter()
+                        .position(|c| self.name_of(*c) == *n)
+                        .expect("a reading names cards among them");
+                    chosen.push(Found::Card(left.remove(at)));
+                }
+                chosen
+            }
+            Some((k, _)) => {
+                self.consumed.insert(k);
+                Vec::new()
+            }
+            None if declined => Vec::new(),
+            None => match self.game().matching_offered() {
+                Some(Ok(matching)) if matching.is_empty() => Vec::new(),
+                Some(Ok(_)) | None => {
+                    return Err(Stop::Diverged(Divergence::Unlogged {
+                        what: "the cards chosen from among cards in a graveyard".into(),
+                    }))
+                }
+                Some(Err(refusal)) => {
+                    return Err(Stop::Refused {
+                        card: self.name_of(cards[0]),
+                        node: refusal.node,
+                        why: refusal.why,
+                    })
+                }
+            },
+        };
+        self.consumed.extend(uses);
+        self.act(Answer::Finds(chosen))
     }
 
     /// Cards chosen from among those looked at and then revealed: the
