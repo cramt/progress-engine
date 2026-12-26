@@ -11173,13 +11173,26 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             amount(o, n);
         }
         Effect::LifeTotalBecomes { who, n } => {
-            whose(o, who);
-            o.w("life total becomes");
-            if is_measure(n) {
-                syn::becomes_equal_to(o);
-                measure(o, n);
-            } else {
-                amount(o, n);
+            let spelled = out(|o| {
+                whose(o, who);
+                o.w("life total becomes");
+                if is_measure(n) {
+                    syn::becomes_equal_to(o);
+                    measure(o, n);
+                } else {
+                    amount(o, n);
+                }
+            });
+            match n {
+                Amount::Twice(t) if matches!(**t, Amount::LifeTotal(_)) => {
+                    let double = out(|o| {
+                        o.w("double");
+                        whose(o, who);
+                        o.w("life total");
+                    });
+                    syn::double_life_total(o, spelled, double);
+                }
+                _ => o.add(spelled),
             }
         }
         Effect::InsteadOf { then, of } => {
@@ -15601,7 +15614,12 @@ fn condition_said(o: &mut Out, c: &Condition) {
                     o.w("on");
                     syn::it(o);
                 }
-                None => o.w("counters on it"),
+                // "has counters on it", "has a counter on it" (Demon Wall):
+                // one of any kind ([has-a-counter]).
+                None => {
+                    syn::a_counter(o, out(|o| o.w("counters")), out(|o| o.w("a counter")));
+                    o.w("on it");
+                }
             }
         }
         Condition::In {

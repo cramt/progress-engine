@@ -101,7 +101,7 @@ face: Beacon of Immortality
 type: Instant
 cost: {5}{W}
 > Double target player's life total. Shuffle Beacon of Immortality into its owner's library.
-= BROKE at "." after: double target player 's life total
+= Spell([LifeTotalBecomes { who: Target, n: Twice(LifeTotal(That)) }, ShuffleInto { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }])
 
 ## Beamsplitter Mage
 face: Beamsplitter Mage

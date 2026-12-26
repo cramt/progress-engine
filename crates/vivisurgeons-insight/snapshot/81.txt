@@ -533,7 +533,7 @@ cost: {5}{W}{U}
 > This spell can't be countered.
 > Double your life total. Draw cards equal to the number of cards in your hand. You have no maximum hand size until your next turn.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "." after: double your life total
+= Spell([LifeTotalBecomes { who: You, n: Twice(LifeTotal(You)) }, Draw { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }, NoMaxHandSize { who: You, dur: UntilYourNextTurn }])
 
 ## Loki, God of Mischief
 face: Loki, God of Mischief

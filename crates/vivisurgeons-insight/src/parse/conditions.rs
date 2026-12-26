@@ -1126,10 +1126,17 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                     let c = Condition::Not(Box::new(Condition::HasCounter { what: what.clone(), kind }));
                     Some(if past { Condition::Past(Box::new(c)) } else { c })
                 },
-                // "if it had counters on it": as it was when it left.
+                // "if it had counters on it": as it was when it left. "As
+                // long as this creature has a counter on it" (Demon Wall):
+                // one counter of any kind is the same ([has-a-counter]).
                 |p| {
                     let past = p.one_of(&["has", "have", "had"])? == "had";
-                    p.words("counters on it")?;
+                    if !past {
+                        p.attempt(|p| p.words("a counter on it"))
+                            .map_or_else(|| p.words("counters on it"), Some)?;
+                    } else {
+                        p.words("counters on it")?;
+                    }
                     let c = Condition::HasCounter { what: what.clone(), kind: None };
                     Some(if past { Condition::Past(Box::new(c)) } else { c })
                 },

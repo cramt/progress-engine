@@ -16362,4 +16362,38 @@ mod round_b137 {
         );
         assert!(b.contains("Choose(Objects"), "{b}");
     }
+
+    #[test]
+    fn double_a_life_total_is_twice_it() {
+        // Live Long and Prosper, Beacon of Immortality ([double-life-total]).
+        let a = trees("Sorcery", "Double your life total.");
+        assert!(
+            a.contains("LifeTotalBecomes { who: You, n: Twice(LifeTotal(You)) }"),
+            "{a}"
+        );
+        let b = trees("Instant", "Double target player's life total.");
+        assert!(
+            b.contains("LifeTotalBecomes { who: Target, n: Twice(LifeTotal(That)) }"),
+            "{b}"
+        );
+        // Near miss: a life total is "life total", not "life".
+        let c = trees("Sorcery", "Double your life.");
+        assert!(!c.contains("LifeTotalBecomes"), "{c}");
+    }
+
+    #[test]
+    fn a_counter_on_it_is_a_counter_of_any_kind() {
+        // Demon Wall, Revelation of Power ([has-a-counter]).
+        let a = trees(
+            "Creature — Demon Wall",
+            "As long as this creature has a counter on it, it can attack as though it didn't have defender.",
+        );
+        assert!(a.contains("cond: HasCounter { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, kind: None }"), "{a}");
+        // Near miss: a counter on another object is not this arm's.
+        let b = trees(
+            "Creature — Demon Wall",
+            "As long as this creature has a counter on target creature, it can attack as though it didn't have defender.",
+        );
+        assert!(!b.contains("HasCounter"), "{b}");
+    }
 }

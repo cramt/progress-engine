@@ -2972,3 +2972,11 @@ pub fn groups_each(o: &mut Out, once: Out, each: Out) {
 pub fn differently_named(o: &mut Out, spelled: Out, named: Out) {
     alt(o, vec![spelled, named]);
 }
+
+/// Named rewrite [double-life-total]: "Double your life total" (Live Long
+/// and Prosper, Enduring Angel, Revival // Revenge) is "your life total
+/// becomes twice your life total": the player gains or loses the life
+/// that makes it so (CR 701.10d).
+pub fn double_life_total(o: &mut Out, spelled: Out, double: Out) {
+    alt(o, vec![spelled, double]);
+}

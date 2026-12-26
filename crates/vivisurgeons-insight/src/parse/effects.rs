@@ -1416,6 +1416,21 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             )?;
             Some(Effect::LifeTotalBecomes { who, n })
         },
+        // "Double your life total" (Live Long and Prosper): the player
+        // gains or loses life until it is twice what it was (CR 701.10d)
+        // ([double-life-total]).
+        |p| {
+            p.word("double")?;
+            let who = whose(p)?;
+            p.words("life total")?;
+            // The target is chosen once; its life total is "that player's".
+            let whose_total = match who {
+                Player::Target | Player::TargetOpponent => Player::That,
+                ref w => w.clone(),
+            };
+            let n = Amount::Twice(Box::new(Amount::LifeTotal(whose_total)));
+            Some(Effect::LifeTotalBecomes { who, n })
+        },
         |p| {
             p.words("roll a")?;
             // "Roll a six-sided die" is a d6 ([six-sided-die]).

@@ -743,7 +743,7 @@ face: Revenge
 type: Sorcery
 cost: {4}{W}{B}
 > Double your life total. Target opponent loses half their life, rounded up.
-= BROKE at "." after: double your life total
+= Spell([LifeTotalBecomes { who: You, n: Twice(LifeTotal(You)) }, LoseLife { who: TargetOpponent, n: Half { of: LifeTotal(That), round_up: true } }])
 
 ## Rime Transfusion
 face: Rime Transfusion
