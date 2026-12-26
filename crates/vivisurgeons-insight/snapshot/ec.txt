@@ -311,7 +311,7 @@ face: Fanatic of the Harrowing
 type: Creature — Human Cleric
 cost: {3}{B}
 > When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
-= BROKE at "discarded" after: when this creature enters , each player discards a card . if you
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Discard { who: Each, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }, If { order: Leading, cond: ThisWay(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }), then: [Draw { who: You, n: N(1) }] }], limits: [] }
 
 ## Farmstead
 face: Farmstead

@@ -129,7 +129,7 @@ cost: {R}{G}
 > During your turn, Cait has indestructible.
 > Whenever Cait attacks, you and defending player each draw a card, then discard a card. Put two +1/+1 counters on Cait if you discarded the card with the greatest mana value among those cards or tied for greatest.
 = Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "indestructible", param: None }], per: None }] }])
-= BROKE at "discarded" after: whenever ~ attacks , you and defending player each draw a card , then discard a card . put two <pt> counters on ~ if you
+= BROKE at "for" after: whenever ~ attacks , you and defending player each draw a card , then discard a card . put two <pt> counters on ~ if you discarded the card with the greatest mana value among those cards or tied
 
 ## Candletrap
 face: Candletrap

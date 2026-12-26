@@ -94,10 +94,10 @@ reports every one. The lists in `milestones/` say where they came from, and
 | Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3603/3812 (94.5%) | 7389/7603 (97.2%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 221/554 (39.9%) | 888/1235 (71.9%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 5011/5452 (91.9%) | 10510/10969 (95.8%) | |
+| All of Standard | 5012/5452 (91.9%) | 10511/10969 (95.8%) | |
 | EDHREC top 2000 | 1905/1987 (95.9%) | 3757/3847 (97.7%) | |
-| EDHREC top 5000 | 4534/4977 (91.1%) | 9611/10083 (95.3%) | |
-| Commander precons | 5284/6151 (85.9%) | 11308/12228 (92.5%) | |
+| EDHREC top 5000 | 4536/4977 (91.1%) | 9613/10083 (95.3%) | |
+| Commander precons | 5285/6151 (85.9%) | 11309/12228 (92.5%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3757/3757 (100%) |
-| All parsed abilities | 55229/55248 (99.97%) |
+| All parsed abilities | 55237/55256 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

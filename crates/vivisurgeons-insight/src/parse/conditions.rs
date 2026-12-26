@@ -340,6 +340,24 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
                 |p| p.words("this turn").map(|_| Condition::DidThisTurn(e.clone())),
             )
         },
+        // "if you discarded a card this turn" (Mysterio's Mirage), "if
+        // you've discarded a card this turn" (Recalibrate), "if an
+        // opponent discarded a card this turn" (Tinybones), "If you
+        // discarded a card this way" (Fanatic of the Harrowing)
+        // ([discarded-this-turn]).
+        |p| {
+            let who = alt!(p;
+                |p| p.one_of(&["you", "you've"]).map(|_| Player::You),
+                player_simple,
+            )?;
+            p.word("discarded")?;
+            let what = objects(p)?;
+            let e = Box::new(Event::Discards { who, what });
+            alt!(p;
+                |p| p.words("this way").map(|_| Condition::ThisWay(e.clone())),
+                |p| p.words("this turn").map(|_| Condition::DidThisTurn(e.clone())),
+            )
+        },
         // "If you lost life this way, draw that many cards" (Mister Negative).
         |p| {
             let who = alt!(p; |p| p.word("you").map(|_| Player::You), player_simple)?;

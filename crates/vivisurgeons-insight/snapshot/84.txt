@@ -614,7 +614,7 @@ face: Mysterio's Mirage
 type: Enchantment
 cost: {2}{U}
 > At the beginning of your end step, if you discarded a card this turn, create a 3/3 blue Illusion Villain creature token.
-= BROKE at "discarded" after: at the beginning of your end step , if you
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["illusion", "villain", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], limits: [] }
 
 ## Nazgûl Battle-Mace
 face: Nazgûl Battle-Mace

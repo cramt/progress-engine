@@ -71,3 +71,40 @@ fn no_opponent_has_more_is_not_even_one_opponent_having_more() {
     );
     assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
 }
+
+#[test]
+fn discarded_a_card_this_turn_is_the_discard_event_this_turn() {
+    // Mysterio's Mirage, Recalibrate, Tinybones, Fanatic of the Harrowing
+    // ([discarded-this-turn]).
+    let (a, ls) = trees(
+        "Creature — Illusion",
+        "At the beginning of your end step, if you discarded a card this turn, draw a card.",
+    );
+    assert!(a.contains("DidThisTurn(Discards { who: You"), "{a}");
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Sorcery",
+        "Return target creature to its owner's hand. If you've discarded a card this turn, draw a card.",
+    );
+    assert!(b.contains("DidThisTurn(Discards { who: You"), "{b}");
+    round_trips(&ls);
+    let (c, ls) = trees(
+        "Creature — Human",
+        "At the beginning of each end step, if an opponent discarded a card this turn, you draw a card.",
+    );
+    assert!(c.contains("DidThisTurn(Discards { who: AnOpponent"), "{c}");
+    round_trips(&ls);
+    let (d, ls) = trees(
+        "Creature — Human",
+        "When this creature enters, each player discards a card. If you discarded a card this way, draw a card.",
+    );
+    assert!(d.contains("ThisWay(Discards { who: You"), "{d}");
+    round_trips(&ls);
+    // Near miss: "discarded" with no "this turn" or "this way" after its
+    // object names no time, so the guard refuses it.
+    let (_, ls) = trees(
+        "Creature — Illusion",
+        "At the beginning of your end step, if you discarded a card, draw a card.",
+    );
+    assert!(ls[0].parsed.is_err(), "{:?}", ls[0].parsed.as_ref().ok());
+}

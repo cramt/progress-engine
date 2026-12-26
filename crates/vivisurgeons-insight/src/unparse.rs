@@ -16054,6 +16054,22 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 objects(o, what);
                 o.w("this turn");
             }
+            // "you've discarded a card this turn", "an opponent discarded a
+            // card this turn" ([discarded-this-turn]).
+            Event::Discards {
+                who: Player::You,
+                what,
+            } => {
+                syn::did_this_turn(o, true, "discarded");
+                objects(o, what);
+                o.w("this turn");
+            }
+            Event::Discards { who, what } => {
+                player(o, who);
+                syn::did_tense(o, "discarded", out(|o| o.verb("discard", player_num(who))));
+                objects(o, what);
+                o.w("this turn");
+            }
             Event::Leaves { what, from } => {
                 objects(o, what);
                 o.w("left");
@@ -16298,6 +16314,14 @@ fn condition_said(o: &mut Out, c: &Condition) {
                     "sacrificed",
                     out(|o| o.verb("sacrifice", player_num(who))),
                 );
+                objects(o, what);
+                o.w("this way");
+            }
+            // "If you discarded a card this way" (Fanatic of the Harrowing)
+            // ([discarded-this-turn]).
+            Event::Discards { who, what } => {
+                player(o, who);
+                syn::did_tense(o, "discarded", out(|o| o.verb("discard", player_num(who))));
                 objects(o, what);
                 o.w("this way");
             }

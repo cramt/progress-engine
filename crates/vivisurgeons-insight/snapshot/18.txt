@@ -664,7 +664,7 @@ face: Ragged Recluse
 type: Creature — Human Peasant
 cost: {1}{B}
 > At the beginning of your end step, if you discarded a card this turn, transform this creature.
-= BROKE at "discarded" after: at the beginning of your end step , if you
+= Triggered { trigger: InterveningIf(At(EndStep(Yours)), DidThisTurn(Discards { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } })), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Ragged Recluse // Odious Witch
 face: Odious Witch
