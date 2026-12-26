@@ -921,7 +921,7 @@ cost: {4}{G}{G}
 > This creature can't be the target of abilities from artifact sources your opponents control.
 = Labelled { label: "strange new worlds", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GainLife { who: You, n: DifferentlyNamed(Objects { quant: Plural, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] } }
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None }) }])
-= BROKE at "." after: this creature can't be the target of abilities from artifact sources your opponents control
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeTargetOf(Filter { alts: [], kind: Some(Ability), posts: [FromSource([Type("artifact")]), Controller(EachOpponent)], or: None }) }])
 
 ## Sphinx's Revelation
 face: Sphinx's Revelation

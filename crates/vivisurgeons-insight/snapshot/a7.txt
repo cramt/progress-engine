@@ -983,7 +983,7 @@ face: Spellbane Centaur
 type: Creature — Centaur
 cost: {2}{G}
 > Creatures you control can't be the targets of blue spells or abilities from blue sources.
-= BROKE at "." after: creatures you control can't be the targets of blue spells or abilities from blue sources
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, rule: CantBeTargetOf(Filter { alts: [[Color(Blue)]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [], kind: Some(Ability), posts: [FromSource([Color(Blue)])], or: None }) }) }])
 
 ## Spitfire Lagac
 face: Spitfire Lagac

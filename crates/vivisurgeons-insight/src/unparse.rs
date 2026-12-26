@@ -4291,8 +4291,11 @@ fn filter(o: &mut Out, f: &Filter, n: Num) {
 fn filter_q(o: &mut Out, f: &Filter, n: Num, another: bool) {
     // [groups-and-groups]: "Goblins you control and Elementals you
     // control", the posts each group shares said with each of them too.
+    // "nongreen spells your opponents control or abilities from nongreen
+    // sources your opponents control" (Thrun): the second's own post
+    // before the shared one ([cant-be-target-of]).
     if let Some(x) = f.or.as_deref() {
-        if x.or.is_none() && !f.posts.is_empty() && x.posts == f.posts {
+        if x.or.is_none() && !f.posts.is_empty() && x.posts.ends_with(&f.posts) {
             let once = out(|o| filter_q_plain(o, f, n, another));
             let each = out(|o| {
                 filter_q(
@@ -4692,11 +4695,22 @@ fn exactly_colors(o: &mut Out, k: u32) {
 fn post(o: &mut Out, q: &Post, n: Num) {
     match q {
         Post::FromSource(g) => {
-            o.w("from a");
-            for a in g {
-                adj(o, a, None);
-            }
-            o.w("source");
+            let one = out(|o| {
+                o.w("from a");
+                for a in g {
+                    adj(o, a, None);
+                }
+                o.w("source");
+            });
+            // "abilities from black sources" ([cant-be-target-of]).
+            let several = out(|o| {
+                o.w("from");
+                for a in g {
+                    adj(o, a, None);
+                }
+                o.w("sources");
+            });
+            syn::one_or_several(o, one, several);
         }
         Post::Controller(Player::You) => syn::already_control(o),
         Post::Controller(p) => {

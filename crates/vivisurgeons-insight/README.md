@@ -91,10 +91,10 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3577/3812 (93.8%) | 7362/7603 (96.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3578/3812 (93.9%) | 7363/7603 (96.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 206/554 (37.2%) | 872/1235 (70.6%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 4977/5452 (91.3%) | 10474/10969 (95.5%) | |
+| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 207/554 (37.4%) | 873/1235 (70.7%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
+| All of Standard | 4978/5452 (91.3%) | 10475/10969 (95.5%) | |
 | EDHREC top 2000 | 1902/1987 (95.7%) | 3753/3847 (97.6%) | |
 | EDHREC top 5000 | 4510/4977 (90.6%) | 9585/10083 (95.1%) | |
 | Commander precons | 5258/6151 (85.5%) | 11275/12228 (92.2%) | |
@@ -164,7 +164,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3753/3753 (100%) |
-| All parsed abilities | 55101/55120 (99.97%) |
+| All parsed abilities | 55119/55138 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

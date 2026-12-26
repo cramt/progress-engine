@@ -801,8 +801,37 @@ pub(super) fn restriction_bare(p: &mut P) -> Option<Restriction> {
             p.word("of")?;
             // A description of which spells and abilities, not an object
             // a later "that creature" could mean (Vines of Vastwood).
-            let by = filter(p)?;
-            matches!(by.kind, Some(Noun::SpellOrAbility)).then_some(Restriction::CantBeTargetOf(by))
+            let mut by = filter(p)?;
+            // "black spells or abilities from black sources" is black spells
+            // or abilities from black sources (CR 702.11d's own spelling):
+            // an ability has no color, so the color the filter read over
+            // both is the spells' alone, and the source's is the abilities'.
+            let source_of = |f: &Filter| f.posts.iter().find_map(|q| match q { Post::FromSource(g) => Some(g.clone()), _ => None });
+            if by.kind == Some(Noun::SpellOrAbility) && source_of(&by).is_some_and(|g| by.alts == [g]) {
+                let spells = Filter {
+                    alts: by.alts.clone(),
+                    kind: Some(Noun::Spell),
+                    posts: by.posts.iter().filter(|q| !matches!(q, Post::FromSource(_))).cloned().collect(),
+                    or: None,
+                };
+                let abilities = Filter { alts: vec![], kind: Some(Noun::Ability), posts: by.posts.clone(), or: None };
+                by = Filter { or: Some(Box::new(abilities)), ..spells };
+            }
+            if let Some(or) = by.or.as_deref_mut() {
+                if or.kind == Some(Noun::Ability) && source_of(or).is_some_and(|g| or.alts == [g]) {
+                    or.alts.clear();
+                }
+            }
+            // "Aura spells", "abilities your opponents control", "white
+            // spells or abilities from white sources": spells, abilities or
+            // both, each alternative of an `or` too ([cant-be-target-of]).
+            let casts = |f: &Filter| matches!(f.kind, Some(Noun::SpellOrAbility | Noun::Spell | Noun::Ability));
+            let mut f = Some(&by);
+            while let Some(g) = f {
+                if !casts(g) { return None; }
+                f = g.or.as_deref();
+            }
+            Some(Restriction::CantBeTargetOf(by))
         },
         |p| p.words("can't be regenerated").map(|_| Restriction::CantBeRegenerated),
         |p| p.words("can't enter the battlefield").map(|_| Restriction::CantEnterBattlefield),

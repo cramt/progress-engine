@@ -88,7 +88,7 @@ cost: {3}{B}{R}{G}
 > Vigilance
 > Bartel Runeaxe can't be the target of Aura spells.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "." after: ~ can't be the target of aura spells
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeTargetOf(Filter { alts: [[Subtype("aura")]], kind: Some(Spell), posts: [], or: None }) }])
 
 ## Bog Gnarr
 face: Bog Gnarr

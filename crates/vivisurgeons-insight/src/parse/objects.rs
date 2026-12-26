@@ -1114,6 +1114,15 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.word("source")?;
             Some(Post::FromSource(g))
         },
+        // "abilities from black sources" (Mercenary Informer): the same of
+        // several, with no article ([cant-be-target-of]).
+        |p| {
+            p.word("from")?;
+            let g = group(p)?;
+            if g.is_empty() { return None; }
+            p.word("sources")?;
+            Some(Post::FromSource(g))
+        },
         // "each Aura you controlled that was attached to it": control then,
         // said only of what was attached.
         |p| { p.words("you controlled that died this turn")?; Some(Post::DiedUnderControlThisTurn(Player::You)) },

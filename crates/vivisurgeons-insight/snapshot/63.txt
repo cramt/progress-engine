@@ -172,7 +172,7 @@ face: Dense Foliage
 type: Enchantment
 cost: {2}{G}
 > Creatures can't be the targets of spells.
-= BROKE at "." after: creatures can't be the targets of spells
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: CantBeTargetOf(Filter { alts: [], kind: Some(Spell), posts: [], or: None }) }])
 
 ## Disciple of the Old Ways
 face: Disciple of the Old Ways

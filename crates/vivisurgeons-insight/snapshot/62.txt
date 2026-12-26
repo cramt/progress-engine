@@ -534,7 +534,7 @@ face: Lurker
 type: Creature — Beast
 cost: {2}{G}
 > This creature can't be the target of spells unless it attacked or blocked this turn.
-= BROKE at "unless" after: this creature can't be the target of spells
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: Unless(CantBeTargetOf(Filter { alts: [], kind: Some(Spell), posts: [], or: None }), AttackedOrBlocked { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, this_combat: false }) }])
 
 ## Madame Hydra
 face: Madame Hydra

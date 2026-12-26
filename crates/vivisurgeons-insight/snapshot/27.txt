@@ -797,7 +797,7 @@ type: Creature — Human Mercenary Rebel
 cost: {2}{B}
 > This creature can't be the target of white spells or abilities from white sources.
 > {3}: Put target nontoken Rebel on the bottom of its owner's library.
-= BROKE at "." after: this creature can't be the target of white spells or abilities from white sources
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeTargetOf(Filter { alts: [[Color(White)]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [], kind: Some(Ability), posts: [FromSource([Color(White)])], or: None }) }) }])
 = Activated { cost: [Mana(Mana(["3"]))], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Nontoken), Subtype("rebel")]], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryBottom, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Restore with Empathy

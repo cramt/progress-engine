@@ -331,7 +331,7 @@ cost: {1}{G}
 > Choose one —
 > • Destroy target blue or black noncreature permanent.
 > • Permanents you control can't be the targets of blue or black spells your opponents control this turn.
-= BROKE at "." after: choose one — • destroy target blue or black noncreature permanent . • permanents you control can't be the targets of blue or black spells your opponents control this turn
+= Spell([Modal { choose: One, modes: [[Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Color(Blue)], [Color(Black), Non("creature")]], kind: Some(Permanent), posts: [], or: None } }, no_regen: false }], [Restrict { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, rule: CantBeTargetOf(Filter { alts: [[Color(Blue)], [Color(Black)]], kind: Some(Spell), posts: [Controller(EachOpponent)], or: None }), dur: ThisTurn }]] }])
 
 ## Dockworker Drone
 face: Dockworker Drone

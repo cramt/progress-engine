@@ -440,7 +440,7 @@ face: Karplusan Strider
 type: Creature — Yeti
 cost: {3}{G}
 > This creature can't be the target of blue or black spells.
-= BROKE at "." after: this creature can't be the target of blue or black spells
+= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeTargetOf(Filter { alts: [[Color(Blue)], [Color(Black)]], kind: Some(Spell), posts: [], or: None }) }])
 
 ## Ketria Crystal
 face: Ketria Crystal

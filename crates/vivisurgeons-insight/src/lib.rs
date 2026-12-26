@@ -16774,4 +16774,49 @@ mod round_b138 {
         );
         assert!(!b.contains("CantAttackPlayer"), "{b}");
     }
+
+    #[test]
+    fn cant_be_the_target_of_spells_or_abilities_from_sources() {
+        // Mercenary Informer, Thrun, Species 8472 ([cant-be-target-of]).
+        let a = trees(
+            "Mercenary Informer",
+            "Creature — Human Rebel Mercenary",
+            "This creature can't be the target of black spells or abilities from black sources.",
+        );
+        assert!(
+            a.contains("CantBeTargetOf(Filter { alts: [[Color(Black)]], kind: Some(Spell), posts: [], or: Some(Filter { alts: [], kind: Some(Ability), posts: [FromSource([Color(Black)])]"),
+            "{a}"
+        );
+        let text = "Thrun can't be the target of nongreen spells your opponents control or abilities from nongreen sources your opponents control.";
+        let ls = lines("Thrun", "Legendary Creature — Troll Shaman", text);
+        let b = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        assert!(b.contains("kind: Some(Ability), posts: [FromSource([NonColor(Green)]), Controller(EachOpponent)]"), "{b}");
+        assert!(
+            ls.iter().all(|l| matches!(l.round_trip(), Some(Ok(())))),
+            "{b}"
+        );
+        // Near miss: what targets must be spells or abilities.
+        let c = trees(
+            "Bartel",
+            "Creature",
+            "This creature can't be the target of creatures.",
+        );
+        assert!(!c.contains("CantBeTargetOf"), "{c}");
+        // Near miss: a source of another color is not the spells' color
+        // said twice, so nothing is split.
+        let d = trees(
+            "Mercenary Informer",
+            "Creature",
+            "This creature can't be the target of black spells or abilities from white sources.",
+        );
+        assert!(
+            !d.contains("kind: Some(Spell), posts: [], or: Some("),
+            "{d}"
+        );
+    }
 }
