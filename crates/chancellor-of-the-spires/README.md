@@ -4426,6 +4426,21 @@ and Hardened Tactician and Lord Dregg, Insect Invader now run whole.
 "Untap all tokens you control" and a token in a target are still
 refused.
 
+Then "+X/+X until end of turn, where X is" a count: Marshal of the
+Lost's "Whenever you attack, target creature gets +X/+X until end of
+turn, where X is the number of attacking creatures." multiplies +1/+1 by
+the count, determined once as the effect is applied (CR 608.2h), as a
+spell's X already was; the "where" defines X (CR 107.3c). Thoughtweft
+Imbuer's Goblin stays as big when another Kithkin enters after. The
+abilities gained beside it, Craterhoof Behemoth's trample or Pedal to the
+Metal's first strike, are no longer refused and aren't multiplied.
+**That ran 8 more cards, 2,130 of 3,825 (55.7%), and 9 more whole, 1,829
+(47.8%)**: Craterclaw Colossus, Craterhoof Behemoth, Marshal of the
+Lost, Pedal to the Metal, Summon: Titan, Team Avatar, Thoughtweft
+Imbuer and Yuriko, Hope from the Shadows. The milestone is unchanged; the
+full replay goes 535 games to the end (from 534), 185,021 lines (from
+184,998).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

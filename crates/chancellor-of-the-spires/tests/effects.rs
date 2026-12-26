@@ -178,6 +178,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Craterhoof Behemoth's enters trigger as a sorcery for nothing.
+        "Test Hoof Call" => (
+            "Sorcery",
+            "{0}",
+            "Creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.",
+            vec![Color::Green],
+            None,
+        ),
         // A tapped and attacking token at sorcery speed, outside combat.
         "Test Muster Call" => (
             "Sorcery",
@@ -44213,4 +44221,177 @@ fn the_token_cards_read() {
         let (refused, _) = Game::reads(&card(real));
         assert!(refused.is_none(), "{real}: {refused:?}");
     }
+}
+
+/// CR 608.2h: Thoughtweft Imbuer's "Whenever a creature you control
+/// attacks alone, it gets +X/+X until end of turn, where X is the number
+/// of Kithkin you control." Raging Goblin attacks alone beside the Imbuer
+/// and Goldmeadow Harrier, the two Kithkin (the Goblin isn't one), so it
+/// gets +2/+2. X is counted once, as the trigger resolves: a second
+/// Harrier, drawn and cast after combat, doesn't make it bigger.
+#[test]
+fn thoughtweft_imbuer_counts_its_kithkin_once_as_its_trigger_resolves() {
+    let me = [
+        ("Plains", 20),
+        ("Mountain", 4),
+        ("Goldmeadow Harrier", 30),
+        ("Raging Goblin", 3),
+        ("Thoughtweft Imbuer", 3),
+    ];
+    let wants = [
+        ("Plains", 2),
+        ("Mountain", 1),
+        ("Goldmeadow Harrier", 1),
+        ("Raging Goblin", 1),
+        ("Thoughtweft Imbuer", 1),
+    ];
+    // Two more Plains and a second Harrier among the four cards drawn by
+    // the fifth turn's main phase.
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![deck(&me), deck(&[("Forest", 60)])],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|game| {
+            let p = game.player(ME);
+            let drawn: imbl::Vector<CardId> = p.library().iter().take(4).copied().collect();
+            wants.iter().all(|(w, k)| named(game, p.hand(), w) >= *k)
+                && named(game, p.hand(), "Plains") + named(game, &drawn, "Plains") >= 4
+                && named(game, p.hand(), "Goldmeadow Harrier")
+                    + named(game, &drawn, "Goldmeadow Harrier")
+                    >= 2
+        })
+        .expect("a seed");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    cast(&mut game, "Goldmeadow Harrier", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Thoughtweft Imbuer", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(goblin, THEM)]));
+    assert_eq!(game.stack().len(), 1, "the Imbuer's trigger");
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, goblin), pt(3, 3));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    cast(&mut game, "Goldmeadow Harrier", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, goblin), pt(3, 3), "X was fixed as it resolved");
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(pt_of(&game, goblin), pt(1, 1));
+}
+
+/// CR 608.2h, 611.2c: Craterhoof Behemoth's "creatures you control gain
+/// trample and get +X/+X until end of turn, where X is the number of
+/// creatures you control", as a sorcery for nothing. Two Raging Goblins
+/// each get +2/+2 and gain trample; a third cast after it resolves gets
+/// neither, the set fixed as the effect began.
+#[test]
+fn creatures_gain_trample_and_get_x_where_x_is_a_count() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Raging Goblin", 10),
+            ("Test Hoof Call", 10),
+        ],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Raging Goblin", 3), ("Test Hoof Call", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Hoof Call", None);
+    resolve(&mut game);
+    let goblins: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Raging Goblin"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(goblins.len(), 2);
+    for &g in &goblins {
+        assert_eq!(pt_of(&game, g), pt(3, 3));
+        assert!(has_keyword(
+            &game,
+            g,
+            chancellor_of_the_spires::model::Keyword::Trample
+        ));
+    }
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    let third = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| {
+            !goblins.contains(id) && game.card(p.card).is_some_and(|t| t.name == "Raging Goblin")
+        })
+        .map(|(id, _)| *id)
+        .expect("the third Goblin");
+    assert_eq!(pt_of(&game, third), pt(1, 1));
+    assert!(!has_keyword(
+        &game,
+        third,
+        chancellor_of_the_spires::model::Keyword::Trample
+    ));
+}
+
+/// CR 107.3a, 601.2b: Pedal to the Metal's "Target creature gets +X/+0
+/// and gains first strike until end of turn", cast with X = 2 on Raging
+/// Goblin: +2/+0 and first strike, the keyword gained along with the X.
+#[test]
+fn pedal_to_the_metal_gives_x_and_first_strike() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Raging Goblin", 10),
+            ("Pedal to the Metal", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Raging Goblin", 1),
+            ("Pedal to the Metal", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let pedal = in_hand(&game, ME, "Pedal to the Metal").unwrap();
+    cast_x(&mut game, pedal, 2, vec![Target::Object(goblin)]);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, goblin), pt(3, 1));
+    assert!(has_keyword(
+        &game,
+        goblin,
+        chancellor_of_the_spires::model::Keyword::FirstStrike
+    ));
 }

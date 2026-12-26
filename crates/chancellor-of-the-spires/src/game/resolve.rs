@@ -2969,7 +2969,7 @@ impl Game {
                                         .filter(|o| all.contains_key(o))
                                         .map_or(0, |o| self.count(&f, o, &all[&o], &all))
                                 }
-                                lower::Per::X => self.amount(&at, lower::Amount::X),
+                                lower::Per::Amount(a) => self.amount(&at, a),
                             } as i32;
                             ops.into_iter()
                                 .map(|op| match op {

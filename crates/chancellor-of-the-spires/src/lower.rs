@@ -4652,8 +4652,10 @@ pub enum Per {
     /// filter matches, read from the ability's source and counted as it
     /// resolves (CR 608.2h).
     Each(Filter),
-    /// Blazing Shoal's "+X/+0": the spell's X (CR 107.3a).
-    X,
+    /// Blazing Shoal's "+X/+0": the spell's X (CR 107.3a). Marshal of the
+    /// Lost's "+X/+X …, where X is the number of attacking creatures": the
+    /// count, determined once as the effect is applied (CR 608.2h).
+    Amount(Amount),
 }
 
 /// What damage is dealt to.
@@ -9599,14 +9601,15 @@ impl<'a> Scope<'a> {
                 Effect::ProtectionFromAColor { on: self.on(what)? }
             }
             // "Target creature gets +X/+0 until end of turn": +1/+0 as
-            // many times as the spell's X; "-X/-X", -1/-1.
+            // many times as the spell's X, or as the X a "where X is"
+            // defines, which is X then (CR 107.3c); "-X/-X", -1/-1.
+            // Abilities it gains along with it are not multiplied.
             i::Effect::Modify {
                 what,
                 pt: Some(p),
                 gains,
                 dur: i::Duration::UntilEndOfTurn,
-            } if self.cost_x
-                && self.x.is_none()
+            } if (self.x.is_some() || self.cost_x)
                 && p.signed
                 && [p.power, p.toughness]
                     .iter()
@@ -9627,17 +9630,21 @@ impl<'a> Scope<'a> {
                         toughness: unit(p.toughness),
                         signed: true,
                     }),
-                    gains: Vec::new(),
+                    gains: gains.clone(),
                     dur: i::Duration::UntilEndOfTurn,
                 };
-                if !gains.is_empty() {
-                    return Err(format!("{} of ±X and abilities", node()));
-                }
                 let r = resolution(&once).map_err(|_| node())?;
+                if !r.counters.is_empty() {
+                    return Err(node());
+                }
+                let per = match &self.x {
+                    Some(x) => x.clone(),
+                    None => Amount::X,
+                };
                 Effect::UntilEndOfTurn {
                     on: self.on(what)?,
                     ops: r.ops,
-                    per: Some(Per::X),
+                    per: Some(Per::Amount(per)),
                 }
             }
             i::Effect::Modify {
