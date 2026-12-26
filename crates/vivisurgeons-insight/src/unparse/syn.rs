@@ -974,6 +974,12 @@ pub fn players_skip(o: &mut Out, skip: Out) {
     alt(o, vec![skip, of("players skip their untap steps")]);
 }
 
+/// [spend-cast-and-activate]: "to cast Elf spells and activate abilities of
+/// Elf sources" says the same two uses as "… or activate …".
+pub fn spend_cast_and_activate(o: &mut Out) {
+    alt(o, vec![out(|o| o.w("or")), out(|o| o.w("and"))]);
+}
+
 pub fn gapped(o: &mut Out, with_verb: Out, without: Out) {
     alt(o, vec![with_verb, without]);
 }

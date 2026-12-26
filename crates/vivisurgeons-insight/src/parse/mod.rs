@@ -745,6 +745,18 @@ pub(super) fn spend_uses(p: &mut P) -> Option<Vec<SpendUse>> {
     }) {
         v.push(u);
     }
+    // "to cast Elf spells and activate abilities of Elf sources" (Woodland
+    // Weavemaster): the same two uses, either one ([spend-cast-and-activate]).
+    // Only a cast then an activation, the pair the "or" form says.
+    if let [SpendUse::Cast(_)] = &v[..] {
+        if let Some(u) = p.attempt(|p| {
+            p.word("and")?;
+            let u = one(p)?;
+            matches!(u, SpendUse::ActivateAbilityOf(_)).then_some(u)
+        }) {
+            v.push(u);
+        }
+    }
     Some(v)
 }
 

@@ -1100,7 +1100,7 @@ cost: {1}{G}
 > {T}: Add X mana of any one color, where X is this creature's power. Spend this mana only to cast Elf spells and activate abilities of Elf sources.
 = Keywords([Keyword { name: "vigilance", param: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: Another, filter: Filter { alts: [[Subtype("elf")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }), effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
-= BROKE at "activate" after: {T} : add x mana of any one color , where x is this creature 's power . spend this mana only to cast elf spells and
+= Activated { cost: [Tap], effect: [Where { then: [AddMana(Of { n: X, pick: AnyOneColor, within: None })], x: PowerOf(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }, SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: Some(Spell), posts: [], or: None } }), ActivateAbilityOf(Objects { quant: Plural, filter: Filter { alts: [[Subtype("elf")]], kind: Some(Source), posts: [], or: None } })], then: None }], limits: [] }
 
 ## Yawgmoth's Agenda
 face: Yawgmoth's Agenda

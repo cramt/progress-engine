@@ -1200,7 +1200,11 @@ fn spend_as_any_color(o: &mut Out, mana: Option<Color>, uses: &[SpendUse]) {
 
 fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
     for (i, u) in uses.iter().enumerate() {
-        if i > 0 {
+        if let [SpendUse::Cast(_), SpendUse::ActivateAbilityOf(_)] = uses {
+            if i == 1 {
+                syn::spend_cast_and_activate(o);
+            }
+        } else if i > 0 {
             o.w("or");
         }
         if let SpendUse::CastOrActivate(_) = u {

@@ -17411,4 +17411,24 @@ mod round_b141 {
         );
         assert!(ls[0].parsed.is_err());
     }
+
+    #[test]
+    fn spend_to_cast_and_activate_is_either_use() {
+        // Woodland Weavemaster ([spend-cast-and-activate]).
+        let (a, ls) = trees(
+            "Creature — Elf",
+            "{T}: Add {G}. Spend this mana only to cast Elf spells and activate abilities of Elf sources.",
+        );
+        assert!(
+            a.contains("[Cast(Objects {") && a.contains("ActivateAbilityOf(Objects {"),
+            "{a}"
+        );
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: only a cast then an activation, the pair "or" joins.
+        let (_, ls) = trees(
+            "Creature — Elf",
+            "{T}: Add {G}. Spend this mana only to activate abilities of Elf sources and cast Elf spells.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
 }
