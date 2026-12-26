@@ -10493,6 +10493,10 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             obj_subj(o, what, "become");
             o.w("prepared");
         }
+        Effect::BecomesUnprepared(what) => {
+            obj_subj(o, what, "become");
+            o.w("unprepared");
+        }
         Effect::BecomesPlotted(what) => {
             obj_subj(o, what, "become");
             o.w("plotted");

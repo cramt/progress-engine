@@ -4240,6 +4240,30 @@ mod round_nine_b {
     }
 
     #[test]
+    fn becoming_unprepared_removes_the_designation_and_only_after_becomes() {
+        let a = read(
+            "Enchantment — Aura",
+            "Enchant creature\nWhen this Aura enters, tap enchanted creature. It becomes unprepared.",
+        );
+        let Ability::Triggered { effect, .. } = &a[1] else {
+            panic!("{a:?}")
+        };
+        assert!(
+            matches!(&effect[1], Effect::BecomesUnprepared(_)),
+            "{effect:?}"
+        );
+        // Near miss: "unprepared" after "is" is a state the grammar does not
+        // read, not the designation being removed.
+        let face = Face {
+            name: "Some Card",
+            type_line: "Instant",
+            text: "Target creature is unprepared.",
+        };
+        let l = read_face_unresolved(&face, "Some Card");
+        assert!(l[0].parsed.is_err(), "{:?}", l[0].parsed.as_ref().ok());
+    }
+
+    #[test]
     fn a_prepared_creature_and_the_void_condition() {
         let a = read(
             "Creature — Human Wizard",

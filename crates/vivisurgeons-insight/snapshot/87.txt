@@ -538,7 +538,7 @@ cost: {2}{U}
 > When this Aura enters, tap enchanted creature. It becomes unprepared.
 > Enchanted creature loses all abilities and doesn't untap during its controller's untap step.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "unprepared" after: when this aura enters , tap enchanted creature . it becomes
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [With { bind: [/* tapped */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [Tap(Objects { quant: Introduced(0) /* tapped */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), BecomesUnprepared(Objects { quant: Bound(0) /* tapped */, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }], limits: [] }
 = Let { bind: [/* enchanted */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Loses { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, lost: [All { other: false, of: Abilities }] }, Restrict { what: Objects { quant: Introduced(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Bound(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 
 ## Isamaru, Hound of Konda

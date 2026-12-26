@@ -619,6 +619,7 @@ fn effect(e: &Effect) -> Says<'_> {
         | Effect::OnSpend { .. }
         | Effect::DoubleX(_)
         | Effect::BecomesPrepared(_)
+        | Effect::BecomesUnprepared(_)
         | Effect::BecomesPlotted(_)
         | Effect::BecomesSaddled(_)
         | Effect::RemoveAnyCounters { .. } => Says::default(),

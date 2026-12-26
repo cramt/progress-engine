@@ -3139,12 +3139,16 @@ pub enum Effect {
         on: Objects,
         then: Vec<Effect>,
     },
-    /// "this creature becomes prepared": while it is, its controller may
-    /// cast a copy of its inset spell (CR 723.3).
     /// "double the value of X" (Unbound Flourishing): the X chosen for that
     /// spell becomes twice as much, after it was cast.
     DoubleX(Objects),
+    /// "this creature becomes prepared": while it is, its controller may
+    /// cast a copy of its inset spell (CR 723.3).
     BecomesPrepared(Objects),
+    /// "target creature becomes unprepared": it loses the prepared
+    /// designation, and the copy of its prepare spell in exile ceases to
+    /// exist (CR 723.3b).
+    BecomesUnprepared(Objects),
     /// "it becomes plotted": a card in exile its owner may cast without
     /// paying its mana cost as a sorcery on a later turn (CR 702.170c-d).
     BecomesPlotted(Objects),

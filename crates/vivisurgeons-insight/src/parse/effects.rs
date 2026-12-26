@@ -1045,6 +1045,13 @@ fn effect_first(p: &mut P) -> Option<Effect> {
             p.word("prepared")?;
             Some(Effect::BecomesPrepared(what))
         },
+        // "target creature becomes unprepared" (CR 723.3b).
+        |p| {
+            let what = objects(p)?;
+            p.verb("become")?;
+            p.word("unprepared")?;
+            Some(Effect::BecomesUnprepared(what))
+        },
         // "it becomes plotted" (CR 702.170c).
         |p| {
             let what = objects(p)?;

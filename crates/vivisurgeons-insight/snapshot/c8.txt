@@ -103,7 +103,7 @@ cost: {4}
 > When this creature enters, choose up to one —
 > • Target creature becomes prepared. (Only creatures with prepare spells can become prepared.)
 > • Target creature becomes unprepared.
-= BROKE at "." after: when this creature enters , choose up to one — • target creature becomes prepared . • target creature becomes unprepared
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Modal { choose: UpTo(1), modes: [[BecomesPrepared(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], [BecomesUnprepared(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })]] }], limits: [] }
 
 ## Bioplasm
 face: Bioplasm

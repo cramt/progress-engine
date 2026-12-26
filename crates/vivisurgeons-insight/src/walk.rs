@@ -1865,6 +1865,9 @@ impl Walk for Effect {
             Effect::BecomesPrepared(f0) => {
                 Walk::walk(f0, v);
             }
+            Effect::BecomesUnprepared(f0) => {
+                Walk::walk(f0, v);
+            }
             Effect::BecomesPlotted(f0) => {
                 Walk::walk(f0, v);
             }
