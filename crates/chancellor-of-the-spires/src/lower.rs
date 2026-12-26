@@ -3393,10 +3393,12 @@ pub enum Effect {
         n: u32,
     },
     /// "Mill two cards" (CR 701.17a): the top `n` of `who`'s library into
-    /// their graveyard, as many as there are (CR 701.17b).
+    /// their graveyard, as many as there are (CR 701.17b), bound to
+    /// `into` if an instruction after reads them ("from among them").
     Mill {
         who: Who,
         n: Amount,
+        into: Option<Slot>,
     },
     /// "Exile target player's graveyard": every card in it moved to exile
     /// (CR 701.13a, 406.2), bound to `into`, "exiled this way".
@@ -4077,6 +4079,9 @@ pub enum Effect {
     /// `enters` if an instruction after puts them onto the battlefield.
     ChooseMatching {
         from: Slot,
+        /// Where `from`'s cards are: a library, or a graveyard they
+        /// were milled into.
+        found_in: FoundIn,
         up_to: u32,
         filter: CardFilter,
         total_mana_value: Option<u32>,
@@ -4427,6 +4432,9 @@ pub enum FoundIn {
     /// Exiled by an instruction before ("put the rest of the exiled
     /// cards into your hand").
     Exile,
+    /// Milled by an instruction before ("put a land card from among them
+    /// into your hand").
+    Graveyard,
 }
 
 /// What becomes of the card chosen from a revealed hand.
@@ -7014,6 +7022,10 @@ struct Scope<'a> {
     sizes: BTreeMap<Slot, u32>,
     /// The slots whose cards were chosen from a hand, not a library.
     in_hand: BTreeSet<Slot>,
+    /// The slots whose cards were milled, or chosen from among cards
+    /// milled: in a graveyard, which only an instruction that knows it
+    /// reads.
+    in_graveyard: BTreeSet<Slot>,
     /// What a search looks for, by the slot of the card it finds, and
     /// where an instruction after puts that card.
     described: BTreeMap<Slot, (Objects, Goes)>,
@@ -7102,6 +7114,7 @@ impl<'a> Scope<'a> {
             among: BTreeMap::new(),
             sizes: BTreeMap::new(),
             in_hand: BTreeSet::new(),
+            in_graveyard: BTreeSet::new(),
             described: BTreeMap::new(),
             searched: BTreeSet::new(),
             revealing: BTreeSet::new(),
@@ -7267,11 +7280,44 @@ impl<'a> Scope<'a> {
     }
 
     fn found(&self, i: u32) -> Option<Result<Slot, String>> {
+        // Every reader but the two that move them from a graveyard
+        // would look for them in a library, where they no longer are.
+        self.found_milled(i).map(|s| {
+            s.and_then(|s| {
+                if self.in_graveyard.contains(&s) {
+                    Err("cards milled read as found in a library".into())
+                } else {
+                    Ok(s)
+                }
+            })
+        })
+    }
+
+    /// As `found`, a slot of milled cards too.
+    fn found_milled(&self, i: u32) -> Option<Result<Slot, String>> {
         let i = i as usize;
         (i < self.withs.len()).then(|| {
             self.withs[self.withs.len() - 1 - i]
                 .ok_or_else(|| "a reference to an object the engine doesn't bind".into())
         })
+    }
+
+    /// As `cards`, "them" of cards milled too, with the zone the cards
+    /// are in: a graveyard for those.
+    fn found_cards(&self, o: &Objects) -> Result<(Cards, FoundIn), String> {
+        if let Quant::Bound(i) | Quant::Introduced(i) = o.quant {
+            if let Some(Ok(slot)) = self.found_milled(i.into()) {
+                if self.in_graveyard.contains(&slot) {
+                    return Ok((Cards::Bound(slot), FoundIn::Graveyard));
+                }
+            }
+        }
+        let cards = self.cards(o)?;
+        let from = match &cards {
+            Cards::Bound(slot) if self.in_hand.contains(slot) => FoundIn::Hand,
+            _ => FoundIn::Library,
+        };
+        Ok((cards, from))
     }
 
     /// "That card", "them", "the rest": cards found as the ability
@@ -8017,11 +8063,21 @@ impl<'a> Scope<'a> {
                 },
             },
             // "Mill three cards. You may put a land card from among them
-            // …": the milled cards bound for what follows, which no
-            // instruction binds yet. Refused, not left to the next
-            // instruction that makes something.
-            i::Effect::Mill { .. } if self.made.is_some() => {
-                return Err("cards milled that a later instruction reads".into())
+            // …" of each of several players' milled cards: which pile is
+            // whose, nothing reads yet.
+            i::Effect::Mill {
+                who: i::Player::EachOpponent,
+                ..
+            } if self.made.is_some() => {
+                return Err("cards milled by each opponent that a later instruction reads".into())
+            }
+            // Another player's milled cards, put "into your hand", would
+            // go to their owner's (CR 400.3), which no reader says yet.
+            i::Effect::Mill { who, .. } if self.made.is_some() && *who != i::Player::You => {
+                return Err(format!(
+                    "cards milled by Player::{} that a later instruction reads",
+                    short(who)
+                ))
             }
             i::Effect::Mill {
                 who: i::Player::EachOpponent,
@@ -8036,6 +8092,11 @@ impl<'a> Scope<'a> {
                     i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
                     _ => Amount::N(n(k)?),
                 },
+                // "From among them": the cards milled, bound for what
+                // follows, which reads them in their graveyard.
+                into: self.made.take().inspect(|s| {
+                    self.in_graveyard.insert(*s);
+                }),
             },
             // "That player discards that card", of a card chosen from that
             // player's hand: theirs to discard (CR 701.9a).
@@ -9918,6 +9979,47 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::With { bind, then } => return self.with(bind, then),
+            // Midnight Tilling's "you may return a permanent card from
+            // among them to your hand": the card chosen is bound as "you
+            // may reveal a land card from among them and put it into your
+            // hand" binds it, up to one, none the "may" declined.
+            i::Effect::May {
+                who: i::Player::You,
+                then,
+            } if matches!(then.as_slice(), [i::Effect::Move {
+                    what,
+                    from: None,
+                    to: i::Zone::Hand(i::Player::You),
+                    tapped: false,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                }] if what.quant == Quant::One
+                    && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)])) =>
+            {
+                let [i::Effect::Move { what, .. }] = then.as_slice() else {
+                    unreachable!("matched")
+                };
+                let chosen = i::Effect::Move {
+                    what: Objects {
+                        quant: Quant::Bound(0),
+                        filter: i::Filter::default(),
+                    },
+                    from: None,
+                    to: i::Zone::Hand(i::Player::You),
+                    tapped: false,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                };
+                return self.with(
+                    std::slice::from_ref(what),
+                    &[i::Effect::May {
+                        who: i::Player::You,
+                        then: vec![chosen],
+                    }],
+                );
+            }
             // "Until end of turn, this land becomes a 3/3 black Beholder
             // creature with menace and \"Whenever this creature attacks,
             // exile target card from defending player's graveyard.\"":
@@ -10834,8 +10936,8 @@ impl<'a> Scope<'a> {
                 transformed: false,
                 under: None,
                 order,
-            } if self.cards(what).is_ok() => {
-                let cards = self.cards(what)?;
+            } if self.found_cards(what).is_ok() => {
+                let (cards, from) = self.found_cards(what)?;
                 // Cards exiled, or chosen from among them, are in exile,
                 // which no `FoundIn` moves from: read as the library's they
                 // would move nothing.
@@ -10847,10 +10949,11 @@ impl<'a> Scope<'a> {
                         return Err("cards in exile moved as found cards".into());
                     }
                 }
-                let from = match &cards {
-                    Cards::Bound(slot) if self.in_hand.contains(slot) => FoundIn::Hand,
-                    _ => FoundIn::Library,
-                };
+                // Of milled cards, only a hand is a destination a
+                // graveyard's card is moved to yet.
+                if from == FoundIn::Graveyard && !matches!((to, order), (i::Zone::Hand(_), None)) {
+                    return Err(format!("{} of milled cards", node()));
+                }
                 if *tapped && *to != i::Zone::Battlefield {
                     return Err(node());
                 }
@@ -11929,8 +12032,8 @@ impl<'a> Scope<'a> {
                 for p in &o.filter.posts {
                     match p {
                         Post::FromAmong(among) if from.is_none() => {
-                            from = Some(match self.cards(among)? {
-                                Cards::Bound(s) => s,
+                            from = Some(match self.found_cards(among)? {
+                                (Cards::Bound(s), found_in) => (s, found_in),
                                 _ => {
                                     return Err(
                                         "up to some from among several kinds of cards".into()
@@ -11946,7 +12049,7 @@ impl<'a> Scope<'a> {
                         _ => return Err(format!("up to some cards {}", short(p))),
                     }
                 }
-                let from = from.expect("matched");
+                let (from, found_in) = from.expect("matched");
                 // "A permanent card" (Invasion of Ixalan's) is one of a
                 // permanent's types (CR 110.4a).
                 let filter = if o.filter.kind == Some(i::Noun::PermanentCard) {
@@ -11962,8 +12065,12 @@ impl<'a> Scope<'a> {
                 };
                 let into = self.new_slot();
                 self.among.insert(into, from);
+                if found_in == FoundIn::Graveyard {
+                    self.in_graveyard.insert(into);
+                }
                 out.push(Effect::ChooseMatching {
                     from,
+                    found_in,
                     up_to,
                     filter,
                     total_mana_value,

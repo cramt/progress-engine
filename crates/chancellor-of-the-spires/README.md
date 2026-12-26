@@ -482,7 +482,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**56 of Loam's 90 distinct cards are played or cast and resolved, 47 of
+**57 of Loam's 90 distinct cards are played or cast and resolved, 48 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -528,7 +528,10 @@ return all land cards from your graveyard to the battlefield tapped"
 runs, 55 and 45 whole, 2026-12-21, and Stock Up, since "Put two of them
 into your hand" chooses that many, 56 and 46 whole, 2026-12-24, and
 Drownyard Temple, since "{3}: Return this card from your graveyard to the
-battlefield tapped." works from a graveyard, 56 and 47 whole, 2026-12-25:
+battlefield tapped." works from a graveyard, 56 and 47 whole, 2026-12-25,
+and Midnight Tilling, since "Mill four cards, then you may return a
+permanent card from among them to your hand." chooses among the cards
+milled, 57 and 48 whole, 2026-12-26:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card and playing
@@ -4470,6 +4473,24 @@ Kapow!, Mind Meanderer, Pitiless Fists, Troll Negotiations and
 Yoshimaru, Scrappy Stray. Affectionate Indrik and Primal Might now stop
 at "you don't control", Rhino's Rampage at its excess-damage trigger.
 The milestone and the full replay are unchanged.
+
+Insight's commits since then brought the list to 2,150 cards that run,
+1,848 whole. Then cards milled that a later instruction reads: Midnight
+Tilling's "Mill four cards, then you may return a permanent card from
+among them to your hand." binds the four milled and offers up to one of
+them the filter matches, among those still in the graveyard (CR
+701.17c), none chosen the "may" declined, and the card chosen leaves the
+graveyard for the hand, which a "leaves your graveyard" trigger sees.
+Milled cards put anywhere but a hand, another player's or each
+opponent's milled cards, and a milled card any other instruction reads
+are refused by name. **That ran 4 more cards, 2,154 of 3,825 (56.3%),
+and 7 more whole, 1,855 (48.5%)**: Dredger's Insight, Midnight Tilling,
+Rapid Rescue and Something Worth Saving, and Eerie Gravestone, Rick
+Jones, Destined Sidekick and Temporal Anomaly run their activated
+abilities. Ainok Wayfarer and Ostrich-Horse now stop at "If you don't",
+Town Greeter at "If you put a Town card into your hand this way". The
+milestone is unchanged; the full replay follows 185,701 lines (from
+185,694).
 
 ## Speed
 

@@ -183,6 +183,12 @@ fn invented(name: &str) -> Option<CardText> {
         "Test Hasty Muster" => ("Sorcery", "{0}", "Amass Goblins 1. It gains haste until end of turn.", vec![Color::Black], None),
         // A fight of two targets, which may be one creature (CR 115.3).
         "Test Brawl" => ("Sorcery", "{0}", "Target creature fights target creature.", vec![Color::Green], None),
+        // Milled cards bound, and put back where they came from.
+        "Test Milled Restack" => ("Sorcery", "{0}", "Mill two cards, then put them on top of your library in any order.", vec![Color::Green], None),
+        "Test Opponents Milled" => ("Sorcery", "{0}", "Each opponent mills three cards. You may put a land card from among them into your hand.", vec![Color::Black], None),
+        // A milled card acted on as one found in a library.
+        "Test Their Milled" => ("Sorcery", "{0}", "Target player mills three cards. You may put a land card from among them into your hand.", vec![Color::Black], None),
+        "Test Milled Exile" => ("Sorcery", "{0}", "Mill a card, then exile that card.", vec![Color::Black], None),
         "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
         // Craterhoof Behemoth's enters trigger as a sorcery for nothing.
         "Test Hoof Call" => (
@@ -26565,15 +26571,23 @@ fn a_target_player_mills_the_top_of_their_library() {
 }
 
 /// Ainok Wayfarer's "mill three cards. You may put a land card from among
-/// them into your hand.": the milled cards are what follows reads, which
-/// the engine doesn't bind yet, refused by name.
+/// them into your hand." binds the milled cards, and the card stops at
+/// its "If you don't" after it.
 #[test]
-fn cards_milled_that_a_later_instruction_reads_are_refused() {
+fn ainok_wayfarers_milled_cards_are_read() {
     let (refused, _) = Game::reads(&card("Ainok Wayfarer"));
     let r = refused.expect("refused");
-    assert!(
-        r.node
-            .contains("cards milled that a later instruction reads"),
+    assert_eq!(r.node, "Effect::IfYouDont", "{r:?}");
+}
+
+/// Each opponent's milled cards, chosen among, are several piles which no
+/// reader tells apart: refused by name.
+#[test]
+fn cards_each_opponent_milled_that_a_later_instruction_reads_are_refused() {
+    let (refused, _) = Game::reads(&card("Test Opponents Milled"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "cards milled by each opponent that a later instruction reads",
         "{r:?}"
     );
 }
@@ -44758,4 +44772,116 @@ fn a_creature_fighting_itself_is_refused() {
         panic!("{:?}", game.decision())
     };
     assert!(refusal.node.contains("fighting itself"), "{refusal:?}");
+}
+
+/// Midnight Tilling cast and resolved: the four cards milled offered to
+/// choose from, up to one, with the library they came from.
+fn tilling_milled() -> (Game, Vec<CardId>, usize) {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Lightning Bolt", 20),
+            ("Midnight Tilling", 10),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 2), ("Midnight Tilling", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Midnight Tilling", None);
+    let library = game.player(ME).library().len();
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (4, 1));
+    assert_eq!(game.player(ME).library().len(), library - 4);
+    for c in &cards {
+        assert!(game.player(ME).graveyard().contains(c), "milled");
+    }
+    (game, cards, library)
+}
+
+/// CR 701.17a, 701.17c: Midnight Tilling's "Mill four cards, then you may
+/// return a permanent card from among them to your hand." chooses among
+/// the four in the graveyard. A land is a permanent card (CR 110.4a), a
+/// Lightning Bolt isn't, and the land returned leaves the other three.
+#[test]
+fn midnight_tilling_returns_a_permanent_card_it_milled() {
+    let (mut game, cards, _) = tilling_milled();
+    let of = |name: &str| {
+        cards
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).is_some_and(|t| t.name == name))
+    };
+    let forest = of("Forest").expect("a Forest among the four");
+    let bolt = of("Lightning Bolt").expect("a Lightning Bolt among the four");
+    assert!(matches!(
+        game.step(Answer::Finds(vec![Found::Card(bolt)])),
+        Err(Rejected::Illegal(_))
+    ));
+    let hand = game.player(ME).hand().len();
+    let returned = game.returned();
+    step(&mut game, Answer::Finds(vec![Found::Card(forest)]));
+    assert!(game.player(ME).hand().contains(&forest));
+    // A card returned to a hand from a graveyard, as a replay's
+    // "returns" line counts it.
+    assert_eq!(game.returned(), returned + 1);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+    let graveyard = game.player(ME).graveyard();
+    assert!(!graveyard.contains(&forest));
+    for c in cards.iter().filter(|c| **c != forest) {
+        assert!(graveyard.contains(c), "the other three stay");
+    }
+}
+
+/// None chosen is the "may" declined, and the four stay in the
+/// graveyard.
+#[test]
+fn midnight_tilling_declined_leaves_the_milled_cards() {
+    let (mut game, cards, _) = tilling_milled();
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::Finds(vec![]));
+    assert_eq!(game.player(ME).hand().len(), hand);
+    for c in &cards {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
+}
+
+/// Milled cards put anywhere but a hand are refused by name, never
+/// looked for in the library they left.
+#[test]
+fn milled_cards_put_on_top_of_the_library_are_refused() {
+    let game = deal(
+        &[("Forest", 30), ("Test Milled Restack", 30)],
+        &[("Island", 60)],
+        &[("Test Milled Restack", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Milled Restack").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert!(refusal.node.contains("of milled cards"), "{refusal:?}");
+}
+
+/// A card milled read by an instruction that looks for it elsewhere
+/// ("exile that card", read as a card still in the library) is refused
+/// by name, never a card found nowhere.
+#[test]
+fn milled_cards_read_as_found_in_a_library_are_refused() {
+    let (refused, _) = Game::reads(&card("Test Milled Exile"));
+    let r = refused.expect("refused");
+    assert_eq!(r.node, "cards milled read as found in a library", "{r:?}");
+}
+
+/// CR 400.3: another player's milled cards put "into your hand" would go
+/// to their owner's, which no reader says yet: refused by name.
+#[test]
+fn cards_another_player_milled_that_a_later_instruction_reads_are_refused() {
+    let (refused, _) = Game::reads(&card("Test Their Milled"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "cards milled by Player::Target that a later instruction reads",
+        "{r:?}"
+    );
 }

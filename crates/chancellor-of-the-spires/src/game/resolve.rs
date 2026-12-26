@@ -1138,10 +1138,18 @@ impl Game {
                 // CR 701.17a, 701.17b: from the top, as many as there are.
                 // A card the engine doesn't know stays hidden in the
                 // graveyard until a line names it.
-                Effect::Mill { who: w, n } => {
+                // The cards milled are bound where an instruction after
+                // reads them, in their graveyard. One a replacement put in
+                // another public zone would still be found there (CR
+                // 701.17c), which no reader looks in yet: every
+                // replacement of a card put into a graveyard is refused.
+                Effect::Mill { who: w, n, into } => {
                     let Some(q) = who(w) else { continue };
                     let n = self.amount(&at, n) as usize;
-                    self.mill(q, n);
+                    let milled = self.mill(q, n);
+                    if let Some(into) = into {
+                        at.found.insert(into, milled);
+                    }
                 }
                 Effect::EachOpponentMills(n) => {
                     let milling = self.opponents_in_game(p);
@@ -3451,8 +3459,17 @@ impl Game {
                     from,
                 } => {
                     let Some(q) = who(w) else { continue };
+                    // A card milled is none of a commander, which CR
+                    // 903.9b's choice would ask of: every way one goes
+                    // into a library is refused ("a commander put into a
+                    // library"), so none is milled.
                     for c in self.still_found(&at, cards, from) {
                         let owner = self.owner(c);
+                        if from == lower::FoundIn::Graveyard {
+                            let left = self.players[owner.0 as usize].graveyard.take_card(c);
+                            self.left_graveyard(owner, left);
+                            self.returned += 1;
+                        }
                         self.players[owner.0 as usize].library.keep(|x| *x != c);
                         self.exile.keep(|x| *x != c);
                         self.players[q.0 as usize].hand.push_back(c);
@@ -3479,6 +3496,7 @@ impl Game {
                 }
                 Effect::ChooseMatching {
                     from,
+                    found_in,
                     up_to,
                     filter,
                     total_mana_value,
@@ -3486,7 +3504,7 @@ impl Game {
                     reveals,
                     into,
                 } => {
-                    let cards = self.still_in_library(&at, Cards::Bound(from));
+                    let cards = self.still_found(&at, Cards::Bound(from), found_in);
                     self.waiting = Waiting::ChooseMatching {
                         player: p,
                         cards,
@@ -3706,8 +3724,10 @@ impl Game {
                             lower::FoundIn::Hand => Left::Elsewhere,
                             // Lowering gives a graveyard only cards found in
                             // a library or a hand.
-                            lower::FoundIn::Exile => {
-                                unreachable!("cards found in exile put into a graveyard")
+                            lower::FoundIn::Exile | lower::FoundIn::Graveyard => {
+                                unreachable!(
+                                    "cards found in exile or a graveyard put into a graveyard"
+                                )
                             }
                         };
                         self.put_into_graveyard(owner, c, left);
@@ -4623,6 +4643,7 @@ impl Game {
                     lower::FoundIn::Library => owner.library.contains(c),
                     lower::FoundIn::Hand => owner.hand.contains(c),
                     lower::FoundIn::Exile => self.exile.contains(c),
+                    lower::FoundIn::Graveyard => owner.graveyard.contains(c),
                 }
             })
             .collect()

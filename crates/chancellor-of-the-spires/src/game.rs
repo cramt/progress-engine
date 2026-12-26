@@ -3692,7 +3692,8 @@ pub struct Game {
     /// Libraries an instruction shuffled this turn.
     shuffled: u32,
     /// Cards returned to a hand this turn: permanents, by a cost or an
-    /// instruction, and a card in a graveyard an instruction targeted.
+    /// instruction, and a card in a graveyard an instruction targeted or
+    /// chose from among cards milled.
     returned: u32,
     /// Permanents transformed this turn.
     transformed: u32,
@@ -5233,9 +5234,9 @@ impl Game {
 
     /// CR 701.17a, 701.17b: `q` puts the top `n` cards of their library
     /// into their graveyard, as many as possible.
-    fn mill(&mut self, q: PlayerId, n: usize) {
+    fn mill(&mut self, q: PlayerId, n: usize) -> Vec<CardId> {
         let cards: Vec<CardId> = self.player(q).library.iter().take(n).copied().collect();
-        for c in cards {
+        for &c in &cards {
             self.players[q.0 as usize].library.keep(|x| *x != c);
             // CR 400.3: its owner's graveyard.
             let owner = self.owner(c);
@@ -5243,6 +5244,7 @@ impl Game {
             self.milled.push_back(c);
             self.milled_now.push_back(c);
         }
+        cards
     }
 
     /// Cards that left `owner`'s graveyard together, announced as they
