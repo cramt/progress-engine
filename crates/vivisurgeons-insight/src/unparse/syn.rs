@@ -1462,6 +1462,13 @@ pub fn its_counters(o: &mut Out) {
     any_of(o, &["its", "their", "his", "her", "those"]);
 }
 
+/// The same of this card: "this card's counters", or "those counters"
+/// after "if it had counters on it" (Scolding Administrator, Iron
+/// Apprentice), where "it" is this card ([put-those-counters]).
+pub fn self_counters(o: &mut Out, named: Out) {
+    alt(o, vec![named, out(its_counters)]);
+}
+
 /// "it's", "the copy is", "they're" (or "it isn't", "the copy isn't",
 /// "they're not"): the copy or copies a copy effect's exception is said
 /// of, by pronoun or noun.

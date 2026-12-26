@@ -121,3 +121,26 @@ fn damage_to_the_player_is_that_player() {
     assert!(ls[0].parsed.is_ok(), "{b}");
     assert!(!b.contains("to: [Player(That)]"), "{b}");
 }
+
+#[test]
+fn those_counters_it_had_go_on_the_target() {
+    // Scolding Administrator, Iron Apprentice ([put-those-counters]).
+    let (a, ls) = trees(
+        "Creature — Dwarf Cleric",
+        "When this creature dies, if it had counters on it, put those counters on up to one target creature.",
+    );
+    assert!(
+        a.contains("PutThoseCounters { those: Objects { quant: All, filter: Filter { alts: [], kind: Some(Counter(None)), posts: [On(Objects { quant: SelfRef"),
+        "{a}"
+    );
+    assert!(a.contains("up_to: true"), "{a}");
+    round_trips(&ls);
+    // Near miss: no clause said whose counters those are. It stays
+    // unread, and an arm widened past its "had counters on it" reads it
+    // (checked by widening).
+    let (b, _) = trees(
+        "Creature — Dwarf Cleric",
+        "When this creature dies, put those counters on up to one target creature.",
+    );
+    assert!(!b.contains("PutThoseCounters"), "{b}");
+}

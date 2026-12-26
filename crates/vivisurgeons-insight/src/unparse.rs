@@ -11431,7 +11431,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 if is_bare_antecedent(x) {
                     syn::its_counters(o);
                 } else {
-                    possessive_of(o, x);
+                    syn::self_counters(o, out(|o| possessive_of(o, x)));
                 }
             }
             if let Some(k) = kind {

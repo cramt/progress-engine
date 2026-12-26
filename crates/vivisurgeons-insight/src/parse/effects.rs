@@ -1598,6 +1598,17 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let on = match those.filter.posts.pop() { Some(Post::On(o)) => *o, _ => return None };
             Some(Effect::PutThoseCounters { those, on })
         },
+        // "if it had counters on it, put those counters on up to one target
+        // creature" (Scolding Administrator, Iron Apprentice): the object's
+        // "on" post takes no target, so the target is read here; the
+        // trigger's condition says whose counters ([those-counters-had]).
+        |p| {
+            if !p.said_before(&["had", "counters", "on", "it"]) { return None; }
+            p.words("put those counters on")?;
+            let on = objects(p)?;
+            let those = Objects { quant: Quant::Unresolved(Hint::Antecedent), filter: Filter { kind: Some(Noun::Counter(None)), ..Filter::default() } };
+            Some(Effect::PutThoseCounters { those, on })
+        },
         // "Each player exiles all creature cards from their graveyard, then
         // sacrifices all creatures they control": read by "A verb that takes
         // no player" below.
