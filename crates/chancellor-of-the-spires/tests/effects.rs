@@ -199,6 +199,12 @@ fn invented(name: &str) -> Option<CardText> {
         "Test Milled Restack Two" => ("Sorcery", "{0}", "Mill four cards, then put up to two land cards from among them on top of your library.", vec![Color::Green], None),
         // Several milled cards put onto the battlefield.
         "Test Milled Bind Two" => ("Sorcery", "{0}", "Mill four cards. Then put up to two creature cards from among them onto the battlefield.", vec![Color::Green], None),
+        // Cantankerous Keepers's enters trigger as a sorcery for nothing.
+        "Test Elf Harvest" => ("Sorcery", "{0}", "Mill four cards, then put all Elf cards from among them into your hand.", vec![Color::Green], None),
+        "Test Elf Planting" => ("Sorcery", "{0}", "Mill four cards, then put all Elf cards from among them on top of your library.", vec![Color::Green], None),
+        "Test Elf Raising" => ("Sorcery", "{0}", "Mill four cards, then put all Elf cards from among them onto the battlefield.", vec![Color::Green], None),
+        // A card type the engine can't read, so no characteristics.
+        "Test Unread Elf" => ("Wibble Creature — Elf", "{0}", "", vec![Color::Green], Some(pt(1, 1))),
         // The same choice of cards looked at, not milled.
         "Test Looked Bind" => ("Sorcery", "{0}", "Look at the top three cards of your library. Put a creature card from among them onto the battlefield.", vec![Color::Green], None),
         "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
@@ -45208,4 +45214,145 @@ fn several_milled_cards_put_onto_the_battlefield_are_refused() {
     let (refused, _) = Game::reads(&card("Test Milled Bind Two"));
     let r = refused.expect("refused");
     assert_eq!(r.node, "Effect::Move", "{r:?}");
+}
+
+/// Cantankerous Keepers's "mill four cards, then put all Elf cards from
+/// among them into your hand." puts every Elf of the four, found in the
+/// graveyard (CR 701.17c), into the hand, and leaves the rest: a Grizzly
+/// Bears is a creature card but no Elf.
+#[test]
+fn every_milled_elf_is_put_into_the_hand() {
+    for seed in 0..500 {
+        let mut game = Game::start(Setup {
+            format: Format::Constructed,
+            decks: vec![
+                deck(&[
+                    ("Llanowar Elves", 20),
+                    ("Grizzly Bears", 20),
+                    ("Test Elf Harvest", 20),
+                ]),
+                deck(&[("Island", 60)]),
+            ],
+            mulligans: false,
+            seed,
+        })
+        .unwrap();
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        let Some(harvest) = in_hand(&game, ME, "Test Elf Harvest") else {
+            continue;
+        };
+        let top: Vec<CardId> = game.player(ME).library().iter().take(4).copied().collect();
+        let name = |g: &Game, c: &CardId| g.card(*c).unwrap().name.clone();
+        let elves: Vec<CardId> = top
+            .iter()
+            .copied()
+            .filter(|c| name(&game, c) == "Llanowar Elves")
+            .collect();
+        let bears = top.iter().any(|c| name(&game, c) == "Grizzly Bears");
+        if elves.len() < 2 || !bears {
+            continue;
+        }
+        cast_card(&mut game, harvest, None);
+        resolve(&mut game);
+        let player = game.player(ME);
+        for c in &top {
+            let elf = elves.contains(c);
+            assert_eq!(player.hand().contains(c), elf, "{}", name(&game, c));
+            assert_eq!(player.graveyard().contains(c), !elf, "{}", name(&game, c));
+        }
+        return;
+    }
+    panic!("no seed mills two Elves and a Grizzly Bears");
+}
+
+/// A hidden card milled may be an Elf, which no filter can tell: refused
+/// by name as it resolves, never left in the graveyard.
+#[test]
+fn every_milled_elf_put_into_the_hand_with_one_hidden_is_refused() {
+    for seed in 0..500 {
+        let mut game = Game::start(Setup {
+            format: Format::Constructed,
+            decks: vec![
+                DeckCards {
+                    hidden: 40,
+                    ..deck(&[("Test Elf Harvest", 20)])
+                },
+                deck(&[("Island", 60)]),
+            ],
+            mulligans: false,
+            seed,
+        })
+        .unwrap();
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        let Some(harvest) = in_hand(&game, ME, "Test Elf Harvest") else {
+            continue;
+        };
+        let top: Vec<CardId> = game.player(ME).library().iter().take(4).copied().collect();
+        if top.iter().all(|c| game.card(*c).is_some()) {
+            continue;
+        }
+        cast_card(&mut game, harvest, None);
+        step(&mut game, Answer::Act(Action::Pass));
+        let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+            panic!("refused")
+        };
+        assert_eq!(
+            refusal.node, "ToHand of all the milled cards a filter matches, one hidden",
+            "{refusal:?}"
+        );
+        return;
+    }
+    panic!("no seed mills a hidden card");
+}
+
+/// All the milled cards a filter matches go only into a hand yet: on top
+/// of a library they are refused by name.
+#[test]
+fn every_milled_elf_put_on_top_of_the_library_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Elf Planting"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "Effect::Move of all the milled cards a filter matches",
+        "{r:?}"
+    );
+}
+
+/// A milled card whose characteristics the engine can't read may be an
+/// Elf: refused by name, never left in the graveyard.
+#[test]
+fn every_milled_elf_put_into_the_hand_with_one_unread_is_refused() {
+    let mut game = deal(
+        &[("Test Unread Elf", 50), ("Test Elf Harvest", 10)],
+        &[("Island", 60)],
+        &[("Test Elf Harvest", 1)],
+    );
+    let harvest = in_hand(&game, ME, "Test Elf Harvest").unwrap();
+    let top = game.player(ME).library().front().copied().unwrap();
+    assert_eq!(game.card(top).unwrap().name, "Test Unread Elf");
+    cast_card(&mut game, harvest, None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { card, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("refused")
+    };
+    assert_eq!(card, "Test Unread Elf");
+}
+
+/// Cantankerous Keepers itself, its enters trigger and affinity for
+/// Elves, runs.
+#[test]
+fn cantankerous_keepers_runs() {
+    let (refused, _) = Game::reads(&card("Cantankerous Keepers"));
+    assert!(refused.is_none(), "{refused:?}");
+}
+
+/// Onto the battlefield, all the milled cards a filter matches are refused
+/// by name, never one of them taken.
+#[test]
+fn every_milled_elf_put_onto_the_battlefield_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Elf Raising"));
+    let r = refused.expect("refused");
+    assert_eq!(
+        r.node, "Effect::Move of all the milled cards a filter matches",
+        "{r:?}"
+    );
 }

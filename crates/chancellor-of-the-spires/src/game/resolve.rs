@@ -3467,6 +3467,30 @@ impl Game {
                     from,
                 } => {
                     let Some(q) = who(w) else { continue };
+                    // "All Elf cards from among them", found in the
+                    // graveyard they were milled into (CR 701.17c): a card
+                    // there the filter can't be read of may be one.
+                    if let (lower::FoundIn::Graveyard, Cards::Matching { from: s, filter }) =
+                        (from, &cards)
+                    {
+                        for c in self.still_found(&at, Cards::Bound(*s), from) {
+                            let read = match self.known(c) {
+                                Some(k) => k.found_by(filter, false).map(|_| ()),
+                                None => Err(Unrunnable::new(
+                                    "ToHand of all the milled cards a filter matches, one hidden",
+                                    "puts the milled cards a filter matches into a hand, and \
+                                     one milled is hidden",
+                                )),
+                            };
+                            if let Err(refusal) = read {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self.face_name(c).unwrap_or("a hidden card").to_string(),
+                                    refusal,
+                                });
+                                return;
+                            }
+                        }
+                    }
                     // A card milled is none of a commander, which CR
                     // 903.9b's choice would ask of: every way one goes
                     // into a library is refused ("a commander put into a

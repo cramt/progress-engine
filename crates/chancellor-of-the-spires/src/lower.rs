@@ -7352,6 +7352,24 @@ impl<'a> Scope<'a> {
                 }
             }
         }
+        // Cantankerous Keepers's "put all Elf cards from among them into
+        // your hand": those of the cards milled the filter matches.
+        if let (Quant::All, [Post::FromAmong(among)]) = (&o.quant, o.filter.posts.as_slice()) {
+            if let Quant::Bound(i) | Quant::Introduced(i) = among.quant {
+                if let Some(Ok(from)) = self.found_milled(i.into()) {
+                    if self.in_graveyard.contains(&from) {
+                        let filter = card_filter(&Objects {
+                            quant: Quant::One,
+                            filter: i::Filter {
+                                posts: Vec::new(),
+                                ..o.filter.clone()
+                            },
+                        })?;
+                        return Ok((Cards::Matching { from, filter }, FoundIn::Graveyard));
+                    }
+                }
+            }
+        }
         let cards = self.cards(o)?;
         let from = match &cards {
             Cards::Bound(slot) if self.in_hand.contains(slot) => FoundIn::Hand,
@@ -11031,6 +11049,13 @@ impl<'a> Scope<'a> {
                 // library and the battlefield are the destinations a
                 // graveyard's card is moved to yet.
                 if from == FoundIn::Graveyard {
+                    // All of them a filter matches only into a hand yet.
+                    if !matches!(cards, Cards::Bound(_)) && !matches!(to, i::Zone::Hand(_)) {
+                        return Err(format!(
+                            "{} of all the milled cards a filter matches",
+                            node()
+                        ));
+                    }
                     match (to, order) {
                         (i::Zone::Hand(_), None)
                         | (
@@ -11039,7 +11064,7 @@ impl<'a> Scope<'a> {
                         ) => {}
                         (i::Zone::Battlefield, None) => {
                             let Cards::Bound(slot) = cards else {
-                                unreachable!("milled cards are found bound")
+                                unreachable!("refused above")
                             };
                             return Ok(vec![Effect::FromGraveyardToBattlefield {
                                 from: GraveyardCards::Found(slot),

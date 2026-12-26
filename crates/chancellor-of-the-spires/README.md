@@ -4528,6 +4528,15 @@ follows 27,941 lines (from 27,931): game 961300876 goes past Bind to Life
 to Through the Breach. The full replay follows 185,769 lines (from
 185,757), and 185,851 of 586,299 with Insight's commits.
 
+Then all the milled cards a filter matches: Cantankerous Keepers's "mill
+four cards, then put all Elf cards from among them into your hand." puts
+every Elf of them still in the graveyard into the hand, with no choice. A
+milled card that is hidden, or whose characteristics the engine can't
+read, may be one, so it is refused by name; all of them put anywhere but
+a hand are too. **That ran 1 more card, 2,160 of 3,825 (56.5%), and 1
+more whole, 1,861 (48.7%)**: Cantankerous Keepers. The milestone and the
+full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
