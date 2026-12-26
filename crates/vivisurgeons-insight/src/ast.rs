@@ -2905,6 +2905,15 @@ pub enum Effect {
         event: Event,
         then: Vec<Effect>,
     },
+    /// "that many 5/5 red Dragon creature tokens with flying are created
+    /// instead" (Draconic Visitor): the tokens the replaced event would
+    /// create, each created as this token instead; whatever else the
+    /// creating effect says of them still applies ([tokens-created-as]).
+    CreateThoseAs {
+        by: Actor,
+        n: Amount,
+        token: Token,
+    },
     /// "those tokens plus an additional Food token are created instead".
     CreateThosePlus {
         by: Actor,

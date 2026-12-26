@@ -1192,7 +1192,7 @@ cost: {9}
 > Flying, vigilance, trample
 > When this creature dies, create a 3/3 colorless Golem artifact creature token with flying, a 3/3 colorless Golem artifact creature token with vigilance, and a 3/3 colorless Golem artifact creature token with trample.
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }])
-= BROKE at "<pt>" after: when this creature dies , create a <pt> colorless golem artifact creature token with flying , a
+= BROKE at "a" after: when this creature dies , create a <pt> colorless golem artifact creature token with flying , a <pt> colorless golem artifact creature token with vigilance , and
 
 ## Twin-Silk Spider
 face: Twin-Silk Spider

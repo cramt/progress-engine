@@ -2656,6 +2656,16 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.words("are created")?;
             Some(Effect::CreateThose { by: Actor::Passive, n, those })
         },
+        // "that many 4/4 white Angel creature tokens with flying and
+        // vigilance are created instead" (Divine Visitation): the replaced
+        // tokens, each created as this one ([tokens-created-as]). Only
+        // "that many", the number the event would create.
+        |p| {
+            let (n, token) = token(p)?;
+            (n == Amount::ThatMany).then_some(())?;
+            p.words("are created")?;
+            Some(Effect::CreateThoseAs { by: Actor::Passive, n, token })
+        },
         // Winding Constrictor's "that many plus one of each of those kinds
         // of counters are put on that permanent instead": the replaced
         // event said in the passive, as its "would be put on" was.

@@ -1641,6 +1641,11 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
             }
+            Effect::CreateThoseAs { by, n, token } => {
+                Walk::walk(by, v);
+                Walk::walk(n, v);
+                Walk::walk(token, v);
+            }
             Effect::CreateThosePlus {
                 by,
                 those,

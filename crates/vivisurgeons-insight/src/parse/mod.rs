@@ -2333,6 +2333,7 @@ fn refer(
                         | Effect::CreateCopy { .. }
                         | Effect::CreateThose { .. }
                         | Effect::CreateThosePlus { .. }
+                        | Effect::CreateThoseAs { .. }
                         | Effect::CreateNamed { .. }
                         | Effect::CreateAttached { .. }
                         | Effect::Copy { .. }

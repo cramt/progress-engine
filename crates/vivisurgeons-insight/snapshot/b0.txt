@@ -901,7 +901,7 @@ face: Semester's End
 type: Instant
 cost: {3}{W}
 > Exile any number of target creatures and/or planeswalkers you control. At the beginning of the next end step, return each of them to the battlefield under its owner's control. Each of them enters with an additional +1/+1 counter on it if it's a creature and an additional loyalty counter on it if it's a planeswalker.
-= BROKE at "loyalty" after: exile any number of target creatures and/or planeswalkers you control . at the beginning of the next end step , return each of them to the battlefield under its owner 's control . each of them enters with an additional <pt> counter on it if it's a creature and an additional
+= BROKE at "counter" after: exile any number of target creatures and/or planeswalkers you control . at the beginning of the next end step , return each of them to the battlefield under its owner 's control . each of them enters with an additional <pt> counter on it if it's a creature and an additional loyalty
 
 ## Sentinel's Mark
 face: Sentinel's Mark

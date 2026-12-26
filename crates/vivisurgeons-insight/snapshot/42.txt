@@ -254,7 +254,7 @@ face: Divine Visitation
 type: Enchantment
 cost: {3}{W}{W}
 > If one or more creature tokens would be created under your control, that many 4/4 white Angel creature tokens with flying and vigilance are created instead.
-= BROKE at "<pt>" after: if one or more creature tokens would be created under your control , that many
+= Static([Replacement { event: Creates { by: Passive, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [], or: None } }, under: Some(You) }, instead: [CreateThoseAs { by: Passive, n: ThatMany, token: Token { tapped: false, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), colors: [White], types: ["angel", "creature"], keywords: [Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }], abilities: [], named: None, attacking: None } }] }])
 
 ## Dread Wight
 face: Dread Wight

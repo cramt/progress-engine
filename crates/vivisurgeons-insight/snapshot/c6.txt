@@ -93,7 +93,7 @@ face: Bestial Menace
 type: Sorcery
 cost: {3}{G}{G}
 > Create a 1/1 green Snake creature token, a 2/2 green Wolf creature token, and a 3/3 green Elephant creature token.
-= BROKE at "<pt>" after: create a <pt> green snake creature token , a
+= BROKE at "," after: create a <pt> green snake creature token , a <pt> green wolf creature token
 
 ## Birgi, God of Storytelling // Harnfel, Horn of Bounty
 face: Birgi, God of Storytelling

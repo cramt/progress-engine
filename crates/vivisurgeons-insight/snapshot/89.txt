@@ -292,7 +292,7 @@ face: Eternal Flame
 type: Sorcery
 cost: {2}{R}{R}
 > Eternal Flame deals X damage to target opponent or planeswalker and half X damage, rounded up, to you, where X is the number of Mountains you control.
-= BROKE at "x" after: ~ deals x damage to target opponent or planeswalker and half
+= BROKE at "," after: ~ deals x damage to target opponent or planeswalker and half x damage
 
 ## Famished Ghoul
 face: Famished Ghoul

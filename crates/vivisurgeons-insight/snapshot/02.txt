@@ -858,7 +858,7 @@ type: Creature — Human Ranger
 cost: {6}{G}
 > When this creature enters, create a 2/2 green Wolf creature token, a 3/3 green Beast creature token, and a 4/4 green Beast creature token.
 > Creature tokens you control have deathtouch. (Any amount of damage they deal to a creature is enough to destroy it.)
-= BROKE at "<pt>" after: when this creature enters , create a <pt> green wolf creature token , a
+= BROKE at "," after: when this creature enters , create a <pt> green wolf creature token , a <pt> green beast creature token
 = Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Token), posts: [Controller(You)], or: None } }, pt: None, has: [Keyword { name: "deathtouch", param: None }], per: None }])
 
 ## Soot Imp

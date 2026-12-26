@@ -949,7 +949,7 @@ face: Tropical Storm
 type: Sorcery
 cost: {X}{G}
 > Tropical Storm deals X damage to each creature with flying and 1 additional damage to each blue creature.
-= BROKE at "damage" after: ~ deals x damage to each creature with flying and 1 additional
+= BROKE at "to" after: ~ deals x damage to each creature with flying and 1 additional damage
 
 ## Vengeful Bloodwitch
 face: Vengeful Bloodwitch

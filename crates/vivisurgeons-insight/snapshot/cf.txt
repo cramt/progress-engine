@@ -964,7 +964,7 @@ face: Trostani's Summoner
 type: Creature — Elf Shaman
 cost: {5}{G}{W}
 > When this creature enters, create a 2/2 white Knight creature token with vigilance, a 3/3 green Centaur creature token, and a 4/4 green Rhino creature token with trample.
-= BROKE at "<pt>" after: when this creature enters , create a <pt> white knight creature token with vigilance , a
+= BROKE at "," after: when this creature enters , create a <pt> white knight creature token with vigilance , a <pt> green centaur creature token
 
 ## Tuktuk Scrapper
 face: Tuktuk Scrapper

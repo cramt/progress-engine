@@ -17282,3 +17282,46 @@ mod rulebreaker {
         }
     }
 }
+
+#[cfg(test)]
+mod round_b141 {
+    use super::*;
+
+    fn trees(type_line: &str, text: &str) -> (String, Vec<Line>) {
+        let face = Face {
+            name: "Some Card",
+            type_line,
+            text,
+        };
+        let ls = read_face(&face, "Some Card");
+        let t = format!(
+            "{:?}",
+            ls.iter()
+                .map(|l| l.parsed.as_ref().ok())
+                .collect::<Vec<_>>()
+        );
+        (t, ls)
+    }
+
+    #[test]
+    fn that_many_tokens_created_instead_are_the_replaced_tokens_as_another_token() {
+        // Draconic Visitor, Divine Visitation, Holo-Engineer
+        // ([tokens-created-as]).
+        let (a, ls) = trees(
+            "Enchantment",
+            "If one or more artifact tokens would be created under your control, that many 5/5 red Dragon creature tokens with flying are created instead.",
+        );
+        assert!(
+            a.contains("instead: [CreateThoseAs { by: Passive, n: ThatMany, token: Token {"),
+            "{a}"
+        );
+        assert!(matches!(ls[0].round_trip(), Some(Ok(()))), "{}", ls[0].text);
+        // Near miss: a number other than "that many" is no count of the
+        // replaced tokens.
+        let (_, ls) = trees(
+            "Enchantment",
+            "If one or more artifact tokens would be created under your control, two 5/5 red Dragon creature tokens with flying are created instead.",
+        );
+        assert!(ls[0].parsed.is_err());
+    }
+}

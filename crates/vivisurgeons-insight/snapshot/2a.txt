@@ -159,7 +159,7 @@ face: Chief Montgomery Scott
 type: Legendary Creature — Human Artificer
 cost: {2}{G}{U}
 > Strange new worlds — {6}, {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a Spacecraft, where X is the number of differently named lands you control.
-= BROKE at "charge" after: strange new worlds — {6} , {T} : you may put a creature or spacecraft card from your hand onto the battlefield . it enters with x additional <pt> counters on it if it's a creature and x additional
+= BROKE at "counters" after: strange new worlds — {6} , {T} : you may put a creature or spacecraft card from your hand onto the battlefield . it enters with x additional <pt> counters on it if it's a creature and x additional charge
 
 ## Citanul Hierophants
 face: Citanul Hierophants

@@ -409,7 +409,8 @@ fn effect(e: &Effect) -> Says<'_> {
         },
         Effect::Create { token, .. }
         | Effect::CreateNamed { token, .. }
-        | Effect::CreateThosePlus { token, .. } => Says {
+        | Effect::CreateThosePlus { token, .. }
+        | Effect::CreateThoseAs { token, .. } => Says {
             makes: Some(token_sort(token)),
             ..Says::default()
         },

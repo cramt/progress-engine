@@ -175,6 +175,7 @@ pub(crate) fn made(e: &Effect) -> Option<String> {
         | Effect::CreateAttached { .. }
         | Effect::CreateThose { .. }
         | Effect::CreateThosePlus { .. }
+        | Effect::CreateThoseAs { .. }
         | Effect::CreateCopy { .. }
         | Effect::Amass { .. } => TOKEN.into(),
         Effect::RevealTop { .. } => "RevealTop".into(),
@@ -212,7 +213,8 @@ fn token_of(e: &Effect) -> Option<Token> {
         Effect::Create { token, .. }
         | Effect::CreateNamed { token, .. }
         | Effect::CreateAttached { token, .. }
-        | Effect::CreateThosePlus { token, .. } => Some(token.clone()),
+        | Effect::CreateThosePlus { token, .. }
+        | Effect::CreateThoseAs { token, .. } => Some(token.clone()),
         _ => None,
     }
 }

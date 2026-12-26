@@ -11106,6 +11106,16 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 objects(o, those);
             }
         },
+        Effect::CreateThoseAs { by, n, token: t } => match by {
+            Actor::Passive => {
+                token(o, n, t);
+                o.w("are created");
+            }
+            by => {
+                actor_subj(o, by, "create", cx);
+                token(o, n, t);
+            }
+        },
         Effect::PutThose {
             by: Actor::Passive,
             n,
