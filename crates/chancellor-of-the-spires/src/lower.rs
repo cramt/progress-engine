@@ -12343,6 +12343,52 @@ impl<'a> Scope<'a> {
                 k += 2;
                 continue;
             }
+            // Ainok Wayfarer's "You may put a land card from among them
+            // into your hand. If you don't, put a +1/+1 counter on this
+            // creature.": the card chosen is the "may" taken, so "if you
+            // don't" is none chosen.
+            if let (
+                Some(
+                    may @ i::Effect::May {
+                        who: i::Player::You,
+                        then,
+                    },
+                ),
+                Some(i::Effect::IfYouDont(otherwise)),
+            ) = (effects.get(k), effects.get(k + 1))
+            {
+                if matches!(then.as_slice(), [i::Effect::Move {
+                    what,
+                    from: None,
+                    to: i::Zone::Hand(i::Player::You),
+                    tapped: false,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                }] if what.quant == Quant::One
+                    && matches!(what.filter.posts.as_slice(), [Post::FromAmong(_)]))
+                {
+                    let chosen = self.effect(may)?;
+                    let Some(into) = chosen.iter().find_map(|e| match e {
+                        Effect::ChooseMatching { into, .. } => Some(*into),
+                        _ => None,
+                    }) else {
+                        return Err("\"if you don't\" after a \"may\" chosen no way".into());
+                    };
+                    out.extend(chosen);
+                    out.push(Effect::IfAmount {
+                        n: Amount::PerBound {
+                            each: 1,
+                            slot: into,
+                        },
+                        cmp: Cmp::Eq,
+                        than: Amount::N(0),
+                        then: self.effects(otherwise)?,
+                    });
+                    k += 2;
+                    continue;
+                }
+            }
             // Pillar of Flame's "~ deals 2 damage to any target. If a
             // creature dealt damage this way would die this turn, exile it
             // instead.": a replacement effect (CR 614.1a) until cleanup (CR

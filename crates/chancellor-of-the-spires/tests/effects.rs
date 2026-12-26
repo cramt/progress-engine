@@ -26588,14 +26588,57 @@ fn a_target_player_mills_the_top_of_their_library() {
     assert!(game.player(THEM).library().iter().all(|c| !top.contains(c)));
 }
 
-/// Ainok Wayfarer's "mill three cards. You may put a land card from among
-/// them into your hand." binds the milled cards, and the card stops at
-/// its "If you don't" after it.
+/// Ainok Wayfarer cast and its enters trigger resolved: the three cards
+/// milled offered, up to one, and Ainok on the battlefield.
+fn ainok_milled() -> (Game, Vec<CardId>, ObjectId) {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Lightning Bolt", 20),
+            ("Ainok Wayfarer", 10),
+        ],
+        &[("Island", 60)],
+        &[("Forest", 2), ("Ainok Wayfarer", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Ainok Wayfarer", None);
+    resolve(&mut game);
+    let ainok = creature(&game, "Ainok Wayfarer").expect("on the battlefield");
+    let d = resolve(&mut game);
+    let Decision::ChooseMatching { cards, up_to, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((cards.len(), up_to), (3, 1));
+    (game, cards, ainok)
+}
+
+/// Ainok Wayfarer's "You may put a land card from among them into your
+/// hand. If you don't, put a +1/+1 counter on this creature.": a land put
+/// into the hand is the "may" taken, and no counter is put.
 #[test]
-fn ainok_wayfarers_milled_cards_are_read() {
-    let (refused, _) = Game::reads(&card("Ainok Wayfarer"));
-    let r = refused.expect("refused");
-    assert_eq!(r.node, "Effect::IfYouDont", "{r:?}");
+fn ainok_wayfarer_taking_a_milled_land_gets_no_counter() {
+    let (mut game, cards, ainok) = ainok_milled();
+    let forest = cards
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).is_some_and(|t| t.name == "Forest"))
+        .expect("a Forest among the three");
+    step(&mut game, Answer::Finds(vec![Found::Card(forest)]));
+    assert!(game.player(ME).hand().contains(&forest));
+    assert_eq!(game.counters_on(ainok, &Counter::PlusOne), 0);
+}
+
+/// None chosen is the "may" declined: "If you don't" puts the counter.
+#[test]
+fn ainok_wayfarer_taking_no_milled_land_gets_a_counter() {
+    let (mut game, cards, ainok) = ainok_milled();
+    step(&mut game, Answer::Finds(vec![]));
+    assert_eq!(game.counters_on(ainok, &Counter::PlusOne), 1);
+    for c in &cards {
+        assert!(game.player(ME).graveyard().contains(c));
+    }
 }
 
 /// Each opponent's milled cards, chosen among, are several piles which no
@@ -45355,4 +45398,11 @@ fn every_milled_elf_put_onto_the_battlefield_is_refused() {
         r.node, "Effect::Move of all the milled cards a filter matches",
         "{r:?}"
     );
+}
+
+/// Ostrich-Horse, the same words as Ainok Wayfarer's, runs.
+#[test]
+fn ostrich_horse_runs() {
+    let (refused, _) = Game::reads(&card("Ostrich-Horse"));
+    assert!(refused.is_none(), "{refused:?}");
 }

@@ -4537,6 +4537,15 @@ a hand are too. **That ran 1 more card, 2,160 of 3,825 (56.5%), and 1
 more whole, 1,861 (48.7%)**: Cantankerous Keepers. The milestone and the
 full replay are unchanged.
 
+Then "if you don't" after a card chosen from among them: Ainok
+Wayfarer's "You may put a land card from among them into your hand. If
+you don't, put a +1/+1 counter on this creature." The card chosen is the
+"may" taken, so "if you don't" is none chosen, and its instructions are
+followed only then. **That ran 2 more cards, 2,162 of 3,825 (56.5%), and
+2 more whole, 1,863 (48.7%)**: Ainok Wayfarer and Ostrich-Horse. The
+milestone is unchanged; the full replay follows 185,857 lines (from
+185,851).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
