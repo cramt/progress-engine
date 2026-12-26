@@ -3780,6 +3780,13 @@ pub enum Effect {
         n: Amount,
         token: Box<crate::deck::CardText>,
     },
+    /// CR 701.14a: "Target creature you control fights target creature
+    /// an opponent controls": each deals damage equal to its power to
+    /// the other, both at once.
+    Fight {
+        a: Obj,
+        b: Obj,
+    },
     /// CR 701.47a: "To amass [subtype] N means “If you don't control an
     /// Army creature, create a 0/0 black [subtype] Army creature token.
     /// Choose an Army creature you control. Put N +1/+1 counters on that
@@ -8407,6 +8414,10 @@ impl<'a> Scope<'a> {
                     token: Box::new(army_token(of)?),
                 }
             }
+            i::Effect::Fight { a, b } => Effect::Fight {
+                a: self.obj(a)?,
+                b: self.obj(b)?,
+            },
             i::Effect::Destroy { what, .. } => Effect::Destroy(self.on(what)?),
             // "Attach up to one target Equipment you control to target
             // attacking creature": a target Equipment, the only kind of

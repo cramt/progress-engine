@@ -181,6 +181,8 @@ fn invented(name: &str) -> Option<CardText> {
         // Amass of two creature types, for nothing.
         "Test Goblin Muster" => ("Sorcery", "{0}", "Amass Goblins 1.", vec![Color::Black], None),
         "Test Hasty Muster" => ("Sorcery", "{0}", "Amass Goblins 1. It gains haste until end of turn.", vec![Color::Black], None),
+        // A fight of two targets, which may be one creature (CR 115.3).
+        "Test Brawl" => ("Sorcery", "{0}", "Target creature fights target creature.", vec![Color::Green], None),
         "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
         // Craterhoof Behemoth's enters trigger as a sorcery for nothing.
         "Test Hoof Call" => (
@@ -44562,4 +44564,198 @@ fn amass_grows_an_army_that_isnt_a_token() {
     resolve(&mut game);
     assert_eq!(armies(&game), vec![changeling], "no token");
     assert_eq!(pt_of(&game, changeling), pt(3, 3));
+}
+
+/// My Grizzly Bears and theirs on the battlefield, my fourth turn's main
+/// phase with four Forests and Kapow! in hand, and their Mountain
+/// untapped with Lightning Bolt in hand.
+fn bears_facing_bears_with_kapow() -> Game {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Grizzly Bears", 10), ("Kapow!", 10)],
+        &[
+            ("Forest", 30),
+            ("Mountain", 10),
+            ("Grizzly Bears", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Forest", 4), ("Grizzly Bears", 1), ("Kapow!", 1)],
+        &[
+            ("Forest", 2),
+            ("Mountain", 1),
+            ("Grizzly Bears", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    game
+}
+
+/// The Grizzly Bears `p` controls.
+fn bears_of(game: &Game, p: PlayerId) -> Option<chancellor_of_the_spires::model::ObjectId> {
+    let all = game.characteristics();
+    game.permanents()
+        .iter()
+        .find(|(o, perm)| {
+            all[*o].controller == p
+                && game
+                    .card(perm.card)
+                    .is_some_and(|t| t.name == "Grizzly Bears")
+        })
+        .map(|(o, _)| *o)
+}
+
+/// CR 701.14a, 704.5g: Kapow!'s "Put a +1/+1 counter on target creature
+/// you control. It fights target creature an opponent controls." My
+/// Bears, 3/3 with the counter, deals 3 to theirs, which dies, and is
+/// dealt 2, which it survives.
+#[test]
+fn kapow_grows_my_creature_and_it_fights_theirs() {
+    let mut game = bears_facing_bears_with_kapow();
+    let (mine, theirs) = (bears_of(&game, ME).unwrap(), bears_of(&game, THEM).unwrap());
+    cast(
+        &mut game,
+        "Kapow!",
+        Some(vec![Target::Object(mine), Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    assert!(bears_of(&game, THEM).is_none(), "theirs died");
+    assert_eq!(pt_of(&game, mine), pt(3, 3));
+    assert_eq!(game.permanents()[&mine].damage, 2);
+}
+
+/// CR 701.14b, 608.2b: "If one or both creatures instructed to fight are
+/// no longer on the battlefield …, neither of them fights or deals
+/// damage." Their Lightning Bolt kills my Bears in response to Kapow!, so
+/// their Bears is dealt nothing.
+#[test]
+fn a_fight_with_one_creature_gone_deals_no_damage() {
+    let mut game = bears_facing_bears_with_kapow();
+    let (mine, theirs) = (bears_of(&game, ME).unwrap(), bears_of(&game, THEM).unwrap());
+    cast(
+        &mut game,
+        "Kapow!",
+        Some(vec![Target::Object(mine), Target::Object(theirs)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(mine)]),
+    );
+    resolve(&mut game);
+    assert!(bears_of(&game, ME).is_none(), "the Bolt killed mine");
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.permanents()[&theirs].damage, 0);
+}
+
+/// My Grizzly Bears and theirs, my fourth turn's main phase with four
+/// Forests and Pitiless Fists in hand.
+fn bears_facing_bears_with_fists() -> Game {
+    let mut game = deal_both(
+        &[
+            ("Forest", 40),
+            ("Grizzly Bears", 10),
+            ("Pitiless Fists", 10),
+        ],
+        &[("Forest", 40), ("Grizzly Bears", 20)],
+        &[("Forest", 4), ("Grizzly Bears", 1), ("Pitiless Fists", 1)],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    game
+}
+
+/// Pitiless Fists cast on my Bears, its enters trigger aiming at `aim`.
+fn fists_on_my_bears(game: &mut Game, aim: Target) {
+    let mine = bears_of(game, ME).unwrap();
+    cast(game, "Pitiless Fists", Some(vec![Target::Object(mine)]));
+    let d = resolve(game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    step(game, Answer::Targets(vec![aim]));
+    resolve(game);
+}
+
+/// CR 701.14a, 303.4m: Pitiless Fists' "When this Aura enters, enchanted
+/// creature fights up to one target creature an opponent controls." My
+/// Bears, 4/4 with its "Enchanted creature gets +2/+2.", deals 4 to
+/// theirs, which dies, and is dealt 2.
+#[test]
+fn pitiless_fists_makes_the_enchanted_creature_fight() {
+    let mut game = bears_facing_bears_with_fists();
+    let (mine, theirs) = (bears_of(&game, ME).unwrap(), bears_of(&game, THEM).unwrap());
+    fists_on_my_bears(&mut game, Target::Object(theirs));
+    assert!(bears_of(&game, THEM).is_none(), "theirs died");
+    assert_eq!(pt_of(&game, mine), pt(4, 4));
+    assert_eq!(game.permanents()[&mine].damage, 2);
+}
+
+/// CR 115.6, 701.14b: Pitiless Fists' "up to one target creature" left
+/// empty: nothing fights, and neither Bears is dealt damage.
+#[test]
+fn a_fight_with_no_creature_chosen_to_fight_deals_no_damage() {
+    let mut game = bears_facing_bears_with_fists();
+    let (mine, theirs) = (bears_of(&game, ME).unwrap(), bears_of(&game, THEM).unwrap());
+    fists_on_my_bears(&mut game, Target::Nothing);
+    assert_eq!(game.permanents()[&mine].damage, 0);
+    assert_eq!(game.permanents()[&theirs].damage, 0);
+}
+
+/// CR 115.3, 701.14c: "Target creature fights target creature." of one
+/// creature chosen twice is a fight with itself, twice its power dealt as
+/// one event of damage, which the engine doesn't deal yet: refused.
+#[test]
+fn a_creature_fighting_itself_is_refused() {
+    let mut game = deal(
+        &[("Forest", 40), ("Grizzly Bears", 10), ("Test Brawl", 10)],
+        &[("Island", 60)],
+        &[("Forest", 2), ("Grizzly Bears", 1), ("Test Brawl", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    cast(
+        &mut game,
+        "Test Brawl",
+        Some(vec![Target::Object(bears), Target::Object(bears)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(refusal.node.contains("fighting itself"), "{refusal:?}");
 }

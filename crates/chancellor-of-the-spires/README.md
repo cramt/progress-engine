@@ -4456,6 +4456,21 @@ Goblin // Clap! Snap!, Misty Mountains Raider, Rage into the Valley and
 Tidings of War. The milestone is unchanged; the full replay goes 536
 games to the end (from 535), 185,374 lines (from 185,021).
 
+Then fight (CR 701.14a): Kapow!'s "Put a +1/+1 counter on target
+creature you control. It fights target creature an opponent controls."
+reads both powers before either creature deals damage, a negative one
+as 0 (CR 107.1b), and each creature deals its own damage, so its
+deathtouch, lifelink and protection apply. One gone, no longer a
+creature or an illegal target, or an "up to one target" left empty, and
+neither fights (CR 701.14b). A creature fighting itself is refused by
+name: CR 701.14c's twice its power is one event of damage, which two
+dealings would trigger on twice. **That ran 7 more cards, 2,147 of 3,825
+(56.1%), and 8 more whole, 1,847 (48.3%)**: Amok Time, Chelonian Tackle,
+Kapow!, Mind Meanderer, Pitiless Fists, Troll Negotiations and
+Yoshimaru, Scrappy Stray. Affectionate Indrik and Primal Might now stop
+at "you don't control", Rhino's Rampage at its excess-damage trigger.
+The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

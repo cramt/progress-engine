@@ -2161,6 +2161,63 @@ impl Game {
                     };
                     self.put_counters(jace, Counter::loyalty(), n);
                 }
+                // CR 701.14b: one gone, no longer a creature or an illegal
+                // target (no object then), and neither fights. Each power
+                // is read before either deals damage, all of it dealt at
+                // once, a negative power as 0 (CR 107.1b).
+                Effect::Fight { a, b } => {
+                    let (Some(x), Some(y)) = (self.object(&at, a), self.object(&at, b)) else {
+                        continue;
+                    };
+                    let all = self.characteristics();
+                    let (cx, cy) = (all[&x].clone(), all[&y].clone());
+                    if !cx.is(CardType::Creature) || !cy.is(CardType::Creature) {
+                        continue;
+                    }
+                    // CR 701.14c: a creature fighting itself deals twice
+                    // its power to itself, one event of damage, which two
+                    // dealings would trigger on twice.
+                    if x == y {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "a creature fighting itself",
+                                "the game can't deal a creature's fight with itself as one \
+                                 event of damage yet (CR 701.14c)",
+                            ),
+                        });
+                        return;
+                    }
+                    let power = |c: &Chars| c.pt.map(|pt| pt.power.max(0) as u32);
+                    let (Some(px), Some(py)) = (power(&cx), power(&cy)) else {
+                        self.refuse_reading(&at, "power");
+                        continue;
+                    };
+                    let by_x = self.deal(
+                        Some(&cx),
+                        self.object_dealt_from(Some(x)),
+                        cx.controller,
+                        &[(Target::Object(y), px)],
+                    );
+                    let by_y = self.deal(
+                        Some(&cy),
+                        self.object_dealt_from(Some(y)),
+                        cy.controller,
+                        &[(Target::Object(x), py)],
+                    );
+                    self.damaged_this_way = Some(
+                        by_x.objects
+                            .keys()
+                            .chain(by_y.objects.keys())
+                            .copied()
+                            .collect(),
+                    );
+                    self.damage_triggers(by_x, Some(x), false, cx.controller);
+                    self.damage_triggers(by_y, Some(y), false, cy.controller);
+                }
                 Effect::Amass { of, n, token } => {
                     let n = self.amount(&at, n);
                     let army = Subtype::Creature("Army".into());
