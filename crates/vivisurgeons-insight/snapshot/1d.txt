@@ -983,7 +983,7 @@ cost: {1}{B}{G}
 > Ward—Get five poison counters. (A player with ten or more poison counters loses the game.)
 > Whenever another creature you control with deathtouch dies, each opponent sacrifices a nontoken creature of their choice.
 = Keywords([Keyword { name: "deathtouch", param: None }])
-= BROKE at "." after: ward — get five poison counters
+= Keywords([Keyword { name: "ward", param: Some(Cost([GetCounters { n: N(5), kind: "poison" }])) }])
 = Triggered { trigger: When(Dies(Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithKeyword("deathtouch")], or: None } })), effect: [Sacrifice { who: EachOpponent, what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [ChosenBy(That)], or: None } } }], limits: [] }
 
 ## Toil to Renown

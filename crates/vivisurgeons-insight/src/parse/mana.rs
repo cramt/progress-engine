@@ -115,6 +115,14 @@ pub(super) fn cost(p: &mut P) -> Option<Cost> {
             let on = objects(p)?;
             Some(Cost::PutCounters { n, kind, on })
         },
+        // "Ward—Get five poison counters" ([cost-get-counters]).
+        |p| {
+            p.word("get")?;
+            let n = amount_a(p)?;
+            let kind = counter_kind(p)?;
+            p.one_of(&["counters", "counter"])?;
+            Some(Cost::GetCounters { n, kind })
+        },
         |p| { p.word("tap")?; objects(p).map(Cost::TapUntapped) },
         |p| { p.word("return")?; let o = objects(p)?; p.word("to")?; owners_hand(p)?; Some(Cost::ReturnToHand(o)) },
         |p| { p.word("reveal")?; objects(p).map(Cost::Reveal) },

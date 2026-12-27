@@ -396,6 +396,12 @@ pub enum Cost {
         kind: CounterKind,
         on: Objects,
     },
+    /// "Ward—Get five poison counters" (The Serpent Society): the payer
+    /// gets that many counters of the kind ([cost-get-counters]).
+    GetCounters {
+        n: Amount,
+        kind: CounterKind,
+    },
     TapUntapped(Objects),
     ReturnToHand(Objects),
     Energy(u32),

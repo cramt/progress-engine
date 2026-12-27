@@ -228,3 +228,20 @@ fn the_first_time_an_object_did_it_this_turn() {
     // (`NthResolution` renders without "this ability has resolved", so
     // this line does not round-trip; not this rule's renderer.)
 }
+
+#[test]
+fn getting_counters_is_a_cost() {
+    // The Serpent Society ([cost-get-counters]).
+    let (a, ls) = trees(
+        "Legendary Creature — Snake Villain",
+        "Ward—Get five poison counters.",
+    );
+    assert!(a.contains("Cost([GetCounters { n: N(5)"), "{a}");
+    round_trips(&ls);
+    // Near miss: the same words as an effect stay the effect a player gets
+    // the counters by.
+    let (b, ls) = trees("Sorcery", "Target player gets two poison counters.");
+    assert!(b.contains("Spell([GetCounters { who:"), "{b}");
+    assert!(!b.contains("Cost("), "{b}");
+    round_trips(&ls);
+}

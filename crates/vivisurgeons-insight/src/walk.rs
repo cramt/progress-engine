@@ -752,6 +752,9 @@ impl Walk for Cost {
                 Walk::walk(n, v);
                 Walk::walk(on, v);
             }
+            Cost::GetCounters { n, .. } => {
+                Walk::walk(n, v);
+            }
             Cost::TapUntapped(f0) => {
                 Walk::walk(f0, v);
             }

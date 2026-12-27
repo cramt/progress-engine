@@ -1804,6 +1804,12 @@ fn cost_one(o: &mut Out, c: &Cost) {
             o.w("on");
             objects(o, on);
         }
+        // [cost-get-counters]
+        Cost::GetCounters { n, kind } => {
+            o.w("get");
+            amount_a(o, n);
+            counter_noun(o, kind, amount_num(n));
+        }
         Cost::TapUntapped(x) => {
             o.w("tap");
             objects(o, x);
