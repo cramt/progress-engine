@@ -3348,6 +3348,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // "If this spell was kicked" in a spell's delayed trigger.
+        "Test Kicked Doom" => (
+            "Instant",
+            "{0}",
+            "Kicker {1}\nDestroy target creature. When that creature dies this turn, you gain 1 life. If this spell was kicked, draw a card.",
+            vec![Color::Black],
+            None,
+        ),
         "Test Teamwork Screech" => (
             "Sorcery",
             "{0}",
@@ -47986,20 +47994,24 @@ fn a_mana_ability_may_not_tap_the_creature_teamwork_then_must() {
     assert_eq!(game.player(ME).hand().len(), hand - 1 + 1);
 }
 
-/// "If this spell was kicked" in a triggered ability's instructions has no
-/// spell to read, so it is refused by name, never read as unkicked.
+/// "If this spell was kicked" in a triggered ability's instructions, or in
+/// a spell's delayed trigger, has no spell to read, so it is refused by
+/// name, never read as unkicked.
 #[test]
 fn an_if_it_was_kicked_outside_a_spells_instructions_is_refused() {
-    let game = deal(
-        &[("Forest", 30), ("Test Kicked Attacker", 30)],
-        &[("Island", 60)],
-        &[("Test Kicked Attacker", 1)],
-    );
-    let c = in_hand(&game, ME, "Test Kicked Attacker").unwrap();
-    assert_eq!(
-        game.refusal(c).expect("refused").node,
-        "an if of an optional cost other than a spell's own"
-    );
+    for name in ["Test Kicked Attacker", "Test Kicked Doom"] {
+        let game = deal(
+            &[("Forest", 30), (name, 30)],
+            &[("Island", 60)],
+            &[(name, 1)],
+        );
+        let c = in_hand(&game, ME, name).unwrap();
+        assert_eq!(
+            game.refusal(c).expect("refused").node,
+            "an if of an optional cost other than a spell's own",
+            "{name}"
+        );
+    }
 }
 
 /// CR 700.2a, 702.194a–b: Widow's Bite's "Choose one. If this spell was

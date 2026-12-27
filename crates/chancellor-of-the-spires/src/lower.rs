@@ -10529,6 +10529,11 @@ impl<'a> Scope<'a> {
                 if !inner.program.targets.is_empty() {
                     return Err("a delayed trigger on a death with a target".into());
                 }
+                // It resolves as a trigger, with no record of what was paid
+                // to cast the spell that made it.
+                if reads_paid(&effects) {
+                    return Err(UNSPELLED_PAID.into());
+                }
                 Effect::WhenDiesThisTurn { of, effects }
             }
             // "…, where X is the number of Goblins on the battlefield".
@@ -15208,6 +15213,14 @@ pub fn modes_upgraded_by(effects: &[i::Effect]) -> Option<Paid> {
 /// "If this spell was kicked" said other than in a spell's own
 /// instructions, which have the only record of what was paid to cast it.
 const UNSPELLED_PAID: &str = "an if of an optional cost other than a spell's own";
+
+/// Whether these instructions, or any they hold, ask whether an optional
+/// cost was paid.
+fn reads_paid(effects: &[Effect]) -> bool {
+    effects
+        .iter()
+        .any(|e| matches!(e, Effect::Kicked { .. }) || e.inner().is_some_and(reads_paid))
+}
 
 /// CR 702.194c: a target of a part of a spell that has its effect only if
 /// teamwork was used is chosen only if it was, which the casting doesn't
