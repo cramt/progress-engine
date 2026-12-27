@@ -516,6 +516,11 @@ pub enum Adds {
     /// the mana's type, so the new mana has none of them (CR 106.6 and its
     /// example).
     EachTypeUnspent,
+    /// Uncharted Haven's "Add one mana of the chosen color", Thriving
+    /// Bluff's "Add {R} or one mana of the chosen color": one mana of the
+    /// color its source's controller chose as it entered (CR 614.12a), or
+    /// one of `or`. A source with no color chosen adds none of that color.
+    Chosen { or: Vec<ManaPool> },
 }
 
 /// An activated mana ability the engine can run (CR 605.1a): its cost is
@@ -641,6 +646,7 @@ impl ManaAbility {
     /// in its controller's pool, held mana with the rest.
     pub fn options(
         &self,
+        chosen: Option<Color>,
         identity: Option<&[Color]>,
         played_land: bool,
         count: impl Fn(&Filter) -> u32,
@@ -666,6 +672,11 @@ impl ManaAbility {
                     .collect()
             }
             Adds::AnyColor => one_of_each_color(1),
+            Adds::Chosen { or } => or
+                .iter()
+                .cloned()
+                .chain(chosen.map(|c| ManaPool::of([Mana::of_color(c)])))
+                .collect(),
             // Before its cost is paid: `Game::mana_options` takes what
             // each way of paying it spends back out.
             Adds::EachTypeUnspent => vec![unspent],
@@ -1098,7 +1109,28 @@ pub(crate) fn adds(add: &i::ManaAdd) -> Result<Adds, String> {
             .collect::<Result<Vec<_>, _>>()
             .map(ManaPool::of)
     };
+    let chosen = |m: &i::ManaAdd| {
+        matches!(
+            m,
+            i::ManaAdd::Of {
+                n: i::Amount::N(1),
+                pick: i::Pick::Stated,
+                within: Some(i::Palette::Chosen),
+            }
+        )
+    };
     Ok(match add {
+        m if chosen(m) => Adds::Chosen { or: Vec::new() },
+        i::ManaAdd::Or(ms) if ms.iter().filter(|m| chosen(m)).count() == 1 => Adds::Chosen {
+            or: ms
+                .iter()
+                .filter(|m| !chosen(m))
+                .map(|m| match m {
+                    i::ManaAdd::Symbols(m) => pool(m),
+                    other => Err(format!("adding mana by {}", short(other))),
+                })
+                .collect::<Result<_, _>>()?,
+        },
         i::ManaAdd::Symbols(m) => Adds::Options(vec![pool(m)?]),
         i::ManaAdd::Or(ms) => Adds::Options(
             ms.iter()

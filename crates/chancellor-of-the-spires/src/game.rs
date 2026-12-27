@@ -854,6 +854,7 @@ impl SpellText {
 enum Chosen {
     Type(Subtype),
     Name(Box<str>),
+    Color(Color),
 }
 
 /// A replacement effect on how its own permanent enters (CR 614.1c–d).
@@ -891,6 +892,11 @@ enum Enters {
     },
     /// "As this enchantment enters, choose a creature type" (CR 614.12a).
     ChooseCreatureType,
+    /// Heraldic Banner's "As this artifact enters, choose a color",
+    /// Thriving Bluff's "This land enters tapped. As it enters, choose a
+    /// color other than red": one of `colors` (CR 614.12a, 105.4), and
+    /// whether it enters tapped too (CR 614.1c).
+    ChooseColor { colors: Vec<Color>, tapped: bool },
     /// Pithing Needle's "As this artifact enters, choose a card name" (CR
     /// 614.12a, 201.4).
     ChooseName,
@@ -2245,6 +2251,15 @@ enum Waiting {
         tapped: bool,
         then: Then,
     },
+    /// CR 614.12a, 105.4: `card` is about to enter under `player`'s
+    /// control, who chooses one of `colors` for it first; then `then`.
+    ChooseColorEntering {
+        player: PlayerId,
+        card: CardId,
+        colors: Vec<Color>,
+        tapped: bool,
+        then: Then,
+    },
     /// CR 614.12a, 707.5: `card` is about to enter under `player`'s
     /// control, who chooses which of `of` it enters as a copy of, if any,
     /// before anything else of how it enters is read; then `then`.
@@ -3074,10 +3089,12 @@ pub enum Decision {
         filter: CardFilter,
     },
     /// CR 105.4: choose one of the five colours for `card`'s instruction,
-    /// answered `Answer::Color`.
+    /// answered `Answer::Color`; or, `entering`, the color `card` chooses
+    /// as it enters (CR 614.12a), one its text allows.
     ChooseColor {
         player: PlayerId,
         card: CardId,
+        entering: bool,
     },
     /// CR 115.7a: for `card`'s instruction, choose the new target of the
     /// spell `spell`, one of `options`, answered `Answer::NewTarget`.
@@ -7177,7 +7194,31 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 "the game can't tell whose choice a granted ability's spending reads",
             ));
         }
+        // Whose choice "the chosen color" of a granted ability means isn't
+        // read yet.
+        if matches!(def.adds, m::Adds::Chosen { .. }) {
+            return Err(Unrunnable::new(
+                "a granted mana ability of the chosen color",
+                "the game can't tell whose choice a granted ability's \"chosen color\" reads",
+            ));
+        }
         runs.granted_mana.insert(n as u16, def);
+    }
+    // "The chosen color" is the one its own "as this enters, choose a
+    // color" named (CR 614.12a): with no such choice it would name none.
+    if runs
+        .mana
+        .values()
+        .any(|a| matches!(a.adds, m::Adds::Chosen { .. }))
+        && !runs
+            .enters
+            .values()
+            .any(|e| matches!(e, Enters::ChooseColor { .. }))
+    {
+        return Err(Unrunnable::new(
+            "mana of the chosen color of a card that chooses none",
+            "adds mana of \"the chosen color\" but chooses no color as it enters",
+        ));
     }
     Ok(runs)
 }
@@ -7367,6 +7408,26 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
         }
         [i::Static::AsEnters { what, then }] if itself(what) && lower::chooses_card_name(then) => {
             Ok(Enters::ChooseName)
+        }
+        [i::Static::AsEnters { what, then }]
+            if itself(what) && lower::chooses_color(then).is_some() =>
+        {
+            lower::chooses_color(then)
+                .expect("matched in the guard")
+                .map(|colors| Enters::ChooseColor {
+                    colors,
+                    tapped: false,
+                })
+        }
+        [i::Static::EntersTapped(tapped), i::Static::AsEnters { what, then }]
+            if itself(tapped) && itself(what) && lower::chooses_color(then).is_some() =>
+        {
+            lower::chooses_color(then)
+                .expect("matched in the guard")
+                .map(|colors| Enters::ChooseColor {
+                    colors,
+                    tapped: true,
+                })
         }
         [i::Static::AsEnters { what, then }] if itself(what) => {
             match (

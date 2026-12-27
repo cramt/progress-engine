@@ -862,7 +862,8 @@ fn not_characteristics(s: &i::Static) -> bool {
                 && (pays_life_or_tapped(then).is_some()
                     || reveals_or_tapped(then).is_some()
                     || chooses_creature_type(then)
-                    || chooses_card_name(then))
+                    || chooses_card_name(then)
+                    || chooses_color(then).is_some())
         }
         // "You may have this land enter tapped as a copy of any land on
         // the battlefield": a replacement effect on its own entering (CR
@@ -908,6 +909,39 @@ fn not_characteristics(s: &i::Static) -> bool {
 /// "As this enchantment enters, choose a creature type" (CR 614.12a).
 pub fn chooses_creature_type(then: &[i::Effect]) -> bool {
     matches!(then, [i::Effect::Choose(i::Choice::CreatureType)])
+}
+
+/// Uncharted Haven's "As it enters, choose a color": any of the five
+/// (CR 105.4); Thriving Bluff's "choose a color other than red": any but
+/// those named. A word that names no color is refused by name.
+pub fn chooses_color(then: &[i::Effect]) -> Option<Result<Vec<Color>, String>> {
+    const ALL: [Color; 5] = [
+        Color::White,
+        Color::Blue,
+        Color::Black,
+        Color::Red,
+        Color::Green,
+    ];
+    match then {
+        [i::Effect::Choose(i::Choice::Color)] => Some(Ok(ALL.to_vec())),
+        [i::Effect::Choose(i::Choice::Except { of, but })] if **of == i::Choice::Color => {
+            Some((|| {
+                let mut but_colors = Vec::new();
+                for word in but {
+                    let c = ALL
+                        .into_iter()
+                        .find(|c| format!("{c:?}").eq_ignore_ascii_case(word))
+                        .ok_or_else(|| format!("a color chosen other than {word}"))?;
+                    but_colors.push(c);
+                }
+                Ok(ALL
+                    .into_iter()
+                    .filter(|c| !but_colors.contains(c))
+                    .collect())
+            })())
+        }
+        _ => None,
+    }
 }
 
 /// Pithing Needle's "As this artifact enters, choose a card name": any

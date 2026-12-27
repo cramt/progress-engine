@@ -432,6 +432,11 @@ impl Game {
                 player: *player,
                 card: *card,
             },
+            Waiting::ChooseColorEntering { player, card, .. } => Decision::ChooseColor {
+                player: *player,
+                card: *card,
+                entering: true,
+            },
             // CR 201.4: the name of any card.
             Waiting::ChooseNameEntering { player, card, .. } => Decision::ChooseName {
                 player: *player,
@@ -632,6 +637,7 @@ impl Game {
             Waiting::ChooseColor { player, resume, .. } => Decision::ChooseColor {
                 player: *player,
                 card: resume.what.card(),
+                entering: false,
             },
             Waiting::ChangeTarget {
                 player,

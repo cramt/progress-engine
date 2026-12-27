@@ -1791,6 +1791,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // A token copy of a land.
+        "Test Land Copy" => (
+            "Instant",
+            "{0}",
+            "Create a token that's a copy of target land you control.",
+            vec![],
+            None,
+        ),
+        // A land put onto the battlefield from a hand by a spell.
+        "Test Land Drop" => (
+            "Sorcery",
+            "{0}",
+            "You may put a land card from your hand onto the battlefield.",
+            vec![],
+            None,
+        ),
         // Dawnhand Eulogist's condition, alone, for nothing.
         "Test Elf Eulogy" => (
             "Sorcery",
@@ -46546,5 +46562,122 @@ fn the_spirit_oasis_runs() {
     for name in ["The Spirit Oasis", "Infinite Guideline Station"] {
         let (refused, _) = Game::reads(&card(name));
         assert!(refused.is_none(), "{name}: {refused:?}");
+    }
+}
+
+/// CR 614.12a, 105.4: Uncharted Haven's "This land enters tapped. As it
+/// enters, choose a color." asks its controller for one of the five as it
+/// enters, and it enters tapped; "{T}: Add one mana of the chosen color."
+/// then adds only that one.
+#[test]
+fn uncharted_haven_adds_only_the_color_chosen_as_it_entered() {
+    let mut game = deal(
+        &[("Uncharted Haven", 20), ("Mountain", 20)],
+        &[("Mountain", 60)],
+        &[("Uncharted Haven", 1)],
+    );
+    play(&mut game, "Uncharted Haven");
+    let Decision::ChooseColor { entering: true, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Color(Color::Blue));
+    let haven = creature(&game, "Uncharted Haven").unwrap();
+    assert!(game.permanents()[&haven].tapped, "it enters tapped");
+    my_next_main(&mut game);
+    assert_eq!(adds_from(&game, "Uncharted Haven"), ["{U}"]);
+}
+
+/// Thriving Bluff's "As it enters, choose a color other than red." can't
+/// choose red, and "{T}: Add {R} or one mana of the chosen color." adds
+/// either.
+#[test]
+fn thriving_bluff_chooses_a_color_other_than_red_and_adds_either() {
+    let mut game = deal(
+        &[("Thriving Bluff", 20), ("Mountain", 20)],
+        &[("Mountain", 60)],
+        &[("Thriving Bluff", 1)],
+    );
+    play(&mut game, "Thriving Bluff");
+    assert!(
+        matches!(
+            game.clone().step(Answer::Color(Color::Red)),
+            Err(Rejected::Illegal(_))
+        ),
+        "red isn't other than red"
+    );
+    step(&mut game, Answer::Color(Color::Green));
+    my_next_main(&mut game);
+    assert_eq!(adds_from(&game, "Thriving Bluff"), ["{G}", "{R}"]);
+}
+
+/// "Add one mana of the chosen color" on a card that chooses no color as
+/// it enters names no color: refused by name, never read as no mana.
+#[test]
+fn mana_of_the_chosen_color_with_no_choice_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Uncharted Haven")
+    };
+    let (refused, _) = Game::reads(&with(
+        "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with("{T}: Add one mana of the chosen color."));
+    assert_eq!(
+        refused.expect("refused").node,
+        "mana of the chosen color of a card that chooses none"
+    );
+}
+
+/// A spell putting Uncharted Haven onto the battlefield from a hand asks
+/// its color as it enters, as playing it does (CR 614.12a).
+#[test]
+fn a_land_put_from_a_hand_chooses_its_color_as_it_enters() {
+    let mut game = deal(
+        &[("Uncharted Haven", 20), ("Test Land Drop", 20)],
+        &[("Mountain", 60)],
+        &[("Uncharted Haven", 1), ("Test Land Drop", 1)],
+    );
+    let haven = in_hand(&game, ME, "Uncharted Haven").unwrap();
+    cast(&mut game, "Test Land Drop", None);
+    let Decision::May { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let Decision::PutFromHand { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert!(legal.contains(&haven));
+    let Decision::ChooseColor { entering: true, .. } = step(&mut game, Answer::Pick(Some(haven)))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Color(Color::White));
+    assert!(creature(&game, "Uncharted Haven").is_some());
+}
+
+/// A way onto the battlefield that doesn't ask the color chosen as it
+/// enters, a token copy of the land, would leave "the chosen color"
+/// naming none: refused by name, never entered with no color.
+#[test]
+fn a_color_chosen_as_it_enters_by_a_way_in_that_cant_ask_is_refused() {
+    let mut game = deal(
+        &[("Uncharted Haven", 20), ("Test Land Copy", 20)],
+        &[("Mountain", 60)],
+        &[("Uncharted Haven", 1), ("Test Land Copy", 1)],
+    );
+    play(&mut game, "Uncharted Haven");
+    step(&mut game, Answer::Color(Color::Blue));
+    let haven = creature(&game, "Uncharted Haven").unwrap();
+    cast(
+        &mut game,
+        "Test Land Copy",
+        Some(vec![Target::Object(haven)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a color chosen as it enters, by this way in")
+        }
+        other => panic!("{other:?}"),
     }
 }

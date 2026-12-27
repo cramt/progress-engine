@@ -998,6 +998,9 @@ pub struct Object {
     /// The creature type chosen as it entered (CR 614.12), which its
     /// abilities' "the chosen type" means.
     pub chosen_type: Option<Subtype>,
+    /// The color chosen as it entered (CR 614.12), which its abilities'
+    /// "the chosen color" means.
+    pub chosen_color: Option<Color>,
 }
 
 /// A card in a graveyard with a static ability that functions there (CR
@@ -1128,6 +1131,7 @@ impl State {
                 attached_to: None,
                 token,
                 chosen_type: None,
+                chosen_color: None,
             },
         );
         id

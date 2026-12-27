@@ -188,7 +188,7 @@ impl Game {
                 continue;
             }
             match e {
-                Enters::Tapped => how.tapped = true,
+                Enters::Tapped | Enters::ChooseColor { tapped: true, .. } => how.tapped = true,
                 Enters::TappedUnless(cond) => how.tapped |= !holds(cond),
                 Enters::TappedIf(cond) => how.tapped |= holds(cond),
                 Enters::TappedUnlessPaysLife(life) => how.pays = Some(*life),
@@ -198,6 +198,7 @@ impl Game {
                 | Enters::WithCountersPerCard { .. }
                 | Enters::ChooseCreatureType
                 | Enters::ChooseName
+                | Enters::ChooseColor { tapped: false, .. }
                 | Enters::Prepared
                 | Enters::AsCopy(_) => {}
             }
@@ -273,6 +274,22 @@ impl Game {
     pub(super) fn chooses_as_enters(&self, card: CardId, controller: PlayerId) -> bool {
         self.chooses(card, controller, &Enters::ChooseCreatureType)
             || self.chooses(card, controller, &Enters::ChooseName)
+            || self.chooses_color(card, controller).is_some()
+    }
+
+    /// The colors the card's own "as this enters, choose a color" may name,
+    /// if it applies as it would enter (CR 614.12).
+    pub(super) fn chooses_color(&self, card: CardId, controller: PlayerId) -> Option<Vec<Color>> {
+        let choice = self
+            .runs_of(card)
+            .enters
+            .values()
+            .find(|e| matches!(e, Enters::ChooseColor { .. }))?;
+        let Enters::ChooseColor { colors, .. } = choice else {
+            unreachable!("found above")
+        };
+        self.chooses(card, controller, choice)
+            .then(|| colors.clone())
     }
 
     /// Whether the card's own `choice` applies as it would enter (CR
@@ -450,6 +467,11 @@ impl Game {
         self.players[player.0 as usize].hand.keep(|x| *x != card);
         self.entering.get_or_insert_with(Vec::new);
         self.arrive(card, player, put_tapped || how.tapped);
+        // A refused arrival entered nothing.
+        if self.halted.is_some() {
+            self.entered();
+            return;
+        }
         if let Some(q) = defending.first() {
             let id = *self
                 .entering

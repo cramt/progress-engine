@@ -5414,6 +5414,11 @@ impl Driver<'_> {
             Decision::ChooseMana {
                 player, options, ..
             } => self.choose_mana(player, options),
+            Decision::ChooseColor {
+                player,
+                card,
+                entering: true,
+            } => self.choose_color_entering(player, card),
             Decision::ChooseColor { player, .. } => self.choose_color(player),
             Decision::ChangeTarget {
                 player, options, ..
@@ -9771,6 +9776,45 @@ impl Driver<'_> {
         };
         self.consumed.insert(k);
         self.act(Answer::CreatureType(word))
+    }
+
+    /// The color a permanent chose as it entered (CR 614.12a): the one the
+    /// log says it chose, "chooses red for [Uncharted Haven]", or none.
+    fn choose_color_entering(&mut self, player: PlayerId, card: CardId) -> Followed {
+        let by = self.name_of(card);
+        let colors = [
+            Color::White,
+            Color::Blue,
+            Color::Black,
+            Color::Red,
+            Color::Green,
+        ];
+        let said = self
+            .entries
+            .iter()
+            .enumerate()
+            .skip(self.at)
+            .take_while(|(k, e)| *k == self.at || !matches!(e.event, Event::TurnBegins(_)))
+            .find_map(|(k, e)| match &e.event {
+                Event::Chooses {
+                    player: q,
+                    choice: log::Choice::Word(w),
+                    by: Some(log::Source::Card(s)),
+                } if self.seat(*q) == player && s.name() == by && !self.consumed.contains(&k) => {
+                    colors
+                        .iter()
+                        .find(|c| format!("{c:?}").eq_ignore_ascii_case(w))
+                        .map(|c| (k, *c))
+                }
+                _ => None,
+            });
+        let Some((k, c)) = said else {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("the color chosen for {by}"),
+            }));
+        };
+        self.consumed.insert(k);
+        self.act(Answer::Color(c))
     }
 
     fn choose_name(&mut self, player: PlayerId, card: CardId) -> Followed {

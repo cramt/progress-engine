@@ -153,6 +153,17 @@ impl Game {
             };
             return;
         }
+        // CR 614.12a: the color is chosen before it enters.
+        if let Some(colors) = self.chooses_color(card, controller) {
+            self.waiting = Waiting::ChooseColorEntering {
+                player: controller,
+                card,
+                colors,
+                tapped,
+                then,
+            };
+            return;
+        }
         // CR 614.12a: the type is chosen before it enters.
         if self.chooses(card, controller, &Enters::ChooseCreatureType) {
             self.waiting = Waiting::ChooseCreatureType {
@@ -206,11 +217,25 @@ impl Game {
         chosen: Option<Chosen>,
         extra: Option<(Counter, u32)>,
     ) {
-        let (chosen, named) = match chosen {
-            None => (None, None),
-            Some(Chosen::Type(t)) => (Some(t), None),
-            Some(Chosen::Name(n)) => (None, Some(n)),
+        let (chosen, named, color) = match chosen {
+            None => (None, None, None),
+            Some(Chosen::Type(t)) => (Some(t), None, None),
+            Some(Chosen::Name(n)) => (None, Some(n), None),
+            Some(Chosen::Color(c)) => (None, None, Some(c)),
         };
+        // A way in that skipped the choice would leave "the chosen color"
+        // naming no color (CR 614.12a).
+        if color.is_none() && self.chooses_color(card, controller).is_some() {
+            self.halted = Some(Rejected::Refused {
+                card: self.face_name(card).unwrap_or("a card").to_string(),
+                refusal: Unrunnable::new(
+                    "a color chosen as it enters, by this way in",
+                    "puts a permanent onto the battlefield that chooses a color as it enters \
+                     by a way the game can't ask that choice in yet (CR 614.12a)",
+                ),
+            });
+            return;
+        }
         // A way in that skipped the choice would leave "the chosen name"
         // naming nothing it should (CR 614.12a).
         if named.is_none() && self.chooses(card, controller, &Enters::ChooseName) {
@@ -330,6 +355,7 @@ impl Game {
         }
         if let Some(o) = self.battlefield.objects.get_mut(&id) {
             o.chosen_type = chosen;
+            o.chosen_color = color;
         }
         if self
             .runs_of(card)

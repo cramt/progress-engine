@@ -1826,6 +1826,11 @@ impl Game {
                     self.exiled_with.remove(&card);
                     self.entering.get_or_insert_with(Vec::new);
                     self.arrive(card, owner, tapped);
+                    // A refused arrival entered nothing.
+                    if self.halted.is_some() {
+                        self.entered();
+                        return;
+                    }
                     if let Some(q) = defending.first() {
                         let id = *self
                             .entering
@@ -2546,6 +2551,11 @@ impl Game {
                         });
                         let card = CardId(self.cards.len() as u32 - 1);
                         self.arrive(card, p, tapped);
+                        // A refused arrival entered nothing.
+                        if self.halted.is_some() {
+                            self.entered();
+                            return;
+                        }
                         self.created += 1;
                         made.push(
                             *self

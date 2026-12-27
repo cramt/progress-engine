@@ -1489,6 +1489,10 @@ impl Game {
                             a.life,
                             a.mana.as_ref(),
                             a.options(
+                                self.battlefield
+                                    .objects
+                                    .get(&id)
+                                    .and_then(|o| o.chosen_color),
                                 player.identity.as_deref(),
                                 player.lands_played > 0,
                                 |f| self.count(f, id, chars, &all),
@@ -1669,6 +1673,10 @@ impl Game {
                 let mut deeper = asking.to_vec();
                 deeper.push((*o, *ability));
                 let options = a.options(
+                    self.battlefield
+                        .objects
+                        .get(o)
+                        .and_then(|ob| ob.chosen_color),
                     controller.identity.as_deref(),
                     controller.lands_played > 0,
                     |f| self.count(f, *o, c, all),

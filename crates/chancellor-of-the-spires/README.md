@@ -4661,6 +4661,22 @@ cards, 2,182 of 3,825 (57.0%), and 4 more whole, 1,883 (49.2%)**:
 Broken Wings, Airship Crash, Shattered Wings and Mutant Chain Reaction.
 The milestone and the full replay are unchanged.
 
+Then a color chosen as a permanent enters: Uncharted Haven's "This land
+enters tapped. As it enters, choose a color." and "{T}: Add one mana of
+the chosen color." The choice is a replacement effect on how it enters
+(CR 614.1c), made before it enters (CR 614.12a), of one of the five
+colors (CR 105.4), or of those a Thriving land's "a color other than
+red" leaves; its mana is that color, or the {R} it may add instead.
+"The chosen color" on a card that chooses none, on a granted ability,
+or on a permanent that reached the battlefield by a way that can't ask
+the choice yet (a token copy) is refused by name, never read as no
+color. The replay takes the color from the log's "chooses blue for
+[Uncharted Haven]" and stops by name where no line prints one.
+**That ran 4 more cards, 2,186 of 3,825 (57.2%), and 4 more whole, 1,887
+(49.3%)**: Uncharted Haven, Night Market, Room of Refuge and Crossroads
+Village. The milestone is unchanged; the full replay follows 186,428
+lines (from 186,375), the Thriving lands and Mirage Mesa among them.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -1385,6 +1385,19 @@ impl Game {
                 self.proceed(then);
             }
             (
+                Waiting::ChooseColorEntering {
+                    player,
+                    card,
+                    colors,
+                    tapped,
+                    then,
+                },
+                Answer::Color(c),
+            ) if colors.contains(c) => {
+                self.arrive_chosen(card, player, tapped, Chosen::Color(*c));
+                self.proceed(then);
+            }
+            (
                 Waiting::ChooseNameEntering {
                     player,
                     card,

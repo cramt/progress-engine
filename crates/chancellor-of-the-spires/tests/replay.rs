@@ -396,6 +396,7 @@ const INDEXED: &[&str] = &[
     "Giant Growth",
     "Holy Day",
     "Secluded Courtyard",
+    "Uncharted Haven",
     "Skirk Prospector",
     "Benevolent Bodyguard",
     "Izzet Charm",
@@ -16595,4 +16596,69 @@ fn a_milled_creature_the_log_names_is_the_one_put() {
     let graveyard = game.player(ALICE).graveyard();
     assert_eq!(named_in(&game, graveyard, "Grizzly Bears"), 0);
     assert_eq!(named_in(&game, graveyard, "Raging Goblin"), 1);
+}
+
+/// CR 614.12a: "alice chooses blue for [Uncharted Haven]" is the color
+/// the Haven chose as it entered, so a turn later it pays for Delver of
+/// Secrets; "chooses red" leaves it no blue, and the cast can't be paid.
+#[test]
+fn the_color_a_land_chose_as_it_entered_is_the_logs() {
+    let game = |color: &str| {
+        format!(
+            "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Uncharted Haven].
+        alice chooses {color} for [Uncharted Haven].
+        Turn 1: bob
+        bob plays [Forest].
+        Turn 2: alice
+        alice casts [Delver of Secrets].
+        Turn 2: bob
+        bob plays [Forest].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    "
+        )
+    };
+    let (_, r) = run(&game("blue"));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.did.starts_with("cast Delver of Secrets")),
+        "{:?}",
+        r.trace
+    );
+    let (_, r) = run(&game("red"));
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::Unpayable {
+            card: "Delver of Secrets".into()
+        })),
+        "{:?}",
+        r.trace
+    );
+}
+
+/// A color chosen as a land entered that no line prints is no guess: the
+/// replay stops there by name.
+#[test]
+fn a_color_chosen_as_it_entered_that_no_line_prints_stops_the_replay() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Uncharted Haven].
+        Turn 1: bob
+        bob plays [Forest].
+    ");
+    assert_eq!(
+        r.end.stop(),
+        Some(&Stop::Diverged(Divergence::Unlogged {
+            what: "the color chosen for Uncharted Haven".into()
+        })),
+        "{:?}",
+        r.trace
+    );
 }
