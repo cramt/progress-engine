@@ -933,6 +933,31 @@ impl Game {
                                 .into_iter()
                                 .collect()
                         }
+                        // CR 701.21a: its controller as it last existed
+                        // sacrificed it.
+                        (TriggerEvent::Sacrificed { by, what }, Event::Sacrificed(id)) => {
+                            let l = &self.last_known[id];
+                            (sacrificed_by(*by, l.chars.controller, chars.controller)
+                                && what.matches(&Seen {
+                                    id: *id,
+                                    chars: &l.chars,
+                                    source: *src,
+                                    source_chars: chars,
+                                    source_attached_to: self.battlefield.objects[src].attached_to,
+                                    source_chosen: self.battlefield.objects[src]
+                                        .chosen_type
+                                        .as_ref(),
+                                    token: l.token,
+                                    counters: &l.counters,
+                                    tapped: None,
+                                    attacking: false,
+                                    blocking: false,
+                                    source_defending: self.defending(*src),
+                                }))
+                            .then_some((None, None))
+                            .into_iter()
+                            .collect()
+                        }
                         (TriggerEvent::Begins { step, whose }, Event::Begins(s)) => {
                             let mine = chars.controller == self.active;
                             let holds = match whose {
@@ -1395,6 +1420,92 @@ impl Game {
                         });
                     }
                 }
+            }
+        }
+        // CR 603.10a: a trigger on a sacrifice looks back, so a source
+        // sacrificed beside the permanent, or the permanent itself, sees
+        // it, as it last existed, as a dies trigger does below.
+        if let Event::Sacrificed(id) = &event {
+            let gone = self.last_known[id].clone();
+            let sources = match &self.together {
+                Some(t) => t.clone(),
+                None => vec![*id],
+            };
+            let mut refused = None;
+            for x in sources {
+                let l = self.last_known[&x].clone();
+                let runs = self
+                    .seen(l.card)
+                    .then(|| &self.printed(l.card, l.printed).runs);
+                let Some(Ok(runs)) = runs else { continue };
+                for (n, t) in &runs.triggered {
+                    if !l.chars.abilities.contains(&Ability::Unread(*n)) {
+                        continue;
+                    }
+                    let Some((by, what)) = t.event.parts().into_iter().find_map(|e| match e {
+                        TriggerEvent::Sacrificed { by, what } => Some((by, what)),
+                        _ => None,
+                    }) else {
+                        continue;
+                    };
+                    let who = sacrificed_by(*by, gone.chars.controller, l.chars.controller);
+                    let seen = Seen {
+                        id: *id,
+                        chars: &gone.chars,
+                        source: x,
+                        source_chars: &l.chars,
+                        source_attached_to: None,
+                        source_chosen: None,
+                        token: gone.token,
+                        counters: &gone.counters,
+                        tapped: None,
+                        attacking: false,
+                        blocking: false,
+                        source_defending: self.defending(x),
+                    };
+                    // What a gone source chose isn't kept, nor what its
+                    // intervening "if" would read; what it was attached to
+                    // is (`LastKnown.attached_to`), but isn't read here yet.
+                    let unkept = |p: &Pred| {
+                        matches!(
+                            p,
+                            Pred::AttachedTo | Pred::OfChosenType | Pred::DefendingControls
+                        )
+                    };
+                    let rest = Filter(what.0.iter().filter(|p| !unkept(p)).cloned().collect());
+                    if who
+                        && rest.matches(&seen)
+                        && (what.0.iter().any(unkept) || t.condition.is_some())
+                    {
+                        refused.get_or_insert(Rejected::Refused {
+                            card: self.face_name(l.card).unwrap_or("a permanent").to_string(),
+                            refusal: Unrunnable::new(
+                                "a sacrifice trigger relative to a source that left beside it",
+                                "a sacrifice trigger reads what its source was attached to or \
+                                 chose, or has an intervening \"if\", and the source left the \
+                                 battlefield in the same event, as it last existed without \
+                                 either",
+                            ),
+                        });
+                        continue;
+                    }
+                    if who && what.matches(&seen) {
+                        triggered.push(Pending {
+                            source: l.card,
+                            object: Some(x),
+                            ability: TriggerOf::Printed(l.printed, *n),
+                            controller: l.chars.controller,
+                            triggering: None,
+                            amount: None,
+                            player: None,
+                            ordered: false,
+                            exiled: None,
+                        });
+                    }
+                }
+            }
+            if let Some(r) = refused {
+                self.halted.get_or_insert(r);
             }
         }
         if let Event::Died(id) = &event {
@@ -2057,5 +2168,16 @@ impl Game {
             names.insert(name);
         }
         control.count.holds(names.len() as u32)
+    }
+}
+
+/// Whether the player a sacrifice trigger names sacrificed it: the
+/// sacrificed permanent's controller, as it last existed (CR 701.21a),
+/// against the trigger's source's.
+fn sacrificed_by(by: lower::CastBy, sacrificer: PlayerId, source: PlayerId) -> bool {
+    match by {
+        lower::CastBy::Anyone => true,
+        lower::CastBy::You => sacrificer == source,
+        lower::CastBy::Opponents => sacrificer != source,
     }
 }

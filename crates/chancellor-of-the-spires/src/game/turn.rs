@@ -1335,24 +1335,27 @@ impl Game {
             // CR 704.5i: a planeswalker with loyalty 0 goes there too.
             // CR 715.4, 704.5s: a Saga with as many lore counters as its
             // final chapter number is sacrificed, unless a chapter ability
-            // of its has triggered and not yet left the stack. Put into
-            // the graveyard as a sacrifice is (CR 701.21a): nothing the
-            // engine runs yet waits for a sacrifice as such, and one that
-            // does would have to see this one.
+            // of its has triggered and not yet left the stack, which what
+            // waits for a sacrifice sees (CR 701.21a).
+            let sagas: Vec<ObjectId> = chars
+                .iter()
+                .filter(|(id, c)| {
+                    self.chapters_of(**id, c)
+                        .into_iter()
+                        .max()
+                        .is_some_and(|last| {
+                            self.counters_on(**id, &Counter::lore()) >= last
+                                && !self.chapter_waiting(**id)
+                        })
+                })
+                .map(|(id, _)| *id)
+                .collect();
             let dying: Vec<ObjectId> = chars
                 .iter()
                 .filter(|(id, c)| {
                     c.pt.is_some_and(|p| p.toughness <= 0)
                         || c.is(CardType::Planeswalker)
                             && self.counters_on(**id, &Counter::loyalty()) == 0
-                        || self
-                            .chapters_of(**id, c)
-                            .into_iter()
-                            .max()
-                            .is_some_and(|last| {
-                                self.counters_on(**id, &Counter::lore()) >= last
-                                    && !self.chapter_waiting(**id)
-                            })
                 })
                 .map(|(id, _)| *id)
                 .chain(self.illegal_auras())
@@ -1387,7 +1390,9 @@ impl Game {
                 .battlefield
                 .objects
                 .iter()
-                .filter(|(id, _)| !dying.contains(id) && !destroyed.contains(id))
+                .filter(|(id, _)| {
+                    !dying.contains(id) && !sagas.contains(id) && !destroyed.contains(id)
+                })
                 .filter_map(|(id, o)| {
                     let plus = o.counters.get(&Counter::PlusOne).copied()?;
                     let minus = o.counters.get(&Counter::MinusOne).copied()?;
@@ -1404,7 +1409,7 @@ impl Game {
             if self.start_engines() {
                 checked = Checked::Performed;
             }
-            if losers.is_empty() && dying.is_empty() && destroyed.is_empty() {
+            if losers.is_empty() && dying.is_empty() && sagas.is_empty() && destroyed.is_empty() {
                 if let Some(legends) = self.legends() {
                     return legends;
                 }
@@ -1420,6 +1425,22 @@ impl Game {
                 };
             }
             checked = Checked::Performed;
+            // A Saga creature both destroyed and sacrificed in one check
+            // (CR 704.3, 704.5s) leaves once, and whether a regeneration
+            // shield or what waits for a sacrifice sees it the rules
+            // don't say.
+            if let Some(id) = sagas.iter().find(|id| destroyed.contains(id)) {
+                let card = self.permanents[id].card;
+                self.halted = Some(Rejected::Refused {
+                    card: self.face_name(card).unwrap_or("a Saga").to_string(),
+                    refusal: Unrunnable::new(
+                        "a Saga destroyed and sacrificed at once",
+                        "a Saga creature is destroyed by a state-based action as it is \
+                         sacrificed for its last chapter, in the same check",
+                    ),
+                });
+                return checked;
+            }
             // CR 704.3: all at once.
             let began = self.begin_together();
             // Destroyed first, while an Aura put into a graveyard beside
@@ -1430,6 +1451,11 @@ impl Game {
             if self.halted.is_some() {
                 self.end_together(began);
                 return checked;
+            }
+            // A Saga also dying for another reason is sacrificed all the
+            // same, so it goes first.
+            for id in sagas {
+                self.sacrifice(id);
             }
             for id in dying {
                 self.put_in_graveyard(id);
@@ -1649,11 +1675,25 @@ impl Game {
         self.leave_battlefield(id, Zone::Graveyard);
     }
 
+    /// Its controller sacrifices a permanent: it is put into its owner's
+    /// graveyard (CR 701.21a), sacrificed even if a replacement sends it
+    /// elsewhere, which what waits for a sacrifice triggers on.
+    pub(super) fn sacrifice(&mut self, id: ObjectId) {
+        self.leave_battlefield_as(id, Zone::Graveyard, true);
+    }
+
     /// A permanent leaves the battlefield for a zone of its owner's, kept
     /// as it last existed (CR 608.2h); a creature put into a graveyard
     /// dies (CR 700.4), which what waits for that triggers, looking back
     /// at the battlefield as it was (CR 603.10a).
     pub(super) fn leave_battlefield(&mut self, id: ObjectId, to: Zone) {
+        self.leave_battlefield_as(id, to, false);
+    }
+
+    /// `leave_battlefield`, and if `sacrificed`, what waits for a sacrifice
+    /// sees it before anything it exiled "until" returns, which wasn't on
+    /// the battlefield to see it (CR 603.10a).
+    fn leave_battlefield_as(&mut self, id: ObjectId, to: Zone, sacrificed: bool) {
         let Some(chars) = self.characteristics().remove(&id) else {
             return;
         };
@@ -1778,6 +1818,9 @@ impl Game {
                 self.died_together.push(id);
             }
             self.trigger_on(Event::Died(id));
+        }
+        if sacrificed {
+            self.trigger_on(Event::Sacrificed(id));
         }
         self.trigger_on(Event::Left(id));
         self.return_exiled_until(id);

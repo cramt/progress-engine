@@ -2018,7 +2018,7 @@ impl Game {
                     let began = self.begin_together();
                     for o in self.objects_on(&at, &on) {
                         if chars[&o].controller == p {
-                            self.put_in_graveyard(o);
+                            self.sacrifice(o);
                         }
                     }
                     self.end_together(began);

@@ -4736,6 +4736,23 @@ a way the engine announces no X for is still refused by name.
 "other than this creature", Wan Shi Tong, Librarian at "half X". The
 milestone and the full replay are unchanged.
 
+Then sacrifice as its own event: Pirate Peddlers's "Whenever you
+sacrifice another permanent, put a +1/+1 counter on this creature." To
+sacrifice a permanent is for its controller to move it to its owner's
+graveyard (CR 701.21a), and every way the engine does that is now one:
+a cost, a mana ability's cost, an instruction, "sacrifice it unless", and
+a Saga after its last chapter (CR 704.5s). The legend rule, destruction
+and toughness 0 are not. The trigger looks back in time (CR 603.10a), so a
+source sacrificed beside the permanent sees it, and a permanent that
+returns from exile as the sacrifice frees it does not. A source gone
+beside it whose filter reads what it chose, or whose ability has an
+intervening "if" or "during your turn", is refused by name, as is a Saga
+creature destroyed in the same check that sacrifices it.
+**That ran 5 more cards, 2,209 of 3,825 (57.8%), and 5 more whole, 1,949
+(51.0%)**: Pirate Peddlers, Lightless Evangel, Biotech Specialist,
+Tecton, Malignant Ruin and Zhao, Ruthless Admiral. The milestone is
+unchanged; the full replay follows 187,305 lines (from 187,177).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

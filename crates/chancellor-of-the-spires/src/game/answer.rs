@@ -1565,7 +1565,7 @@ impl Game {
                 // Sacrificed together, one event (CR 603.2c).
                 let began = self.begin_together();
                 for o in chosen {
-                    self.put_in_graveyard(*o);
+                    self.sacrifice(*o);
                 }
                 self.end_together(began);
                 match then {
@@ -1886,7 +1886,7 @@ impl Game {
                 } else {
                     let began = self.begin_together();
                     for o in chosen {
-                        self.put_in_graveyard(*o);
+                        self.sacrifice(*o);
                     }
                     self.end_together(began);
                     *at.next.last_mut().expect("a cursor") += 1;

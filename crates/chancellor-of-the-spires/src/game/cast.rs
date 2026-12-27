@@ -482,7 +482,7 @@ impl Game {
         }
         if cost.sacrifice {
             // CR 701.21a.
-            self.put_in_graveyard(object);
+            self.sacrifice(object);
         }
         if cost.return_itself {
             self.leave_battlefield(object, Zone::Hand);
@@ -1973,12 +1973,12 @@ impl Game {
         let from = self.object_dealt_from(Some(a.source));
         self.deal(Some(&source), from, p, &[(Target::Player(p), damage)]);
         if let Some(o) = a.sacrifices {
-            self.put_in_graveyard(o);
+            self.sacrifice(o);
         }
         // "If there are no mining counters on this land, sacrifice it."
         if let Some((c, true)) = removes {
             if self.counters_on(a.source, &c) == 0 {
-                self.put_in_graveyard(a.source);
+                self.sacrifice(a.source);
             }
         }
     }

@@ -4967,6 +4967,10 @@ pub enum TriggerEvent {
     /// event in which permanents the filter matches die, however many
     /// (CR 603.2c, 700.4).
     DiesAtOnce(Filter),
+    /// Pirate Peddlers's "Whenever you sacrifice another permanent": a
+    /// permanent the filter matches, as it last existed, is sacrificed by
+    /// its controller, whom `by` names (CR 701.21a, 603.10a).
+    Sacrificed { by: CastBy, what: Filter },
     /// "Whenever this creature attacks": a creature the filter matches is
     /// declared as an attacker (CR 508.3a).
     Attacks(Filter),
@@ -5766,6 +5770,9 @@ pub fn triggered(
                     | TriggerEvent::CyclesItself
                     | TriggerEvent::CastsItself
                     | TriggerEvent::PutIntoGraveyardItself(_)
+                    // A source sacrificed beside what it waits for looks
+                    // back from off the battlefield too (CR 603.10a).
+                    | TriggerEvent::Sacrificed { .. }
             )
         })
     {
@@ -6253,6 +6260,20 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 Some(o) => discarded_one(o)?,
                 None => CardFilter(vec![Filter::default()]),
             },
+        },
+        i::Event::Sacrifices { who, what } => TriggerEvent::Sacrificed {
+            by: match who {
+                i::Player::You => CastBy::You,
+                i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+                i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+                _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+            },
+            // "Another permanent": any, as it last existed, by whatever
+            // else the filter says; only a permanent is sacrificed.
+            what: dying(&Objects {
+                quant: what.quant.clone(),
+                filter: of_permanents(&what.filter).ok_or("sacrificing a kind of object")?,
+            })?,
         },
         i::Event::Discards { who, what } => TriggerEvent::Discards {
             by: discarder(who).ok_or_else(|| format!("Trigger::When(Event::{})", short(e)))?,

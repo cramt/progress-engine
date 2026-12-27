@@ -1735,6 +1735,9 @@ enum Event {
     /// This permanent left the battlefield, for any zone, as it last
     /// existed (CR 603.6c).
     Left(ObjectId),
+    /// Its controller sacrificed this permanent, which is gone, as it
+    /// last existed (CR 701.21a, 603.10a).
+    Sacrificed(ObjectId),
     /// This player drew a card (CR 121.2).
     Drew(PlayerId),
     /// This player discarded this card, to pay a cycling cost if `cycled`

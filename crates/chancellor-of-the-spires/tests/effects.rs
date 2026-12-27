@@ -47153,3 +47153,397 @@ fn an_enters_trigger_reads_its_spells_x_after_it_has_left_and_not_again() {
     settle(&mut game);
     assert_eq!(game.player(THEM).life(), 18, "a copy's X is 0");
 }
+
+/// CR 701.21a: Lightless Evangel's "Whenever you sacrifice another
+/// creature or artifact, put a +1/+1 counter on this creature." doesn't
+/// trigger as Evolving Wilds, a land, is sacrificed for its cost, and does
+/// as Mogg Fanatic is.
+#[test]
+fn a_sacrifice_trigger_sees_a_cost_sacrifice_its_filter_matches() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Mountain", 20),
+            ("Lightless Evangel", 6),
+            ("Mogg Fanatic", 7),
+            ("Evolving Wilds", 7),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 1),
+            ("Mountain", 1),
+            ("Evolving Wilds", 1),
+            ("Lightless Evangel", 1),
+            ("Mogg Fanatic", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Lightless Evangel", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Evolving Wilds");
+    cast(&mut game, "Mogg Fanatic", None);
+    resolve(&mut game);
+    let evangel = creature(&game, "Lightless Evangel").unwrap();
+    let wilds = *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Evolving Wilds")
+        })
+        .unwrap()
+        .0;
+    activate(&mut game, wilds);
+    assert!(!game.permanents().contains_key(&wilds), "sacrificed");
+    assert!(game.pending().is_empty(), "a land: no trigger");
+    assert_eq!(game.stack().len(), 1, "its search alone");
+    let fanatic = creature(&game, "Mogg Fanatic").unwrap();
+    let Decision::Targets { .. } = activate(&mut game, fanatic) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    assert!(!game.permanents().contains_key(&fanatic), "sacrificed");
+    settle(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert_eq!(pt_of(&game, evangel), pt(3, 3));
+}
+
+/// CR 603.10a, 701.21a: the opponent's Mogg Fanatic sacrificed is no
+/// sacrifice of mine, and Pirate Peddlers ("Whenever you sacrifice another
+/// permanent") doesn't trigger. Phyrexian Negator dealt 3 damage has me
+/// sacrifice three permanents at once: Pirate Peddlers, Lightless Evangel
+/// and a Swamp, in that order. As each goes, a Peddlers or an Evangel gone
+/// before it looks back and sees it: Evangel sees Peddlers, Peddlers sees
+/// Evangel and the Swamp, and Evangel doesn't see the land: three
+/// triggers.
+#[test]
+fn sacrifice_triggers_look_back_and_see_only_their_controllers_sacrifices() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Lightless Evangel", 10),
+            ("Pirate Peddlers", 10),
+            ("Phyrexian Negator", 10),
+        ],
+        &[
+            ("Mountain", 30),
+            ("Mogg Fanatic", 15),
+            ("Lightning Bolt", 15),
+        ],
+        &[
+            ("Swamp", 4),
+            ("Lightless Evangel", 1),
+            ("Pirate Peddlers", 1),
+            ("Phyrexian Negator", 1),
+        ],
+        &[("Mountain", 2), ("Mogg Fanatic", 1), ("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    for mine in ["Lightless Evangel", "Phyrexian Negator", "Pirate Peddlers"] {
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Swamp");
+        cast(&mut game, mine, None);
+        resolve(&mut game);
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if mine == "Lightless Evangel" {
+            play_as(&mut game, THEM, "Mountain");
+            cast_as(&mut game, THEM, "Mogg Fanatic", None);
+            resolve(&mut game);
+        }
+    }
+    let fanatic = creature(&game, "Mogg Fanatic").unwrap();
+    let Decision::Targets { .. } = activate(&mut game, fanatic) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    step(&mut game, Answer::Targets(vec![Target::Player(ME)]));
+    assert!(!game.permanents().contains_key(&fanatic), "sacrificed");
+    assert!(game.pending().is_empty(), "their sacrifice: no trigger");
+    assert_eq!(game.stack().len(), 1, "the Fanatic's ability alone");
+    settle(&mut game);
+    let negator = creature(&game, "Phyrexian Negator").unwrap();
+    let peddlers = creature(&game, "Pirate Peddlers").unwrap();
+    let evangel = creature(&game, "Lightless Evangel").unwrap();
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(negator)]),
+    );
+    let d = settle(&mut game);
+    let Decision::Sacrifice { count, legal, .. } = d else {
+        panic!("the Negator's sacrifice: {d:?}")
+    };
+    assert_eq!(count, 3);
+    let swamp = *legal
+        .iter()
+        .find(|o| ![negator, peddlers, evangel].contains(o))
+        .unwrap();
+    let d = step(&mut game, Answer::Sacrifice(vec![peddlers, evangel, swamp]));
+    assert!(creature(&game, "Pirate Peddlers").is_none());
+    assert!(creature(&game, "Lightless Evangel").is_none());
+    let Decision::Order { triggers, .. } = d else {
+        panic!("my triggers to order: {d:?}")
+    };
+    let of = |name: &str| {
+        triggers
+            .iter()
+            .filter(|c| game.card(**c).is_some_and(|t| t.name == name))
+            .count()
+    };
+    assert_eq!(
+        (
+            of("Lightless Evangel"),
+            of("Pirate Peddlers"),
+            triggers.len()
+        ),
+        (1, 2, 3),
+        "Evangel for Peddlers, Peddlers for Evangel and the Swamp"
+    );
+}
+
+/// CR 704.5s, 701.21a: History of Benalia, its chapter III resolved, is
+/// sacrificed by its controller, and Pirate Peddlers's "Whenever you
+/// sacrifice another permanent, put a +1/+1 counter on this creature."
+/// triggers.
+#[test]
+fn a_saga_sacrificed_after_its_last_chapter_is_a_sacrifice() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 20),
+            ("Swamp", 20),
+            ("History of Benalia", 10),
+            ("Pirate Peddlers", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Swamp", 2),
+            ("History of Benalia", 1),
+            ("Pirate Peddlers", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "History of Benalia", None);
+    settle(&mut game);
+    my_next_main(&mut game);
+    settle(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Pirate Peddlers", None);
+    resolve(&mut game);
+    let peddlers = creature(&game, "Pirate Peddlers").unwrap();
+    assert_eq!(pt_of(&game, peddlers), pt(2, 2));
+    my_next_main(&mut game);
+    settle(&mut game);
+    assert!(
+        creature(&game, "History of Benalia").is_none(),
+        "sacrificed"
+    );
+    assert_eq!(pt_of(&game, peddlers), pt(3, 3));
+}
+
+/// CR 701.21a: each way a permanent is sacrificed is a sacrifice Pirate
+/// Peddlers's "Whenever you sacrifice another permanent, put a +1/+1
+/// counter on this creature." sees: Skirk Prospector sacrificed for its
+/// mana ability's cost, Phyrexian Dreadnought sacrificed to its own "sacrifice
+/// it unless you sacrifice any number of creatures with total power 12 or
+/// greater", another Dreadnought sacrificed by that instruction, and
+/// Gemstone Mine's "If there are no mining counters on this land,
+/// sacrifice it."
+#[test]
+fn every_way_a_permanent_is_sacrificed_is_a_sacrifice() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Gemstone Mine", 1),
+            ("Pirate Peddlers", 1),
+            ("Skirk Prospector", 1),
+            ("Phyrexian Dreadnought", 2),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 2),
+            ("Gemstone Mine", 1),
+            ("Pirate Peddlers", 1),
+            ("Skirk Prospector", 1),
+            ("Phyrexian Dreadnought", 2),
+        ],
+        &[],
+    );
+    let red = |game: &Game, source: ObjectId| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        actions
+            .into_iter()
+            .find(|a| {
+                matches!(a, Action::Mana(m)
+                    if m.source == source && m.adds.get(chancellor_of_the_spires::mana::Mana::Red) == 1)
+            })
+            .expect("red mana offered")
+    };
+    let mine = |game: &Game| {
+        *game
+            .permanents()
+            .iter()
+            .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Gemstone Mine"))
+            .expect("the Mine")
+            .0
+    };
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Gemstone Mine");
+    let tap = red(&game, mine(&game));
+    step(&mut game, Answer::Act(tap));
+    cast(&mut game, "Pirate Peddlers", None);
+    resolve(&mut game);
+    let peddlers = creature(&game, "Pirate Peddlers").unwrap();
+    my_next_main(&mut game);
+    let tap = red(&game, mine(&game));
+    step(&mut game, Answer::Act(tap));
+    cast(&mut game, "Skirk Prospector", None);
+    resolve(&mut game);
+    let skirk = creature(&game, "Skirk Prospector").unwrap();
+    let sac = red(&game, skirk);
+    step(
+        &mut game,
+        Answer::Act(Action::Mana(match sac {
+            Action::Mana(m) => {
+                assert_eq!(m.sacrifices, Some(skirk));
+                m
+            }
+            _ => unreachable!(),
+        })),
+    );
+    settle(&mut game);
+    assert_eq!(pt_of(&game, peddlers), pt(3, 3), "its mana ability's cost");
+    cast(&mut game, "Phyrexian Dreadnought", None);
+    resolve(&mut game);
+    let dreadnought = creature(&game, "Phyrexian Dreadnought").unwrap();
+    let Decision::SacrificeUnless { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Sacrifice(vec![dreadnought]));
+    settle(&mut game);
+    assert_eq!(
+        pt_of(&game, peddlers),
+        pt(4, 4),
+        "sacrificed to its own trigger"
+    );
+    my_next_main(&mut game);
+    let tap = red(&game, mine(&game));
+    step(&mut game, Answer::Act(tap));
+    settle(&mut game);
+    assert_eq!(
+        pt_of(&game, peddlers),
+        pt(5, 5),
+        "the Mine with no counters left"
+    );
+    cast(&mut game, "Phyrexian Dreadnought", None);
+    resolve(&mut game);
+    let Decision::SacrificeUnless { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Sacrifice(vec![]));
+    settle(&mut game);
+    assert!(creature(&game, "Phyrexian Dreadnought").is_none());
+    assert_eq!(
+        pt_of(&game, peddlers),
+        pt(6, 6),
+        "sacrificed by the instruction"
+    );
+}
+
+/// CR 603.10a, 610.3: their Mayhem Devil ("Whenever a player sacrifices a
+/// permanent, this creature deals 1 damage to any target."), exiled by my
+/// Banisher Priest until it leaves the battlefield, returns as I sacrifice
+/// the Priest to Ashnod's Altar, and wasn't there to see that sacrifice. It
+/// sees my Savannah Lions sacrificed after.
+#[test]
+fn a_permanent_returned_as_a_sacrifice_frees_it_does_not_see_that_sacrifice() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Banisher Priest", 10),
+            ("Ashnod's Altar", 10),
+        ],
+        &[("Swamp", 20), ("Mountain", 20), ("Mayhem Devil", 20)],
+        &[
+            ("Plains", 4),
+            ("Savannah Lions", 1),
+            ("Banisher Priest", 1),
+            ("Ashnod's Altar", 1),
+        ],
+        &[("Swamp", 1), ("Mountain", 2), ("Mayhem Devil", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    for (turn, land) in ["Swamp", "Mountain", "Mountain"].into_iter().enumerate() {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, land);
+        if turn == 2 {
+            cast_as(&mut game, THEM, "Mayhem Devil", None);
+            resolve(&mut game);
+        }
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    let devil = creature(&game, "Mayhem Devil").expect("their Devil");
+    cast(&mut game, "Banisher Priest", None);
+    let Decision::Targets { .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(&mut game, Answer::Targets(vec![Target::Object(devil)]));
+    resolve(&mut game);
+    assert!(creature(&game, "Mayhem Devil").is_none(), "exiled");
+    let priest = creature(&game, "Banisher Priest").unwrap();
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    my_next_main(&mut game);
+    cast(&mut game, "Ashnod's Altar", None);
+    resolve(&mut game);
+    let altar = *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Ashnod's Altar")
+        })
+        .expect("the Altar")
+        .0;
+    let sacrificing = |game: &Game, what: ObjectId| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        actions
+            .into_iter()
+            .find(
+                |a| matches!(a, Action::Mana(m) if m.source == altar && m.sacrifices == Some(what)),
+            )
+            .expect("the Altar's mana offered")
+    };
+    let sac = sacrificing(&game, priest);
+    step(&mut game, Answer::Act(sac));
+    assert!(creature(&game, "Mayhem Devil").is_some(), "returned");
+    assert!(game.pending().is_empty(), "the Devil wasn't there");
+    assert!(game.stack().is_empty());
+    let sac = sacrificing(&game, lions);
+    let d = step(&mut game, Answer::Act(sac));
+    assert!(
+        !game.pending().is_empty() || matches!(d, Decision::Targets { .. }),
+        "the Devil sees the Lions: {d:?}"
+    );
+}
