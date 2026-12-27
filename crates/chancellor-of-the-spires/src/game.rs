@@ -383,6 +383,16 @@ impl Known {
                     .as_ref()
                     .is_some_and(|c| c.count == lower::CardCount::X)
             });
+            let x_counters = r
+                .enters
+                .values()
+                .any(|e| matches!(e, Enters::WithCountersX(_)));
+            if x_counters && x == 0 {
+                return Err(Unrunnable::new(
+                    "EntersWithCounters X with no X in the mana cost",
+                    "it enters with X counters, and its mana cost has no X to say what X is",
+                ));
+            }
             if x_cards && x == 0 {
                 return Err(Unrunnable::new(
                     "an additional cost of X cards with no X in the mana cost",
@@ -881,6 +891,10 @@ enum Enters {
     /// "This land enters with three mining counters on it" (CR 614.1c,
     /// 122.6).
     WithCounters(Counter, u32),
+    /// Guiding Hydra's "This creature enters with X +1/+1 counters on
+    /// it": the X of the spell that became it (CR 107.3m), 0 for a card
+    /// that wasn't one, whose X off the stack is 0 (CR 107.3g).
+    WithCountersX(Counter),
     /// Diregraf Colossus's "This creature enters with a +1/+1 counter on
     /// it for each Zombie card in your graveyard": one for each card in
     /// its controller's graveyard of that name, if one is given, that the
@@ -3812,6 +3826,10 @@ pub struct Game {
     /// Permanents that were kicked spells, as their abilities can read
     /// (CR 400.7d, 702.33d).
     kicked: OrdSet<CardId>,
+    /// The permanent spell resolving into a permanent now and the X it was
+    /// cast with, for "enters with X counters" (CR 107.3m); `None` inside
+    /// for one cast with no X recorded. Cleared as anything resolves.
+    entering_x: Option<(CardId, Option<u32>)>,
     /// Spells on the stack whose buyback was paid (CR 702.27a), which go
     /// to their owner's hand as they resolve.
     bought_back: OrdSet<CardId>,
@@ -4121,6 +4139,7 @@ impl Game {
             divided: OrdMap::new(),
             replaced: Vector::new(),
             kicked: OrdSet::new(),
+            entering_x: None,
             madness: OrdSet::new(),
             cast_resolving: None,
             cast_then: None,
@@ -7385,6 +7404,11 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
             n: i::Amount::N(n),
             kind,
         }] if itself(what) => lower::put_counter(kind).map(|c| Enters::WithCounters(c, *n)),
+        [i::Static::EntersWithCounters {
+            what,
+            n: i::Amount::X,
+            kind,
+        }] if itself(what) => lower::put_counter(kind).map(Enters::WithCountersX),
         [i::Static::EntersWithCounters {
             what,
             n: i::Amount::CountOf(o),

@@ -46944,3 +46944,85 @@ fn a_mount_made_saddled_by_an_instruction_is_saddled() {
     settle(&mut game);
     assert_eq!(game.permanents().len(), before + 1, "a Treasure");
 }
+
+/// CR 107.3m, 107.3g: Endless One's "This creature enters with X +1/+1
+/// counters on it." takes the X it was cast with, 2; put onto the
+/// battlefield by Show and Tell, no spell became it, so its X is 0 and
+/// the 0/0 dies.
+#[test]
+fn enters_with_x_counters_takes_the_x_it_was_cast_with() {
+    let mut game = deal_both(
+        &[("Island", 30), ("Endless One", 15), ("Show and Tell", 15)],
+        &[("Forest", 60)],
+        &[("Island", 3), ("Endless One", 2), ("Show and Tell", 1)],
+        &[],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let one = in_hand(&game, ME, "Endless One").unwrap();
+    cast_x(&mut game, one, 2, vec![]);
+    resolve(&mut game);
+    let paid = creature(&game, "Endless One").unwrap();
+    assert_eq!(pt_of(&game, paid), pt(2, 2));
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Show and Tell", None);
+    resolve(&mut game);
+    let other = in_hand(&game, ME, "Endless One").unwrap();
+    step(&mut game, Answer::Finds(vec![Found::Card(other)]));
+    step(&mut game, Answer::Finds(vec![]));
+    settle(&mut game);
+    let ones = game
+        .permanents()
+        .values()
+        .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Endless One"))
+        .count();
+    assert_eq!(ones, 1, "the 0/0 died");
+    assert!(game.player(ME).graveyard().contains(&other));
+}
+
+/// An "enters with X counters" on a card whose mana cost has no {X}:
+/// nothing says what X is, so it is refused by name.
+#[test]
+fn enters_with_x_counters_and_no_x_in_the_mana_cost_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace("This creature enters with X +1/+1 counters on it.".into()),
+        ..card("Grizzly Bears")
+    };
+    assert_eq!(
+        Game::runs(&text).map_err(|r| r.node).err(),
+        Some("EntersWithCounters X with no X in the mana cost".into())
+    );
+    Game::runs(&card("Endless One")).expect("an {X} in its mana cost");
+}
+
+/// CR 107.3m, 608.3c: Endless Scream, an Aura cast with X 2, enters
+/// attached with 2 scream counters, and "Enchanted creature gets +1/+0
+/// for each scream counter on this Aura." makes Walking Corpse 4/2.
+#[test]
+fn an_aura_enters_with_the_x_counters_it_was_cast_with() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Walking Corpse", 15),
+            ("Endless Scream", 15),
+        ],
+        &[("Forest", 60)],
+        &[("Swamp", 3), ("Walking Corpse", 1), ("Endless Scream", 1)],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Walking Corpse", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let corpse = creature(&game, "Walking Corpse").unwrap();
+    let scream = in_hand(&game, ME, "Endless Scream").unwrap();
+    cast_x(&mut game, scream, 2, vec![Target::Object(corpse)]);
+    resolve(&mut game);
+    assert!(creature(&game, "Endless Scream").is_some());
+    assert_eq!(pt_of(&game, corpse), pt(4, 2));
+}

@@ -300,12 +300,23 @@ impl Game {
         );
         // CR 614.1c, 122.6: with its counters as it enters, before what
         // waits for it to enter looks.
+        let entering_x = self.entering_x.take().filter(|(c, _)| *c == card);
+        let mut no_x = false;
         let counters: Vec<(Counter, u32)> = self
             .runs_of(card)
             .enters
             .values()
             .filter_map(|e| match e {
                 Enters::WithCounters(c, n) => Some((c.clone(), *n)),
+                Enters::WithCountersX(c) => match entering_x {
+                    Some((_, Some(x))) => Some((c.clone(), x)),
+                    Some((_, None)) => {
+                        no_x = true;
+                        None
+                    }
+                    // zero: no spell became it, and its X off the stack is 0 (CR 107.3g).
+                    None => Some((c.clone(), 0)),
+                },
                 Enters::WithCountersPerCard {
                     counter,
                     named,
@@ -350,6 +361,17 @@ impl Game {
             .chain(protector.map(|(_, defense)| (Counter::named("defense"), defense)))
             .chain(loyalty.map(|n| (Counter::loyalty(), n)))
             .collect();
+        if no_x {
+            self.halted.get_or_insert(Rejected::Refused {
+                card: self.face_name(card).unwrap_or("a permanent").to_string(),
+                refusal: Unrunnable::new(
+                    "EntersWithCounters X of a spell with no X",
+                    "enters with X counters from a spell cast a way the game announces no X \
+                     for (without paying its mana cost, CR 107.3b, or for an alternative \
+                     cost), whose X it doesn't record (CR 107.3m)",
+                ),
+            });
+        }
         self.put_counters_entering(id, counters);
         if let Some(to) = to {
             self.battlefield.attach(id, to);

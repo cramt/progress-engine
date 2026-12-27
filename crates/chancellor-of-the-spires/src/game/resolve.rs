@@ -9,6 +9,7 @@ impl Game {
     /// priority (CR 117.3b).
     pub(super) fn resolve_top(&mut self) {
         let then = Then::Priority(self.active);
+        self.entering_x = None;
         match self.stack.pop_back() {
             // CR 702.37c: it enters with the face-down spell's
             // characteristics.
@@ -39,6 +40,9 @@ impl Game {
                     .is_some_and(|r| is_permanent(&r.lowered.chars));
                 if permanent && kicked {
                     self.kicked.insert(card);
+                }
+                if permanent {
+                    self.entering_x = Some((card, x));
                 }
                 let enchant = self.runs_of(card).enchant.clone();
                 if let (true, Some(filter), [to]) = (permanent, enchant, targets.as_slice()) {

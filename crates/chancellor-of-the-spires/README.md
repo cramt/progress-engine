@@ -4710,6 +4710,18 @@ filters that read "saddled". **That ran 13 more cards, 2,200 of 3,825
 Jaguar, Kolodin and 10 more, and Guidelight Matrix whole. The milestone
 is unchanged; the full replay follows 186,599 lines (from 186,570).
 
+Then "enters with X counters": Endless One's "This creature enters with X
++1/+1 counters on it." The X is the one the spell that became it was
+cast with (CR 107.3m), an Aura's too (Endless Scream's scream counters),
+and 0 for a card put onto the battlefield that no spell became, whose X
+off the stack is 0 (CR 107.3g). A card that says it with no {X} in its
+mana cost, or a spell cast a way the engine announces no X for (without
+paying its mana cost, an alternative cost), is refused by name.
+**That ran 2 more cards, 2,202 of 3,825 (57.6%), and 2 more whole, 1,942
+(50.8%)**: Guiding Hydra and Pterafractyl. The milestone is unchanged;
+the full replay plays 540 games to the end (from 539) and follows 187,093
+lines (from 186,599), Hangarback Walker and Walking Ballista among them.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
