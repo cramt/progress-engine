@@ -275,7 +275,15 @@ impl Game {
         };
         let token = self.cards[card.0 as usize].made == Made::Token;
         let saga = chars.subtypes.contains(&Subtype::Other("Saga".into()));
-        let tapped = tapped || self.tapped_by_others(&chars, &statics, token);
+        // CR 702.190b: sneak's permanent enters tapped and attacking.
+        let sneaked = match self.entering_sneaked {
+            Some((c, q)) if c == card => {
+                self.entering_sneaked = None;
+                Some(q)
+            }
+            _ => None,
+        };
+        let tapped = tapped || sneaked.is_some() || self.tapped_by_others(&chars, &statics, token);
         let controlled_by = chars.controller;
         let id = if token {
             self.battlefield.create_token(chars, statics)
@@ -298,6 +306,15 @@ impl Game {
                 named,
             },
         );
+        // CR 702.190b, 506.3c: attacking the player the returned creature
+        // attacked, unless they have left the game; CR 506.3a: a
+        // noncreature permanent enters, never attacking
+        // (`enter_attacking`).
+        if let Some(q) = sneaked {
+            if !self.player(q).has_left() {
+                self.enter_attacking(id, controller, q);
+            }
+        }
         // CR 614.1c, 122.6: with its counters as it enters, before what
         // waits for it to enter looks.
         let entering_x = self.entering_x.take().filter(|(c, _)| *c == card);

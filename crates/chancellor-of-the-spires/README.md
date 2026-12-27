@@ -4909,6 +4909,21 @@ Tiger Mechan, Sinister Cryologist, Starbreach Whale, Susurian Voidborn,
 Weftblade Enhancer and Weftstalker Ardent. The milestone is unchanged;
 the full replay follows 68 more lines, 187,422 of 588,565.
 
+Then sneak on a permanent spell, which the engine had carried: Foot
+Ninjas cast for "Sneak {3}{W/B}" in its caster's declare blockers step,
+an unblocked attacker of theirs returned to hand, enters tapped and
+attacking the player that creature attacked (CR 702.190b), read before
+it left combat (CR 506.4). It is never declared an attacker, so nothing
+that triggers on attacking sees it (CR 508.4); it is blocked by no one
+(CR 506.3d); a noncreature permanent enters tapped and attacking no one
+(CR 506.3a), and none attacks a player who has left (CR 506.3c). "If its
+sneak cost was paid" is still refused by name (Leonardo, Leader in
+Blue). **That ran 9 more cards whole, 2,262 of 3,825 run (59.1%) and
+2,027 of them whole (53.0%)**: Donatello, Gadget Master; Elektra,
+Daughter of the Hand; Foot Ninjas; Leonardo, Big Brother; Leonardo,
+Cutting Edge; Oroku Saki, Shredder Rising; Raphael, the Nightwatcher;
+Shredder, Unrelenting; and Splinter, Hamato Yoshi.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

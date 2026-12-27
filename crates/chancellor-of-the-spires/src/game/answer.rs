@@ -1711,6 +1711,16 @@ impl Game {
                 {
                     return Err(Rejected::Illegal(answer));
                 }
+                // CR 702.190b: whom sneak's returned creature attacked,
+                // read before it leaves combat (CR 506.4).
+                if let (lower::Returned::UnblockedCreature, AfterReturn::Spell, [o]) =
+                    (&returned, &then, chosen.as_slice())
+                {
+                    let q = self.combat.as_ref().map(|c| c.attackers[o]);
+                    if let Some(q) = q {
+                        self.sneaking.insert(spell, q);
+                    }
+                }
                 for o in chosen {
                     self.leave_battlefield(*o, Zone::Hand);
                 }

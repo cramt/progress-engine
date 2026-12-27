@@ -3871,6 +3871,14 @@ pub struct Game {
     /// (CR 702.185a). Cleared as it enters and as anything resolves, as
     /// `entering_x` is.
     entering_warped: Option<CardId>,
+    /// Spells cast for their sneak cost, each with the player the creature
+    /// returned to pay it was attacking: the permanent the spell becomes
+    /// attacks them (CR 702.190b).
+    sneaking: OrdMap<CardId, PlayerId>,
+    /// The permanent spell resolving into a permanent now, if it was cast
+    /// for its sneak cost, and whom it enters attacking (CR 702.190b).
+    /// Cleared as it enters and as anything resolves.
+    entering_sneaked: Option<(CardId, PlayerId)>,
     /// Permanents that were kicked spells, as their abilities can read
     /// (CR 400.7d, 702.33d).
     kicked: OrdSet<CardId>,
@@ -4188,6 +4196,8 @@ impl Game {
             evoked: OrdSet::new(),
             warped_this_turn: false,
             entering_warped: None,
+            sneaking: OrdMap::new(),
+            entering_sneaked: None,
             bought_back: OrdSet::new(),
             paid_instead: OrdSet::new(),
             divided: OrdMap::new(),
@@ -6488,15 +6498,8 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         }
                     } else if let Some(alt) = lower::sneak(k) {
                         // Carried and never offered when the engine can't
-                        // pay it, or a permanent spell cast for it would
-                        // have to enter attacking (CR 702.190b): the card
-                        // is still cast for its mana cost.
-                        let permanent = !(runs.lowered.chars.is(CardType::Instant)
-                            || runs.lowered.chars.is(CardType::Sorcery));
+                        // pay it: the card is still cast for its mana cost.
                         match alt {
-                            Ok(_) if permanent => {
-                                runs.dormant.push("sneak: a permanent spell".into())
-                            }
                             Ok(alt) => {
                                 runs.alternatives.insert(n, alt);
                             }

@@ -11,6 +11,7 @@ impl Game {
         let then = Then::Priority(self.active);
         self.entering_x = None;
         self.entering_warped = None;
+        self.entering_sneaked = None;
         match self.stack.pop_back() {
             // CR 702.37c: it enters with the face-down spell's
             // characteristics.
@@ -58,6 +59,7 @@ impl Game {
                     let warped = matches!(via, Via::Alternative(n)
                         if self.runs_of(card).alternatives[&n].mark == lower::Mark::Warped);
                     self.entering_warped = warped.then_some(card);
+                    self.entering_sneaked = self.sneaking.remove(&card).map(|q| (card, q));
                 }
                 let enchant = self.runs_of(card).enchant.clone();
                 if let (true, Some(filter), [to]) = (permanent, enchant, targets.as_slice()) {

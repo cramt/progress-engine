@@ -17699,6 +17699,60 @@ fn sheltered_by_ghosts_returns_what_it_exiled_when_its_creature_dies() {
     assert_eq!(game.characteristics()[&back].controller, THEM);
 }
 
+/// CR 702.190b: Foot Ninjas cast for its sneak cost, {3}{W/B} and my
+/// unblocked Savannah Lions returned, enters tapped and attacking the
+/// player the Lions attacked, unblocked (CR 506.3d): its 5 combat damage
+/// is dealt, and its enters trigger gains me 3.
+#[test]
+fn foot_ninjas_sneaked_in_enters_tapped_and_attacking() {
+    let mut game = deal(
+        &[("Plains", 30), ("Savannah Lions", 10), ("Foot Ninjas", 20)],
+        &[("Island", 60)],
+        &[("Plains", 5), ("Savannah Lions", 1), ("Foot Ninjas", 1)],
+    );
+    let ninjas = in_hand(&game, ME, "Foot Ninjas").unwrap();
+    let sneak = |game: &Game| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            return None;
+        };
+        actions
+            .into_iter()
+            .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == ninjas))
+    };
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+    }
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(lions, THEM)]));
+    while game.step_now() < Step::DeclareBlockers {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    let alt = sneak(&game).expect("offered in my declare blockers step");
+    let d = step(&mut game, Answer::Act(alt));
+    let d = pay_all(&mut game, d);
+    let Decision::ReturnToHand { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(legal, vec![lions]);
+    step(&mut game, Answer::ReturnToHand(legal));
+    resolve(&mut game);
+    let id = creature(&game, "Foot Ninjas").expect("it entered");
+    assert!(game.permanents()[&id].tapped);
+    assert!(game.attacks().contains(&(id, THEM)), "{:?}", game.attacks());
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 23);
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    assert_eq!(game.player(THEM).life(), 15);
+}
+
 /// CR 702.190a, 509.1h, 601.2h: Michelangelo's Technique's sneak is
 /// offered only in its caster's declare blockers step, returning an
 /// unblocked attacking creature of theirs to hand rather than paying its

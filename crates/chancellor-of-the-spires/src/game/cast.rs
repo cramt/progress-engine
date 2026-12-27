@@ -1832,6 +1832,7 @@ impl Game {
         self.turn_to_card(card);
         self.hasty.remove(&card);
         self.evoked.remove(&card);
+        self.sneaking.remove(&card);
         self.kicked.remove(&card);
         self.divided.remove(&card);
         self.bought_back.remove(&card);
@@ -1882,6 +1883,7 @@ impl Game {
         }
         self.hasty.remove(&card);
         self.evoked.remove(&card);
+        self.sneaking.remove(&card);
         self.kicked.remove(&card);
         self.divided.remove(&card);
         // CR 702.27a: as it resolves, not as it is countered or doesn't
