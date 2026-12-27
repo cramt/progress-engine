@@ -1342,6 +1342,9 @@ impl Game {
                     Event::DamagedPlayer { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::BecameTarget { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::DamagedBy { by, .. } => Some(*by),
+                    // Its controller as it last existed (CR 603.10), which
+                    // only a trigger on one creature's death reads.
+                    Event::Died(id) => Some(EventPlayer::Is(self.last_known[id].chars.controller)),
                     _ => None,
                 };
                 // CR 603.2: whose turn the event happens in, its source's
@@ -1628,7 +1631,9 @@ impl Game {
                                 controller: l.chars.controller,
                                 triggering: None,
                                 amount: None,
-                                player: None,
+                                // As the battlefield's sources see it, of a
+                                // source that left first (CR 603.10a).
+                                player: Some(EventPlayer::Is(died.chars.controller)),
                                 ordered: false,
                                 exiled: None,
                             });

@@ -5918,7 +5918,13 @@ pub fn triggered(
                 | TriggerEvent::Cycles { .. }
                 | TriggerEvent::DealsDamageToPlayer { .. }
                 | TriggerEvent::BecomesTarget { spell: true, .. }
-        );
+        )
+        // Massacre Wurm's "Whenever a creature an opponent controls dies,
+        // that player loses 2 life": its controller as it last existed
+        // (CR 603.10). Not "one or more", whose creatures may be several
+        // players', nor beside players named for each, as a step's.
+        || (matches!(&event, TriggerEvent::Dies(f) if f.0.contains(&Pred::OpponentsControl))
+            && !names_each());
     // "That spell's controller": the spell whose target it became, which
     // the event names with its controller.
     if let (TriggerEvent::BecomesTarget { spell: true, .. }, i::Trigger::When(e)) =

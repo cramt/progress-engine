@@ -4876,6 +4876,17 @@ turn, you create a 3/3 green Elephant creature token." (CR 102.1).
 Sarcophagus, Ship of the Dead. The milestone and the full replay are
 unchanged.
 
+Then "that player" of a death: Massacre Wurm's "Whenever a creature an
+opponent controls dies, that player loses 2 life." names the dead
+creature's controller as it last existed (CR 603.10), whether the Wurm
+is still on the battlefield or left in the same event (CR 603.10a).
+Only a trigger on one creature's death an opponent controls reads it;
+"one or more" and a trigger whose instructions name players for each
+are refused by name.
+**That ran 2 more cards, 2,262 of 3,825 (59.1%), and 2 more whole, 1,998
+(52.2%)**: Massacre Wurm and
+Shriek, Treblemaker. The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -48900,3 +48900,92 @@ fn march_of_the_world_ooze_makes_an_elephant_for_a_spell_cast_out_of_its_casters
     resolve_all(&mut game);
     assert_eq!(mine(&game), 1, "an Elephant");
 }
+
+/// CR 603.10: Massacre Wurm's "Whenever a creature an opponent controls
+/// dies, that player loses 2 life." names the dead creature's controller
+/// as it last existed: its -2/-2 kills their two Grizzly Bears, and they
+/// lose 4 life, I none. Their Centaur Courser, a 3/3 that entered before
+/// the Wurm, survives it; Day of Judgment then destroys the Wurm first and
+/// the Courser beside it, and the Wurm, looking back (CR 603.10a), still
+/// has them lose 2.
+#[test]
+fn massacre_wurm_makes_the_controller_of_each_creature_that_dies_lose_life() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Plains", 20),
+            ("Massacre Wurm", 5),
+            ("Day of Judgment", 5),
+        ],
+        &[
+            ("Forest", 30),
+            ("Grizzly Bears", 15),
+            ("Centaur Courser", 15),
+        ],
+        &[
+            ("Swamp", 3),
+            ("Plains", 2),
+            ("Massacre Wurm", 1),
+            ("Day of Judgment", 1),
+        ],
+        &[("Forest", 3), ("Grizzly Bears", 2), ("Centaur Courser", 1)],
+    );
+    // Three Swamps and two Plains in hand, and a sixth land drawn.
+    let land = |game: &Game| {
+        ["Swamp", "Plains"]
+            .into_iter()
+            .find(|l| in_hand(game, ME, l).is_some())
+            .expect("a land to play")
+    };
+    let l = land(&game);
+    play(&mut game, l);
+    for turn in 1..6 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if turn <= 3 {
+            play_as(&mut game, THEM, "Forest");
+        }
+        let theirs = match turn {
+            2 | 4 => Some("Grizzly Bears"),
+            3 => Some("Centaur Courser"),
+            _ => None,
+        };
+        if let Some(name) = theirs {
+            cast_as(&mut game, THEM, name, None);
+            resolve(&mut game);
+        }
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        let l = land(&game);
+        play(&mut game, l);
+    }
+    let bears = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears"))
+            .count()
+    };
+    assert_eq!(bears(&game), 2);
+    let (mine, theirs) = (game.player(ME).life(), game.player(THEM).life());
+    cast(&mut game, "Massacre Wurm", None);
+    resolve_all(&mut game);
+    // Two triggers, one for each Bears.
+    let Decision::Order { triggers, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(triggers.len(), 2);
+    step(&mut game, Answer::Order(vec![0, 1]));
+    resolve_all(&mut game);
+    assert_eq!(bears(&game), 0);
+    assert!(
+        creature(&game, "Centaur Courser").is_some(),
+        "a 3/3 survives"
+    );
+    assert_eq!(game.player(THEM).life(), theirs - 4);
+    assert_eq!(game.player(ME).life(), mine);
+    my_next_main(&mut game);
+    cast(&mut game, "Day of Judgment", None);
+    resolve_all(&mut game);
+    assert!(creature(&game, "Massacre Wurm").is_none());
+    assert!(creature(&game, "Centaur Courser").is_none());
+    assert_eq!(game.player(THEM).life(), theirs - 6);
+    assert_eq!(game.player(ME).life(), mine);
+}
