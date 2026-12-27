@@ -1379,8 +1379,23 @@ impl Game {
                     base.plus(&mana)
                 } else {
                     // CR 601.2h: a cost that can't be paid can't be chosen.
-                    if !self.other_payable(player, card, &self.other_costs(card)) {
+                    let other = self.other_costs(card);
+                    if !self.other_payable(player, card, &other) {
                         return Err(Rejected::Illegal(answer));
+                    }
+                    // CR 701.4a: beheld with nothing the game sees of that
+                    // quality, so a hidden card in the hand, which one
+                    // the game can't say.
+                    if let Some(f) = &other.beheld {
+                        if !self.beholdable(player, f).0 {
+                            return Err(Rejected::Refused {
+                                card: self.card(card).expect("a card cast is known").name.clone(),
+                                refusal: Unrunnable::new(
+                                    "beholding a hidden card",
+                                    "beholds a card of its hand the game can't see",
+                                ),
+                            });
+                        }
                     }
                     base
                 };

@@ -4845,6 +4845,20 @@ refused by name.
 Monastery, Temporal Intervention and Traxos, Academy Guardian. The
 milestone and the full replay are unchanged.
 
+Then behold as an additional cost beside mana: Mudbutton Cursetosser's
+"As an additional cost to cast this spell, behold a Goblin or pay {2}."
+is beheld with a Goblin its caster controls or a Goblin card in their
+hand, which stays there (CR 701.4a), the choice announced with the costs
+(CR 601.2b). The spell itself, on the stack by then (CR 601.2a), and
+another player's Goblin don't count. A hidden card in the hand may be
+one, so beholding is offered beside one, and beholding with nothing else
+the game sees is refused by name. "Behold … and exile it" (the
+Champions), "behold two" and "you may behold" are still refused by name.
+**That ran 6 more cards, 2,257 of 3,825 (59.0%), and 6 more whole, 1,993
+(52.1%)**: Caustic Exhale, Countersculpt, Kinsbaile Aspirant, Mudbutton
+Cursetosser, Silvergill Mentor and Soulbright Seeker. The milestone and
+the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -1726,6 +1726,10 @@ impl Game {
                 let (k, legal) = self.returnable(p, r);
                 legal.len() >= k as usize
             })
+            && other.beheld.as_ref().is_none_or(|f| {
+                let (known, unsure) = self.beholdable(p, f);
+                known || unsure
+            })
             && other.cards.as_ref().is_none_or(|k| {
                 let (legal, unsure) = self.payable_cards(p, k);
                 let legal = legal.iter().filter(|x| **x != c).count();
@@ -1737,6 +1741,25 @@ impl Game {
                 };
                 legal + unsure >= least as usize
             })
+    }
+
+    /// Whether `p` can behold what `f` matches: a permanent of theirs or
+    /// a card in their hand (CR 701.4a), which the spell beholding it has
+    /// left for the stack (CR 601.2a); and whether a hidden card in their
+    /// hand may be one.
+    pub(super) fn beholdable(&self, p: PlayerId, f: &Filter) -> (bool, bool) {
+        let permanent = self
+            .characteristics()
+            .values()
+            .any(|ch| ch.controller == p && f.matches_card(ch));
+        let hand = &self.player(p).hand;
+        let card = hand.iter().any(|x| {
+            self.known(*x)
+                .and_then(|k| k.printed.as_ref())
+                .is_some_and(|ch| f.matches_card(ch))
+        });
+        let unsure = hand.iter().any(|x| self.known(*x).is_none());
+        (permanent || card, unsure)
     }
 
     /// The permanents `player` could sacrifice for the spell on the stack

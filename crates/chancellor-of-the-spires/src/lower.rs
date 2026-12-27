@@ -15354,6 +15354,10 @@ pub struct OtherCosts {
     /// control": that many untapped permanents the filter matches, of the
     /// caster's (CR 601.2h, 118.3, 701.26a).
     pub tapped: Option<(u32, Filter)>,
+    /// Kinsbaile Aspirant's "behold a Kithkin": a permanent of the
+    /// caster's or a card in their hand the filter matches, chosen or
+    /// revealed, which moves nothing (CR 701.4a).
+    pub beheld: Option<Filter>,
 }
 
 /// Permanents a spell's cost returns to their owner's hand (CR 601.2h).
@@ -16486,7 +16490,18 @@ pub fn additional_cost(parts: &[i::Static]) -> Option<Result<Additional, String>
             [i::Cost::Mana(m), way] | [way, i::Cost::Mana(m)]
                 if !matches!(way, i::Cost::Mana(_)) =>
             {
-                other(std::slice::from_ref(way)).and_then(|other| {
+                // Kinsbaile Aspirant's "behold a Kithkin or pay {2}": only
+                // beside mana, whose choice `Game` asks of the caster.
+                let other = match way {
+                    i::Cost::ActionOn { name, what } if name == "behold" => {
+                        beheld(what).map(|f| OtherCosts {
+                            beheld: Some(f),
+                            ..OtherCosts::default()
+                        })
+                    }
+                    way => other(std::slice::from_ref(way)),
+                };
+                other.and_then(|other| {
                     Ok(Additional {
                         other,
                         instead: Some(crate::mana::ManaCost::from_symbols(m)?),
@@ -16500,6 +16515,22 @@ pub fn additional_cost(parts: &[i::Static]) -> Option<Result<Additional, String>
             instead: None,
         }),
     })
+}
+
+/// "Behold a Kithkin": a filter of characteristics alone, which reads a
+/// permanent and a card in a hand alike (CR 701.4a), of one object.
+fn beheld(what: &Objects) -> Result<Filter, String> {
+    if what.quant != Quant::One {
+        return Err(format!("beholding {}", short(&what.quant)));
+    }
+    let f = objects(&Objects {
+        quant: Quant::All,
+        filter: what.filter.clone(),
+    })?;
+    if f.0.is_empty() || f.0.iter().any(|p| !p.of_characteristics()) {
+        return Err("beholding by more than its characteristics".into());
+    }
+    Ok(f)
 }
 
 /// "As an additional cost to cast this spell, sacrifice a creature or pay
@@ -16529,6 +16560,7 @@ impl OtherCosts {
             returned: one(&self.returned, &more.returned)?,
             cards: one(&self.cards, &more.cards)?,
             tapped: one(&self.tapped, &more.tapped)?,
+            beheld: one(&self.beheld, &more.beheld)?,
         };
         // As `spell_cost_x` refuses within one cost.
         if both.tapped.is_some() && (both.sacrifice.is_some() || both.returned.is_some()) {

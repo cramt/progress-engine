@@ -48622,3 +48622,197 @@ fn a_spell_costs_less_if_a_creature_died_this_turn() {
     assert!(creature(&game, "Memnite").is_none());
     assert_eq!(owed_for(&mut game, ME, "Dreaded Bat-Cloud"), "{1}{B}");
 }
+
+/// CR 701.4a, 601.2b: Mudbutton Cursetosser's "As an additional cost to
+/// cast this spell, behold a Goblin or pay {2}." is beheld with a Goblin
+/// its caster controls or a Goblin card in their hand, which stays there,
+/// for {B} alone. The spell itself, on the stack as its costs are paid
+/// (CR 601.2a), and another player's Goblin don't count, which leaves only
+/// the {2}.
+#[test]
+fn beholding_a_goblin_pays_an_additional_cost_rather_than_its_mana() {
+    let instead = |game: &mut Game| {
+        let c = in_hand(game, ME, "Mudbutton Cursetosser").unwrap();
+        let d = step(game, Answer::Act(Action::Cast(c)));
+        assert!(matches!(d, Decision::Instead { .. }), "{d:?}");
+    };
+    let beholds = |game: &Game| {
+        let mut g = game.clone();
+        match g.step(Answer::Instead(false)) {
+            Ok(Decision::Pay { owed, .. }) => Some(owed.to_string()),
+            Ok(d) => panic!("{d:?}"),
+            Err(Rejected::Illegal(_)) => None,
+            Err(e) => panic!("{e:?}"),
+        }
+    };
+    // Alone, and beside their Goblin Piker.
+    let mut game = deal_both(
+        &[("Swamp", 49), ("Memnite", 10), ("Mudbutton Cursetosser", 1)],
+        &[("Mountain", 40), ("Goblin Piker", 20)],
+        &[("Swamp", 3), ("Mudbutton Cursetosser", 1)],
+        &[("Mountain", 2), ("Goblin Piker", 1)],
+    );
+    play(&mut game, "Swamp");
+    let mut alone = game.clone();
+    instead(&mut alone);
+    assert_eq!(beholds(&alone), None, "it doesn't behold itself");
+    let d = step(&mut alone, Answer::Instead(true));
+    let Decision::Pay { owed, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{2}{B}");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Goblin Piker", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert!(creature(&game, "Goblin Piker").is_some(), "theirs");
+    instead(&mut game);
+    assert_eq!(beholds(&game), None, "their Goblin isn't mine");
+
+    // My Raging Goblin on the battlefield.
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Mountain", 28),
+            ("Raging Goblin", 1),
+            ("Mudbutton Cursetosser", 1),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Mountain", 1),
+            ("Raging Goblin", 1),
+            ("Mudbutton Cursetosser", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    assert!(
+        in_hand(&game, ME, "Raging Goblin").is_none(),
+        "only on the battlefield"
+    );
+    instead(&mut game);
+    assert_eq!(beholds(&game).as_deref(), Some("{B}"));
+
+    // A Goblin Piker card in my hand, which stays there.
+    let mut game = deal(
+        &[
+            ("Swamp", 40),
+            ("Goblin Piker", 19),
+            ("Mudbutton Cursetosser", 1),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Goblin Piker", 1),
+            ("Mudbutton Cursetosser", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    let pikers = named(&game, game.player(ME).hand(), "Goblin Piker");
+    instead(&mut game);
+    assert_eq!(beholds(&game).as_deref(), Some("{B}"));
+    let d = step(&mut game, Answer::Instead(false));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(creature(&game, "Mudbutton Cursetosser").is_some());
+    assert_eq!(named(&game, game.player(ME).hand(), "Goblin Piker"), pikers);
+}
+
+/// CR 701.4a: with no Goblin the game sees, a hidden card in the hand may
+/// be one, so beholding is offered, and beholding is refused by name, the
+/// card the caster revealed one the game can't say; paying {2} instead
+/// isn't. Beside a Goblin Piker the game sees, hidden cards refuse nothing.
+#[test]
+fn beholding_only_a_hidden_card_is_refused() {
+    let hidden = |known: &[(&'static str, usize)], piker: usize| {
+        (0..4000)
+            .map(|seed| {
+                Game::start(Setup {
+                    format: Format::Constructed,
+                    decks: vec![
+                        DeckCards {
+                            hidden: 40,
+                            companion: None,
+                            ..deck(known)
+                        },
+                        deck(&[("Island", 60)]),
+                    ],
+                    mulligans: false,
+                    seed,
+                })
+                .unwrap()
+            })
+            .find(|g| {
+                let hand = g.player(ME).hand();
+                named(g, hand, "Swamp") >= 1
+                    && named(g, hand, "Mudbutton Cursetosser") == 1
+                    && named(g, hand, "Goblin Piker") == piker
+                    && hand.iter().any(|c| g.card(*c).is_none())
+            })
+            .expect("a seed deals a Swamp, the Cursetosser and a hidden card")
+    };
+    let mut game = hidden(
+        &[
+            ("Swamp", 18),
+            ("Goblin Piker", 1),
+            ("Mudbutton Cursetosser", 1),
+        ],
+        1,
+    );
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    let c = in_hand(&game, ME, "Mudbutton Cursetosser").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(c)));
+    assert!(matches!(
+        game.step(Answer::Instead(false)),
+        Ok(Decision::Pay { .. })
+    ));
+    let mut game = (0..2000)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    DeckCards {
+                        hidden: 40,
+                        companion: None,
+                        ..deck(&[("Swamp", 19), ("Mudbutton Cursetosser", 1)])
+                    },
+                    deck(&[("Island", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            let hand = g.player(ME).hand();
+            named(g, hand, "Swamp") >= 1
+                && named(g, hand, "Mudbutton Cursetosser") == 1
+                && hand.iter().any(|c| g.card(*c).is_none())
+        })
+        .expect("a seed deals a Swamp, the Cursetosser and a hidden card");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Swamp");
+    let c = in_hand(&game, ME, "Mudbutton Cursetosser").unwrap();
+    let d = step(&mut game, Answer::Act(Action::Cast(c)));
+    assert!(matches!(d, Decision::Instead { .. }), "{d:?}");
+    match game.step(Answer::Instead(false)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "beholding a hidden card")
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(matches!(
+        game.step(Answer::Instead(true)),
+        Ok(Decision::Pay { .. })
+    ));
+}
