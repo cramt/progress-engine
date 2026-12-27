@@ -16147,6 +16147,22 @@ fn condition_said(o: &mut Out, c: &Condition) {
             zone(o, z);
         }
         Condition::YouAreStartingPlayer => o.w("you're the starting player"),
+        // [first-time-this-turn]
+        Condition::FirstTimeThisTurn(e) => {
+            o.w("it's the first time");
+            match &**e {
+                Event::BecomesTapped(what) => obj_subj(o, what, "have become tapped"),
+                Event::CountersPut { counters, on, .. } => {
+                    if let Some(Noun::Counter(Some(k))) = &counters.filter.kind {
+                        counter_kind(o, k);
+                    }
+                    o.w("counters have been put on");
+                    objects(o, on);
+                }
+                e => event(o, e),
+            }
+            o.w("this turn");
+        }
         Condition::DidThisTurn(e) => match &**e {
             // "if an Assassin crewed it this turn" (Adrestia) ([crewed-it]).
             Event::Crews { by, what, saddle } => {

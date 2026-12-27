@@ -6502,6 +6502,13 @@ pub enum Condition {
     YouAreStartingPlayer,
     /// "you created a token this turn".
     DidThisTurn(Box<Event>),
+    /// "if it's the first time that creature has become tapped this turn"
+    /// (Captain America, Living Legend), "if it's the first time counters
+    /// have been put on that creature this turn" (Stalwart Successor): the
+    /// event has happened once this turn, the once that triggered the
+    /// ability, counting before the card was on the battlefield (Botanical
+    /// Brawler's ruling) ([first-time-this-turn]).
+    FirstTimeThisTurn(Box<Event>),
     /// "if an opponent lost life last turn" (Feast on the Fallen), "if an
     /// opponent was dealt noncombat damage last turn" (Command the Stage):
     /// the event happened during the turn before this one, whoever's it

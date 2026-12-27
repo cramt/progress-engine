@@ -191,3 +191,40 @@ fn the_next_spell_can_be_cast_for_free() {
     assert!(!c.contains("quant: Next"), "{c}");
     round_trips(&ls);
 }
+
+#[test]
+fn the_first_time_an_object_did_it_this_turn() {
+    // Captain America, Living Legend; Stalwart Successor
+    // ([first-time-this-turn]).
+    let (a, ls) = trees(
+        "Legendary Creature — Human Soldier Hero",
+        "Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it.",
+    );
+    assert!(
+        a.contains("FirstTimeThisTurn(BecomesTapped(Objects { quant: Bound(0)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Creature — Human Soldier",
+        "Whenever one or more counters are put on a creature you control, if it's the first time counters have been put on that creature this turn, put a +1/+1 counter on that creature.",
+    );
+    assert!(
+        b.contains(
+            "FirstTimeThisTurn(CountersPut { by: None, counters: Objects { quant: AtLeast(N(1))"
+        ),
+        "{b}"
+    );
+    assert!(b.contains("on: Objects { quant: Bound(0)"), "{b}");
+    round_trips(&ls);
+    // Near miss: "the first time this ability has resolved this turn" is
+    // the resolution count, not an object's event.
+    let (c, _) = trees(
+        "Creature — Elf",
+        "Whenever a land you control enters, if it's the first time this ability has resolved this turn, draw a card.",
+    );
+    assert!(c.contains("NthResolution(1)"), "{c}");
+    assert!(!c.contains("FirstTimeThisTurn"), "{c}");
+    // (`NthResolution` renders without "this ability has resolved", so
+    // this line does not round-trip; not this rule's renderer.)
+}

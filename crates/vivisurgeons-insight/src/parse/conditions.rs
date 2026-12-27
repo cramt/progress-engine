@@ -238,6 +238,28 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         |p| p.words("it's night").map(|_| Condition::TimeOfDay(Some(DayNight::Night))),
         |p| { let who = player(p)?; p.words("is the monarch")?; Some(Condition::IsMonarch(who)) },
         |p| p.words("you have max speed").map(|_| Condition::MaxSpeed(Player::You)),
+        // "if it's the first time that creature has become tapped this
+        // turn", "… counters have been put on that creature this turn"
+        // ([first-time-this-turn]): before "it's the first time" alone,
+        // which is the resolution count's.
+        |p| {
+            p.words("it's the first time")?;
+            let e = alt!(p;
+                |p| {
+                    let what = objects(p)?;
+                    p.one_of(&["has become tapped", "have become tapped"])?;
+                    Some(Event::BecomesTapped(what))
+                },
+                |p| {
+                    let kind = p.attempt(counter_kind);
+                    p.words("counters have been put on")?;
+                    let on = objects(p)?;
+                    Some(Event::CountersPut { by: None, counters: Event::counters(Quant::AtLeast(Amount::N(1)), kind), on })
+                },
+            )?;
+            p.words("this turn")?;
+            Some(Condition::FirstTimeThisTurn(Box::new(e)))
+        },
         // "this is the fourth time this ability has resolved this turn", and
         // after the first, "it's the second time".
         |p| {

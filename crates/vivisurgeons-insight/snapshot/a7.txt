@@ -106,7 +106,7 @@ cost: {1}{W}{U}
 > Vigilance
 > Whenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it.
 = Keywords([Keyword { name: "vigilance", param: None }])
-= BROKE at "that" after: whenever a creature you control becomes tapped during your turn , if it's the first time
+= Let { bind: [/* trigger */ Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }], ability: Triggered { trigger: InterveningIf(When(While { event: BecomesTapped(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), cond: ItsYourTurn }), FirstTimeThisTurn(BecomesTapped(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }))), effect: [Untap(Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] } }
 
 ## Cateran Summons
 face: Cateran Summons
