@@ -3830,6 +3830,10 @@ pub struct Game {
     /// cast with, for "enters with X counters" (CR 107.3m); `None` inside
     /// for one cast with no X recorded. Cleared as anything resolves.
     entering_x: Option<(CardId, Option<u32>)>,
+    /// Permanents that were permanent spells, and the X each was cast
+    /// with, which its own enters trigger reads (CR 107.3m); `None`
+    /// inside for one cast with no X recorded.
+    spell_x: OrdMap<CardId, Option<u32>>,
     /// Spells on the stack whose buyback was paid (CR 702.27a), which go
     /// to their owner's hand as they resolve.
     bought_back: OrdSet<CardId>,
@@ -4140,6 +4144,7 @@ impl Game {
             replaced: Vector::new(),
             kicked: OrdSet::new(),
             entering_x: None,
+            spell_x: OrdMap::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
             cast_then: None,
@@ -7566,6 +7571,9 @@ struct LastKnown {
     /// It was a kicked spell (CR 400.7d), which "if it was kicked" still
     /// reads of it once it has left (CR 608.2h).
     kicked: bool,
+    /// The X of the spell it was (`Game::spell_x`), which its enters
+    /// trigger still reads once it has left (CR 608.2h).
+    spell_x: Option<Option<u32>>,
     /// What it was attached to (CR 301.5, 303.4b), which "enchanted
     /// creature" still reads of it once it has left (CR 608.2h).
     attached_to: Option<ObjectId>,

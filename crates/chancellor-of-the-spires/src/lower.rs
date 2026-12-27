@@ -4699,6 +4699,10 @@ pub enum Amount {
     /// Decree of Justice's "you may pay {X}. If you do, create X …": the X
     /// chosen and paid as the instruction resolved (CR 107.3f).
     PaidX,
+    /// Morlun, Devourer of Spiders's "When Morlun enters, he deals X
+    /// damage": in its own enters trigger, the X of the spell that became
+    /// the permanent (CR 107.3m), 0 if no spell did (CR 107.3g).
+    SpellX,
     /// "Its mana value": of the card bound there.
     ManaValueOf(Slot),
     /// "The greatest mana value among cards discarded this way": of the
@@ -5845,6 +5849,7 @@ pub fn triggered(
         .parts()
         .iter()
         .all(|e| **e == TriggerEvent::CyclesItself);
+    scope.spell_x = event == TriggerEvent::Enters(Filter(vec![Pred::Itself]));
     scope.amount = matches!(
         event,
         TriggerEvent::LosesLife(_)
@@ -7196,6 +7201,9 @@ struct Scope<'a> {
     /// Whether these are a "when you cycle this card" trigger's, whose X
     /// is the one announced for its cycling cost (CR 107.3e).
     cycled_x: bool,
+    /// The ability is its own enters trigger, whose X is the one its
+    /// spell was cast with (CR 107.3m).
+    spell_x: bool,
     /// Whether these are a permanent's own dies trigger's, whose "it" is
     /// the card it became in its owner's graveyard (CR 400.7e), and
     /// whether an instruction before has exiled that card, the one "return
@@ -7262,6 +7270,7 @@ impl<'a> Scope<'a> {
             piles: None,
             cost_x: false,
             cycled_x: false,
+            spell_x: false,
             own_death: false,
             exiled_died: false,
             paid: None,
@@ -13488,6 +13497,7 @@ impl<'a> Scope<'a> {
             // reads it.
             i::Amount::X if self.cost_x => Amount::X,
             i::Amount::X if self.cycled_x => Amount::CycledX,
+            i::Amount::X if self.spell_x => Amount::SpellX,
             i::Amount::N(n) => Amount::N(*n),
             // "X plus 2".
             i::Amount::Plus(a, k) => Amount::Plus(Box::new(self.resolved_amount(a)?), *k),

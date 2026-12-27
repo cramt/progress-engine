@@ -4953,6 +4953,61 @@ impl Game {
                     0
                 }
             },
+            lower::Amount::SpellX => {
+                let x = match at.object {
+                    Some(source) => match self.permanents.get(&source) {
+                        Some(p) => Some(self.spell_x.get(&p.card).copied()),
+                        None => self.last_known.get(&source).map(|l| l.spell_x),
+                    },
+                    None => None,
+                };
+                match x {
+                    Some(Some(Some(x))) => x,
+                    // zero: no spell became it, and its X off the stack is 0 (CR 107.3g).
+                    Some(None) => 0,
+                    // Its permanent gone with no last known information (a
+                    // player who left took it, CR 800.4a): what it was is
+                    // unknown.
+                    None => {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "an enters trigger's X of a permanent gone unseen",
+                                    "reads the X of the spell its permanent was, which left \
+                                     the game with no last known information",
+                                ),
+                            });
+                        // zero: refused above; the game stops at the refusal
+                        0
+                    }
+                    // A spell cast without its X announced: X is 0 if
+                    // cast without paying its mana cost (CR 107.3b), but
+                    // the engine records neither that nor an alternative
+                    // cost's X.
+                    Some(Some(None)) => {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "an enters trigger's X of a spell with no X",
+                                    "reads the X of the spell it was, cast a way the game \
+                                     announces no X for (CR 107.3m)",
+                                ),
+                            });
+                        // zero: refused above; the game stops at the refusal
+                        0
+                    }
+                }
+            }
             lower::Amount::CycledX => match at.amount {
                 Some(n) => n,
                 // A cycling cost with no {X} sets none: its controller

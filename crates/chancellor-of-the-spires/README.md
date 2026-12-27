@@ -4719,8 +4719,22 @@ mana cost, or a spell cast a way the engine announces no X for (without
 paying its mana cost, an alternative cost), is refused by name.
 **That ran 2 more cards, 2,202 of 3,825 (57.6%), and 2 more whole, 1,942
 (50.8%)**: Guiding Hydra and Pterafractyl. The milestone is unchanged;
-the full replay plays 540 games to the end (from 539) and follows 187,093
-lines (from 186,599), Hangarback Walker and Walking Ballista among them.
+the full replay plays 540 games to the end (from 539) and follows 187,177
+lines (from 186,599; 187,093 before Insight's The Serpent Society
+commit beneath it), Hangarback Walker and Walking Ballista among them.
+
+Then the same X in an enters trigger: Morlun, Devourer of Spiders's "When
+Morlun enters, he deals X damage to target opponent." An object's own
+enters trigger that refers to X takes the X of the spell that became it
+(CR 107.3m), read as the permanent last existed if it has left before the
+trigger resolves (CR 608.2h), and 0 if no spell became it (CR 107.3g). A
+permanent entering as a copy has the copied abilities, which define no X,
+so its X is 0 (CR 107.3j), its "enters with X counters" too. A spell cast
+a way the engine announces no X for is still refused by name.
+**That ran 2 more cards, 2,204 of 3,825 (57.6%), and 2 more whole, 1,944
+(50.8%)**: Morlun and Ajani's Anguish. Triceraton Commander now stops at
+"other than this creature", Wan Shi Tong, Librarian at "half X". The
+milestone and the full replay are unchanged.
 
 ## Speed
 

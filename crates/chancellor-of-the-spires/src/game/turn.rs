@@ -301,6 +301,14 @@ impl Game {
         // CR 614.1c, 122.6: with its counters as it enters, before what
         // waits for it to enter looks.
         let entering_x = self.entering_x.take().filter(|(c, _)| *c == card);
+        // CR 107.3j: entering as a copy, its X abilities are the copied
+        // ones', which define no X, so it is 0 whatever its spell's was.
+        let copy = self.cards[card.0 as usize].copy.is_some();
+        let entering_x = entering_x.map(|(c, x)| (c, if copy { Some(0) } else { x }));
+        // Leaving the battlefield takes it out again (`leave_battlefield`).
+        if let Some((_, x)) = entering_x {
+            self.spell_x.insert(card, x);
+        }
         let mut no_x = false;
         let counters: Vec<(Counter, u32)> = self
             .runs_of(card)
@@ -1666,6 +1674,7 @@ impl Game {
         self.hasty.remove(&perm.card);
         self.evoked.remove(&perm.card);
         let kicked = self.kicked.remove(&perm.card).is_some();
+        let spell_x = self.spell_x.remove(&perm.card);
         let object = self.battlefield.objects.get(&id).cloned();
         let token = object.as_ref().is_some_and(|o| o.token);
         let attached_to = object.as_ref().and_then(|o| o.attached_to);
@@ -1678,6 +1687,7 @@ impl Game {
                 printed: self.printed_up(perm.card),
                 token,
                 kicked,
+                spell_x,
                 attached_to,
             },
         );

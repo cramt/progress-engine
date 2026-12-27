@@ -47026,3 +47026,130 @@ fn an_aura_enters_with_the_x_counters_it_was_cast_with() {
     assert!(creature(&game, "Endless Scream").is_some());
     assert_eq!(pt_of(&game, corpse), pt(4, 2));
 }
+
+/// CR 107.3m, 107.3g: Morlun, Devourer of Spiders's "When Morlun enters,
+/// he deals X damage to target opponent." deals the X he was cast with,
+/// 2, and with 2 counters he is 4/3; put onto the battlefield by Show and
+/// Tell, no spell became him, so his trigger's X is 0 and deals none,
+/// whichever of the two the legend rule keeps.
+#[test]
+fn an_enters_trigger_reads_the_x_its_spell_was_cast_with() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("Island", 10),
+            ("Morlun, Devourer of Spiders", 10),
+            ("Show and Tell", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 3),
+            ("Island", 1),
+            ("Morlun, Devourer of Spiders", 2),
+            ("Show and Tell", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let morlun = in_hand(&game, ME, "Morlun, Devourer of Spiders").unwrap();
+    cast_x(&mut game, morlun, 2, vec![]);
+    settle(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    settle(&mut game);
+    let paid = creature(&game, "Morlun, Devourer of Spiders").unwrap();
+    assert_eq!(pt_of(&game, paid), pt(4, 3));
+    assert_eq!(game.player(THEM).life(), 18);
+    my_next_main(&mut game);
+    cast(&mut game, "Show and Tell", None);
+    resolve(&mut game);
+    let other = in_hand(&game, ME, "Morlun, Devourer of Spiders").unwrap();
+    step(&mut game, Answer::Finds(vec![Found::Card(other)]));
+    step(&mut game, Answer::Finds(vec![]));
+    let Decision::LegendRule { among, .. } = settle(&mut game) else {
+        panic!("two Morluns")
+    };
+    step(&mut game, Answer::Keep(among[1]));
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    settle(&mut game);
+    assert!(creature(&game, "Morlun, Devourer of Spiders").is_some());
+    assert_eq!(game.player(THEM).life(), 18, "an X of 0");
+}
+
+/// CR 107.3m, 608.2h, 107.3j: Morlun, Devourer of Spiders cast with X 2
+/// and returned to his owner's hand by Unsummon with his enters trigger on
+/// the stack still deals 2, the X of the spell he was. Put back by Show
+/// and Tell, the same card is no spell, and deals none; Phantasmal Image
+/// entering as a copy of him has the copied trigger, which defines no X,
+/// and deals none either.
+#[test]
+fn an_enters_trigger_reads_its_spells_x_after_it_has_left_and_not_again() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 2),
+            ("Island", 6),
+            ("Morlun, Devourer of Spiders", 1),
+            ("Unsummon", 1),
+            ("Show and Tell", 1),
+            ("Phantasmal Image", 1),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Swamp", 2),
+            ("Island", 1),
+            ("Morlun, Devourer of Spiders", 1),
+            ("Unsummon", 1),
+            ("Show and Tell", 1),
+            ("Phantasmal Image", 1),
+        ],
+        &[],
+    );
+    // Twelve cards: the seven dealt, and five Islands drawn.
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    let morlun = in_hand(&game, ME, "Morlun, Devourer of Spiders").unwrap();
+    cast_x(&mut game, morlun, 2, vec![]);
+    settle(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    let on = creature(&game, "Morlun, Devourer of Spiders").unwrap();
+    cast(&mut game, "Unsummon", Some(vec![Target::Object(on)]));
+    settle(&mut game);
+    assert!(game.player(ME).hand().contains(&morlun));
+    assert_eq!(game.player(THEM).life(), 18);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Show and Tell", None);
+    resolve(&mut game);
+    step(&mut game, Answer::Finds(vec![Found::Card(morlun)]));
+    step(&mut game, Answer::Finds(vec![]));
+    settle(&mut game);
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    settle(&mut game);
+    let back = creature(&game, "Morlun, Devourer of Spiders").unwrap();
+    assert_eq!(pt_of(&game, back), pt(2, 1));
+    assert_eq!(game.player(THEM).life(), 18, "no spell became him");
+    let image = in_hand(&game, ME, "Phantasmal Image").unwrap();
+    cast(&mut game, "Phantasmal Image", None);
+    let Decision::EnterAsCopy { .. } = resolve(&mut game) else {
+        panic!("a copy")
+    };
+    step(&mut game, Answer::Copy(Some(back)));
+    let Decision::LegendRule { .. } = settle(&mut game) else {
+        panic!("two Morluns")
+    };
+    let copy = permanent_of(&game, image);
+    step(&mut game, Answer::Keep(copy));
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    settle(&mut game);
+    assert_eq!(game.player(THEM).life(), 18, "a copy's X is 0");
+}
