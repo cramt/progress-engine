@@ -1,0 +1,7 @@
+# [remove-any-counters-among]
+
+**Text:** "{3}, Remove three counters from among creatures you control:" (Tayam, Luminous Enigma; Lieutenant Commander Data; Tekuthal, Inquiry Dominus's "from among other artifacts, creatures, and planeswalkers you control"), "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs." (Quilled Greatwurm; Dawnhand Dissident), "by removing a counter from a creature you control" (Falco Spara, Pactweaver)
+
+**Tree:** `Cost::RemoveAnyCountersAmong { n, among }`: [remove-any-counters]'s `RemoveAnyCounters` split among several objects, as `RemoveCountersAmong { n, kind, among }` is the named kind's. "by removing …" is the same cost said with a gerund in a `CastPaying` (`mana::removed_counters` reads both). A named kind from one object ("Remove a +1/+1 counter from a creature you control") is not this cost (near miss in unit test `counters_of_any_kind_removed_from_among_is_its_own_cost`).
+
+**Status:** settled (b146): Tayam's ruling, "You can remove any three counters to activate Tayam's last ability, not just vigilance counters": any kinds, from any of those objects, in any split, as the payer picks; and the whole count or nothing (CR 601.2h, "Partial payments are not allowed"). Unread: "Remove one or more +1/+1 counters from among …" (Ooze Flux, Jetfire, Ingenious Scientist), which needs an amount for "one or more"; Light Up the Night breaks after its cost.

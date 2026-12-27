@@ -779,6 +779,7 @@ fn cost(c: &Cost) -> Option<(&Objects, To)> {
         | Cost::ActionAlone(_)
         | Cost::PlayerGainsLife { .. }
         | Cost::RemoveAnyCounters { .. }
+        | Cost::RemoveAnyCountersAmong { .. }
         | Cost::ActionOn { .. } => None,
     }
 }

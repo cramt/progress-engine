@@ -807,6 +807,10 @@ impl Walk for Cost {
                 Walk::walk(n, v);
                 Walk::walk(from, v);
             }
+            Cost::RemoveAnyCountersAmong { n, among } => {
+                Walk::walk(n, v);
+                Walk::walk(among, v);
+            }
             Cost::ActionOn { what, .. } => {
                 Walk::walk(what, v);
             }

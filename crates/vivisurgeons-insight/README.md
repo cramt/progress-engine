@@ -91,13 +91,13 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1800/1801 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3615/3812 (94.8%) | 7402/7603 (97.4%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3618/3812 (94.9%) | 7405/7603 (97.4%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 228/554 (41.2%) | 895/1235 (72.5%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 5025/5452 (92.2%) | 10526/10969 (96.0%) | |
-| EDHREC top 2000 | 1905/1987 (95.9%) | 3757/3847 (97.7%) | |
-| EDHREC top 5000 | 4541/4977 (91.2%) | 9616/10081 (95.4%) | |
-| Commander precons | 5293/6151 (86.1%) | 11317/12228 (92.5%) | |
+| All of Standard | 5028/5452 (92.2%) | 10529/10969 (96.0%) | |
+| EDHREC top 2000 | 1906/1987 (95.9%) | 3758/3847 (97.7%) | |
+| EDHREC top 5000 | 4543/4977 (91.3%) | 9618/10081 (95.4%) | |
+| Commander precons | 5295/6151 (86.1%) | 11319/12228 (92.6%) | |
 
 Cards tagged `unique-cr-reference` are left out of the lists too, so Karn
 Liberated and Trinisphere show up as not matched.
@@ -163,8 +163,8 @@ The semantics log, `semantics/`, records each call, one row per file.
 | EDHREC top 1000 (pinned) | 1800/1800 (100%) |
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
-| EDHREC top 2000 | 3757/3757 (100%) |
-| All parsed abilities | 55271/55290 (99.97%) |
+| EDHREC top 2000 | 3758/3758 (100%) |
+| All parsed abilities | 55277/55296 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

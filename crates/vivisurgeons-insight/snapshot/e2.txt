@@ -654,7 +654,7 @@ cost: {2}{U}
 > Whenever a player casts a noncreature spell, put a +1/+1 counter on Lieutenant Commander Data.
 > {1}, Remove three counters from among creatures you control: Draw a card.
 = Triggered { trigger: When(Casts { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [[Non("creature")]], kind: Some(Spell), posts: [], or: None } } }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "creatures" after: {1} , remove three counters from among
+= Activated { cost: [Mana(Mana(["1"])), RemoveAnyCountersAmong { n: N(3), among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Lilypad Village
 face: Lilypad Village

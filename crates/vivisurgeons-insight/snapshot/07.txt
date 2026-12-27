@@ -306,7 +306,7 @@ cost: {B}
 > During your turn, you may cast creature spells from among cards you own exiled with this creature by removing three counters from among creatures you control in addition to paying their other costs.
 = Activated { cost: [Tap, Action { name: "blight", n: N(1) }], effect: [Surveil(N(1))], limits: [] }
 = Activated { cost: [Tap, Action { name: "blight", n: N(2) }], effect: [Exile(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(AGraveyard)], or: None } })], limits: [] }
-= BROKE at "removing" after: during your turn , you may cast creature spells from among cards you own exiled with this creature by
+= Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [CastPaying { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [FromAmong(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [Owner(You), ExiledWith(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], or: None } })], or: None } }, zone: None, cost: [RemoveAnyCountersAmong { n: N(3), among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], rather: false }] }])
 
 ## Daysquad Marshal
 face: Daysquad Marshal

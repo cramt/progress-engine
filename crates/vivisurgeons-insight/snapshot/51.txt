@@ -366,7 +366,7 @@ cost: {1}{G}{W}{U}
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "trample", param: None }])
 = Static([EntersWithCounters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: N(1), kind: "shield" }])
 = Static([LookAtTopAnyTime])
-= BROKE at "removing" after: you may cast spells from the top of your library by
+= Static([CastPaying { what: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }, zone: Some(TopOfLibrary(You)), cost: [RemoveAnyCounters { n: N(1), from: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], rather: false }])
 
 ## Fates' Reversal
 face: Fates' Reversal

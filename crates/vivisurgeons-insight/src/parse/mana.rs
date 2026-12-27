@@ -68,15 +68,7 @@ pub(super) fn cost(p: &mut P) -> Option<Cost> {
         },
         // "Pay six {C}".
         |p| { p.word("pay")?; let n = amount(p)?; let m = mana(p)?; Some(Cost::ManaTimes { n, mana: m }) },
-        |p| {
-            p.word("remove")?;
-            let n = amount_a(p)?;
-            let kind = counter_kind(p)?;
-            p.one_of(&["counters", "counter"])?;
-            p.words("from among")?;
-            let among = objects(p)?;
-            Some(Cost::RemoveCountersAmong { n, kind, among })
-        },
+        |p| { p.word("remove")?; removed_counters(p) },
         |p| { p.words("pay life equal to")?; measure(p).map(Cost::PayLife) },
         |p| { p.word("pay")?; mana(p).map(Cost::Mana) },
         // "Replicate—Pay {E}{E}{E}": paying {E} is removing an energy
@@ -88,15 +80,6 @@ pub(super) fn cost(p: &mut P) -> Option<Cost> {
             (n > 0).then_some(Cost::Energy(n))
         },
         |p| { p.word("exile")?; objects(p).map(Cost::Exile) },
-        // "Remove a counter from this creature": of any kind, the payer's pick.
-        |p| {
-            p.word("remove")?;
-            let n = amount_a(p)?;
-            p.one_of(&["counters", "counter"])?;
-            p.word("from")?;
-            let from = objects(p)?;
-            Some(Cost::RemoveAnyCounters { n, from })
-        },
         // "behold a Goblin": reveal one from hand or choose one you control
         // (CR 701.4a).
         |p| { p.word("behold")?; objects(p).map(|what| Cost::ActionOn { name: "behold".into(), what }) },
@@ -272,6 +255,29 @@ fn cost_items(p: &mut P) -> Option<Vec<Cost>> {
     cost(p).map(|c| vec![c])
 }
 
+/// What "remove" removes as a cost: "ten oil counters from among
+/// permanents you control", "three counters from among creatures you
+/// control" (Tayam, Luminous Enigma; any kinds, [remove-any-counters-among])
+/// and "a counter from this creature" (any kind).
+fn removed_counters(p: &mut P) -> Option<Cost> {
+    let n = amount_a(p)?;
+    let kind = p.attempt(counter_kind);
+    p.one_of(&["counters", "counter"])?;
+    p.word("from")?;
+    let among = p.attempt(|p| p.word("among")).is_some();
+    let what = objects(p)?;
+    match (kind, among) {
+        (Some(kind), true) => Some(Cost::RemoveCountersAmong {
+            n,
+            kind,
+            among: what,
+        }),
+        (None, true) => Some(Cost::RemoveAnyCountersAmong { n, among: what }),
+        (None, false) => Some(Cost::RemoveAnyCounters { n, from: what }),
+        (Some(_), false) => None,
+    }
+}
+
 /// A cost said with a gerund, after "by": "paying {3}{R} and exiling four
 /// other cards from your graveyard", "paying life equal to its mana value",
 /// "discarding a card".
@@ -290,6 +296,9 @@ fn gerund_cost(p: &mut P) -> Option<Cost> {
         |p| { p.word("sacrificing")?; objects(p).map(Cost::Sacrifice) },
         |p| { p.word("discarding")?; objects(p).map(Cost::Discard) },
         |p| { p.word("tapping")?; objects(p).map(Cost::TapUntapped) },
+        // "by removing six counters from among creatures you control in
+        // addition to paying its other costs" (Quilled Greatwurm).
+        |p| { p.word("removing")?; removed_counters(p) },
     )
 }
 

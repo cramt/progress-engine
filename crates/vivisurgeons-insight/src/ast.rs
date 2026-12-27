@@ -474,6 +474,13 @@ pub enum Cost {
         n: Amount,
         from: Objects,
     },
+    /// "Remove three counters from among creatures you control" (Tayam,
+    /// Luminous Enigma): of any kinds, split among them as the payer picks
+    /// ([remove-any-counters-among]).
+    RemoveAnyCountersAmong {
+        n: Amount,
+        among: Objects,
+    },
     /// "behold a Goblin": a keyword action done to objects, as a cost.
     ActionOn {
         name: String,

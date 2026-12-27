@@ -829,7 +829,7 @@ cost: {1}{W}{B}{G}
 > Each other creature you control enters with an additional vigilance counter on it.
 > {3}, Remove three counters from among creatures you control: Mill three cards, then return a permanent card with mana value 3 or less from your graveyard to the battlefield.
 = Static([EntersWithCounters { what: Objects { quant: Each, filter: Filter { alts: [[State(Other), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, n: Additional(N(1)), kind: "vigilance" }])
-= BROKE at "creatures" after: {3} , remove three counters from among
+= Activated { cost: [Mana(Mana(["3"])), RemoveAnyCountersAmong { n: N(3), among: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }], effect: [Mill { who: You, n: N(3) }, Move { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(PermanentCard), posts: [With(Compare { stat: ManaValue, op: Le, value: N(3) }), In(Graveyard(You))], or: None } }, from: None, to: Battlefield, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Tell Me What You See
 face: Tell Me What You See

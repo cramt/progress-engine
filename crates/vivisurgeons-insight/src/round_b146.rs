@@ -107,3 +107,43 @@ fn a_redirect_with_a_leading_duration_says_it_first() {
     assert!(a.contains("instead: [RedirectDamage("), "{a}");
     round_trips(&ls);
 }
+
+#[test]
+fn counters_of_any_kind_removed_from_among_is_its_own_cost() {
+    // Tayam, Luminous Enigma ([remove-any-counters-among]).
+    let (a, ls) = trees(
+        "Legendary Creature — Nightmare Beast",
+        "{3}, Remove three counters from among creatures you control: Mill three cards.",
+    );
+    assert!(
+        a.contains("RemoveAnyCountersAmong { n: N(3), among: Objects { quant: Plural, filter: Filter { alts: [[Type(\"creature\")]]"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Quilled Greatwurm: the same cost said with a gerund.
+    let (b, ls) = trees(
+        "Creature — Wurm",
+        "You may cast this card from your graveyard by removing six counters from among creatures you control in addition to paying its other costs.",
+    );
+    assert!(b.contains("CastPaying {"), "{b}");
+    assert!(b.contains("cost: [RemoveAnyCountersAmong { n: N(6)"), "{b}");
+    round_trips(&ls);
+    // A named kind stays the kinded cost.
+    let (c, ls) = trees(
+        "Creature — Human",
+        "{2}, Remove two +1/+1 counters from among creatures you control: Draw a card.",
+    );
+    assert!(
+        c.contains("RemoveCountersAmong { n: N(2), kind: \"+1/+1\""),
+        "{c}"
+    );
+    round_trips(&ls);
+    // Near miss: a named kind from one object reaches the same arm and is
+    // refused there, so it stays the kinded single-object cost.
+    let (d, _) = trees(
+        "Creature — Human",
+        "{1}, Remove a +1/+1 counter from a creature you control: Draw a card.",
+    );
+    assert!(d.contains("Some(Activated"), "{d}");
+    assert!(!d.contains("RemoveAnyCounters"), "{d}");
+}

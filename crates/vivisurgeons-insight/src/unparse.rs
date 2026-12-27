@@ -1694,6 +1694,7 @@ fn by_paying(o: &mut Out, cs: &[Cost], rather: bool) {
                     "sacrifice" => "sacrificing",
                     "discard" => "discarding",
                     "tap" => "tapping",
+                    "remove" => "removing",
                     _ => "",
                 };
                 if !ing.is_empty() {
@@ -1915,6 +1916,13 @@ fn cost_one(o: &mut Out, c: &Cost) {
             o.noun("counter", amount_num(n));
             o.w("from");
             objects(o, from);
+        }
+        Cost::RemoveAnyCountersAmong { n, among } => {
+            o.w("remove");
+            amount_a(o, n);
+            o.noun("counter", amount_num(n));
+            o.w("from among");
+            objects(o, among);
         }
         Cost::ActionOn { name, what } => {
             o.w(name);
