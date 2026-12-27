@@ -4621,6 +4621,24 @@ match. A "for each" of anything but cards in your graveyard is refused.
 Diamond Weapon, Tecton and The Dawning Archaic now stop at another
 ability. The milestone and the full replay are unchanged.
 
+Then "if there is" a card of a kind in its controller's graveyard:
+Dawnhand Eulogist's "When this creature enters, mill three cards. Then if
+there is an Elf card in your graveyard, each opponent loses 2 life and
+you gain 2 life." A card the description matches in that zone (CR
+109.2a), looked for after the instructions before it (CR 608.2c) and
+once, as the instruction is followed (CR 608.2h). A card there the
+engine doesn't know refuses by name. So now does a known card whose type
+line the layers can't read, which a count of graveyard cards by what
+they are read before as one that doesn't match. Another player's
+graveyard, or a card said by more than its characteristics, is refused.
+**That ran 3 more cards, 2,176 of 3,825 (56.9%), and 2 more whole, 1,877
+(49.1%)**: Dawnhand Eulogist; Leaves from the Vine, whose "creature or
+Lesson card" reads the same way; and Trystan, Callous Cultivator, whose
+back face is carried. The milestone and the full replay are unchanged:
+with Insight's commit before Tolarian Terror's rule, the full replay
+plays 539 games to the end and follows 186,375 lines of 587,864, and
+Insight can't read 204 of the list.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

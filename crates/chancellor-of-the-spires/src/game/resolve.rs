@@ -4864,6 +4864,27 @@ impl Game {
                 ) {
                     return 0;
                 }
+                // A card whose characteristics can't be read may or may not
+                // be one the filter matches, so it is refused, never
+                // counted as one that doesn't.
+                let by_what = filter != lower::CardFilter(vec![Filter::default()]);
+                if by_what
+                    && self
+                        .counted_graveyards(at, whose)
+                        .any(|c| self.known(c).is_some_and(|k| k.printed.is_none()))
+                {
+                    self.unknowable
+                        .borrow_mut()
+                        .get_or_insert_with(|| Rejected::Refused {
+                            card: card.clone(),
+                            refusal: Unrunnable::new(
+                                "Amount::CardsInGraveyards of a card the layers can't read",
+                                "counts the cards in a graveyard by what they are, and one \
+                                 of them has a type line the engine can't read",
+                            ),
+                        });
+                    return 0;
+                }
                 self.counted_graveyards(at, whose)
                     .filter(|c| {
                         self.known(*c).is_some_and(|k| {

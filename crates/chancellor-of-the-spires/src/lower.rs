@@ -11400,6 +11400,33 @@ impl<'a> Scope<'a> {
                     then: self.effects(then)?,
                 }
             }
+            // Dawnhand Eulogist's "Then if there is an Elf card in your
+            // graveyard, …": a card the description matches in that zone
+            // (CR 109.2a), looked for after the instructions before it
+            // (CR 608.2c) and once, as it is followed (CR 608.2h). A card
+            // there the engine doesn't know, or can't read, refuses rather
+            // than being read as one that doesn't match.
+            i::Effect::If {
+                cond: i::Condition::ThereAre(os),
+                then,
+                ..
+            } if matches!(os.as_slice(), [o] if o.quant == Quant::One
+                && o.filter.posts.contains(&Post::In(i::Zone::Graveyard(i::Player::You)))) =>
+            {
+                let [o] = os.as_slice() else {
+                    unreachable!("matched in the guard")
+                };
+                Effect::IfAmount {
+                    n: Amount::CardsInGraveyards {
+                        whose: Whose::Yours,
+                        named: None,
+                        filter: graveyard_card_filter(&o.filter)?,
+                    },
+                    cmp: Cmp::AtLeast,
+                    than: Amount::N(1),
+                    then: self.effects(then)?,
+                }
+            }
             // "If there are four or more chorus counters on ~", "if its
             // toughness is less than or equal to the number of cards in
             // your graveyard": two amounts compared as it is followed.

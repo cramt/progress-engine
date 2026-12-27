@@ -1774,6 +1774,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Dawnhand Eulogist's condition, alone, for nothing.
+        "Test Elf Eulogy" => (
+            "Sorcery",
+            "{0}",
+            "If there is an Elf card in your graveyard, you gain 2 life.",
+            vec![],
+            None,
+        ),
         "Test Green Banner" => (
             "Enchantment",
             "{0}",
@@ -46234,5 +46242,132 @@ fn every_milled_elf_put_onto_the_battlefield_is_refused() {
 #[test]
 fn ostrich_horse_runs() {
     let (refused, _) = Game::reads(&card("Ostrich-Horse"));
+    assert!(refused.is_none(), "{refused:?}");
+}
+
+/// CR 109.2a, 608.2c: "If there is an Elf card in your graveyard, you gain
+/// 2 life" looks at my graveyard as it is followed. With a Grizzly Bears
+/// there, which is no Elf, or with an Elf in their graveyard rather than
+/// mine, I gain nothing; once I discard a Llanowar Elves, I gain 2.
+#[test]
+fn there_is_an_elf_card_in_your_graveyard_holds_only_of_an_elf_in_mine() {
+    let mut game = deal_both(
+        &[
+            ("Island", 20),
+            ("Test Elf Eulogy", 10),
+            ("Test Discard", 10),
+            ("Grizzly Bears", 10),
+            ("Llanowar Elves", 10),
+        ],
+        &[("Island", 40), ("Test Discard", 10), ("Llanowar Elves", 10)],
+        &[
+            ("Test Elf Eulogy", 3),
+            ("Test Discard", 2),
+            ("Grizzly Bears", 1),
+            ("Llanowar Elves", 1),
+        ],
+        &[("Test Discard", 1), ("Llanowar Elves", 1)],
+    );
+    let discard = |game: &mut Game, who: PlayerId, name: &str| {
+        let c = in_hand(game, who, name).unwrap();
+        cast_as(game, who, "Test Discard", None);
+        let (_, _, _, hand) = next_discard(game);
+        assert!(hand.contains(&c));
+        step(game, Answer::Discard(vec![c]));
+        assert!(game.player(who).graveyard().contains(&c));
+    };
+    let eulogy = |game: &mut Game| {
+        cast(game, "Test Elf Eulogy", None);
+        resolve(game);
+        game.player(ME).life()
+    };
+    discard(&mut game, ME, "Grizzly Bears");
+    assert_eq!(eulogy(&mut game), 20, "a Bear is no Elf");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    discard(&mut game, THEM, "Llanowar Elves");
+    my_next_main(&mut game);
+    let names = |game: &Game, p: PlayerId| -> Vec<String> {
+        game.player(p)
+            .graveyard()
+            .iter()
+            .map(|c| game.card(*c).unwrap().name.clone())
+            .collect()
+    };
+    assert!(!names(&game, ME).contains(&"Llanowar Elves".to_string()));
+    assert!(names(&game, THEM).contains(&"Llanowar Elves".to_string()));
+    assert_eq!(eulogy(&mut game), 20, "their Elf isn't in my graveyard");
+    discard(&mut game, ME, "Llanowar Elves");
+    assert_eq!(eulogy(&mut game), 22);
+}
+
+/// A card in my graveyard whose characteristics can't be read may or may
+/// not be an Elf, so "if there is an Elf card in your graveyard" is
+/// refused by name, never read as no Elf.
+#[test]
+fn there_is_a_card_in_a_graveyard_with_one_the_layers_cant_read_is_refused() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Test Elf Eulogy", 10),
+            ("Test Discard", 10),
+            (UNREADABLE, 10),
+        ],
+        &[("Island", 60)],
+        &[("Test Elf Eulogy", 1), ("Test Discard", 1), (UNREADABLE, 1)],
+    );
+    let gizmo = in_hand(&game, ME, UNREADABLE).unwrap();
+    cast(&mut game, "Test Discard", None);
+    let (_, _, _, hand) = next_discard(&mut game);
+    assert!(hand.contains(&gizmo));
+    step(&mut game, Answer::Discard(vec![gizmo]));
+    cast(&mut game, "Test Elf Eulogy", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { card, refusal }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("refused")
+    };
+    assert_eq!(card, "Test Elf Eulogy");
+    assert_eq!(
+        refusal.node, "Amount::CardsInGraveyards of a card the layers can't read",
+        "{refusal:?}"
+    );
+}
+
+/// "If there is an Elf card in an opponent's graveyard" and "… an Elf card
+/// with power 2 or greater …" say more than a card in my graveyard by its
+/// characteristics: refused by name, never read as mine.
+#[test]
+fn there_is_a_card_in_another_graveyard_or_by_power_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Test Elf Eulogy")
+    };
+    let (refused, _) = Game::reads(&with(
+        "If there is an Elf card in your graveyard, you gain 2 life.",
+    ));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "If there is an Elf card in an opponent's graveyard, you gain 2 life.",
+    ));
+    assert!(refused.is_some(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "If there is an Elf card with power 2 or greater in your graveyard, you gain 2 life.",
+    ));
+    assert!(refused.is_some(), "{refused:?}");
+}
+
+/// Leaves from the Vine's "III — Draw a card if there's a creature or
+/// Lesson card in your graveyard." runs.
+#[test]
+fn leaves_from_the_vine_runs() {
+    let (refused, _) = Game::reads(&card("Leaves from the Vine"));
+    assert!(refused.is_none(), "{refused:?}");
+}
+
+/// Dawnhand Eulogist's "When this creature enters, mill three cards. Then
+/// if there is an Elf card in your graveyard, each opponent loses 2 life
+/// and you gain 2 life." runs.
+#[test]
+fn dawnhand_eulogist_runs() {
+    let (refused, _) = Game::reads(&card("Dawnhand Eulogist"));
     assert!(refused.is_none(), "{refused:?}");
 }
