@@ -104,7 +104,7 @@ face: Callous Giant
 type: Creature — Giant
 cost: {4}{R}{R}
 > If a source would deal 3 or less damage to this creature, prevent that damage.
-= BROKE at "3" after: if a source would deal
+= BROKE at "less" after: if a source would deal 3 or
 
 ## Carrion Rats
 face: Carrion Rats

@@ -5425,6 +5425,15 @@ pub enum Event {
     },
     /// "attacks for the first time each turn".
     FirstTimeEachTurn(Box<Event>),
+    /// "Whenever ~ deals 4 or more damage" (Spinneret and Spiderling),
+    /// "… deals 5 or more damage to a player" (Dragonborn Champion), "is
+    /// dealt 3 or more damage" (Innocent Bystander): `event`, a damage
+    /// event, only when it deals at least `n` damage at once, never damage
+    /// added up over the turn (their rulings) ([damage-at-least]).
+    DamageAtLeast {
+        n: u32,
+        event: Box<Event>,
+    },
     /// "a spell or ability an opponent controls causes you to discard this
     /// card": `event`, only when `by` makes it happen ([caused-by]).
     CausedBy {

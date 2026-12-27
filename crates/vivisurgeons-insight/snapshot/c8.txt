@@ -709,7 +709,7 @@ face: Pain Magnification
 type: Enchantment
 cost: {1}{B}{R}
 > Whenever an opponent is dealt 3 or more damage by a single source, that player discards a card.
-= BROKE at "3" after: whenever an opponent is dealt
+= BROKE at "by" after: whenever an opponent is dealt 3 or more damage
 
 ## Peace and Quiet
 face: Peace and Quiet

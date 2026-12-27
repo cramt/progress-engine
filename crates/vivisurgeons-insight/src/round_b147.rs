@@ -52,3 +52,83 @@ fn a_redirect_deals_the_damage_to_another_object() {
     );
     round_trips(&ls);
 }
+
+#[test]
+fn damage_of_at_least_n_triggers_on_that_much_at_once() {
+    // Spinneret and Spiderling, Dragonborn Champion, Innocent Bystander
+    // ([damage-at-least]).
+    let (a, ls) = trees(
+        "Legendary Creature — Spider Human Hero",
+        "Whenever Some Card deals 4 or more damage, exile the top card of your library. Until the end of your next turn, you may play that card.",
+    );
+    assert!(
+        a.contains("When(DamageAtLeast { n: 4, event: DealsDamage("),
+        "{a}"
+    );
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Creature — Dragon Warrior",
+        "Whenever a source you control deals 5 or more damage to a player, draw a card.",
+    );
+    assert!(
+        b.contains("DamageAtLeast { n: 5, event: DealsDamageTo {"),
+        "{b}"
+    );
+    round_trips(&ls);
+    let (c, ls) = trees(
+        "Creature — Human",
+        "Whenever this creature is dealt 3 or more damage, investigate.",
+    );
+    assert!(
+        c.contains("DamageAtLeast { n: 3, event: IsDealtDamage("),
+        "{c}"
+    );
+    round_trips(&ls);
+    // Near misses: the same verbs with no amount stay the plain events.
+    let (d, ls) = trees(
+        "Creature — Dragon Warrior",
+        "Whenever a source you control deals damage to a player, draw a card.",
+    );
+    assert!(d.contains("When(DealsDamageTo {"), "{d}");
+    assert!(!d.contains("DamageAtLeast"), "{d}");
+    round_trips(&ls);
+    let (e, ls) = trees(
+        "Creature — Human",
+        "Whenever this creature is dealt damage, investigate.",
+    );
+    assert!(e.contains("When(IsDealtDamage("), "{e}");
+    assert!(!e.contains("DamageAtLeast"), "{e}");
+    round_trips(&ls);
+}
+
+#[test]
+fn a_damage_replacement_deals_its_damage_from_the_replaced_source() {
+    // Divine Presence ([damage-at-least], [replacement-source]): "that
+    // source" is the event's source (the outer binder), "that permanent or
+    // player" its recipient.
+    let (a, ls) = trees(
+        "Enchantment",
+        "If a source would deal 4 or more damage to a permanent or player, that source deals 3 damage to that permanent or player instead.",
+    );
+    assert!(
+        a.contains("Replacement { event: DamageAtLeast { n: 4, event: DealsDamageTo {"),
+        "{a}"
+    );
+    assert!(
+        a.contains("Damage { source: Some(Objects { quant: Bound(1), filter: Filter { alts: [], kind: Some(Source)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Gisela, Blade of Goldnight: "that source deals double that damage"
+    // is the source too, not the opponent's permanent, the only other
+    // binder.
+    let (b, ls) = trees(
+        "Legendary Creature — Angel",
+        "If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.",
+    );
+    assert!(
+        b.contains("ThatDamage { source: Objects { quant: Bound(1), filter: Filter { alts: [], kind: Some(Source)"),
+        "{b}"
+    );
+    round_trips(&ls);
+}

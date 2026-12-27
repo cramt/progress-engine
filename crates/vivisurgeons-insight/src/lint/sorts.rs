@@ -663,7 +663,9 @@ fn event(e: &Event, out: &mut Vec<(*const Objects, To)>) {
         Event::While { event: e, .. }
         | Event::AndIf { event: e, .. }
         | Event::InterveningIf { event: e, .. } => event(e, out),
-        Event::FirstTimeEachTurn(e) | Event::CausedBy { event: e, .. } => event(e, out),
+        Event::FirstTimeEachTurn(e)
+        | Event::CausedBy { event: e, .. }
+        | Event::DamageAtLeast { event: e, .. } => event(e, out),
         Event::CausesTrigger { cause, .. } => event(cause, out),
         Event::ManaSpent(_)
         | Event::DamageRemovesAllCounters { .. }

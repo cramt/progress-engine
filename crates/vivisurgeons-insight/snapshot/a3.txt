@@ -338,7 +338,7 @@ face: Innocent Bystander
 type: Creature — Goblin Citizen
 cost: {1}{R}
 > Whenever this creature is dealt 3 or more damage, investigate. (Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")
-= BROKE at "3" after: whenever this creature is dealt
+= Triggered { trigger: When(DamageAtLeast { n: 3, event: IsDealtDamage(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }) }), effect: [Action { by: None, name: "investigate", n: None }], limits: [] }
 
 ## Iron Golem
 face: Iron Golem

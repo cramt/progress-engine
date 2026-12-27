@@ -609,6 +609,15 @@ pub(super) fn would(p: &mut P, what: &Objects) -> Option<Event> {
             Some(Event::DealsDamageTo { what: what.clone(), to: vec![Recipient::Or(vec![Recipient::Player(Player::You), Recipient::Objects(o)])] })
         },
         |p| { p.words("deal damage to")?; let to = recipients(p)?; Some(Event::DealsDamageTo { what: what.clone(), to }) },
+        // "If a source would deal 4 or more damage to a permanent or
+        // player" (Divine Presence) ([damage-at-least]).
+        |p| {
+            p.word("deal")?;
+            let n = number(p)?;
+            p.words("or more damage to")?;
+            let to = recipients(p)?;
+            Some(Event::DamageAtLeast { n, event: Box::new(Event::DealsDamageTo { what: what.clone(), to }) })
+        },
         |p| { p.words("deal noncombat damage to")?; let to = recipients(p)?; Some(Event::DealsNoncombatDamageTo { what: what.clone(), to }) },
         // "If this creature would deal combat damage to a player, it deals
         // double that damage to that player instead" (Charging Tuskodon):

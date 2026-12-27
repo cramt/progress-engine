@@ -769,7 +769,9 @@ fn event_names_player(e: &Event) -> bool {
     match e {
         Event::DealsCombatDamageToPlayer(_) | Event::DealsCombatDamageTo { .. } => true,
         Event::While { event, .. } | Event::AndIf { event, .. } => event_names_player(event),
-        Event::FirstTimeEachTurn(event) => event_names_player(event),
+        Event::FirstTimeEachTurn(event) | Event::DamageAtLeast { event, .. } => {
+            event_names_player(event)
+        }
         Event::Or(v) => v.iter().all(event_names_player),
         _ => false,
     }

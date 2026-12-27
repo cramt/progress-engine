@@ -287,7 +287,7 @@ cost: {5}
 > At the beginning of your upkeep, sacrifice this artifact unless you pay {3}.
 > If an instant or sorcery source would deal 3 or more damage to you, it deals 2 damage to you instead.
 = Triggered { trigger: At(Upkeep(Yours)), effect: [Unless { effect: Sacrifice { who: You, what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }, who: You, cost: [Mana(Mana(["3"]))] }], limits: [] }
-= BROKE at "3" after: if an instant or sorcery source would deal
+= Let { bind: [/* it */ Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Source), posts: [], or: None } }], ability: Static([Replacement { event: DamageAtLeast { n: 3, event: DealsDamageTo { what: Objects { quant: Introduced(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(You)] } }, instead: [Damage { source: Some(Objects { quant: Bound(0) /* it */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Player(You)], unpreventable: false, excess_to: None }] }]) }
 
 ## Foundry Hornet
 face: Foundry Hornet

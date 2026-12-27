@@ -215,7 +215,7 @@ cost: {2}{R}{G}
 > Trample
 > Whenever a source you control deals 5 or more damage to a player, draw a card.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "5" after: whenever a source you control deals
+= Triggered { trigger: When(DamageAtLeast { n: 5, event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [Controller(You)], or: None } }, to: [Player(APlayer)] } }), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Dreg Recycler
 face: Dreg Recycler

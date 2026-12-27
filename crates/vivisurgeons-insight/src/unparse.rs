@@ -15081,6 +15081,25 @@ fn event(o: &mut Out, e: &Event) {
             event(o, e);
             o.w("for the first time each turn");
         }
+        // [damage-at-least]
+        Event::DamageAtLeast { n, event: e } => match &**e {
+            Event::DealsDamage(what) | Event::DealsDamageTo { what, .. } => {
+                obj_subj(o, what, "deal");
+                syn::number(o, *n);
+                o.w("or more damage");
+                if let Event::DealsDamageTo { to, .. } = &**e {
+                    o.w("to");
+                    recipients(o, to);
+                }
+            }
+            Event::IsDealtDamage(what) => {
+                obj_subj(o, what, "are");
+                o.w("dealt");
+                syn::number(o, *n);
+                o.w("or more damage");
+            }
+            e => event(o, e),
+        },
         Event::CausedBy { by, event: e } => {
             objects(o, by);
             o.verb("cause", obj_num(by));
@@ -15572,6 +15591,17 @@ fn would(o: &mut Out, e: &Event) {
             objects(o, x);
             o.w("would deal damage");
         }
+        // [damage-at-least]
+        Event::DamageAtLeast { n, event: e } => match &**e {
+            Event::DealsDamageTo { what, to } => {
+                objects(o, what);
+                o.w("would deal");
+                syn::number(o, *n);
+                o.w("or more damage to");
+                recipients(o, to);
+            }
+            e => would(o, e),
+        },
         // [combat-damage-would]
         Event::DealsCombatDamage(x) => {
             objects(o, x);

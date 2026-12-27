@@ -221,7 +221,7 @@ type: Instant
 cost: {1}{W}
 > If any source would deal 1 or more damage to a permanent or player this turn, it deals 2 damage to that permanent or player instead.
 > Draw a card.
-= BROKE at "1" after: if any source would deal
+= Spell([During { dur: ThisTurn, then: [Replacement { event: DamageAtLeast { n: 1, event: DealsDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [], or: None } }, to: [Objects(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })] } }, instead: [Damage { source: Some(Objects { quant: Bound(1), filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(2), to: [Objects(Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })], unpreventable: false, excess_to: None }] }] }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Erhnam Djinn

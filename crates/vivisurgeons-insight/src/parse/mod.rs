@@ -1397,6 +1397,7 @@ fn trigger_object(e: &Event) -> Option<Objects> {
         | Event::AndIf { event, .. }
         | Event::InterveningIf { event, .. }
         | Event::CausedBy { event, .. }
+        | Event::DamageAtLeast { event, .. }
         | Event::FirstTimeEachTurn(event) => {
             return trigger_object(event);
         }
@@ -2616,6 +2617,7 @@ fn damages_a_player(e: &Event) -> bool {
         Event::DealsDamageTo { to, .. } | Event::DealsNoncombatDamageTo { to, .. } => {
             to.iter().any(named)
         }
+        Event::DamageAtLeast { event, .. } => damages_a_player(event),
         _ => false,
     }
 }

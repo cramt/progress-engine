@@ -183,7 +183,7 @@ cost: {R/G}{R/G}{R/G}{R/G}{R/G}
 > Trample
 > Whenever this creature deals 6 or more damage to an opponent, destroy target land that player controls.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "6" after: whenever this creature deals
+= Triggered { trigger: When(DamageAtLeast { n: 6, event: DealsDamageTo { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: [Player(AnOpponent)] } }), effect: [Destroy { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [Controller(That)], or: None } }, no_regen: false }], limits: [] }
 
 ## Devout Witness
 face: Devout Witness

@@ -2073,14 +2073,22 @@ fn replaced_subject(
 /// which is nearer, and "that permanent or player" is the recipient
 /// ([replacement-source]; CR 614.1a, the replacement changes how much that
 /// source deals to that recipient). A resolving ability's replacement for
-/// the turn is the same (Quest for Pure Flame).
+/// the turn is the same (Quest for Pure Flame). So is a replacement that
+/// says how much it deals instead: "If a source would deal 4 or more
+/// damage to a permanent or player, that source deals 3 damage to that
+/// permanent or player instead" (Divine Presence, Equal Treatment), where
+/// the source may be said "that source".
 fn replaced_damage(ld: &LineData, li: usize, ei: usize, r: &Objects) -> Option<Target> {
     let e = &ld.c.evs[ei];
     let d = e.effect_frame?;
     let frame = &ld.c.frames;
-    if frame[d].verb != "ThatDamage" || *e.frames.last()? != d {
+    if !matches!(frame[d].verb.as_str(), "ThatDamage" | "Damage") || *e.frames.last()? != d {
         return None;
     }
+    let that_source = Filter {
+        kind: Some(Noun::Source),
+        ..Filter::default()
+    };
     let rep = *e.frames.iter().rev().find(|&&f| {
         matches!(
             frame[f].verb.as_str(),
@@ -2096,7 +2104,7 @@ fn replaced_damage(ld: &LineData, li: usize, ei: usize, r: &Objects) -> Option<T
     let (&source, recipients) = said.split_first()?;
     // Its source, said first of the effect's objects.
     let i = if matches!(frame[d].items.first(), Some(Item::Ev(i)) if *i == ei) {
-        if r.filter != Filter::default() {
+        if r.filter != Filter::default() && r.filter != that_source {
             return None;
         }
         source

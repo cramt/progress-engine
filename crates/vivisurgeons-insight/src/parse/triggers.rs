@@ -735,6 +735,18 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
         // "Whenever a source you control deals noncombat damage to an opponent"
         // (Chandra's Pyreling): damage not dealt as a result of combat (CR 120.2a, 120.2b).
         |p| { p.verb("deal")?; p.words("noncombat damage to")?; let to = recipients(p)?; Some(Event::DealsNoncombatDamageTo { what: what.clone(), to }) },
+        // "deals 5 or more damage to a player", "deals 4 or more damage":
+        // that much at once ([damage-at-least]).
+        |p| {
+            p.verb("deal")?;
+            let n = number(p)?;
+            p.words("or more damage")?;
+            let event = match p.attempt(|p| { p.word("to")?; recipients(p) }) {
+                Some(to) => Event::DealsDamageTo { what: what.clone(), to },
+                None => Event::DealsDamage(what.clone()),
+            };
+            Some(Event::DamageAtLeast { n, event: Box::new(event) })
+        },
         |p| { p.verb("deal")?; p.words("damage to")?; let to = recipients(p)?; Some(Event::DealsDamageTo { what: what.clone(), to }) },
         |p| { p.verb("deal")?; p.word("damage")?; Some(Event::DealsDamage(what.clone())) },
         |p| { p.one_of(&["becomes level", "become level"])?; let n = number(p)?; Some(Event::BecomesLevel { what: what.clone(), n }) },
@@ -746,6 +758,14 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
             p.one_of(&["is dealt excess", "are dealt excess"])?;
             let damage = damage_kind(p)?;
             dealt_player(what).is_none().then(|| Event::IsDealtExcessDamage { what: what.clone(), damage })
+        },
+        // "Whenever this creature is dealt 3 or more damage" (Innocent
+        // Bystander) ([damage-at-least]); a player's is unread.
+        |p| {
+            p.one_of(&["is dealt", "are dealt"])?;
+            let n = number(p)?;
+            p.words("or more damage")?;
+            dealt_player(what).is_none().then(|| Event::DamageAtLeast { n, event: Box::new(Event::IsDealtDamage(what.clone())) })
         },
         |p| {
             p.one_of(&["is dealt", "are dealt"])?;
