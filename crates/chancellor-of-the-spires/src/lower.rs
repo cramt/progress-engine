@@ -7641,6 +7641,34 @@ impl<'a> Scope<'a> {
     /// ability's cost (CR 107.3a), which comes before its targets (CR
     /// 601.2b–c, 602.2b). Text with no such cost has no X to read here.
     fn permanent_target(&self, o: &Objects) -> Result<TargetSpec, String> {
+        // Broken Wings's "target artifact, enchantment, or creature with
+        // flying": a second kind of permanent the same slot may hold, said
+        // with words of its own. Each kind is read as a target of its own
+        // and the permanent matches either, checked as the target is chosen
+        // and again as it resolves (CR 601.2c, 608.2b).
+        if let Some(other) = &o.filter.or {
+            let kinds = [
+                Objects {
+                    quant: o.quant.clone(),
+                    filter: i::Filter {
+                        or: None,
+                        ..o.filter.clone()
+                    },
+                },
+                Objects {
+                    quant: o.quant.clone(),
+                    filter: (**other).clone(),
+                },
+            ];
+            let each = kinds
+                .iter()
+                .map(|k| match self.permanent_target(k)? {
+                    TargetSpec::Permanent(f) => Ok(f),
+                    _ => Err("a target of two kinds, one with a mana value of X".into()),
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            return Ok(TargetSpec::Permanent(Filter(vec![Pred::AnyOf(each)])));
+        }
         // "with no counters on it" (Heartless Act): counters aren't
         // characteristics (CR 109.3), so the filter `objects` reads can't
         // say them; a target reads them from the battlefield as it is

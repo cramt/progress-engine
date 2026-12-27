@@ -4650,6 +4650,17 @@ cards in a zone is no count of permanents; both are refused. **That ran
 The Spirit Oasis and Infinite Guideline Station. The milestone and the
 full replay are unchanged.
 
+Then a target of two kinds of permanent, the second said with words of
+its own: Broken Wings's "Destroy target artifact, enchantment, or
+creature with flying." Each kind is read as a target of its own and the
+permanent may be either, checked as the target is chosen and again as it
+resolves (CR 601.2c, 608.2b); what the kinds share ("an opponent
+controls") is said of both. A second kind that is no permanent ("target
+nonland permanent or spell") is refused by name. **That ran 4 more
+cards, 2,182 of 3,825 (57.0%), and 4 more whole, 1,883 (49.2%)**:
+Broken Wings, Airship Crash, Shattered Wings and Mutant Chain Reaction.
+The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

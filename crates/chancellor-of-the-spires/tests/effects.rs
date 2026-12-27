@@ -1745,6 +1745,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Broken Wings's target: a second kind of permanent, with words
+        // of its own.
+        "Test Wings Strike" => (
+            "Instant",
+            "{0}",
+            "Destroy target artifact, enchantment, or creature with flying.",
+            vec![],
+            None,
+        ),
         "Test Green Strike" => (
             "Instant",
             "{0}",
@@ -5863,6 +5872,96 @@ fn a_target_artifact_or_tapped_creature_is_either_whole() {
     assert!(creature(&game, "Savannah Lions").is_none());
     let (refused, _) = Game::reads(&card("Radiant Strike"));
     assert!(refused.is_none(), "{refused:?}");
+}
+
+/// CR 115.1, 601.2c, 608.2b: Broken Wings's "Destroy target artifact,
+/// enchantment, or creature with flying.", the creature with words of its
+/// own: my Welding Jar is an artifact and no creature, my Test Green Banner
+/// an enchantment, my Suntail Hawk a creature with flying, and my Savannah
+/// Lions none of them.
+#[test]
+fn a_target_artifact_or_creature_with_flying_is_either_kind() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Savannah Lions", 10),
+            ("Suntail Hawk", 10),
+            ("Welding Jar", 5),
+            ("Test Green Banner", 5),
+            ("Test Wings Strike", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Savannah Lions", 1),
+            ("Suntail Hawk", 1),
+            ("Welding Jar", 1),
+            ("Test Green Banner", 1),
+            ("Test Wings Strike", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    cast(&mut game, "Welding Jar", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Green Banner", None);
+    resolve(&mut game);
+    let jar = creature(&game, "Welding Jar").unwrap();
+    let banner = creature(&game, "Test Green Banner").unwrap();
+    let mut two = vec![Target::Object(jar), Target::Object(banner)];
+    two.sort();
+    assert_eq!(
+        one_slot_targets(&mut game, "Test Wings Strike"),
+        two,
+        "a creature without flying is no target"
+    );
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Suntail Hawk", None);
+    resolve(&mut game);
+    let hawk = creature(&game, "Suntail Hawk").unwrap();
+    let mut three = vec![
+        Target::Object(jar),
+        Target::Object(banner),
+        Target::Object(hawk),
+    ];
+    three.sort();
+    assert_eq!(one_slot_targets(&mut game, "Test Wings Strike"), three);
+    cast(
+        &mut game,
+        "Test Wings Strike",
+        Some(vec![Target::Object(hawk)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Suntail Hawk").is_none());
+    assert!(creature(&game, "Savannah Lions").is_some());
+    for name in [
+        "Broken Wings",
+        "Airship Crash",
+        "Shattered Wings",
+        "Mutant Chain Reaction",
+    ] {
+        let (refused, _) = Game::reads(&card(name));
+        assert!(refused.is_none(), "{name}: {refused:?}");
+    }
+}
+
+/// "Target nonland permanent or spell": a second kind that is no
+/// permanent is refused by name, never read as the permanent alone.
+#[test]
+fn a_target_of_a_permanent_or_a_spell_is_refused() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Test Wings Strike")
+    };
+    let (refused, _) = Game::reads(&with("Destroy target nonland permanent."));
+    assert!(refused.is_none(), "{refused:?}");
+    let (refused, _) = Game::reads(&with(
+        "Return target nonland permanent or spell to its owner's hand.",
+    ));
+    let r = refused.expect("refused");
+    assert_eq!(r.node, "a target of a kind of object", "{r:?}");
 }
 
 /// "Target artifact or green creature": an artifact, or a creature that
