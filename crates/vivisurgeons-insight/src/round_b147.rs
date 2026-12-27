@@ -132,3 +132,30 @@ fn a_damage_replacement_deals_its_damage_from_the_replaced_source() {
     );
     round_trips(&ls);
 }
+
+#[test]
+fn you_may_have_it_take_a_keyword_action() {
+    // Baron Strucker, HYDRA Overlord ([have-it-act]).
+    let (a, ls) = trees(
+        "Legendary Creature — Human Villain",
+        "Whenever another Villain you control enters, you may have it connive. Do this only once each turn.",
+    );
+    assert!(
+        a.contains("May { who: You, then: [Action { by: Some(Objects { quant: Bound(0)"),
+        "{a}"
+    );
+    assert!(a.contains("name: \"connive\""), "{a}");
+    round_trips(&ls);
+    // Near miss: the action said without "you may have" keeps its subject
+    // form, and renders without "have".
+    let (b, ls) = trees(
+        "Creature — Human Villain",
+        "Whenever another Villain you control enters, it connives.",
+    );
+    assert!(
+        b.contains("[Action { by: Some(Objects { quant: Bound(0)"),
+        "{b}"
+    );
+    assert!(!b.contains("May {"), "{b}");
+    round_trips(&ls);
+}

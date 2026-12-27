@@ -9793,6 +9793,12 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
         }
         Effect::Action { by, name, n } => {
             match by {
+                // "you may have it connive" ([have-it-act]).
+                Some(x) if cx.modal => {
+                    o.w("have");
+                    objects(o, x);
+                    o.verb(name, Num::Pl);
+                }
                 Some(x) => obj_subj(o, x, name),
                 None => syn::you_act(o, name),
             }

@@ -1236,7 +1236,9 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             // "you may have it become a 0/0 Elemental creature until end of
             // turn" (Crawling Barrens).
             // "you may have target creature get -1/-1 until end of turn".
-            matches!(e, Effect::Damage { source: Some(_), .. } | Effect::Fight { .. } | Effect::Becomes { .. } | Effect::Modify { .. } | Effect::LoseKeywords { .. } | Effect::Performed { .. }).then_some(e)
+            // "you may have it connive" (Baron Strucker): an object's
+            // keyword action ([have-it-act]).
+            matches!(e, Effect::Damage { source: Some(_), .. } | Effect::Fight { .. } | Effect::Becomes { .. } | Effect::Modify { .. } | Effect::LoseKeywords { .. } | Effect::Performed { .. } | Effect::Action { by: Some(_), .. }).then_some(e)
         },
         |p| { p.words("damage can't be prevented")?; duration(p).map(Effect::DamageCantBePrevented) },
         // "The damage can't be prevented." (Combust): said of the damage
