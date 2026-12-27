@@ -1152,6 +1152,9 @@ pub struct Permanent {
     /// The card name chosen as it entered (CR 614.12a, 201.4), which its
     /// abilities' "the chosen name" means.
     pub named: Option<Box<str>>,
+    /// Saddled (CR 702.171b): until the end of the turn, or until it
+    /// leaves the battlefield, a new object then (CR 400.7).
+    pub saddled: bool,
 }
 
 /// What a target is (CR 115.1): a player, or a permanent, which is a new
@@ -6508,6 +6511,15 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         if cost.is_none() {
                             runs.dormant.push("morph: a cost other than mana".into());
                         }
+                    } else if let Some(saddle) = lower::saddle(k) {
+                        // CR 702.171a: offered as crew is.
+                        let def = saddle.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        });
+                        if let Err(r) = &def {
+                            runs.dormant.push(format!("saddle: {}", r.node));
+                        }
+                        runs.activated.insert(n, def);
                     } else if let Some(crew) = lower::crew(k) {
                         // CR 702.122a: an activated ability, offered as
                         // equip is; one the engine can't read is carried

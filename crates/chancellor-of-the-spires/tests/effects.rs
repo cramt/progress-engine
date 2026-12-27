@@ -46829,3 +46829,118 @@ fn crew_sums_a_power_below_zero_as_it_is() {
     step(&mut game, Answer::Tap(vec![courser, bears]));
     assert!(game.permanents()[&bears].tapped);
 }
+
+/// CR 702.171a–b: Gilded Ghoda's "Saddle 1": Raging Goblin, tapped,
+/// saddles it as a sorcery, and "Whenever this creature attacks while
+/// saddled, create a Treasure token." triggers only while it is; the
+/// designation ends with the turn.
+#[test]
+fn saddle_makes_a_mount_saddled_for_its_attack_trigger_until_end_of_turn() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Raging Goblin", 10),
+            ("Gilded Ghoda", 10),
+        ],
+        &[("Island", 60)],
+        &[("Mountain", 3), ("Raging Goblin", 1), ("Gilded Ghoda", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Gilded Ghoda", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let ghoda = creature(&game, "Gilded Ghoda").unwrap();
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    let tokens = game.permanents().len();
+    // Unsaddled, its attack makes nothing.
+    let mut unsaddled = game.clone();
+    to_attackers(&mut unsaddled);
+    step(&mut unsaddled, Answer::Attack(vec![(ghoda, THEM)]));
+    settle(&mut unsaddled);
+    assert_eq!(unsaddled.permanents().len(), tokens);
+    let acts = crews_of(&game, "Gilded Ghoda");
+    assert_eq!(acts.len(), 1);
+    let d = step(&mut game, Answer::Act(Action::Activate(acts[0])));
+    let Decision::TapForCost { need, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((need, legal), (Tapping::TotalPower(1), vec![goblin]));
+    step(&mut game, Answer::Tap(vec![goblin]));
+    resolve(&mut game);
+    assert!(game.permanents()[&ghoda].saddled);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(ghoda, THEM)]));
+    settle(&mut game);
+    assert_eq!(game.permanents().len(), tokens + 1, "a Treasure");
+    my_next_main(&mut game);
+    assert!(!game.permanents()[&ghoda].saddled);
+}
+
+/// CR 702.171a: "Saddle only as a sorcery": not with a spell on the stack.
+#[test]
+fn saddle_is_not_offered_with_a_spell_on_the_stack() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Raging Goblin", 10),
+            ("Gilded Ghoda", 10),
+        ],
+        &[("Island", 60)],
+        &[("Mountain", 3), ("Raging Goblin", 2), ("Gilded Ghoda", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Gilded Ghoda", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    assert_eq!(crews_of(&game, "Gilded Ghoda").len(), 1);
+    cast(&mut game, "Raging Goblin", None);
+    assert!(!game.stack().is_empty());
+    assert!(crews_of(&game, "Gilded Ghoda").is_empty());
+}
+
+/// Kolodin, Triumph Caster's "Whenever a Mount you control enters, it
+/// becomes saddled until end of turn." (CR 702.171b): Gilded Ghoda enters
+/// saddled, and its attack makes a Treasure.
+#[test]
+fn a_mount_made_saddled_by_an_instruction_is_saddled() {
+    let mut game = deal(
+        &[
+            ("Mountain", 15),
+            ("Plains", 15),
+            ("Kolodin, Triumph Caster", 10),
+            ("Gilded Ghoda", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 2),
+            ("Plains", 1),
+            ("Kolodin, Triumph Caster", 1),
+            ("Gilded Ghoda", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Kolodin, Triumph Caster", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Gilded Ghoda", None);
+    settle(&mut game);
+    let ghoda = creature(&game, "Gilded Ghoda").unwrap();
+    assert!(game.permanents()[&ghoda].saddled);
+    let before = game.permanents().len();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(ghoda, THEM)]));
+    settle(&mut game);
+    assert_eq!(game.permanents().len(), before + 1, "a Treasure");
+}

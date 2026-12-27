@@ -4697,6 +4697,19 @@ the Vehicles whose only carried ability was crew, Adventurer's Airship,
 Cargo Ship and 37 more. The milestone is unchanged; the full replay follows 186,570 lines
 (from 186,536).
 
+Then saddle, and what it is for: Gilded Ghoda's "Whenever this creature
+attacks while saddled, create a Treasure token." and "Saddle 1". Saddle
+is crew's cost with "Activate only as a sorcery" (CR 702.171a), and
+saddled a designation the permanent keeps until the turn ends or it
+leaves the battlefield (CR 702.171b); "attacks while saddled" triggers
+only if its source is saddled as it attacks (CR 603.2). Kolodin, Triumph
+Caster's "it becomes saddled until end of turn" sets the same
+designation. Any other condition on a "while" still refuses, as do the
+filters that read "saddled". **That ran 13 more cards, 2,200 of 3,825
+(57.5%), and 14 more whole, 1,940 (50.7%)**: Gilded Ghoda, Alacrian
+Jaguar, Kolodin and 10 more, and Guidelight Matrix whole. The milestone
+is unchanged; the full replay follows 186,599 lines (from 186,570).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

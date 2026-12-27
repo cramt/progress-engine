@@ -1593,6 +1593,13 @@ impl Game {
                         self.battlefield.attach(what, to);
                     }
                 }
+                Effect::BecomesSaddled(ref on) => {
+                    for o in self.objects_on(&at, on) {
+                        if let Some(perm) = self.permanents.get_mut(&o) {
+                            perm.saddled = true;
+                        }
+                    }
+                }
                 Effect::Tap(ref on) | Effect::Untap(ref on) => {
                     let tapped = matches!(e, Effect::Tap(_));
                     for o in self.objects_on(&at, on) {

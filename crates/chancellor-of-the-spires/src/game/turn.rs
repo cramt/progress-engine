@@ -292,6 +292,7 @@ impl Game {
                 entered: self.turn,
                 damage: 0,
                 deathtouched: false,
+                saddled: false,
                 face_down: false,
                 protector: protector.map(|(p, _)| p),
                 named,
@@ -560,6 +561,7 @@ impl Game {
                 entered: self.turn,
                 damage: 0,
                 deathtouched: false,
+                saddled: false,
                 face_down: true,
                 protector: None,
                 named: None,
@@ -920,6 +922,18 @@ impl Game {
                         .map(|(c, v)| (*c, *v))
                         .collect();
                     self.battlefield.end(&ended);
+                    // CR 702.171b.
+                    let saddled: Vec<ObjectId> = self
+                        .permanents
+                        .iter()
+                        .filter(|(_, p)| p.saddled)
+                        .map(|(o, _)| *o)
+                        .collect();
+                    for o in saddled {
+                        if let Some(perm) = self.permanents.get_mut(&o) {
+                            perm.saddled = false;
+                        }
+                    }
                     self.damage_multipliers.clear();
                     self.unpreventable = false;
                     self.no_life_gain = false;

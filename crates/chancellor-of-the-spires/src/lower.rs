@@ -3684,6 +3684,9 @@ pub enum Effect {
     /// still the permanent it was, gets the designation, as long as it has
     /// a prepare spell and hasn't it already (CR 723.3a).
     BecomesPrepared,
+    /// "This Mount becomes saddled until end of turn" (CR 702.171b): a
+    /// designation each permanent keeps until the turn ends or it leaves.
+    BecomesSaddled(On),
     /// "Put this card onto the battlefield attacking", of an ability that
     /// functions only in exile (`Triggered::from_exile`): the card, if it
     /// is still in exile, enters under its owner's control (CR 108.4a)
@@ -5227,9 +5230,13 @@ pub struct Triggered {
     pub modes: Option<Vec<(u8, Program)>>,
 }
 
-/// Whose turn a trigger event says it happens in.
+/// What a trigger event says holds as it happens (CR 603.2): whose turn
+/// it is, or its source's designation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum During {
+    /// "Whenever this creature attacks while saddled": its source is
+    /// saddled (CR 702.171b).
+    Saddled,
     /// "during your turn".
     YourTurn,
     /// "during an opponent's turn", "while it's not your turn": the active
@@ -5686,6 +5693,15 @@ pub fn triggered(
                 let during = match &**cond {
                     i::Condition::ItsYourTurn => During::YourTurn,
                     i::Condition::OpponentsTurn | i::Condition::NotYourTurn => During::NotYourTurn,
+                    i::Condition::Is { what, filter }
+                        if itself(what)
+                            && filter.kind.is_none()
+                            && filter.posts.is_empty()
+                            && filter.or.is_none()
+                            && filter.alts == [vec![Adj::State(i::State::Saddled)]] =>
+                    {
+                        During::Saddled
+                    }
                     c => return Err(format!("Trigger::When(Event::While({}))", short(c))),
                 };
                 (i::Trigger::When(event.clone()), Some(during))
@@ -9091,6 +9107,7 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::BecomesPrepared(what) if itself(what) => Effect::BecomesPrepared,
+            i::Effect::BecomesSaddled(what) => Effect::BecomesSaddled(self.on(what)?),
             i::Effect::DamageCantBePrevented(i::Duration::ThisTurn) => {
                 Effect::DamageCantBePreventedThisTurn
             }
@@ -15026,6 +15043,40 @@ pub fn crew(k: &i::Keyword) -> Option<Result<Activated, String>> {
             modes: None,
         }),
         _ => Err("crew of other than a number".into()),
+    })
+}
+
+/// CR 702.171a: "Saddle N" means "Tap any number of other untapped
+/// creatures you control with total power N or greater: This permanent
+/// becomes saddled until end of turn. Activate only as a sorcery."
+pub fn saddle(k: &i::Keyword) -> Option<Result<Activated, String>> {
+    if !k.name.eq_ignore_ascii_case("saddle") {
+        return None;
+    }
+    Some(match &k.param {
+        Some(i::KeywordParam::N(i::Amount::N(n))) if *n > 0 => Ok(Activated {
+            cost: ActivationCost {
+                tap_others: Some((
+                    Tapping::TotalPower(*n),
+                    Filter(vec![
+                        Pred::Is(Prop::Type(CardType::Creature)),
+                        Pred::YouControl,
+                        Pred::Other,
+                    ]),
+                )),
+                ..ActivationCost::default()
+            },
+            program: Program {
+                targets: Vec::new(),
+                effects: vec![Effect::BecomesSaddled(On::One(Obj::Itself))],
+            },
+            limits: ActivationLimits {
+                sorcery_speed: true,
+                ..ActivationLimits::default()
+            },
+            modes: None,
+        }),
+        _ => Err("saddle of other than a number".into()),
     })
 }
 
