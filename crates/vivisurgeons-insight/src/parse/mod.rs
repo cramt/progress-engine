@@ -798,9 +798,13 @@ pub fn ability(p: &mut P, spell: bool) -> Option<Ability> {
         // "Equip {4}. This ability costs {1} less to activate for each …".
         |p| {
             let mut k = keyword_line(p)?;
-            p.tok(&Tok::Period)?;
+            // "Equip—Sacrifice another nonland permanent. Activate only once
+            // each turn." (Shredder's Armor): a cost after the dash ends its
+            // own sentence. Equip and crew are activated abilities, so an
+            // activation limit is theirs ([keyword-limits]).
+            p.attempt(|p| p.tok(&Tok::Period));
             let limits = limits(p);
-            if k.len() != 1 || k[0].name != "equip" || limits.is_empty() || !finished(p) { return None; }
+            if k.len() != 1 || !matches!(k[0].name.as_str(), "equip" | "crew") || limits.is_empty() || !finished(p) { return None; }
             Some(Ability::KeywordLimits { keyword: k.remove(0), limits })
         },
         |p| {

@@ -147,3 +147,39 @@ fn counters_of_any_kind_removed_from_among_is_its_own_cost() {
     assert!(d.contains("Some(Activated"), "{d}");
     assert!(!d.contains("RemoveAnyCounters"), "{d}");
 }
+
+#[test]
+fn an_activated_keyword_takes_its_lines_limit() {
+    // Shredder's Armor ([keyword-limits]): a dash cost, then the limit.
+    let (a, ls) = trees(
+        "Artifact — Equipment",
+        "Equip—Sacrifice another nonland permanent. Activate only once each turn.",
+    );
+    assert!(
+        a.contains(
+            "KeywordLimits { keyword: Keyword { name: \"equip\", param: Some(Cost([Sacrifice("
+        ),
+        "{a}"
+    );
+    assert!(a.contains("limits: [TimesPerTurn(1)]"), "{a}");
+    round_trips(&ls);
+    // Luxurious Locomotive: crew is an activated ability too.
+    let (b, ls) = trees(
+        "Artifact — Vehicle",
+        "Crew 1. Activate only once each turn.",
+    );
+    assert!(
+        b.contains("KeywordLimits { keyword: Keyword { name: \"crew\""),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: ward is a triggered keyword. Alone it parses; with the
+    // limit it reaches the arm and is refused.
+    let (c, _) = trees("Creature — Human", "Ward {2}.");
+    assert!(c.contains("Keywords([Keyword { name: \"ward\""), "{c}");
+    let (d, _) = trees(
+        "Creature — Human",
+        "Ward {2}. Activate only once each turn.",
+    );
+    assert_eq!(d, "[None]");
+}

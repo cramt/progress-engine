@@ -637,7 +637,7 @@ cost: {1}{B}
 > Equip—Sacrifice another nonland permanent. Activate only once each turn.
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(1), signed: true }), has: [], per: None }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }) }], limits: [] }
-= BROKE at "activate" after: equip — sacrifice another nonland permanent .
+= KeywordLimits { keyword: Keyword { name: "equip", param: Some(Cost([Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [], or: None } })])) }, limits: [TimesPerTurn(1)] }
 
 ## Song of Inspiration
 face: Song of Inspiration
