@@ -480,7 +480,7 @@ type: Instant
 cost: {1}{W}
 > Until end of turn, if a creature would enter and it wasn't cast, exile it instead.
 > Draw a card.
-= BROKE at "and" after: until end of turn , if a creature would enter
+= Spell([During { dur: UntilEndOfTurn, then: [Replacement { event: AndIf { event: Enters { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, under: None, state: None }, cond: Not(WasCast(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, instead: [Exile(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }])
 = Spell([Draw { who: You, n: N(1) }])
 
 ## Harried Spearguard

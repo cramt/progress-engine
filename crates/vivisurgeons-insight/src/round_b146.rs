@@ -50,3 +50,60 @@ fn damage_plus_an_amount_adds_the_measure() {
     assert!(!c.contains("Sum("), "{c}");
     round_trips(&ls);
 }
+
+#[test]
+fn a_leading_duration_makes_a_replacement_for_that_long() {
+    // Kaya, Geist Hunter ([effect-replacement-for-a-while]).
+    let (a, ls) = trees(
+        "Legendary Planeswalker — Kaya",
+        "−2: Until end of turn, if one or more tokens would be created under your control, twice that many of those tokens are created instead.",
+    );
+    assert!(
+        a.contains("effect: [During { dur: UntilEndOfTurn, then: [Replacement { event: Creates { by: Passive"),
+        "{a}"
+    );
+    assert!(
+        a.contains("instead: [CreateThose { by: Passive, n: Twice(ThatMany)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Mistcaller: "exile it" is the entering creature.
+    let (b, ls) = trees(
+        "Creature — Human Wizard",
+        "Sacrifice this creature: Until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead.",
+    );
+    assert!(
+        b.contains("cond: Not(WasCast(Objects { quant: Bound(0)"),
+        "{b}"
+    );
+    assert!(
+        b.contains("instead: [Exile(Objects { quant: Bound(0)"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: with no leading duration the same "If … would" on an
+    // instant reaches the arm and is refused, so it stays the card's own
+    // static (Nexus of Fate), which works from any zone.
+    let (c, ls) = trees(
+        "Instant",
+        "If Some Card would be put into a graveyard from anywhere, reveal Some Card and shuffle it into its owner's library instead.",
+    );
+    assert!(c.contains("Static([Replacement"), "{c}");
+    assert!(!c.contains("Spell("), "{c}");
+    round_trips(&ls);
+}
+
+#[test]
+fn a_redirect_with_a_leading_duration_says_it_first() {
+    // Heroic Sacrifice ([redirect-this-turn]).
+    let (a, ls) = trees(
+        "Instant",
+        "Choose target creature you control. Until end of turn, all damage that would be dealt to you and creatures you control is dealt to the chosen creature instead.",
+    );
+    assert!(
+        a.contains("During { dur: UntilEndOfTurn, then: [Replacement { event: DealsDamageTo"),
+        "{a}"
+    );
+    assert!(a.contains("instead: [RedirectDamage("), "{a}");
+    round_trips(&ls);
+}

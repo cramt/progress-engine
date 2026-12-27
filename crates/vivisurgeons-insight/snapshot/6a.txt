@@ -220,7 +220,7 @@ cost: {1}{W}
 > Lifelink
 > Whenever Brad Boimler becomes tapped, until end of turn, if one or more counters would be put on a permanent you control, that many plus one of each of those kinds of counters are put on that permanent instead.
 = Keywords([Keyword { name: "lifelink", param: None }])
-= BROKE at "on" after: whenever ~ becomes tapped , until end of turn , if one or more counters would be put
+= Triggered { trigger: When(BecomesTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [During { dur: UntilEndOfTurn, then: [Replacement { event: CountersPut { by: None, counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } } }, instead: [PutThose { by: Passive, n: Plus(ThatMany, 1), those: Objects { quant: Bound(1), filter: Filter { alts: [], kind: Some(Counter(None)), posts: [], or: None } }, on: Objects { quant: Bound(0), filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } } }] }] }], limits: [] }
 
 ## Capital Guard
 face: Capital Guard

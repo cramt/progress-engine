@@ -762,7 +762,7 @@ face: Plagiarize
 type: Instant
 cost: {3}{U}
 > Until end of turn, if target player would draw a card, instead that player skips that draw and you draw a card.
-= BROKE at "draw" after: until end of turn , if target player would
+= BROKE at "and" after: until end of turn , if target player would draw a card , instead that player skips that draw
 
 ## Powerstone Shard
 face: Powerstone Shard

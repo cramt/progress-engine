@@ -10173,16 +10173,17 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             }
         }
         // [redirect-this-turn]: "All damage that would be dealt to target
-        // creature this turn is dealt to you instead" (Sivvi's Valor).
-        Effect::During {
-            dur: td @ Duration::ThisTurn,
-            then,
-        } if matches!(
-            &then[..],
-            [Effect::Replacement { event, instead }]
-                if matches!(**event, Event::DealsDamageTo { .. } | Event::DealsCombatDamageTo { .. })
-                    && matches!(&instead[..], [Effect::RedirectDamage(_)])
-        ) =>
+        // creature this turn is dealt to you instead" (Sivvi's Valor), and
+        // with a leading duration, "Until end of turn, all damage that would
+        // be dealt to you and creatures you control is dealt to the chosen
+        // creature instead" (Heroic Sacrifice).
+        Effect::During { dur: td, then }
+            if matches!(
+                &then[..],
+                [Effect::Replacement { event, instead }]
+                    if matches!(**event, Event::DealsDamageTo { .. } | Event::DealsCombatDamageTo { .. })
+                        && matches!(&instead[..], [Effect::RedirectDamage(_)])
+            ) =>
         {
             if let [Effect::Replacement { event, instead }] = &then[..] {
                 let (what, combat, from) = match &**event {
@@ -10195,6 +10196,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 let [Effect::RedirectDamage(new)] = &instead[..] else {
                     unreachable!()
                 };
+                let leads = *td != Duration::ThisTurn;
+                if leads {
+                    dur(o, td);
+                    o.w(",");
+                }
                 o.w("all");
                 if combat {
                     o.w("combat");
@@ -10204,7 +10210,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.w("to");
                     o.add(from);
                 });
-                let d = out(|o| dur(o, td));
+                let d = if leads {
+                    Out::default()
+                } else {
+                    out(|o| dur(o, td))
+                };
                 let by = (*what != a_source()).then(|| {
                     out(|o| {
                         o.w("by");

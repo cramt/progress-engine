@@ -787,7 +787,7 @@ cost: {1}{W}
 > {4}{W}: Until end of turn, if you would put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1 counters on it instead.
 = Keywords([Keyword { name: "lifelink", param: None }])
 = Triggered { trigger: InterveningIf(At(EndStep(Yours)), Not(DidThisTurn(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [CastFrom(Hand(You))], or: None } } }))), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
-= BROKE at "would" after: {4} {W} : until end of turn , if you
+= Activated { cost: [Mana(Mana(["4", "W"]))], effect: [During { dur: UntilEndOfTurn, then: [Replacement { event: CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }, instead: [PutCounters { n: Plus(ThatMany, 1), kind: "+1/+1", on: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }] }], limits: [] }
 
 ## Psychic Venom
 face: Psychic Venom

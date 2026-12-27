@@ -91,7 +91,7 @@ face: Blood of the Martyr
 type: Instant
 cost: {W}{W}{W}
 > Until end of turn, if damage would be dealt to any creature, you may have that damage dealt to you instead.
-= BROKE at "would" after: until end of turn , if damage
+= BROKE at "dealt" after: until end of turn , if damage would be dealt to any creature , you may have that damage
 
 ## Bog Elemental
 face: Bog Elemental

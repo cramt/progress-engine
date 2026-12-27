@@ -1945,6 +1945,18 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             matches!(&instead[..], [Effect::ProducesInstead { .. }]).then_some(())?;
             Some(Effect::Replacement { event: Box::new(event), instead })
         },
+        // "Until end of turn, if one or more tokens would be created under
+        // your control, twice that many of those tokens are created instead"
+        // (Kaya, Geist Hunter): under a leading duration, any replacement a
+        // static can state, made by the effect for that long
+        // ([effect-replacement-for-a-while]).
+        |p| {
+            if !p.during { return None; }
+            match &mut super::statics::replacement(p)?[..] {
+                [Static::Replacement { event, instead }] => Some(Effect::Replacement { event: event.clone(), instead: std::mem::take(instead) }),
+                _ => None,
+            }
+        },
         // "Those tokens plus an additional Food token are created instead".
         |p| {
             let those = pronoun(p)?;

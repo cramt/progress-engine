@@ -518,7 +518,7 @@ face: Mistcaller
 type: Creature — Merfolk Wizard
 cost: {U}
 > Sacrifice this creature: Until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead.
-= BROKE at "and" after: sacrifice this creature : until end of turn , if a nontoken creature would enter
+= Activated { cost: [Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [During { dur: UntilEndOfTurn, then: [Replacement { event: AndIf { event: Enters { what: Objects { quant: One, filter: Filter { alts: [[State(Nontoken), Type("creature")]], kind: None, posts: [], or: None } }, under: None, state: None }, cond: Not(WasCast(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } })) }, instead: [Exile(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }], limits: [] }
 
 ## Mocking Doppelganger
 face: Mocking Doppelganger
