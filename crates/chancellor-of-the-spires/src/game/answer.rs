@@ -227,12 +227,17 @@ impl Game {
                         self.lose_life(player, other.life);
                         match other.tapped {
                             Some((count, filter))
-                                if self.tap_short(player, spell, count, &filter) => {}
+                                if self.tap_short(
+                                    player,
+                                    spell,
+                                    lower::Tapping::Exactly(count),
+                                    &filter,
+                                ) => {}
                             Some((count, filter)) => {
                                 self.waiting = Waiting::TapForCost {
                                     player,
                                     spell,
-                                    count,
+                                    need: lower::Tapping::Exactly(count),
                                     filter,
                                     then: AfterTap::Spell,
                                 }
@@ -1579,7 +1584,7 @@ impl Game {
                 Waiting::TapForCost {
                     player,
                     spell,
-                    count,
+                    need,
                     filter,
                     then,
                 },
@@ -1587,11 +1592,37 @@ impl Game {
             ) => {
                 let legal = self.tappable(player, &filter);
                 let distinct: BTreeSet<&ObjectId> = chosen.iter().collect();
-                if chosen.len() != count as usize
-                    || distinct.len() != chosen.len()
-                    || !chosen.iter().all(|o| legal.contains(o))
-                {
+                if distinct.len() != chosen.len() || !chosen.iter().all(|o| legal.contains(o)) {
                     return Err(Rejected::Illegal(answer));
+                }
+                match need {
+                    lower::Tapping::Exactly(n) if chosen.len() != n as usize => {
+                        return Err(Rejected::Illegal(answer))
+                    }
+                    lower::Tapping::Exactly(_) => {}
+                    lower::Tapping::TotalPower(n) => {
+                        let chars = self.characteristics();
+                        let mut total = 0i64;
+                        for o in chosen {
+                            // CR 107.1b: a power below 0 is summed as it is.
+                            match chars.get(o).and_then(|c| c.pt) {
+                                Some(pt) => total += i64::from(pt.power),
+                                None => {
+                                    return Err(Rejected::Refused {
+                                        card: self.face_name(spell).unwrap_or("a permanent").into(),
+                                        refusal: Unrunnable::new(
+                                            "a total power of a creature of no power",
+                                            "taps a creature whose power the layers can't read \
+                                             toward a total power (CR 702.122a)",
+                                        ),
+                                    })
+                                }
+                            }
+                        }
+                        if total < i64::from(n) {
+                            return Err(Rejected::Illegal(answer));
+                        }
+                    }
                 }
                 // CR 601.2h: which it was, for an instruction that reads
                 // "the tapped creature".

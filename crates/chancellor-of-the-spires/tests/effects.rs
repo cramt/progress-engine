@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use chancellor_of_the_spires::deck::{self, CardText, DeckCards, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::*;
-use chancellor_of_the_spires::lower::HandChoice;
+use chancellor_of_the_spires::lower::{HandChoice, Tapping};
 use chancellor_of_the_spires::model::{pt, Ability, CardType, Color, Counter, ObjectId, PlayerId};
 use chip_scryfall::index::IndexFile;
 
@@ -33899,11 +33899,11 @@ fn an_auras_bonus_where_x_counts_permanents_that_are_one_kind_or_another() {
     assert!(game.characteristics()[&bears].has(chancellor_of_the_spires::model::Keyword::Flying));
 }
 
-/// CR 702.122a, 301.7a, 208.3: Smuggler's Copter's "Crew 1" is carried
-/// and never offered, so the Vehicle stays an artifact and no creature,
-/// with no power or toughness, where crewing it would make it one.
+/// CR 702.122a, 301.7a, 208.3: Smuggler's Copter's "Crew 1" with no
+/// other creature to tap isn't offered, so the Vehicle stays an artifact
+/// and no creature, with no power or toughness.
 #[test]
-fn a_vehicles_crew_is_carried_and_never_offered() {
+fn a_vehicle_with_no_creature_to_crew_it_is_no_creature() {
     let mut game = deal(
         &[("Plains", 30), ("Smuggler's Copter", 30)],
         &[("Island", 60)],
@@ -34181,10 +34181,10 @@ fn cryptbreaker_taps_three_untapped_zombies_for_its_ability() {
     let hand = game.player(ME).hand().len();
     let life = game.player(ME).life();
     let d = step(&mut game, Answer::Act(Action::Activate(acts[0])));
-    let Decision::TapForCost { count, legal, .. } = d else {
+    let Decision::TapForCost { need, legal, .. } = d else {
         panic!("{d:?}")
     };
-    assert_eq!(count, 3);
+    assert_eq!(need, Tapping::Exactly(3));
     assert_eq!(legal.len(), 3);
     assert!(!legal.contains(&elves), "no Zombie");
     assert!(
@@ -34261,10 +34261,10 @@ fn battle_screechs_flashback_taps_three_untapped_white_creatures() {
         if let Decision::Pay { .. } = d {
             d = pay_all(&mut game, d);
         }
-        let Decision::TapForCost { count, legal, .. } = d else {
+        let Decision::TapForCost { need, legal, .. } = d else {
             panic!("{d:?}")
         };
-        assert_eq!(count, 3);
+        assert_eq!(need, Tapping::Exactly(3));
         assert_eq!(legal.len(), 3);
         assert!(legal.contains(&lions));
         step(&mut game, Answer::Tap(legal.clone()));
@@ -34340,10 +34340,10 @@ fn mana_for_a_cost_doesnt_tap_what_the_cost_then_taps() {
             .expect("a way to pay");
         d = step(&mut game, Answer::Pay(pay));
     }
-    let Decision::TapForCost { count, legal, .. } = d else {
+    let Decision::TapForCost { need, legal, .. } = d else {
         panic!("{d:?}")
     };
-    assert_eq!((count, legal.clone()), (1, vec![birds]));
+    assert_eq!((need, legal.clone()), (Tapping::Exactly(1), vec![birds]));
     step(&mut game, Answer::Tap(legal));
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), life + 2);
@@ -39236,10 +39236,10 @@ fn wurmwall_sweeper_with_two_creatures() -> (Game, ObjectId, [ObjectId; 2]) {
 
 /// Station `sweeper` by tapping `with`, and resolve it.
 fn station(game: &mut Game, sweeper: ObjectId, with: ObjectId) {
-    let Decision::TapForCost { count, legal, .. } = activate(game, sweeper) else {
+    let Decision::TapForCost { need, legal, .. } = activate(game, sweeper) else {
         panic!("{:?}", game.decision())
     };
-    assert_eq!(count, 1);
+    assert_eq!(need, Tapping::Exactly(1));
     assert!(legal.contains(&with), "{legal:?}");
     step(game, Answer::Tap(vec![with]));
     resolve(game);
@@ -46680,4 +46680,152 @@ fn a_color_chosen_as_it_enters_by_a_way_in_that_cant_ask_is_refused() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// The crew activations of the Vehicle `name` offered now.
+fn crews_of(game: &Game, name: &str) -> Vec<Activation> {
+    tap_activations_of(game, name)
+}
+
+/// CR 702.122a: Bomat Bazaar Barge's "Crew 3": tap any number of other
+/// untapped creatures with total power 3 or more, summoning sick ones
+/// too (no {T} in it, CR 302.6), and it becomes an artifact creature
+/// until end of turn (CR 514.2).
+#[test]
+fn crew_taps_creatures_of_a_total_power_and_makes_the_vehicle_a_creature() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Llanowar Elves", 10),
+            ("Grizzly Bears", 10),
+            ("Centaur Courser", 5),
+            ("Bomat Bazaar Barge", 5),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 3),
+            ("Llanowar Elves", 1),
+            ("Grizzly Bears", 1),
+            ("Centaur Courser", 1),
+            ("Bomat Bazaar Barge", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Bomat Bazaar Barge", None);
+    settle(&mut game);
+    let barge = creature(&game, "Bomat Bazaar Barge").unwrap();
+    assert!(!game.characteristics()[&barge].is(CardType::Creature));
+    my_next_main(&mut game);
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let acts = crews_of(&game, "Bomat Bazaar Barge");
+    assert_eq!(acts.len(), 1);
+    let d = step(&mut game, Answer::Act(Action::Activate(acts[0])));
+    let Decision::TapForCost { need, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(need, Tapping::TotalPower(3));
+    assert_eq!(legal.len(), 2);
+    assert!(legal.contains(&elves) && legal.contains(&bears));
+    assert!(
+        game.step(Answer::Tap(vec![bears])).is_err(),
+        "power 2, not 3"
+    );
+    step(&mut game, Answer::Tap(vec![elves, bears]));
+    resolve(&mut game);
+    let now = game.characteristics();
+    assert!(now[&barge].is(CardType::Creature));
+    assert!(now[&barge].is(CardType::Artifact));
+    assert_eq!(now[&barge].pt, Some(pt(5, 5)));
+    assert!(
+        crews_of(&game, "Bomat Bazaar Barge").is_empty(),
+        "no other untapped creature"
+    );
+    // Cast this turn, the Courser crews; the Barge, a creature now and
+    // untapped, is no "other" creature of its own.
+    cast(&mut game, "Centaur Courser", None);
+    resolve(&mut game);
+    let courser = creature(&game, "Centaur Courser").unwrap();
+    let acts = crews_of(&game, "Bomat Bazaar Barge");
+    assert_eq!(acts.len(), 1);
+    let d = step(&mut game, Answer::Act(Action::Activate(acts[0])));
+    let Decision::TapForCost { legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(legal, vec![courser]);
+    step(&mut game, Answer::Tap(vec![courser]));
+    resolve(&mut game);
+    my_next_main(&mut game);
+    assert!(!game.characteristics()[&barge].is(CardType::Creature));
+}
+
+/// CR 702.122a, 107.1b: a creature whose power is below 0 is summed
+/// as it is toward Sleek Schooner's "Crew 1": Centaur Courser's 3 and a
+/// Befuddled Grizzly Bears's -2 are 1, and the Bears alone short of it.
+#[test]
+fn crew_sums_a_power_below_zero_as_it_is() {
+    let mut game = deal(
+        &[
+            ("Forest", 20),
+            ("Island", 20),
+            ("Grizzly Bears", 4),
+            ("Centaur Courser", 4),
+            ("Befuddle", 4),
+            ("Sleek Schooner", 4),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 2),
+            ("Island", 1),
+            ("Grizzly Bears", 1),
+            ("Centaur Courser", 1),
+            ("Befuddle", 1),
+            ("Sleek Schooner", 1),
+        ],
+    );
+    let land = |game: &mut Game| {
+        let name = if in_hand(game, ME, "Forest").is_some() {
+            "Forest"
+        } else {
+            "Island"
+        };
+        play(game, name);
+    };
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Centaur Courser", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    land(&mut game);
+    cast(&mut game, "Sleek Schooner", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    land(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let courser = creature(&game, "Centaur Courser").unwrap();
+    cast(&mut game, "Befuddle", Some(vec![Target::Object(bears)]));
+    settle(&mut game);
+    assert_eq!(game.characteristics()[&bears].pt, Some(pt(-2, 2)));
+    let acts = crews_of(&game, "Sleek Schooner");
+    assert_eq!(acts.len(), 1);
+    step(&mut game, Answer::Act(Action::Activate(acts[0])));
+    assert!(matches!(
+        game.clone().step(Answer::Tap(vec![bears])),
+        Err(Rejected::Illegal(_))
+    ));
+    step(&mut game, Answer::Tap(vec![courser, bears]));
+    assert!(game.permanents()[&bears].tapped);
 }

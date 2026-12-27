@@ -523,12 +523,12 @@ impl Game {
     /// 601.2g–h, 602.2b, 118.3).
     pub(super) fn tap_for_ability(&mut self, p: PlayerId, card: CardId) {
         match self.ability_taps() {
-            Some((count, filter)) if self.tap_short(p, card, count, &filter) => {}
-            Some((count, filter)) => {
+            Some((need, filter)) if self.tap_short(p, card, need, &filter) => {}
+            Some((need, filter)) => {
                 self.waiting = Waiting::TapForCost {
                     player: p,
                     spell: card,
-                    count,
+                    need,
                     filter,
                     then: AfterTap::Ability,
                 }
@@ -563,10 +563,10 @@ impl Game {
         &mut self,
         p: PlayerId,
         spell: CardId,
-        count: u32,
+        need: lower::Tapping,
         filter: &Filter,
     ) -> bool {
-        if self.tappable(p, filter).len() >= count as usize {
+        if self.enough_to_tap(&self.tappable(p, filter), need) {
             return false;
         }
         let card = self.face_name(spell).unwrap_or("a spell").to_string();
@@ -579,6 +579,27 @@ impl Game {
             ),
         });
         true
+    }
+
+    /// Whether tapping some of `legal` pays what `need` says (CR 701.26a):
+    /// that many of them, or as much total power (CR 702.122a). A
+    /// creature whose power the layers can't read could be the one that
+    /// pays it, and is refused by name if it is tapped (`Answer::Tap`).
+    pub(super) fn enough_to_tap(&self, legal: &[ObjectId], need: lower::Tapping) -> bool {
+        match need {
+            lower::Tapping::Exactly(n) => legal.len() >= n as usize,
+            lower::Tapping::TotalPower(n) => {
+                let chars = self.characteristics();
+                let mut total = 0i64;
+                for o in legal {
+                    match chars.get(o).and_then(|c| c.pt) {
+                        None => return true,
+                        Some(pt) => total += i64::from(pt.power.max(0)),
+                    }
+                }
+                total >= i64::from(n)
+            }
+        }
     }
 
     /// The untapped permanents `p` controls that `filter` matches, read

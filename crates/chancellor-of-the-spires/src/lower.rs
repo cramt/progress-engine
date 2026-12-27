@@ -14175,7 +14175,7 @@ pub struct ActivationCost {
     /// source among them if it matches, tapped as it is activated (CR
     /// 602.2b, 118.3, 701.26a). No {T} in it, so summoning sickness
     /// doesn't stop it (CR 302.6).
-    pub tap_others: Option<(u32, Filter)>,
+    pub tap_others: Option<(Tapping, Filter)>,
     /// How many {X} its mana cost has, each paid with the X announced as
     /// it is activated, the same X for each (CR 107.3a, 107.3i). Pernicious
     /// Deed's "{X}" is 1, Blast Zone's "{X}{X}" 2.
@@ -14252,6 +14252,17 @@ pub enum PaidWith {
     ExileFromGraveyard,
     /// From the hand to exile: Blazing Shoal's alternative cost.
     ExileFromHand,
+}
+
+/// How much of what its filter matches a cost taps (CR 701.26a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tapping {
+    /// Cryptbreaker's "Tap three untapped Zombies you control": that many.
+    Exactly(u32),
+    /// Crew's "Tap any number of other untapped creatures you control with
+    /// total power N or greater" (CR 702.122a): any number, their powers
+    /// summed as they are tapped.
+    TotalPower(u32),
 }
 
 /// An activated ability that isn't a mana ability (CR 602), lowered: its
@@ -14629,10 +14640,11 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
                     filter: o.filter.clone(),
                 })?;
                 f.0.push(Pred::Other);
-                paid.tap_others = Some((n, f))
+                paid.tap_others = Some((Tapping::Exactly(n), f))
             }
             i::Cost::TapUntapped(o) if paid.tap_others.is_none() => {
-                paid.tap_others = Some(permanents_tapped(o)?)
+                let (n, f) = permanents_tapped(o)?;
+                paid.tap_others = Some((Tapping::Exactly(n), f))
             }
             i::Cost::RemoveCounters {
                 n: i::Amount::N(n),
@@ -14977,6 +14989,43 @@ pub fn equip(k: &i::Keyword) -> Option<Result<Activated, String>> {
             modes: None,
         }),
         _ => Err("equip to only some creatures".into()),
+    })
+}
+
+/// CR 702.122a: "Crew N" means "Tap any number of other untapped
+/// creatures you control with total power N or greater: This permanent
+/// becomes an artifact creature until end of turn."
+pub fn crew(k: &i::Keyword) -> Option<Result<Activated, String>> {
+    if !k.name.eq_ignore_ascii_case("crew") {
+        return None;
+    }
+    Some(match &k.param {
+        Some(i::KeywordParam::N(i::Amount::N(n))) if *n > 0 => Ok(Activated {
+            cost: ActivationCost {
+                tap_others: Some((
+                    Tapping::TotalPower(*n),
+                    Filter(vec![
+                        Pred::Is(Prop::Type(CardType::Creature)),
+                        Pred::YouControl,
+                        Pred::Other,
+                    ]),
+                )),
+                ..ActivationCost::default()
+            },
+            program: Program {
+                targets: Vec::new(),
+                effects: vec![Effect::UntilEndOfTurn {
+                    on: On::One(Obj::Itself),
+                    ops: vec![Op::AddTypes(
+                        [CardType::Artifact, CardType::Creature].into(),
+                    )],
+                    per: None,
+                }],
+            },
+            limits: ActivationLimits::default(),
+            modes: None,
+        }),
+        _ => Err("crew of other than a number".into()),
     })
 }
 

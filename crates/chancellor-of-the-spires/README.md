@@ -4676,6 +4676,26 @@ color. The replay takes the color from the log's "chooses blue for
 (49.3%)**: Uncharted Haven, Night Market, Room of Refuge and Crossroads
 Village. The milestone is unchanged; the full replay follows 186,428
 lines (from 186,375), the Thriving lands and Mirage Mesa among them.
+Insight's next commit ran one more, 2,187 run, and the full replay
+186,536 lines of 588,268.
+
+Then crew, offered: Bomat Bazaar Barge's "Crew 3 (Tap any number of
+creatures you control with total power 3 or more: This Vehicle becomes an
+artifact creature until end of turn.)" It is CR 702.122a's activated
+ability, "Tap any number of other untapped creatures you control with
+total power N or greater", so the Vehicle never crews itself, and a
+creature cast this turn crews, since no {T} is in the cost (CR 302.6).
+The powers are summed as they are, a power below 0 too (CR 107.1b); a
+creature the layers give no power is refused by name if it is tapped.
+The Vehicle becomes an artifact creature until cleanup (CR 514.2). The
+replay, whose log never says what crewed, tries every set that reaches
+the total, the fewest first and those no later line of the turn names
+before those it does, and stops by name past 128 sets or 12 creatures.
+A crew the engine can't read is still carried. **That ran no more cards
+and 39 more whole, 1,926 of 3,825 (50.4%)**, of 2,187 that run (57.2%):
+the Vehicles whose only carried ability was crew, Adventurer's Airship,
+Cargo Ship and 37 more. The milestone is unchanged; the full replay follows 186,570 lines
+(from 186,536).
 
 ## Speed
 

@@ -2330,13 +2330,13 @@ enum Waiting {
         filter: Filter,
         then: AfterSacrifice,
     },
-    /// CR 601.2h, 602.2b: `player` taps `count` untapped permanents
-    /// `filter` matches to pay for `spell`, the mana paid, or for the
-    /// activated ability of `spell` on top of the stack.
+    /// CR 601.2h, 602.2b: `player` taps untapped permanents `filter`
+    /// matches, as many as `need` says, to pay for `spell`, the mana paid,
+    /// or for the activated ability of `spell` on top of the stack.
     TapForCost {
         player: PlayerId,
         spell: CardId,
-        count: u32,
+        need: lower::Tapping,
         filter: Filter,
         then: AfterTap,
     },
@@ -2933,13 +2933,14 @@ pub enum Decision {
         legal: Vec<ObjectId>,
         why: Sacrificing,
     },
-    /// CR 601.2h, 602.2b, 701.26a: tap exactly `count` of `legal`, the
-    /// untapped permanents `player` controls that the cost names, to pay
-    /// for `spell` or its ability, answered `Answer::Tap`.
+    /// CR 601.2h, 602.2b, 701.26a: tap of `legal`, the untapped
+    /// permanents `player` controls that the cost names, as many as `need`
+    /// says (exactly that many, or any number with that total power, CR
+    /// 702.122a), to pay for `spell` or its ability, answered `Answer::Tap`.
     TapForCost {
         player: PlayerId,
         spell: CardId,
-        count: u32,
+        need: lower::Tapping,
         legal: Vec<ObjectId>,
     },
     /// CR 602.2b, 601.2h: discard (or exile from the graveyard, as `how`
@@ -6507,13 +6508,18 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         if cost.is_none() {
                             runs.dormant.push("morph: a cost other than mana".into());
                         }
-                    } else if k.name.eq_ignore_ascii_case("crew") {
-                        // CR 702.122a: crew, an activated ability, carried
-                        // and never offered. A Vehicle no one crews is no
-                        // creature, as it would be, with no power or
-                        // toughness (CR 301.7a, 208.3), and a line crewing one
-                        // is refused by name (the replay reads `dormant`).
-                        runs.dormant.push("crew".into());
+                    } else if let Some(crew) = lower::crew(k) {
+                        // CR 702.122a: an activated ability, offered as
+                        // equip is; one the engine can't read is carried
+                        // and never offered, and a Vehicle no one crews is
+                        // no creature (CR 301.7a, 208.3).
+                        let def = crew.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        });
+                        if let Err(r) = &def {
+                            runs.dormant.push(format!("crew: {}", r.node));
+                        }
+                        runs.activated.insert(n, def);
                     } else if k.name.eq_ignore_ascii_case("warp") {
                         // CR 702.185a: an alternative cost from a hand,
                         // carried and never offered, so the card is still

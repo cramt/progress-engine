@@ -13257,16 +13257,17 @@ fn a_draw_by_a_sphere_its_drawer_cant_have_activated_diverges() {
     }
 }
 
-/// CR 702.122a: a Vehicle's crew, which the engine carries and never
-/// offers, lets the Vehicle be cast, and is refused by name at the line
-/// that crews it.
+/// CR 702.122a: Smuggler's Copter's "Crew 1", which the log prints with no
+/// creature tapped for it: the Savannah Lions the turn's later lines never
+/// name crews it, and the Copter, a creature then, attacks.
 #[test]
-fn a_line_crewing_a_vehicle_is_refused_by_name() {
+fn a_line_crewing_a_vehicle_taps_a_creature_no_later_line_names() {
     let (_, r) = run("
         alice chooses to play first.
         Turn 1: alice
         alice skips their draw step.
         alice plays [Plains].
+        alice casts [Savannah Lions].
         Turn 1: bob
         bob draws a card.
         bob plays [Island].
@@ -13280,23 +13281,70 @@ fn a_line_crewing_a_vehicle_is_refused_by_name() {
         Turn 3: alice
         alice draws a card.
         alice activates an ability of [Smuggler's Copter] (Crew 1)
+        bob is being attacked by [Smuggler's Copter]
         bob has conceded from the game.
     ");
     assert!(
         r.trace
             .iter()
-            .any(|t| format!("{t:?}").contains("cast Smuggler's Copter")),
-        "the Vehicle is cast, its crew carried: {:#?}",
+            .any(|t| format!("{t:?}").contains("tapped Savannah Lions to pay")),
+        "{:?} {:#?}",
+        r.end,
         r.trace
     );
     assert!(
-        matches!(
-            &r.end,
-            End::Stopped {
-                stop: Stop::Refused { card, node, .. },
-                ..
-            } if card == "Smuggler's Copter" && node == "keyword crew"
-        ),
+        r.trace
+            .iter()
+            .any(|t| format!("{t:?}").contains("attacked with Smuggler's Copter")),
+        "{:?} {:#?}",
+        r.end,
+        r.trace
+    );
+}
+
+/// CR 702.122a: of two creatures that could crew Smuggler's Copter, the
+/// Savannah Lions a later line attacks with is left untapped, and the
+/// Grizzly Bears crews it.
+#[test]
+fn a_line_crewing_a_vehicle_leaves_untapped_a_creature_that_attacks() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Savannah Lions].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 3: alice
+        alice draws a card.
+        alice plays [Plains].
+        alice casts [Smuggler's Copter].
+        Turn 3: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 4: alice
+        alice draws a card.
+        alice activates an ability of [Smuggler's Copter] (Crew 1)
+        bob is being attacked by [Smuggler's Copter] and [Savannah Lions]
+        bob has conceded from the game.
+    ");
+    let trace = format!("{:?}", r.trace);
+    assert!(
+        trace.contains("tapped Grizzly Bears to pay"),
+        "{:?} {:#?}",
+        r.end,
+        r.trace
+    );
+    assert!(
+        trace.contains("attacked with"),
         "{:?} {:#?}",
         r.end,
         r.trace

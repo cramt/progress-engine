@@ -898,10 +898,9 @@ impl Game {
                     .as_ref()
                     .is_some_and(|(n, f)| self.sacrificable(p, f).len() < *n as usize);
                 // CR 118.3: a tapped permanent can't be tapped to pay.
-                let tap_short =
-                    def.cost.tap_others.as_ref().is_some_and(|(n, f)| {
-                        self.tappable(p, &f.other_than(id)).len() < *n as usize
-                    });
+                let tap_short = def.cost.tap_others.as_ref().is_some_and(|(n, f)| {
+                    !self.enough_to_tap(&self.tappable(p, &f.other_than(id)), *n)
+                });
                 let sacrifice_short = def.cost.sacrifice_others.as_ref().is_some_and(|(n, f)| {
                     let legal = self.sacrificable(p, &f.other_than(id));
                     let legal = legal
@@ -1907,15 +1906,16 @@ impl Game {
         // CR 601.2g, 118.3: mana is made before the rest is paid, so a
         // mana ability may not tap what the cost then must: Volrath's
         // Gardens's creature, its {2} paid by the Birds of Paradise.
-        if let Some((count, filter)) = self.taps_owed(spell, paying) {
+        if let Some((need, filter)) = self.taps_owed(spell, paying) {
             let legal = self.tappable(p, &filter);
             out.retain(|pay| {
                 let Payment::Mana(m) = pay else { return true };
-                let used = legal
+                let left: Vec<ObjectId> = legal
                     .iter()
-                    .filter(|o| (m.taps_source && **o == m.source) || m.taps.ids().contains(o))
-                    .count();
-                legal.len() - used >= count as usize
+                    .filter(|o| !((m.taps_source && **o == m.source) || m.taps.ids().contains(o)))
+                    .copied()
+                    .collect();
+                self.enough_to_tap(&left, need)
             });
         }
         out
@@ -1953,9 +1953,16 @@ impl Game {
 
     /// The permanents the rest of a spell's or ability's cost taps, once
     /// its mana is paid.
-    pub(super) fn taps_owed(&self, spell: CardId, paying: Paying) -> Option<(u32, Filter)> {
+    pub(super) fn taps_owed(
+        &self,
+        spell: CardId,
+        paying: Paying,
+    ) -> Option<(lower::Tapping, Filter)> {
         match paying {
-            Paying::Spell { .. } => self.other_costs(spell).tapped,
+            Paying::Spell { .. } => self
+                .other_costs(spell)
+                .tapped
+                .map(|(n, f)| (lower::Tapping::Exactly(n), f)),
             Paying::Ability => self.ability_taps(),
             Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion => None,
         }
@@ -2035,7 +2042,7 @@ impl Game {
 
     /// What the activated ability on top of the stack, being activated,
     /// taps besides its source (CR 602.2b).
-    pub(super) fn ability_taps(&self) -> Option<(u32, Filter)> {
+    pub(super) fn ability_taps(&self) -> Option<(lower::Tapping, Filter)> {
         let Some(StackObject::Ability {
             source,
             object,

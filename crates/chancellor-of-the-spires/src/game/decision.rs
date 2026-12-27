@@ -484,13 +484,13 @@ impl Game {
             Waiting::TapForCost {
                 player,
                 spell,
-                count,
+                need,
                 filter,
                 ..
             } => Decision::TapForCost {
                 player: *player,
                 spell: *spell,
-                count: *count,
+                need: *need,
                 legal: self.tappable(*player, filter),
             },
             Waiting::ReturnToHand {

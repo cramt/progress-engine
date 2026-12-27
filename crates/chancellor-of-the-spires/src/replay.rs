@@ -28,7 +28,7 @@ use crate::game::{
     Target, TriggerOf, Unconceded, Unnameable, COMMANDER_DAMAGE, COMMANDER_LIFE, HAND_SIZE,
 };
 use crate::log::{self, Entry, Event, Object};
-use crate::lower::{self, CastFrom, CastWhen, PaidWith};
+use crate::lower::{self, CastFrom, CastWhen, PaidWith, Tapping};
 use crate::mana::short;
 use crate::model::{Ability, Color, Counter, ObjectId, PlayerId};
 
@@ -8376,15 +8376,14 @@ impl Driver<'_> {
     /// the log never names: first those no later line of this turn names
     /// as a permanent (an attack, a block, an activation), then those
     /// named latest, each other choice kept as a way back resumed at the
-    /// next line. More ways than `TAP_CHOICES` stop by name rather than
-    /// drop any.
+    /// next line. A cost of a total power (crew's, CR 702.122a) tries
+    /// every set that reaches it, the fewest first, since a player may tap
+    /// more than it needs. More ways than `TAP_CHOICES` stop by name rather
+    /// than drop any.
     fn tap_for_cost(&mut self) -> Followed {
         let game = self.game.as_ref().expect("set up");
         let Decision::TapForCost {
-            count,
-            legal,
-            spell,
-            ..
+            need, legal, spell, ..
         } = game.decision()
         else {
             unreachable!("waiting on a tap for a cost")
@@ -8409,14 +8408,48 @@ impl Driver<'_> {
             None => (0, 0),
             Some(k) => (1, usize::MAX - k),
         });
-        let count = count as usize;
-        if ways(ranked.len(), count) > TAP_CHOICES {
-            return Err(Stop::Unfollowed {
-                event: "a cost tapping permanents with more ways than the replay tries".into(),
-                card: game.card(spell).map(|t| t.name.clone()),
-            });
-        }
-        let choices = combinations(&ranked, count);
+        let too_many = || Stop::Unfollowed {
+            event: "a cost tapping permanents with more ways than the replay tries".into(),
+            card: game.card(spell).map(|t| t.name.clone()),
+        };
+        let choices = match need {
+            Tapping::Exactly(count) => {
+                let count = count as usize;
+                if ways(ranked.len(), count) > TAP_CHOICES {
+                    return Err(too_many());
+                }
+                combinations(&ranked, count)
+            }
+            Tapping::TotalPower(n) => {
+                // Every subset is looked at, so a board past this many is
+                // stopped before it is counted.
+                if ranked.len() > TOTAL_POWER_TAPPABLE {
+                    return Err(too_many());
+                }
+                let chars = game.characteristics();
+                // A creature with no power read may be in the set: the
+                // engine refuses it by name as it is tapped. A power below
+                // 0 is summed as it is (CR 107.1b).
+                let reaches = |set: &[ObjectId]| {
+                    let mut total = 0i64;
+                    for o in set {
+                        match chars.get(o).and_then(|c| c.pt) {
+                            Some(pt) => total += i64::from(pt.power),
+                            None => return true,
+                        }
+                    }
+                    total >= i64::from(n)
+                };
+                let mut out = Vec::new();
+                for k in 1..=ranked.len() {
+                    out.extend(combinations(&ranked, k).into_iter().filter(|s| reaches(s)));
+                    if out.len() > TAP_CHOICES {
+                        return Err(too_many());
+                    }
+                }
+                out
+            }
+        };
         let described: Vec<String> = choices
             .iter()
             .map(|c| c.iter().map(called).collect::<Vec<_>>().join(" and "))
@@ -15191,6 +15224,10 @@ const ESCAPED: &str = "from the graveyard for its escape cost";
 /// The most ways a cost's tapped permanents are tried: Battle Screech's
 /// three of nine white creatures is 84.
 const TAP_CHOICES: usize = 128;
+
+/// The most permanents a cost of a total power is tried among: its sets
+/// are all looked at, 2^12 of them.
+const TOTAL_POWER_TAPPABLE: usize = 12;
 
 /// How many ways there are to take `k` of `n`, saturating.
 fn ways(n: usize, k: usize) -> usize {
