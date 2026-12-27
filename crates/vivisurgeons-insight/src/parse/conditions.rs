@@ -478,6 +478,19 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.words("this turn")?;
             Some(Condition::DidThisTurn(Box::new(e)))
         },
+        // "As long as you've put one or more +1/+1 counters on ~ this turn"
+        // (Beast, Erudite Aerialist; Sigardian Paladin): the perfect of "if
+        // you put a counter on a creature this turn", the same event
+        // ([put-counters-this-turn]).
+        |p| {
+            p.one_of(&["you've", "you have"])?;
+            p.word("put")?;
+            let (n, kind) = counters_phrase(p)?;
+            p.word("on")?;
+            let on = objects(p)?;
+            p.words("this turn")?;
+            Some(Condition::DidThisTurn(Box::new(Event::CountersPut { by: Some(Actor::Player(Player::You)), counters: Event::counters(n, kind), on })))
+        },
         // "you gained life this turn", "an opponent searched their library
         // this turn".
         |p| {

@@ -97,7 +97,7 @@ type: Legendary Creature — Mutant Scientist Hero
 cost: {3}{G/U}
 > As long as you've put one or more +1/+1 counters on Beast this turn, he has flying.
 > Whenever Beast deals combat damage to a player, draw a card.
-= BROKE at "more" after: as long as you've put one or
+= Static([AsLongAs { order: Leading, cond: DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }] }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Draw { who: You, n: N(1) }], limits: [] }
 
 ## Billowing Shriekmass

@@ -16131,8 +16131,20 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 objects(o, what);
                 o.w("left the battlefield this turn");
             }
-            // "if you put a counter on a creature this turn": "put" is its
-            // own past tense.
+            // "if you put a counter on a creature this turn", "as long as
+            // you've put one or more +1/+1 counters on ~ this turn": "put"
+            // is its own past tense ([put-counters-this-turn]).
+            Event::CountersPut {
+                by: Some(Actor::Player(Player::You)),
+                counters,
+                on,
+            } => {
+                syn::did_this_turn(o, true, "put");
+                counters_phrase(o, counters);
+                o.w("on");
+                objects(o, on);
+                o.w("this turn");
+            }
             e @ Event::CountersPut {
                 by: Some(Actor::Player(_)),
                 ..

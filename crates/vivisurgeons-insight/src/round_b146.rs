@@ -183,3 +183,35 @@ fn an_activated_keyword_takes_its_lines_limit() {
     );
     assert_eq!(d, "[None]");
 }
+
+#[test]
+fn youve_put_counters_this_turn_is_the_put_event_this_turn() {
+    // Beast, Erudite Aerialist ([put-counters-this-turn]).
+    let (a, ls) = trees(
+        "Legendary Creature — Mutant Hero",
+        "As long as you've put one or more +1/+1 counters on Some Card this turn, it has flying.",
+    );
+    assert!(
+        a.contains("cond: DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some(\"+1/+1\")))"),
+        "{a}"
+    );
+    assert!(a.contains("on: Objects { quant: SelfRef"), "{a}");
+    round_trips(&ls);
+    // The simple past reads the same event.
+    let (b, ls) = trees(
+        "Creature — Human",
+        "At the beginning of your end step, if you put a counter on a creature this turn, draw a card.",
+    );
+    assert!(
+        b.contains("DidThisTurn(CountersPut { by: Some(Player(You))"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: with no "this turn" the perfect names no window, and the
+    // arm refuses it.
+    let (c, _) = trees(
+        "Creature — Human",
+        "As long as you've put a +1/+1 counter on a creature, this creature has trample.",
+    );
+    assert_eq!(c, "[None]");
+}

@@ -812,7 +812,7 @@ type: Creature — Human Knight
 cost: {2}{G}{W}
 > As long as you've put one or more +1/+1 counters on a creature this turn, this creature has trample and lifelink.
 > {1}{G}{W}: Target creature you control with a +1/+1 counter on it gains trample and lifelink until end of turn.
-= BROKE at "more" after: as long as you've put one or
+= Static([AsLongAs { order: Leading, cond: DidThisTurn(CountersPut { by: Some(Player(You)), counters: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Counter(Some("+1/+1"))), posts: [], or: None } }, on: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }), then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "trample", param: None }, Keyword { name: "lifelink", param: None }], per: None }] }])
 = Activated { cost: [Mana(Mana(["1", "G", "W"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), WithCounter(Some("+1/+1"))], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }, Keyword { name: "lifelink", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Skittering Surveyor
