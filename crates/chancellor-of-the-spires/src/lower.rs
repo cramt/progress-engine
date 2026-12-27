@@ -16994,6 +16994,9 @@ pub enum OwnCostIf {
     /// "If an opponent controls no basic lands": some opponent of its
     /// caster controls no permanent the filter matches.
     OpponentControlsNone(Filter),
+    /// "If you control a Wizard": its caster controls a permanent the
+    /// filter matches.
+    YouControl(Filter),
     /// Ride's End's "if it targets a tapped permanent": a permanent the
     /// filter matches, as a target of its own would, is among the targets
     /// chosen for it (CR 601.2c, before its total cost, CR 601.2f).
@@ -17104,6 +17107,18 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
                     return Err("a spell's own cost change if an opponent controls none of a relative filter".into());
                 }
                 OwnCostIf::OpponentControlsNone(f)
+            }
+            i::Condition::YouControl(o) if o.quant == Quant::One => {
+                let f = objects(&Objects {
+                    quant: Quant::All,
+                    filter: o.filter.clone(),
+                })?;
+                // Read of the caster's permanents, so a filter that says
+                // whose, or reads a source, would read something else.
+                if f.0.iter().any(|p| !p.of_characteristics()) {
+                    return Err("a spell's own cost change if you control one by more than its types and colours".into());
+                }
+                OwnCostIf::YouControl(f)
             }
             i::Condition::Targets { what, target }
                 if what.quant == Quant::SelfRef && target.quant == Quant::One =>

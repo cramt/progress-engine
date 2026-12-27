@@ -1395,6 +1395,9 @@ impl Game {
                 .map(|q| PlayerId(q as u8))
                 .filter(|q| *q != p && !self.player(*q).left)
                 .any(|q| !all.values().any(|c| c.controller == q && f.matches_card(c))),
+            lower::OwnCostIf::YouControl(f) => {
+                all.values().any(|c| c.controller == p && f.matches_card(c))
+            }
             // CR 601.2c: the targets chosen, which come before the total
             // cost; none yet is no reduction yet.
             lower::OwnCostIf::Targets(f) => {

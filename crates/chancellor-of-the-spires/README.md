@@ -4805,6 +4805,18 @@ Dragon Punks, Resonating Lute, Steelswarm Operator, The Emperor of
 Palamecia, Turtle Lair and White Lotus Hideout. The milestone is
 unchanged; the full replay follows 187,354 lines (from 187,305).
 
+Then a spell's own cost change "if you control" one of something:
+Wrath of the Bloodmane's "This spell costs {1} less to cast if you
+control a legendary creature." holds while its caster controls a
+permanent of those types, supertypes or colours as its total cost is
+determined (CR 601.2f, 113.6d), and another player's doesn't count. A
+count ("two or more") and anything read beyond types and colours, as
+Bolt Bend's "a creature with power 4 or greater", are refused by name.
+**That ran 7 more cards, 2,241 of 3,825 (58.6%), and 7 more whole, 1,977
+(51.7%)**: Arcane Epiphany, Mistmeadow Council, Saved by the Shell, Truck
+Toss, Venom's Hunger, Visions of Villainy and Wrath of the Bloodmane.
+The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

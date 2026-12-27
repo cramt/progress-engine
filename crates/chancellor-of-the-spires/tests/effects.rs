@@ -32326,6 +32326,55 @@ fn a_spell_costs_less_while_an_opponent_controls_no_basic_lands() {
     assert_eq!(owed.to_string(), "{1}{B}");
 }
 
+/// CR 113.6d, 601.2f: Wrath of the Bloodmane's "This spell costs {1} less
+/// to cast if you control a legendary creature." costs {2}{R} while only
+/// they control Isamaru, Hound of Konda, and {1}{R} once I control one: a
+/// legendary creature of theirs doesn't count.
+#[test]
+fn a_spell_costs_less_while_you_control_a_legendary_creature() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 15),
+            ("Mountain", 15),
+            ("Wrath of the Bloodmane", 10),
+            ("Isamaru, Hound of Konda", 10),
+        ],
+        &[("Plains", 30), ("Isamaru, Hound of Konda", 30)],
+        &[
+            ("Plains", 1),
+            ("Wrath of the Bloodmane", 1),
+            ("Isamaru, Hound of Konda", 1),
+        ],
+        &[("Plains", 1), ("Isamaru, Hound of Konda", 1)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Isamaru, Hound of Konda", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert!(
+        creature(&game, "Isamaru, Hound of Konda").is_some(),
+        "theirs"
+    );
+    assert_eq!(owed_for(&mut game, ME, "Wrath of the Bloodmane"), "{2}{R}");
+    play(&mut game, "Plains");
+    cast(&mut game, "Isamaru, Hound of Konda", None);
+    resolve(&mut game);
+    assert_eq!(owed_for(&mut game, ME, "Wrath of the Bloodmane"), "{1}{R}");
+}
+
+/// Bolt Bend's "This spell costs {3} less to cast if you control a creature
+/// with power 4 or greater." reads a power, which the condition doesn't
+/// read yet, so it is refused by name, never read as no reduction.
+#[test]
+fn a_spell_s_own_cost_change_if_you_control_a_creature_with_power_is_refused() {
+    let (refused, _) = Game::reads(&card("Bolt Bend"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a spell's own cost change if you control one by more than its types and colours"
+    );
+}
+
 /// "An opponent" is any one of them still in the game (CR 102.2, 800.4a):
 /// with a third player who has no basic land, Test Mauling costs {B}
 /// though one opponent has an Island; with that third player gone,
