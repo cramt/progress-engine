@@ -1786,13 +1786,27 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                         // `out_n` slices both lists, so they are filtered
                         // only where it slices nothing off.
                         let skip = redirect_skips(ld, ei, *k).filter(|_| out_n == (0, 0));
-                        let kept = |&(l, i): &(usize, usize)| {
-                            !skip.is_some_and(|rep| {
-                                l == li && {
-                                    let x = &ld.c.evs[i];
-                                    x.role == Role::Intro && x.frames.last() == Some(&rep)
-                                }
+                        // Only the event's recipients are passed over: its
+                        // source, the first object the replacement says, may
+                        // take the damage back. A source said only as "a
+                        // source" is named again only as "that source", so
+                        // Ascent's "that creature" still passes over it.
+                        let in_rep = |i: usize, rep: usize| {
+                            let x = &ld.c.evs[i];
+                            x.role == Role::Intro && x.frames.last() == Some(&rep)
+                        };
+                        let bare_source = |i: usize| {
+                            ld.c.evs[i].obj.as_ref().is_some_and(|o| {
+                                o.filter.kind == Some(Noun::Source)
+                                    && o.filter.alts.is_empty()
+                                    && r.filter.kind != Some(Noun::Source)
                             })
+                        };
+                        let source = skip
+                            .and_then(|rep| (0..ei).find(|&i| in_rep(i, rep)))
+                            .filter(|&i| !bare_source(i));
+                        let kept = |&(l, i): &(usize, usize)| {
+                            !skip.is_some_and(|rep| l == li && in_rep(i, rep) && Some(i) != source)
                         };
                         let filtered: (Vec<_>, Vec<_>);
                         let (r_intros, r_mentions) = if skip.is_some() {
@@ -2117,9 +2131,10 @@ fn replaced_damage(ld: &LineData, li: usize, ei: usize, r: &Objects) -> Option<T
 /// "Choose a creature you control. Until your next turn, all damage that
 /// would be dealt to creatures you control is dealt to that creature
 /// instead" (Ascent of the Worthy): the object a redirection deals the
-/// damage to is another one than the replaced event's (CR 614.9: "the
-/// same damage dealt to another … creature"), so the replacement frame
-/// whose event objects the reference passes over ([redirect-not-replaced]).
+/// damage to is another one than the replaced event's recipient (CR
+/// 614.9: "the same damage dealt to another … creature"), so the
+/// replacement frame whose recipients the reference passes over; the
+/// event's source, said first, stays a candidate ([redirect-not-replaced]).
 fn redirect_skips(ld: &LineData, ei: usize, k: Kind) -> Option<usize> {
     if !matches!(k, Kind::Text(_)) {
         return None;
