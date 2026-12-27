@@ -1214,6 +1214,16 @@ impl Game {
             .is_ok_and(|r| r.overload.is_some())
     }
 
+    /// Whether the engine offers a card's own warp cost (CR 702.185a),
+    /// before any game: one it can't pay is carried and never offered.
+    pub fn warps(text: &CardText) -> bool {
+        known(text.clone()).runs.as_ref().is_ok_and(|r| {
+            r.alternatives
+                .values()
+                .any(|a| a.mark == lower::Mark::Warped)
+        })
+    }
+
     /// The zones a card may be cast from by its alternative costs (CR
     /// 118.9), when, and whether the cost is one a cast's line always
     /// names, evoke's, overload's or web-slinging's (CR 702.74a,
@@ -1226,7 +1236,11 @@ impl Game {
                 .map(|(n, a)| {
                     let overload = r.overload.as_ref().is_some_and(|(k, _)| k == n);
                     let named = r.named_alternatives.contains(n);
-                    (a.from, a.when, a.evoked || overload || named)
+                    (
+                        a.from,
+                        a.when,
+                        a.mark != lower::Mark::Plain || overload || named,
+                    )
                 })
                 .collect(),
             Err(_) => Vec::new(),

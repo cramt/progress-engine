@@ -7541,20 +7541,173 @@ fn plasma_bolt_deals_two_when_only_a_land_left_this_turn() {
     assert_eq!(game.player(THEM).life(), 18, "only a land left");
 }
 
-/// Void's "or a spell was warped this turn" never holds in a game the
-/// engine runs, because it never offers a warp cost (CR 702.185a, c), so
-/// Plasma Bolt's lowering reads only the other half. The card is still
-/// cast for its mana cost.
-#[test]
-fn warp_is_never_offered() {
-    // A vanilla creature but for warp, so nothing else refuses it first.
-    let warp = CardText {
-        oracle: Oracle::OneFace("Warp {R}".into()),
-        ..card("Raging Goblin")
+/// My warp cost, from my hand, as `Action::CastAlternative`, if offered.
+fn warp_offered(game: &Game, card: CardId) -> Option<Action> {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        return None;
     };
-    let (refused, dormant) = Game::reads(&warp);
-    assert!(refused.is_none(), "{refused:?}");
-    assert_eq!(dormant, vec!["warp"]);
+    actions
+        .into_iter()
+        .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == card))
+}
+
+/// CR 702.185a: Germinating Wurm cast from my hand for its warp cost,
+/// {1}{G}, enters and gains me 2 life, and is exiled at the beginning of
+/// that turn's end step. Its owner may cast it from exile, for its mana
+/// cost, only after that turn has ended; cast so, it stays. A warped card
+/// in exile has no warp to offer, which is from a hand alone.
+#[test]
+fn a_warped_creature_is_exiled_at_the_end_step_and_cast_from_exile_later() {
+    let mut game = deal(
+        &[("Forest", 40), ("Germinating Wurm", 20)],
+        &[("Swamp", 60)],
+        &[("Forest", 5), ("Germinating Wurm", 1)],
+    );
+    let wurm = in_hand(&game, ME, "Germinating Wurm").unwrap();
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let warp = warp_offered(&game, wurm).expect("two Forests pay {1}{G}");
+    let d = step(&mut game, Answer::Act(warp));
+    pay(&mut game, d);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 22, "its enters trigger");
+    assert!(creature(&game, "Germinating Wurm").is_some());
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "warp's delayed trigger");
+    resolve(&mut game);
+    assert!(creature(&game, "Germinating Wurm").is_none());
+    assert!(game.exile().contains(&wurm));
+    assert!(
+        game.may_play(ME).next().is_none(),
+        "not before the turn it was exiled in has ended"
+    );
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), vec![wurm]);
+    assert!(game.may_play(THEM).next().is_none(), "its owner's alone");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    assert!(warp_offered(&game, wurm).is_none(), "warp is from a hand");
+    assert!(offered(&game).contains(&Action::Cast(wurm)));
+    cast_card(&mut game, wurm, None);
+    assert!(!game.exile().contains(&wurm));
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 24);
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "cast for its mana cost, it stays");
+    my_next_main(&mut game);
+    assert!(creature(&game, "Germinating Wurm").is_some());
+}
+
+/// CR 400.7, 702.185a: warp's delayed trigger exiles the permanent the
+/// warped spell became, and the Wurm bounced to my hand is a new object,
+/// which it leaves there.
+#[test]
+fn a_warped_creature_that_left_isnt_exiled() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Island", 10),
+            ("Germinating Wurm", 10),
+            ("Unsummon", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 4),
+            ("Island", 1),
+            ("Germinating Wurm", 1),
+            ("Unsummon", 1),
+        ],
+    );
+    let wurm = in_hand(&game, ME, "Germinating Wurm").unwrap();
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    let warp = warp_offered(&game, wurm).expect("{1}{G}");
+    let d = step(&mut game, Answer::Act(warp));
+    pay(&mut game, d);
+    resolve(&mut game);
+    resolve(&mut game);
+    let first = creature(&game, "Germinating Wurm").unwrap();
+    play(&mut game, "Island");
+    cast(&mut game, "Unsummon", Some(vec![Target::Object(first)]));
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&wurm));
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "warp's delayed trigger");
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&wurm), "a new object");
+    assert!(!game.exile().contains(&wurm));
+    assert!(game.may_play(ME).next().is_none());
+}
+
+/// CR 702.185c: Kavaron Skywarden's void, "if a nonland permanent left the
+/// battlefield this turn or a spell was warped this turn", holds as my end
+/// step begins on the turn Red Tiger Mechan was cast for its warp cost,
+/// though nothing has left yet; on a turn it was cast for its mana cost,
+/// with nothing left, it doesn't.
+#[test]
+fn void_holds_on_a_turn_a_spell_was_warped() {
+    let skywarden = |warped: bool| {
+        let mut game = deal(
+            &[
+                ("Mountain", 40),
+                ("Kavaron Skywarden", 10),
+                ("Red Tiger Mechan", 10),
+            ],
+            &[("Swamp", 60)],
+            &[
+                ("Mountain", 5),
+                ("Kavaron Skywarden", 1),
+                ("Red Tiger Mechan", 1),
+            ],
+        );
+        play(&mut game, "Mountain");
+        for _ in 0..4 {
+            my_next_main(&mut game);
+            play(&mut game, "Mountain");
+        }
+        cast(&mut game, "Kavaron Skywarden", None);
+        resolve(&mut game);
+        let sky = creature(&game, "Kavaron Skywarden").unwrap();
+        pass_until(&mut game, ME, Step::End);
+        assert!(game.stack().is_empty(), "nothing left, nothing warped");
+        my_next_main(&mut game);
+        let mechan = in_hand(&game, ME, "Red Tiger Mechan").unwrap();
+        if warped {
+            let warp = warp_offered(&game, mechan).expect("{1}{R}");
+            let d = step(&mut game, Answer::Act(warp));
+            pay(&mut game, d);
+        } else {
+            cast(&mut game, "Red Tiger Mechan", None);
+        }
+        resolve(&mut game);
+        pass_until(&mut game, ME, Step::PostcombatMain);
+        let n = loop {
+            match game.decision() {
+                Decision::Order { triggers, .. } => {
+                    let n = triggers.len();
+                    step(&mut game, Answer::Order((0..n).collect()));
+                    break n;
+                }
+                _ if game.step_now() == Step::End => break game.stack().len(),
+                _ => {
+                    step(&mut game, Answer::Act(Action::Pass));
+                }
+            }
+        };
+        for _ in 0..n {
+            resolve(&mut game);
+        }
+        (n, game.counters_on(sky, &Counter::PlusOne))
+    };
+    assert_eq!(skywarden(true), (2, 1), "void and warp's delayed trigger");
+    assert_eq!(skywarden(false), (0, 0));
 }
 
 /// To my end step: the triggers put on the stack as it began, each

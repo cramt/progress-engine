@@ -301,6 +301,30 @@ impl Game {
         // CR 614.1c, 122.6: with its counters as it enters, before what
         // waits for it to enter looks.
         let entering_x = self.entering_x.take().filter(|(c, _)| *c == card);
+        // CR 702.185a, 603.7a: warp's delayed trigger, its controller the
+        // one the spell enters under (CR 603.7d), for this object alone
+        // (CR 400.7). Another card entering first leaves it waiting.
+        if self.entering_warped == Some(card) {
+            self.entering_warped = None;
+            self.delayed.push_back(Delayed {
+                source: card,
+                controller,
+                waits: Waits::Step {
+                    step: TurnStep::End,
+                    created: self.turn,
+                    next: true,
+                },
+                program: Program {
+                    targets: Vec::new(),
+                    effects: vec![Effect::ExileWarped],
+                },
+                objects: OrdMap::new(),
+                found: OrdMap::new(),
+                exiled: OrdMap::new(),
+                object: Some(id),
+                fired: false,
+            });
+        }
         // CR 107.3j: entering as a copy, its X abilities are the copied
         // ones', which define no X, so it is 0 whatever its spell's was.
         let copy = self.cards[card.0 as usize].copy.is_some();
@@ -770,6 +794,7 @@ impl Game {
         self.arrived_this_turn.clear();
         self.attacked_this_turn = OrdSet::new();
         self.cast_this_turn.clear();
+        self.warped_this_turn = false;
         self.unstunned.clear();
         self.returned = 0;
         self.transformed = 0;

@@ -10,6 +10,7 @@ impl Game {
     pub(super) fn resolve_top(&mut self) {
         let then = Then::Priority(self.active);
         self.entering_x = None;
+        self.entering_warped = None;
         match self.stack.pop_back() {
             // CR 702.37c: it enters with the face-down spell's
             // characteristics.
@@ -53,6 +54,10 @@ impl Game {
                 }
                 if permanent {
                     self.entering_x = Some((card, x));
+                    // CR 702.185a: the permanent this spell becomes.
+                    let warped = matches!(via, Via::Alternative(n)
+                        if self.runs_of(card).alternatives[&n].mark == lower::Mark::Warped);
+                    self.entering_warped = warped.then_some(card);
                 }
                 let enchant = self.runs_of(card).enchant.clone();
                 if let (true, Some(filter), [to]) = (permanent, enchant, targets.as_slice()) {
@@ -3022,6 +3027,29 @@ impl Game {
                     }
                     None => {}
                 },
+                // CR 702.185a–b: the permanent it was created for, if that
+                // is still on the battlefield, which it otherwise leaves
+                // alone (CR 603.7c, 400.7); its owner may cast the card
+                // once this turn has ended.
+                Effect::ExileWarped => {
+                    if let Some(perm) = at.object.and_then(|o| self.permanents.get(&o)) {
+                        let card = perm.card;
+                        self.leave_battlefield(at.object.expect("read above"), Zone::Exile);
+                        if self.exile.contains(&card) {
+                            self.may_play.insert(
+                                card,
+                                MayPlay {
+                                    player: self.owner(card),
+                                    given: self.turn,
+                                    lands: false,
+                                    until: lower::ExiledFor::AsLongAs,
+                                    any_type: false,
+                                    warped: true,
+                                },
+                            );
+                        }
+                    }
+                }
                 // CR 608.2b: a target gone is left alone; the object, as it
                 // is now, is the one the effect watches (CR 400.7).
                 Effect::ExileIfDiesThisTurn(of) => {
@@ -3816,6 +3844,7 @@ impl Game {
                                     lands,
                                     until,
                                     any_type,
+                                    warped: false,
                                 },
                             );
                         }

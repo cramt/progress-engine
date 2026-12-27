@@ -809,7 +809,10 @@ impl Game {
         let from_command = via == Via::ManaCost && self.command.contains(&card);
         let creature = runs.lowered.chars.is(CardType::Creature);
         // CR 702.74a: cast for its evoke cost.
-        let evoked = matches!(via, Via::Alternative(n) if runs.alternatives[&n].evoked);
+        let evoked =
+            matches!(via, Via::Alternative(n) if runs.alternatives[&n].mark == lower::Mark::Evoked);
+        let warped =
+            matches!(via, Via::Alternative(n) if runs.alternatives[&n].mark == lower::Mark::Warped);
         // CR 702.35a: from the exile madness put it in.
         let madness = matches!(via, Via::Alternative(n)
             if runs.alternatives[&n].from == lower::CastFrom::Madness);
@@ -863,6 +866,10 @@ impl Game {
         }
         if evoked {
             self.evoked.insert(card);
+        }
+        // CR 702.185c: `before` undoes it for a cast taken back.
+        if warped {
+            self.warped_this_turn = true;
         }
         let from_graveyard = self.players.iter().any(|q| q.graveyard.contains(&card));
         self.players[p.0 as usize].hand.keep(|c| *c != card);

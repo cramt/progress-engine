@@ -2702,8 +2702,8 @@ end); and "this creature leaves the battlefield", its own leaving for
 any zone, looked back at as it last existed, one naming its own card or
 read through an intervening "if" refused (CR 603.6c, 603.10a), with a
 card put from a hand by any comparison of its mana value with a count,
-and warp carried and never offered, the card cast for its mana cost and
-a line casting it with warp refused by name (CR 702.185a: Anticausal
+and warp cast from a hand for its cost, exiled at the next end step and
+cast from exile after that turn (CR 702.185a: Anticausal
 Vestige's "When this creature leaves the battlefield, draw a card, then
 you may put a permanent card with mana value less than or equal to the
 number of lands you control from your hand onto the battlefield
@@ -3380,8 +3380,8 @@ It does **not** mean that every ability works. A non-mana activated
 ability the engine can't run is carried, so the card still runs, and
 nothing offers that ability. It is refused only if a game's line
 activates it. This covers loyalty, power-up and exhaust abilities, equip,
-crew, and the alternative costs and keyword costs `card` lists (warp,
-sneak, kicker, flashback, typecycling and the rest). So does a
+crew, and the alternative costs and keyword costs `card` lists
+(sneak, kicker, flashback, typecycling and the rest). So does a
 transforming card's back face that the engine refuses, refused only as it
 transforms. `card` prints each of these as "carried, never offered: …",
 and the JSON keeps them as the card's `carried`. A game can still refuse
@@ -4886,6 +4886,28 @@ are refused by name.
 **That ran 2 more cards, 2,262 of 3,825 (59.1%), and 2 more whole, 1,998
 (52.2%)**: Massacre Wurm and
 Shriek, Treblemaker. The milestone and the full replay are unchanged.
+
+Then warp (CR 702.185a), which the cards that ran had carried and never
+offered: Germinating Wurm's "Warp {1}{G}" casts it from its owner's hand
+for that cost, with the timing its type has, and the permanent it
+becomes is exiled at the beginning of the next end step by a delayed
+trigger that leaves a new object alone (CR 603.7c, 400.7). Its owner may
+cast the warped card from exile, for its mana cost, once that turn has
+ended (CR 702.185b), and void's "or a spell was warped this turn" now
+holds on a turn anyone's spell was cast for its warp cost (CR 702.185c).
+The replay casts a card for warp only on a line that says "with warp",
+follows "exiles [it] with its own ability." as that trigger resolving,
+and refuses by name a warp the engine carries or a card with another
+alternative cost from a hand beside it. A warp granted by another card
+(Tannuk, Steadfast Second) is still refused.
+**That ran 20 more cards whole, 2,262 of 3,825 run (59.1%) and 2,018 of
+them whole (52.8%)**: All-Fates Stalker, Anticausal Vestige, Bygone
+Colossus, Codecracker Hound, Drix Fatemaker, Eusocial Engineering,
+Exalted Sunborn, Germinating Wurm, Knight Luminary, Mechanozoa, Memorial
+Team Leader, Nova Hellkite, Pinnacle Emissary, Rayblade Trooper, Red
+Tiger Mechan, Sinister Cryologist, Starbreach Whale, Susurian Voidborn,
+Weftblade Enhancer and Weftstalker Ardent. The milestone is unchanged;
+the full replay follows 68 more lines, 187,422 of 588,565.
 
 ## Speed
 

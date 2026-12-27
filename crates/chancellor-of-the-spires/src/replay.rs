@@ -277,6 +277,9 @@ pub enum Divergence {
     /// The log counters a spell the engine let leave the stack otherwise,
     /// or countered with another card.
     Countered { card: String },
+    /// The log exiles a card with warp's delayed trigger that the engine
+    /// resolved it without exiling (CR 702.185a).
+    NotWarped { card: String },
     /// The log puts a permanent on top of or on the bottom of a library
     /// with a spell the engine resolved without putting it there.
     PutInLibrary { card: String },
@@ -367,6 +370,7 @@ impl Divergence {
             | Divergence::DamageSource { card }
             | Divergence::UnloggedReplacement { card }
             | Divergence::Countered { card }
+            | Divergence::NotWarped { card }
             | Divergence::Sacrificed { card }
             | Divergence::Protector { card }
             | Divergence::Controller { card } => Some(card),
@@ -2158,7 +2162,10 @@ impl Driver<'_> {
                         })? =>
                     {
                         let mut routes = vec![Route::ManaCost];
-                        if zones.iter().any(|(z, _, _)| *z == CastFrom::Hand) {
+                        if zones
+                            .iter()
+                            .any(|(z, _, named)| *z == CastFrom::Hand && !named)
+                        {
                             routes.push(Route::Alternative(CastFrom::Hand));
                         }
                         routes
@@ -2171,9 +2178,14 @@ impl Driver<'_> {
                     // runs, the cards it exiled would pay for nothing
                     // (an alternative cost left dormant, Spinning
                     // Darkness's from a graveyard), so it stops by name:
-                    // the card's own refusal, if the engine refuses it.
+                    // the card's own refusal, if the engine refuses it. One
+                    // the log names when it is paid (warp, evoke) isn't
+                    // this one.
                     None if self.exiled_for(i, card.name()) => {
-                        if !zones.iter().any(|(z, _, _)| *z == CastFrom::Hand) {
+                        if !zones
+                            .iter()
+                            .any(|(z, _, named)| *z == CastFrom::Hand && !named)
+                        {
                             Game::runs(&text).map_err(|r| Stop::Refused {
                                 card: card.name().to_string(),
                                 node: r.node,
@@ -2292,21 +2304,43 @@ impl Driver<'_> {
                     Some(v) if v.starts_with("by paying ") && v.ends_with(" with evoke") => {
                         vec![Route::Alternative(CastFrom::Hand)]
                     }
-                    // "by paying {4} with warp": an alternative cost the
-                    // engine carries and never offers (CR 702.185a), or
-                    // grants none of; the card's own refusal first, if the
-                    // engine refuses it.
+                    // "by paying {4} with warp" (CR 702.185a): the card's
+                    // own refusal first, if the engine refuses it, then a
+                    // warp it carries and never offers, or grants none of,
+                    // by name. The engine casts it for the first hand
+                    // alternative it offers, so a card with another stops
+                    // by name too.
                     Some(v) if v.starts_with("by paying ") && v.ends_with(" with warp") => {
                         Game::runs(&text).map_err(|r| Stop::Refused {
                             card: card.name().to_string(),
                             node: r.node,
                             why: r.why,
                         })?;
-                        return Err(Stop::Refused {
-                            card: card.name().to_string(),
-                            node: "keyword warp".into(),
-                            why: "the game carries warp and never offers it yet".into(),
-                        });
+                        let from_hand = zones
+                            .iter()
+                            .filter(|(z, _, _)| *z == CastFrom::Hand)
+                            .count();
+                        if !Game::warps(&text) {
+                            let (_, dormant) = Game::reads(&text);
+                            let why = dormant
+                                .into_iter()
+                                .find(|d| d.starts_with("warp"))
+                                .unwrap_or_else(|| "warp granted by another card".into());
+                            return Err(Stop::Refused {
+                                card: card.name().to_string(),
+                                node: "keyword warp".into(),
+                                why: format!("the game carries warp and never offers it: {why}"),
+                            });
+                        }
+                        if from_hand > 1 {
+                            return Err(Stop::Unfollowed {
+                                event: "Casts for its warp cost beside another alternative \
+                                        cost from a hand"
+                                    .into(),
+                                card: Some(card.name().to_string()),
+                            });
+                        }
+                        vec![Route::Alternative(CastFrom::Hand)]
                     }
                     // Snuff Out's "by paying 4 life", its alternative cost
                     // alone (CR 118.9).
@@ -3512,6 +3546,29 @@ impl Driver<'_> {
             // The time counters suspend put on the card it exiled.
             PutsCounters { player, counters } if self.time_counters(*player, counters) => {
                 self.did(i, "the time counters suspend put on it (CR 702.62a)");
+            }
+            // CR 702.185a: "exiles [Red Tiger Mechan] with its own
+            // ability.", warp's delayed trigger of that card on the stack:
+            // what is on the stack resolves until it is a warped card in
+            // exile, and one the engine leaves elsewhere is a divergence.
+            Exiles {
+                cards,
+                by: Some(log::ExiledBy::Itself),
+                ..
+            } if cards.len() == 1 && !self.warp_exiling(cards[0].name()).is_empty() => {
+                let name = cards[0].name().to_string();
+                // Which of them the line's is, the log doesn't say.
+                let [c] = self.warp_exiling(&name)[..] else {
+                    return Err(Stop::Unfollowed {
+                        event: "Exiles one of several cards of a name with warp".into(),
+                        card: Some(name),
+                    });
+                };
+                self.until_made(|g| g.is_warped(c))?;
+                if !self.game().is_warped(c) {
+                    return Err(Stop::Diverged(Divergence::NotWarped { card: name }));
+                }
+                self.did(i, format!("exiled {name} with warp (CR 702.185a)"));
             }
             // Blazing Shoal's card exiled to pay for it, named as it is
             // paid (`pay_cards`). Magic Online sometimes names the
@@ -7656,6 +7713,17 @@ impl Driver<'_> {
             }));
         }
         Ok(format!("plotted {name} (CR 702.170a), {paid}"))
+    }
+
+    /// The cards of that name whose warp's delayed trigger is on the
+    /// stack (CR 702.185a).
+    fn warp_exiling(&self, name: &str) -> Vec<CardId> {
+        let Some(game) = self.game.as_ref() else {
+            return Vec::new();
+        };
+        game.warp_exiling()
+            .filter(|c| game.card(*c).is_some_and(|t| t.name == name))
+            .collect()
     }
 
     /// Whether the engine holds a card named `name` of `player`'s

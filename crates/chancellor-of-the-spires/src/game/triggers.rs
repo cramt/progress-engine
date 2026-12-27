@@ -1992,10 +1992,17 @@ impl Game {
     ) -> bool {
         let of = |yours: bool, c: &Chars| !yours || c.controller == you;
         match t {
-            lower::ThisTurn::PermanentLeft { left, yours } => self
-                .left_this_turn
-                .iter()
-                .any(|c| of(*yours, c) && left.matches_card(c)),
+            lower::ThisTurn::PermanentLeft {
+                left,
+                yours,
+                or_warped,
+            } => {
+                (*or_warped && self.warped_this_turn)
+                    || self
+                        .left_this_turn
+                        .iter()
+                        .any(|c| of(*yours, c) && left.matches_card(c))
+            }
             lower::ThisTurn::Died {
                 died,
                 yours,

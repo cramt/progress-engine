@@ -515,6 +515,7 @@ const INDEXED: &[&str] = &[
     "Genesis",
     "Bloodrock Cyclops",
     "Anticausal Vestige",
+    "Red Tiger Mechan",
     "Gaea's Blessing",
     "Vampiric Tutor",
     "Worldly Tutor",
@@ -6892,45 +6893,164 @@ fn a_cleanup_discard_just_after_an_attack_is_followed() {
     assert_eq!(game.player(BOB).hand().len(), 7);
 }
 
-/// CR 702.185a: "casts [Anticausal Vestige] by paying {4} with warp." is
-/// cast for an alternative cost the engine carries and never offers, so
-/// the line is refused by name, the card's own warp.
+/// CR 702.185a: "casts [Red Tiger Mechan] by paying {1R} with warp." is
+/// cast for its warp cost; at the beginning of that turn's end step warp's
+/// delayed trigger exiles it, "exiles [Red Tiger Mechan] with its own
+/// ability.", and alice's plain "casts [Red Tiger Mechan]." two turns
+/// later, off four Mountains, is the warped card cast from exile for its
+/// mana cost, which no end step exiles again.
 #[test]
-fn a_spell_cast_with_warp_is_refused_by_name() {
+fn a_spell_cast_with_warp_is_exiled_at_the_end_step_and_cast_from_exile() {
     let (_, r) = run("
         alice chooses to play first.
         Turn 1: alice
         alice skips their draw step.
-        alice plays [Forest].
+        alice plays [Mountain].
         Turn 1: bob
         bob draws a card.
         bob plays [Swamp].
         Turn 2: alice
         alice draws a card.
-        alice plays [Forest].
+        alice plays [Mountain].
+        alice casts [Red Tiger Mechan] by paying {1R} with warp.
+        alice puts a triggered ability from [Red Tiger Mechan] onto the stack (Warp).
+        alice exiles [Red Tiger Mechan] with its own ability.
         Turn 2: bob
         bob draws a card.
         bob plays [Swamp].
         Turn 3: alice
         alice draws a card.
-        alice plays [Forest].
+        alice plays [Mountain].
         Turn 3: bob
         bob draws a card.
         bob plays [Swamp].
         Turn 4: alice
         alice draws a card.
-        alice plays [Forest].
-        alice casts [Anticausal Vestige] by paying {4} with warp.
+        alice plays [Mountain].
+        alice casts [Red Tiger Mechan].
+        Turn 4: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 5: alice
+        alice draws a card.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert_eq!(on_battlefield(&game, "Red Tiger Mechan"), 1);
+    assert!(game.exile().is_empty());
+    // Seven, a draw on each of turns 2 to 5, less four Mountains and the
+    // Mechan.
+    assert_eq!(game.player(ALICE).hand().len(), 7 + 4 - 4 - 1);
+}
+
+/// A line that says nothing of how is never warp's, which the log names
+/// (CR 702.185a): alice's plain "casts [Red Tiger Mechan]." off two
+/// Mountains is its mana cost she can't pay.
+#[test]
+fn a_warp_cast_is_only_one_the_log_names() {
+    let (g, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Red Tiger Mechan].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ");
+    let End::Stopped { entry, stop } = &r.end else {
+        panic!("{:?}", r.trace)
+    };
+    assert_eq!(g.entries[*entry].text, "alice casts [Red Tiger Mechan].");
+    assert_eq!(
+        *stop,
+        Stop::Diverged(Divergence::Unpayable {
+            card: "Red Tiger Mechan".into()
+        })
+    );
+}
+
+/// A cast line saying nothing of how, after a line exiling with the card,
+/// is never taken for warp, which the log names when it is paid (CR
+/// 702.185a): Red Tiger Mechan, with no other alternative cost, stops by
+/// name rather than be cast for {1}{R}.
+#[test]
+fn a_cast_after_an_exile_line_is_never_warp() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Swamp].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice exiles [Mountain] with [Red Tiger Mechan].
+        alice casts [Red Tiger Mechan].
         alice has conceded from the game.
         bob wins the game.
         Winner: bob
     ");
     let End::Stopped { stop, .. } = &r.end else {
-        panic!("{:?}", r.end)
+        panic!("{:?}", r.trace)
+    };
+    assert!(
+        matches!(stop, Stop::Unfollowed { event, card: Some(c) }
+            if c == "Red Tiger Mechan" && event.contains("by no alternative cost from a hand")),
+        "{stop:?}"
+    );
+}
+
+/// CR 702.185a: a warp cost the engine can't pay is carried and never
+/// offered, so a line casting a card for it is refused by name, the card's
+/// own warp.
+#[test]
+fn a_warp_the_engine_carries_is_refused_by_name() {
+    let warper = || CardText {
+        pt: Some(pt(2, 2)),
+        ..face(
+            "Test Warper",
+            "Creature — Drix",
+            "{2}{R}",
+            "Warp—Discard a card.",
+            &[Color::Red],
+        )
+    };
+    assert!(!chancellor_of_the_spires::game::Game::warps(&warper()));
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Mountain].
+        alice casts [Test Warper] by paying Discard a card with warp.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ",
+        &mut |n| match n {
+            "Test Warper" => Some(warper()),
+            n => cards(n),
+        },
+        &[],
+    );
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.trace)
     };
     assert!(
         matches!(stop, Stop::Refused { card, node, .. }
-            if card == "Anticausal Vestige" && node == "keyword warp"),
+            if card == "Test Warper" && node == "keyword warp"),
         "{stop:?}"
     );
 }

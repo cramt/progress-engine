@@ -1319,6 +1319,9 @@ struct MayPlay {
     until: lower::ExiledFor,
     /// "Mana of any type can be spent to cast it" (CR 118.14, 609.4b).
     any_type: bool,
+    /// A warped card's: cast only after the turn it was exiled in has
+    /// ended (CR 702.185a–b).
+    warped: bool,
 }
 
 /// Whose instructions are resolving.
@@ -3861,6 +3864,13 @@ pub struct Game {
     /// Spells cast for their evoke cost, and the permanents they became,
     /// which evoke's trigger sacrifices (CR 702.74a).
     evoked: OrdSet<CardId>,
+    /// A spell was cast for its warp cost this turn (CR 702.185c).
+    warped_this_turn: bool,
+    /// The permanent spell resolving into a permanent now, if it was cast
+    /// for its warp cost, whose permanent warp's delayed trigger exiles
+    /// (CR 702.185a). Cleared as it enters and as anything resolves, as
+    /// `entering_x` is.
+    entering_warped: Option<CardId>,
     /// Permanents that were kicked spells, as their abilities can read
     /// (CR 400.7d, 702.33d).
     kicked: OrdSet<CardId>,
@@ -4176,6 +4186,8 @@ impl Game {
             extra_lands_this_turn: OrdMap::new(),
             hasty: OrdSet::new(),
             evoked: OrdSet::new(),
+            warped_this_turn: false,
+            entering_warped: None,
             bought_back: OrdSet::new(),
             paid_instead: OrdSet::new(),
             divided: OrdMap::new(),
@@ -4679,8 +4691,30 @@ impl Game {
     pub fn may_play(&self, p: PlayerId) -> impl Iterator<Item = CardId> + '_ {
         self.may_play
             .iter()
-            .filter(move |(c, m)| m.player == p && self.exile.contains(c))
+            .filter(move |(c, m)| {
+                m.player == p && self.exile.contains(c) && !(m.warped && m.given == self.turn)
+            })
             .map(|(c, _)| *c)
+    }
+
+    /// The cards whose warp's delayed trigger is on the stack, waiting to
+    /// exile the permanent its spell became (CR 702.185a).
+    pub fn warp_exiling(&self) -> impl Iterator<Item = CardId> + '_ {
+        self.stack.iter().filter_map(|o| match o {
+            StackObject::Trigger {
+                source,
+                ability: TriggerOf::Delayed(k),
+                ..
+            } if self.delayed[*k as usize].program.effects == [Effect::ExileWarped] => {
+                Some(*source)
+            }
+            _ => None,
+        })
+    }
+
+    /// Whether the card is a warped card in exile (CR 702.185b).
+    pub fn is_warped(&self, c: CardId) -> bool {
+        self.exile.contains(&c) && self.may_play.get(&c).is_some_and(|m| m.warped)
     }
 
     /// The cards in exile `p` may play as lands (CR 305.2a): those whose
@@ -6619,13 +6653,16 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             runs.dormant.push(format!("crew: {}", r.node));
                         }
                         runs.activated.insert(n, def);
-                    } else if k.name.eq_ignore_ascii_case("warp") {
-                        // CR 702.185a: an alternative cost from a hand,
-                        // carried and never offered, so the card is still
-                        // cast for its mana cost and no spell is ever
-                        // warped (CR 702.185c). The replay refuses a line
-                        // casting one for it by name.
-                        runs.dormant.push("warp".into());
+                    } else if let Some(alt) = lower::warp(k) {
+                        // CR 702.185a: one the engine can't pay for is
+                        // carried and never offered, and the card is
+                        // still cast for its mana cost.
+                        match alt {
+                            Ok(alt) => {
+                                runs.alternatives.insert(n, alt);
+                            }
+                            Err(node) => runs.dormant.push(format!("warp: {node}")),
+                        }
                     } else if hand_keyword(k) {
                         runs.dormant.push(k.name.to_lowercase());
                     } else if !before_the_game(k) {

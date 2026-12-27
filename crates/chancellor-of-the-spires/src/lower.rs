@@ -3134,7 +3134,13 @@ pub enum ThisTurn {
     /// (CR 608.2h), left for any zone. With `yours`, disappear's "a
     /// permanent left the battlefield under your control": its controller
     /// as it last existed was the asking ability's.
-    PermanentLeft { left: Filter, yours: bool },
+    /// With `or_warped`, void's "or a spell was warped this turn": or a
+    /// spell, anyone's, was cast for its warp cost (CR 702.185c).
+    PermanentLeft {
+        left: Filter,
+        yours: bool,
+        or_warped: bool,
+    },
     /// Morbid's "a creature died this turn" (CR 700.4): at least that many
     /// permanents put into a graveyard from the battlefield the filter
     /// matches, as each last existed there. With `yours`, "died under your
@@ -3936,6 +3942,12 @@ pub enum Effect {
     /// (CR 400.7), until cleanup (CR 514.2), putting it into exile where it
     /// would be put into a graveyard from the battlefield (CR 700.4).
     ExileIfDiesThisTurn(Obj),
+    /// Warp's delayed trigger: "exile the permanent this spell becomes",
+    /// the object it was created for, which does nothing once that has
+    /// left (CR 400.7); then "its owner may cast this card after the
+    /// current turn has ended for as long as it remains exiled", a warped
+    /// card (CR 702.185a–b).
+    ExileWarped,
     /// Pillar of Flame's "If a creature dealt damage this way would die
     /// this turn, exile it instead": `ExileIfDiesThisTurn` on each object
     /// the damage instruction just before dealt damage to, each a
@@ -15472,9 +15484,20 @@ pub struct Alternative {
     /// while its caster controls that many permanents the filters match,
     /// as they propose the spell (CR 118.9, 601.2b).
     pub only_if: Option<YouControl>,
-    /// Evoke's: the permanent the spell becomes is sacrificed as it enters
-    /// (CR 702.74a, `evoke`'s trigger).
-    pub evoked: bool,
+    /// What paying it does to the permanent the spell becomes.
+    pub mark: Mark,
+}
+
+/// What an alternative cost, once paid, does to the permanent its spell
+/// becomes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mark {
+    Plain,
+    /// Evoke's: sacrificed as it enters (CR 702.74a, `evoke`'s trigger).
+    Evoked,
+    /// Warp's: exiled at the beginning of the next end step, and then
+    /// castable by its owner from exile after that turn (CR 702.185a).
+    Warped,
 }
 
 /// A cost written as Insight reads it, of the kinds a spell's cost can be
@@ -15837,7 +15860,7 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         exiled: true,
         instant_or_sorcery: true,
         when: CastWhen::AsItsType,
-        evoked: false,
+        mark: Mark::Plain,
         only_if: None,
     }))
 }
@@ -15863,7 +15886,7 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 exiled: false,
                 instant_or_sorcery: false,
                 when: CastWhen::AsItsType,
-                evoked: true,
+                mark: Mark::Evoked,
                 only_if: None,
             },
             Triggered {
@@ -15877,6 +15900,31 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 modes: None,
             },
         )
+    }))
+}
+
+/// "Warp {2}{R}": "You may cast this card from your hand by paying [cost]
+/// rather than its mana cost", with the timing its type has, and "If this
+/// spell's warp cost was paid, exile the permanent this spell becomes at
+/// the beginning of the next end step" (CR 702.185a), which `Mark::Warped`
+/// carries. `None` if the keyword isn't warp; the node it can't lower if
+/// its cost is one a spell's cost can't be paid with.
+pub fn warp(k: &i::Keyword) -> Option<Result<Alternative, String>> {
+    if !k.name.eq_ignore_ascii_case("warp") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("warp without a cost".into()));
+    };
+    Some(spell_cost(cost).map(|(mana, other)| Alternative {
+        from: CastFrom::Hand,
+        mana,
+        other,
+        exiled: false,
+        instant_or_sorcery: false,
+        when: CastWhen::AsItsType,
+        mark: Mark::Warped,
+        only_if: None,
     }))
 }
 
@@ -15901,7 +15949,7 @@ pub fn overload(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         exiled: false,
         instant_or_sorcery: false,
         when: CastWhen::AsItsType,
-        evoked: false,
+        mark: Mark::Plain,
         only_if: None,
     }))
 }
@@ -15986,7 +16034,7 @@ pub fn sneak(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         exiled: false,
         instant_or_sorcery: false,
         when: CastWhen::YourDeclareBlockers,
-        evoked: false,
+        mark: Mark::Plain,
         only_if: None,
     }))
 }
@@ -16023,7 +16071,7 @@ pub fn web_slinging(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         exiled: false,
         instant_or_sorcery: false,
         when: CastWhen::AsItsType,
-        evoked: false,
+        mark: Mark::Plain,
         only_if: None,
     }))
 }
@@ -16094,7 +16142,7 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
                 exiled: false,
                 instant_or_sorcery: false,
                 when: CastWhen::AsItsType,
-                evoked: false,
+                mark: Mark::Plain,
                 only_if: None,
             },
             Triggered {
@@ -16505,7 +16553,7 @@ pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, Strin
         exiled: false,
         instant_or_sorcery: false,
         when,
-        evoked: false,
+        mark: Mark::Plain,
         only_if,
     }))
 }
@@ -16676,9 +16724,7 @@ fn check(cond: &i::Condition) -> Option<Check> {
 
 /// A condition on what happened this turn, if it is one: void's "if a
 /// nonland permanent left the battlefield this turn or a spell was warped
-/// this turn". The warp half never holds in a game the engine runs, since
-/// it never offers a warp cost (CR 702.185c: cast for its warp cost), and
-/// so says nothing; `warp_is_never_offered` holds that up.
+/// this turn" (CR 702.185c: cast for its warp cost).
 fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
     // What was on the battlefield was a permanent, so the kind says
     // nothing more; whose it was is `yours`, read from the controller as
@@ -16718,14 +16764,22 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
             what,
             from: i::Zone::Battlefield,
         } if what.quant == Quant::One && what.filter.kind == Some(i::Noun::Permanent) => Some(
-            last_existed(what, false).map(|left| ThisTurn::PermanentLeft { left, yours: false }),
+            last_existed(what, false).map(|left| ThisTurn::PermanentLeft {
+                left,
+                yours: false,
+                or_warped: false,
+            }),
         ),
         i::Event::LeftUnderControlOf {
             what,
             who: i::Player::You,
-        } if what.quant == Quant::One && what.filter.kind == Some(i::Noun::Permanent) => {
-            Some(last_existed(what, true).map(|left| ThisTurn::PermanentLeft { left, yours: true }))
-        }
+        } if what.quant == Quant::One && what.filter.kind == Some(i::Noun::Permanent) => Some(
+            last_existed(what, true).map(|left| ThisTurn::PermanentLeft {
+                left,
+                yours: true,
+                or_warped: false,
+            }),
+        ),
         i::Event::Dies(what) => {
             let at_least = match what.quant {
                 Quant::One => 1,
@@ -16808,7 +16862,22 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
         i::Condition::DidThisTurn(e) => left(e),
         i::Condition::YouAttackedThisTurn => Some(Ok(ThisTurn::YouAttacked)),
         i::Condition::Or(cs) => match cs.as_slice() {
-            [i::Condition::DidThisTurn(a), i::Condition::DidThisTurn(b)] if warped(b) => left(a),
+            [i::Condition::DidThisTurn(a), i::Condition::DidThisTurn(b)] if warped(b) => left(a)
+                .map(|t| {
+                    t.and_then(|t| match t {
+                        ThisTurn::PermanentLeft { left, yours, .. } => {
+                            Ok(ThisTurn::PermanentLeft {
+                                left,
+                                yours,
+                                or_warped: true,
+                            })
+                        }
+                        _ => Err(
+                            "a spell warped this turn beside other than a permanent that left"
+                                .into(),
+                        ),
+                    })
+                }),
             _ => None,
         },
         _ => None,
