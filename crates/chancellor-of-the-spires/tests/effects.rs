@@ -48816,3 +48816,87 @@ fn beholding_only_a_hidden_card_is_refused() {
         Ok(Decision::Pay { .. })
     ));
 }
+
+/// CR 603.4: Edgar, Moonlit Sovereign's "At the beginning of your end
+/// step, if you didn't cast a spell this turn, put two +1/+1 counters on
+/// Edgar." puts none at the end of the turn it is cast, a spell cast that
+/// turn, and two at the end of a turn I cast nothing.
+#[test]
+fn edgar_grows_at_the_end_of_a_turn_its_controller_cast_no_spell() {
+    let mut game = deal(
+        &[("Forest", 40), ("Edgar, Moonlit Sovereign", 20)],
+        &[("Island", 60)],
+        &[("Forest", 5), ("Edgar, Moonlit Sovereign", 1)],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Edgar, Moonlit Sovereign", None);
+    resolve(&mut game);
+    let edgar = creature(&game, "Edgar, Moonlit Sovereign").unwrap();
+    my_next_main(&mut game);
+    assert_eq!(pt_of(&game, edgar), pt(4, 4), "cast the turn it ended");
+    my_next_main(&mut game);
+    assert_eq!(pt_of(&game, edgar), pt(6, 6), "a turn with no spell");
+}
+
+/// CR 603.4, 102.1: March of the World Ooze's "Whenever an opponent casts
+/// a spell, if it's not their turn, you create a 3/3 green Elephant
+/// creature token." makes none for their Lightning Bolt in their own turn
+/// and one for a Bolt they cast in mine.
+#[test]
+fn march_of_the_world_ooze_makes_an_elephant_for_a_spell_cast_out_of_its_casters_turn() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("March of the World Ooze", 20)],
+        &[("Mountain", 30), ("Lightning Bolt", 30)],
+        &[("Forest", 6), ("March of the World Ooze", 1)],
+        &[("Mountain", 2), ("Lightning Bolt", 2)],
+    );
+    play(&mut game, "Forest");
+    for turn in 0..5 {
+        if turn < 2 {
+            pass_until(&mut game, THEM, Step::PrecombatMain);
+            play_as(&mut game, THEM, "Mountain");
+        }
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "March of the World Ooze", None);
+    resolve(&mut game);
+    let mine = |game: &Game| {
+        game.characteristics()
+            .values()
+            .filter(|c| c.controller == ME && c.is(CardType::Creature))
+            .count()
+    };
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve_all(&mut game);
+    assert_eq!(mine(&game), 0, "their own turn");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    // I pass with nothing on the stack, and they cast in my main phase.
+    loop {
+        match game.decision() {
+            Decision::Priority { player, .. } if player == THEM => break,
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    }
+    assert_eq!(game.active(), ME);
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve_all(&mut game);
+    assert_eq!(mine(&game), 1, "an Elephant");
+}

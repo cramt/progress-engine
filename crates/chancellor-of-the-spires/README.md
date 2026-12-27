@@ -4859,6 +4859,23 @@ Champions), "behold two" and "you may behold" are still refused by name.
 Cursetosser, Silvergill Mentor and Soulbright Seeker. The milestone and
 the full replay are unchanged.
 
+Then an intervening "if" that says "not" (CR 603.4): Edgar, Moonlit
+Sovereign's "if you didn't cast a spell this turn" holds where "if you
+cast a spell this turn" doesn't, as it triggers and as it resolves. Only
+what is read of the game then is negated: a card type, what happened
+this turn and an opponent's lost life. Where the ability works from, how
+its source was cast, life gained, a tapped status and what its source
+controls are refused by name under "not", the last two because a source
+that has left reads as untapped and as choosing nothing. With it, a
+spell cast's trigger reads "their turn" as its caster's: March of the
+World Ooze's "Whenever an opponent casts a spell, if it's not their
+turn, you create a 3/3 green Elephant creature token." (CR 102.1).
+"Their turn" of any other event is refused by name.
+**That ran 3 more cards, 2,260 of 3,825 (59.1%), and 3 more whole, 1,996
+(52.2%)**: Edgar, Moonlit Sovereign, March of the World Ooze and
+Sarcophagus, Ship of the Dead. The milestone and the full replay are
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

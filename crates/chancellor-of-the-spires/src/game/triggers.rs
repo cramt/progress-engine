@@ -2089,11 +2089,21 @@ impl Game {
             lower::Intervening::LifeGained(cmp, n) => {
                 return cmp.holds(self.player(source_chars.controller).gained_life, *n)
             }
+            lower::Intervening::Not(c) => {
+                return !self.intervening(c, source, source_chars, triggering, player, amount, all)
+            }
             lower::Intervening::OpponentLostLife => {
                 return self.opponent_lost_life(source_chars.controller)
             }
             lower::Intervening::ThisTurn(t) => {
                 return self.happened_this_turn(t, source_chars.controller, Some(source))
+            }
+            // Lowered only of a spell cast, which names its caster.
+            lower::Intervening::TheirTurn => {
+                let Some(q) = player else {
+                    unreachable!("a spell cast names its caster")
+                };
+                return q == self.active();
             }
             // Lowered only of a step's beginning, which names its player.
             lower::Intervening::HandOf(count) => {

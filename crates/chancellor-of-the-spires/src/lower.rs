@@ -5365,6 +5365,14 @@ pub enum Intervening {
     /// "If an opponent lost life this turn" (CR 603.4, 119.3): some player
     /// other than the ability's controller has.
     OpponentLostLife,
+    /// Edgar, Moonlit Sovereign's "if you didn't cast a spell this turn":
+    /// the condition doesn't hold. Only of one read as it triggers and as
+    /// it resolves alike, of the game then (`intervening`'s `Not`).
+    Not(Box<Intervening>),
+    /// "If it's their turn", as Adrenaline Jockey's "if it's not their
+    /// turn" negates: the player the event names, a spell's caster, is the
+    /// active player (CR 102.1).
+    TheirTurn,
     /// Morbid's "if a creature died this turn", disappear's "if a permanent
     /// left the battlefield under your control this turn" (CR 603.4): of
     /// the ability's controller (CR 109.5).
@@ -5862,6 +5870,15 @@ pub fn triggered(
         && !matches!(event, TriggerEvent::Begins { .. })
     {
         return Err("an intervening if of that player's hand of other than a step".into());
+    }
+    // "Their turn" is the caster's, the one player a spell cast names.
+    let their_turn = |c: &Intervening| match c {
+        Intervening::TheirTurn => true,
+        Intervening::Not(c) => **c == Intervening::TheirTurn,
+        _ => false,
+    };
+    if condition.as_ref().is_some_and(their_turn) && !matches!(event, TriggerEvent::Casts { .. }) {
+        return Err("an intervening if of their turn of other than a spell cast".into());
     }
     let own_death = event == TriggerEvent::Dies(Filter(vec![Pred::Itself]));
     if past && !own_death {
@@ -6652,6 +6669,23 @@ pub fn mana_trigger(
 /// 603.4), of those lowered: "if you control at least five other
 /// Mountains", "other" than the object a `Let` binds being the event's.
 fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, String> {
+    // "If you didn't cast a spell this turn", "if Sarcophagus isn't a
+    // creature" (CR 603.4): of what the game is now. Not where the ability
+    // functions (`Exiled`, `InGraveyard`), how its source was cast, nor
+    // life gained, which its resolution reads of another player.
+    if let i::Condition::Not(c) = cond {
+        return match intervening(c, bind) {
+            // Not `Tapped` nor `Control`, which read a source that has
+            // left as untapped or as choosing nothing (CR 608.2h).
+            Ok(
+                t @ (Intervening::IsType(_)
+                | Intervening::OpponentLostLife
+                | Intervening::ThisTurn(_)
+                | Intervening::TheirTurn),
+            ) => Ok(Intervening::Not(Box::new(t))),
+            _ => Err(format!("an intervening if of Not({})", short(&**c))),
+        };
+    }
     if *cond == i::Condition::WasKicked {
         return Ok(Intervening::Kicked);
     }
@@ -6714,6 +6748,9 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     } = cond
     {
         return Ok(Intervening::LifeGained(cmp(*op), *v));
+    }
+    if *cond == i::Condition::TheirTurn {
+        return Ok(Intervening::TheirTurn);
     }
     if let i::Condition::DidThisTurn(e) = cond {
         match &**e {
