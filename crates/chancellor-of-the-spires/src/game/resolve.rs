@@ -38,7 +38,17 @@ impl Game {
                     .known(card)
                     .and_then(|k| k.runs.as_ref().ok())
                     .is_some_and(|r| is_permanent(&r.lowered.chars));
-                if permanent && kicked {
+                // Only kicker's is kept: a permanent's ability reads
+                // whether it was kicked (CR 702.33d), and none reads
+                // teamwork. A spell cast face down, with no runs to read,
+                // paid neither.
+                if permanent
+                    && kicked
+                    && matches!(
+                        self.runs_of(card).optional,
+                        Some(lower::OptionalCost::Kicker(_))
+                    )
+                {
                     self.kicked.insert(card);
                 }
                 if permanent {
@@ -4438,8 +4448,19 @@ impl Game {
                         at.next.push(0);
                     }
                 }
-                Effect::Kicked { was, .. } => {
-                    let kicked = matches!(at.what, Instructions::Spell { kicked: true, .. });
+                Effect::Kicked { by, was, .. } => {
+                    // CR 702.33d: each reads its own keyword's cost, so a
+                    // spell cast using teamwork was not kicked.
+                    let kicked = match at.what {
+                        Instructions::Spell {
+                            card, kicked: true, ..
+                        } => self
+                            .runs_of(card)
+                            .optional
+                            .as_ref()
+                            .is_some_and(|o| o.paid() == by),
+                        _ => false,
+                    };
                     if kicked == was {
                         at = here;
                         at.next.push(0);

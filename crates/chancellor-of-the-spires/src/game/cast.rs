@@ -941,14 +941,27 @@ impl Game {
         base: ManaCost,
         from_command: bool,
     ) {
-        if self.runs_of(card).kicker.is_some() {
-            self.waiting = Waiting::Kicker {
-                player: p,
-                card,
-                base,
-                from_command,
-            };
-            return;
+        match self.runs_of(card).optional {
+            Some(lower::OptionalCost::Kicker(_)) => {
+                self.waiting = Waiting::Kicker {
+                    player: p,
+                    card,
+                    base,
+                    from_command,
+                };
+                return;
+            }
+            Some(lower::OptionalCost::Teamwork(power)) => {
+                self.waiting = Waiting::Teamwork {
+                    player: p,
+                    card,
+                    power,
+                    base,
+                    from_command,
+                };
+                return;
+            }
+            None => {}
         }
         self.buyback_or_x(p, card, base, from_command);
     }
@@ -1104,8 +1117,20 @@ impl Game {
             return Vec::new();
         };
         let source = self.spell_chars(card);
+        let runs = self.runs_of(card);
+        // CR 702.194a: both modes are chosen only by paying teamwork, so
+        // only while its creatures can be tapped.
+        let both_payable = match (runs.upgraded_by, &runs.optional) {
+            (Some(lower::Paid::Teamwork), Some(lower::OptionalCost::Teamwork(power))) => self
+                .enough_to_tap(
+                    &self.tappable(p, &lower::teamwork_taps()),
+                    lower::Tapping::TotalPower(*power),
+                ),
+            _ => true,
+        };
         modes
             .iter()
+            .filter(|(k, _)| both_payable || k.iter().count() == 1)
             .filter(|(_, m)| {
                 m.as_ref().map_or(true, |program| {
                     program.targets.iter().all(|t| {
@@ -1596,6 +1621,39 @@ impl Game {
                 };
                 (1, legal)
             }
+        }
+    }
+
+    /// The total power `spell`'s teamwork taps, if it is being cast using
+    /// teamwork (CR 702.194a–b).
+    pub(super) fn teamwork_paid(&self, spell: CardId) -> Option<u32> {
+        let kicked = self
+            .stack
+            .iter()
+            .any(|o| matches!(o, StackObject::Spell { card, kicked: true, .. } if *card == spell));
+        // A spell cast face down, with no runs to read, paid none.
+        if !kicked {
+            return None;
+        }
+        match self.runs_of(spell).optional {
+            Some(lower::OptionalCost::Teamwork(power)) => Some(power),
+            _ => None,
+        }
+    }
+
+    /// What the rest of a spell's cost taps once its mana is paid (CR
+    /// 601.2h): its other costs' permanents or its teamwork's creatures,
+    /// `Err` if it has both, which the game can't pay together yet.
+    pub(super) fn spell_taps(&self, spell: CardId) -> Result<Option<(lower::Tapping, Filter)>, ()> {
+        match (self.other_costs(spell).tapped, self.teamwork_paid(spell)) {
+            (Some(_), Some(_)) => Err(()),
+            (Some((count, filter)), None) => Ok(Some((lower::Tapping::Exactly(count), filter))),
+            // CR 702.194a.
+            (None, Some(power)) => Ok(Some((
+                lower::Tapping::TotalPower(power),
+                lower::teamwork_taps(),
+            ))),
+            (None, None) => Ok(None),
         }
     }
 

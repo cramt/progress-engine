@@ -223,26 +223,34 @@ impl Game {
                         }
                         // CR 601.2h: the rest of its total cost, paid with the
                         // mana in any order.
-                        let other = self.other_costs(spell);
-                        self.lose_life(player, other.life);
-                        match other.tapped {
-                            Some((count, filter))
-                                if self.tap_short(
-                                    player,
-                                    spell,
-                                    lower::Tapping::Exactly(count),
-                                    &filter,
-                                ) => {}
-                            Some((count, filter)) => {
+                        let tapping = self.spell_taps(spell);
+                        if tapping.is_ok() {
+                            self.lose_life(player, self.other_costs(spell).life);
+                        }
+                        match tapping {
+                            Err(()) => {
+                                let card = self.face_name(spell).unwrap_or("a spell").to_string();
+                                self.halted.get_or_insert(Rejected::Refused {
+                                    card,
+                                    refusal: Unrunnable::new(
+                                        "a teamwork beside another cost that taps",
+                                        "the game can't pay teamwork's tapping beside another \
+                                         tapping cost yet",
+                                    ),
+                                });
+                            }
+                            Ok(Some((need, filter)))
+                                if self.tap_short(player, spell, need, &filter) => {}
+                            Ok(Some((need, filter))) => {
                                 self.waiting = Waiting::TapForCost {
                                     player,
                                     spell,
-                                    need: lower::Tapping::Exactly(count),
+                                    need,
                                     filter,
                                     then: AfterTap::Spell,
                                 }
                             }
-                            None => self.sacrifice_or_rest(player, spell),
+                            Ok(None) => self.sacrifice_or_rest(player, spell),
                         }
                     }
                     (Payment::Cancel, _) => {
@@ -1251,10 +1259,42 @@ impl Game {
                     if let Some(StackObject::Spell { kicked, .. }) = self.stack.back_mut() {
                         *kicked = true;
                     }
-                    base.plus(self.runs_of(card).kicker.as_ref().expect("a kicker"))
+                    match &self.runs_of(card).optional {
+                        Some(lower::OptionalCost::Kicker(cost)) => base.plus(cost),
+                        _ => unreachable!("only a kicker is asked so"),
+                    }
                 } else {
                     base
                 };
+                self.buyback_or_x(player, card, base, from_command);
+            }
+            (
+                Waiting::Teamwork {
+                    player,
+                    card,
+                    power,
+                    base,
+                    from_command,
+                },
+                Answer::Teamwork(used),
+            ) => {
+                // Both modes chosen is teamwork paid, and one isn't.
+                if self.runs_of(card).upgraded_by == Some(lower::Paid::Teamwork) {
+                    let both = matches!(self.stack.back(),
+                        Some(StackObject::Spell { mode, .. }) if mode.iter().count() > 1);
+                    if *used != both {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                }
+                if *used {
+                    let legal = self.tappable(player, &lower::teamwork_taps());
+                    if !self.enough_to_tap(&legal, lower::Tapping::TotalPower(power)) {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                    if let Some(StackObject::Spell { kicked, .. }) = self.stack.back_mut() {
+                        *kicked = true;
+                    }
+                }
                 self.buyback_or_x(player, card, base, from_command);
             }
             (

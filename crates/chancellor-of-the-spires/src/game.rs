@@ -673,11 +673,15 @@ struct Runnable {
     /// `alternatives`, and its instructions with every "target" changed
     /// to "each", which a spell cast for that cost follows.
     overload: Option<(u16, Program)>,
-    /// Kicker's cost, the additional cost it may be cast with (CR 702.33a).
-    kicker: Option<ManaCost>,
+    /// Its optional additional cost, kicker's or teamwork's, which it may
+    /// be cast paying (CR 601.2b, 702.33a, 702.194a).
+    optional: Option<lower::OptionalCost>,
     /// Entwine (CR 702.42a): every mode of its spell, the choice in
     /// `spell` it allows, and the additional cost that choice is cast with.
     entwine: Option<(Modes, ManaCost)>,
+    /// The optional cost whose paying chooses more than one mode of its
+    /// spell, and not paying it one (`lower::upgraded_by`).
+    upgraded_by: Option<lower::Paid>,
     /// Buyback's cost, mana and the rest, the additional cost it may be
     /// cast with to return to its owner's hand as it resolves (CR
     /// 702.27a).
@@ -1202,7 +1206,9 @@ pub enum StackObject {
         /// How it was cast: for its mana cost, or an alternative cost
         /// (CR 601.2b).
         via: Via,
-        /// Its kicker was paid (CR 702.33d).
+        /// Its optional additional cost was paid: it was kicked (CR
+        /// 702.33d) or cast using teamwork (CR 702.194b), whichever its
+        /// card has.
         kicked: bool,
         /// The opponent its gift was promised to (CR 702.174k).
         gift: Option<PlayerId>,
@@ -1996,6 +2002,15 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
+    /// CR 601.2b, 702.194a: as `Kicker`, for its teamwork, tapping
+    /// creatures with total power `power` or more.
+    Teamwork {
+        player: PlayerId,
+        card: CardId,
+        power: u32,
+        base: ManaCost,
+        from_command: bool,
+    },
     /// CR 601.2b, 702.27a: as `Kicker`, for its buyback.
     Buyback {
         player: PlayerId,
@@ -2645,6 +2660,15 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         cost: ManaCost,
+    },
+    /// CR 601.2b, 702.194a: `player` casting `card` announces whether they
+    /// pay its teamwork, tapping untapped creatures they control with
+    /// total power `power` or more as its costs are paid (CR 601.2h),
+    /// answered `Answer::Teamwork`.
+    Teamwork {
+        player: PlayerId,
+        card: CardId,
+        power: u32,
     },
     /// CR 601.2d: `player` casting `card` divides `n` damage among
     /// `among`, its targets in slot order, answered `Answer::Divide`: one
@@ -3396,6 +3420,8 @@ pub enum Answer {
     PayLife(bool),
     /// CR 601.2b: `true` pays the spell's kicker.
     Kick(bool),
+    /// CR 601.2b, 702.194a: `true` pays the spell's teamwork.
+    Teamwork(bool),
     /// CR 601.2b, 702.27a: `true` pays the spell's buyback.
     Buyback(bool),
     /// CR 601.2b: `true` pays the mana the spell's additional cost may be
@@ -6131,8 +6157,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         overload: None,
-        kicker: None,
+        optional: None,
         entwine: None,
+        upgraded_by: None,
         buyback: None,
         gift: false,
         convoke: false,
@@ -6462,15 +6489,27 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         // One the engine can't pay for is carried and
                         // never offered: the card is cast unkicked.
                         match kicker {
-                            Ok(_) if runs.kicker.is_some() => {
+                            Ok(_) if runs.optional.is_some() => {
                                 return Err(Unrunnable::new(
-                                    "a second kicker",
-                                    "the game can't run two kickers yet",
+                                    "a second optional additional cost",
+                                    "the game can't run two kickers, or a kicker and a teamwork, \
+                                     yet",
                                 ))
                             }
-                            Ok(cost) => runs.kicker = Some(cost),
+                            Ok(cost) => runs.optional = Some(lower::OptionalCost::Kicker(cost)),
                             Err(node) => runs.dormant.push(format!("kicker: {node}")),
                         }
+                    } else if let Some(teamwork) = lower::teamwork(k) {
+                        let n = teamwork.map_err(|node| {
+                            Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
+                        })?;
+                        if runs.optional.is_some() {
+                            return Err(Unrunnable::new(
+                                "a second optional additional cost",
+                                "the game can't run two kickers, or a kicker and a teamwork, yet",
+                            ));
+                        }
+                        runs.optional = Some(lower::OptionalCost::Teamwork(n));
                     } else if let Some(cost) = lower::entwine(k) {
                         // One the engine can't pay for is carried and
                         // never offered: the spell is cast for its modes.
@@ -6857,6 +6896,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     ));
                 }
                 modal = Some((bind, effects));
+                runs.upgraded_by = lower::modes_upgraded_by(effects);
                 runs.spell = Some(SpellText::Modes(
                     modes
                         .into_iter()
@@ -7009,6 +7049,23 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     format!("the game can't run its {node} ability yet"),
                 ));
             }
+        }
+    }
+    // "If this spell was cast using teamwork, choose both instead" of a
+    // card without teamwork, or with entwine choosing both too.
+    if let Some(by) = runs.upgraded_by {
+        if runs.optional.as_ref().map(lower::OptionalCost::paid) != Some(by) {
+            return Err(Unrunnable::new(
+                "a choice of modes an optional cost the card lacks changes",
+                "the game can't run a choice of modes an optional cost the card doesn't have \
+                 changes",
+            ));
+        }
+        if entwine.is_some() {
+            return Err(Unrunnable::new(
+                "entwine beside a choice of modes an optional cost changes",
+                "the game can't run entwine beside a choice of modes an optional cost changes yet",
+            ));
         }
     }
     // CR 702.42a: entwine allows one more choice of modes, all of them,

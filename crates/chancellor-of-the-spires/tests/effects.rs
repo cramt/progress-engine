@@ -3278,6 +3278,83 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Teamwork's "instead", "if this spell was kicked" on a spell
+        // with teamwork and no kicker, and on a permanent's enters
+        // trigger, and teamwork beside a flashback that taps, each for
+        // nothing.
+        "Test Teamwork Gain" => (
+            "Sorcery",
+            "{0}",
+            "Teamwork 2\nYou gain 2 life. If this spell was cast using teamwork, you gain 4 life instead.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Teamwork Kicked" => (
+            "Sorcery",
+            "{0}",
+            "Teamwork 1\nYou gain 1 life. If this spell was kicked, you gain 5 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Teamwork Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "Teamwork 1\nWhen this creature enters, if it was kicked, you gain 5 life.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
+        "Test Teamwork Tithe" => (
+            "Sorcery",
+            "{1}",
+            "Teamwork 1\nYou gain 1 life. If this spell was cast using teamwork, draw a card.",
+            vec![Color::Green],
+            None,
+        ),
+        // "If this spell was kicked" in a triggered ability's instructions.
+        "Test Kicked Attacker" => (
+            "Creature — Bear",
+            "{0}",
+            "Kicker {1}\nWhenever this creature attacks, you gain 1 life. If this spell was kicked, draw a card.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
+        "Test Teamwork Strike" => (
+            "Sorcery",
+            "{0}",
+            "Teamwork 1\nYou gain 1 life. If this spell was cast using teamwork, destroy target creature.",
+            vec![Color::Black],
+            None,
+        ),
+        // Teamwork's "choose both instead" on a card with kicker, and
+        // beside entwine.
+        "Test Kicker Upgrade" => (
+            "Sorcery",
+            "{0}",
+            "Kicker {1}\nChoose one. If this spell was cast using teamwork, choose both instead.\n• You gain 1 life.\n• You gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test May Upgrade" => (
+            "Sorcery",
+            "{0}",
+            "Teamwork 1\nChoose one. If this spell was cast using teamwork, you may choose both instead.\n• You gain 1 life.\n• You gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Entwined Upgrade" => (
+            "Sorcery",
+            "{0}",
+            "Teamwork 1\nChoose one. If this spell was cast using teamwork, choose both instead.\n• You gain 1 life.\n• You gain 2 life.\nEntwine {2}",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Teamwork Screech" => (
+            "Sorcery",
+            "{0}",
+            "Teamwork 1\nYou gain 1 life.\nFlashback—Tap three untapped green creatures you control.",
+            vec![Color::Green],
+            None,
+        ),
         // The Mighty Thor, Jane Foster's "target nontoken artifact or
         // creature", of creatures alone.
         "Nontoken Strike" => (
@@ -47608,4 +47685,438 @@ fn an_attack_trigger_while_you_control_a_creature_reads_your_creatures_as_it_att
     step(&mut game, Answer::Attack(vec![(warg, THEM)]));
     settle(&mut game);
     assert_eq!(game.player(ME).life(), 22, "my 6-power Giant");
+}
+
+/// My Llanowar Elves, then my Grizzly Bears beside it, on the battlefield,
+/// both untapped, in my main phase, dealt at least as many of each card
+/// as `wants` says.
+fn elves_and_bears(wants: &[(&str, usize)]) -> (Game, ObjectId, ObjectId) {
+    let mut me = vec![("Forest", 30), ("Llanowar Elves", 8), ("Grizzly Bears", 8)];
+    me.extend(
+        wants
+            .iter()
+            .filter(|(n, _)| !me.iter().any(|(m, _)| m == n))
+            .map(|(n, _)| (*n, 8))
+            .collect::<Vec<_>>(),
+    );
+    let mut all = vec![("Forest", 2), ("Llanowar Elves", 1), ("Grizzly Bears", 1)];
+    for (n, k) in wants {
+        match all.iter_mut().find(|(m, _)| m == n) {
+            Some(w) => w.1 = w.1.max(*k),
+            None => all.push((*n, *k)),
+        }
+    }
+    let mut game = deal(&me, &[("Island", 60)], &all);
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    my_next_main(&mut game);
+    (game, elves, bears)
+}
+
+/// CR 702.194a–b, 601.2b, 601.2h: "Teamwork 2" is announced as the spell
+/// is cast and paid by tapping my creatures with total power 2 or more:
+/// my 1-power Elves alone don't pay it, my Bears do, and a spell cast
+/// using it gains 4 life instead of 2. Unannounced, nothing is tapped.
+/// With only the Elves untapped it can't be announced.
+#[test]
+fn teamwork_taps_creatures_with_that_total_power_and_its_instead_reads_it() {
+    let (game, elves, bears) = elves_and_bears(&[("Test Teamwork Gain", 2)]);
+    let spell = in_hand(&game, ME, "Test Teamwork Gain").unwrap();
+    let life = game.player(ME).life();
+    for used in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(spell)));
+        assert!(matches!(d, Decision::Teamwork { power: 2, .. }), "{d:?}");
+        let d = step(&mut game, Answer::Teamwork(used));
+        let d = pay_all(&mut game, d);
+        if used {
+            let Decision::TapForCost { need, legal, .. } = d else {
+                panic!("{d:?}")
+            };
+            assert_eq!(need, Tapping::TotalPower(2));
+            assert!(legal.contains(&elves) && legal.contains(&bears));
+            assert!(
+                game.step(Answer::Tap(vec![elves])).is_err(),
+                "a total power of 1"
+            );
+            step(&mut game, Answer::Tap(vec![bears]));
+        }
+        resolve(&mut game);
+        assert_eq!(game.player(ME).life(), life + if used { 4 } else { 2 });
+        assert_eq!(game.permanents()[&bears].tapped, used);
+        assert!(!game.permanents()[&elves].tapped);
+    }
+    // The Bears tapped for the first one's teamwork, so only the Elves
+    // are left for the second's.
+    let mut game = game;
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    let d = step(&mut game, Answer::Teamwork(true));
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Tap(vec![bears]));
+    resolve(&mut game);
+    let second = in_hand(&game, ME, "Test Teamwork Gain").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(second)));
+    assert!(
+        game.step(Answer::Teamwork(true)).is_err(),
+        "the Elves' power 1 doesn't pay teamwork 2"
+    );
+    let d = step(&mut game, Answer::Teamwork(false));
+    let d = pay_all(&mut game, d);
+    assert!(!matches!(d, Decision::TapForCost { .. }), "{d:?}");
+}
+
+/// CR 702.33d–e, 702.194b: a spell cast using teamwork wasn't kicked, so
+/// "If this spell was kicked, you gain 5 life." on a spell with teamwork
+/// and no kicker gains nothing, and neither does a permanent's "if it was
+/// kicked" as it enters, though teamwork tapped my Bears for each.
+#[test]
+fn a_spell_cast_using_teamwork_was_not_kicked() {
+    let (game, _, bears) =
+        elves_and_bears(&[("Test Teamwork Kicked", 1), ("Test Teamwork Bear", 1)]);
+    for name in ["Test Teamwork Kicked", "Test Teamwork Bear"] {
+        let mut game = game.clone();
+        let life = game.player(ME).life();
+        let spell = in_hand(&game, ME, name).unwrap();
+        step(&mut game, Answer::Act(Action::Cast(spell)));
+        let d = step(&mut game, Answer::Teamwork(true));
+        let d = pay_all(&mut game, d);
+        let Decision::TapForCost { .. } = d else {
+            panic!("{d:?}")
+        };
+        step(&mut game, Answer::Tap(vec![bears]));
+        resolve(&mut game);
+        settle(&mut game);
+        let gained = if name == "Test Teamwork Kicked" { 1 } else { 0 };
+        assert_eq!(game.player(ME).life(), life + gained, "{name}");
+    }
+}
+
+/// CR 702.194b, 608.2c: Timeline Inquiry's "Draw three cards. Then discard
+/// a card unless this spell was cast using teamwork." discards only when
+/// it wasn't.
+#[test]
+fn timeline_inquiry_discards_unless_cast_using_teamwork() {
+    let mut game = deal(
+        &[
+            ("Island", 20),
+            ("Forest", 10),
+            ("Grizzly Bears", 15),
+            ("Timeline Inquiry", 15),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Forest", 1),
+            ("Island", 3),
+            ("Grizzly Bears", 1),
+            ("Timeline Inquiry", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Island");
+    }
+    let inquiry = in_hand(&game, ME, "Timeline Inquiry").unwrap();
+    for used in [false, true] {
+        let mut game = game.clone();
+        let hand = game.player(ME).hand().len();
+        let d = step(&mut game, Answer::Act(Action::Cast(inquiry)));
+        assert!(matches!(d, Decision::Teamwork { power: 2, .. }), "{d:?}");
+        let d = step(&mut game, Answer::Teamwork(used));
+        let d = pay_all(&mut game, d);
+        if used {
+            assert!(matches!(d, Decision::TapForCost { .. }), "{d:?}");
+            step(&mut game, Answer::Tap(vec![bears]));
+        }
+        let d = resolve(&mut game);
+        if used {
+            assert!(!matches!(d, Decision::Discard { .. }), "{d:?}");
+            assert_eq!(game.player(ME).hand().len(), hand - 1 + 3);
+        } else {
+            let Decision::Discard {
+                count: 1, hand: h, ..
+            } = d
+            else {
+                panic!("{d:?}")
+            };
+            step(&mut game, Answer::Discard(vec![h[0]]));
+            assert_eq!(game.player(ME).hand().len(), hand - 1 + 3 - 1);
+        }
+    }
+}
+
+/// CR 702.194c: Cruel Alliance's "If this spell was cast using teamwork,
+/// instead exile target creature and you gain 3 life." has a target
+/// chosen only if teamwork was used, which the casting doesn't ask yet,
+/// so it is refused by name.
+#[test]
+fn a_target_chosen_only_if_cast_using_teamwork_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Cruel Alliance", 30)],
+        &[("Island", 60)],
+        &[("Cruel Alliance", 1)],
+    );
+    let c = in_hand(&game, ME, "Cruel Alliance").unwrap();
+    assert_eq!(
+        game.refusal(c).expect("refused").node,
+        "a target chosen only if the spell was cast using teamwork"
+    );
+}
+
+/// CR 702.194c: as Cruel Alliance's, the target of "If this spell was
+/// cast using teamwork, destroy target creature." is refused by name.
+#[test]
+fn a_target_only_an_if_cast_using_teamwork_chooses_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Test Teamwork Strike", 30)],
+        &[("Island", 60)],
+        &[("Test Teamwork Strike", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Teamwork Strike").unwrap();
+    assert_eq!(
+        game.refusal(c).expect("refused").node,
+        "a target chosen only if the spell was cast using teamwork"
+    );
+}
+
+/// CR 601.2h: teamwork announced for a spell cast for a flashback that
+/// taps too is refused by name as its costs are paid, never paid by one
+/// of the two tappings alone.
+#[test]
+fn teamwork_beside_a_flashback_that_taps_is_refused() {
+    let (mut game, elves, bears) = elves_and_bears(&[
+        ("Test Teamwork Screech", 1),
+        ("Forest", 3),
+        ("Llanowar Elves", 2),
+    ]);
+    play(&mut game, "Forest");
+    let spell = in_hand(&game, ME, "Test Teamwork Screech").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    let d = step(&mut game, Answer::Teamwork(false));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&spell));
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let n = actions
+        .iter()
+        .find_map(|a| match a {
+            Action::CastAlternative(c, n) if *c == spell => Some(*n),
+            _ => None,
+        })
+        .expect("its flashback is offered over three green creatures");
+    let d = step(&mut game, Answer::Act(Action::CastAlternative(spell, n)));
+    assert!(matches!(d, Decision::Teamwork { .. }), "{d:?}");
+    let d = game.step(Answer::Teamwork(true));
+    let d = match d {
+        Ok(Decision::Pay { .. }) => game.step(Answer::Pay(Payment::Spend(Default::default()))),
+        d => d,
+    };
+    match d {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "a teamwork beside another cost that taps")
+        }
+        d => panic!("{d:?}"),
+    }
+    assert!(!game.permanents()[&elves].tapped && !game.permanents()[&bears].tapped);
+}
+
+/// CR 601.2g–h, 702.194a: with my Elves the only creature to pay "Teamwork
+/// 1", the Elves' mana isn't offered toward the spell's {1}, which my
+/// Forest pays; the Elves then pay its teamwork, and "If this spell was
+/// cast using teamwork, draw a card." draws.
+#[test]
+fn a_mana_ability_may_not_tap_the_creature_teamwork_then_must() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Llanowar Elves", 15),
+            ("Test Teamwork Tithe", 15),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 1),
+            ("Llanowar Elves", 1),
+            ("Test Teamwork Tithe", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    my_next_main(&mut game);
+    let tithe = in_hand(&game, ME, "Test Teamwork Tithe").unwrap();
+    let hand = game.player(ME).hand().len();
+    let life = game.player(ME).life();
+    step(&mut game, Answer::Act(Action::Cast(tithe)));
+    let d = step(&mut game, Answer::Teamwork(true));
+    let Decision::Pay { actions, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert!(!actions.is_empty());
+    assert!(
+        !actions
+            .iter()
+            .any(|a| matches!(a, Payment::Mana(m) if m.source == elves)),
+        "{actions:?}"
+    );
+    let d = pay_all(&mut game, d);
+    let Decision::TapForCost { need, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(need, Tapping::TotalPower(1));
+    step(&mut game, Answer::Tap(vec![elves]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 1);
+    assert_eq!(game.player(ME).hand().len(), hand - 1 + 1);
+}
+
+/// "If this spell was kicked" in a triggered ability's instructions has no
+/// spell to read, so it is refused by name, never read as unkicked.
+#[test]
+fn an_if_it_was_kicked_outside_a_spells_instructions_is_refused() {
+    let game = deal(
+        &[("Forest", 30), ("Test Kicked Attacker", 30)],
+        &[("Island", 60)],
+        &[("Test Kicked Attacker", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Kicked Attacker").unwrap();
+    assert_eq!(
+        game.refusal(c).expect("refused").node,
+        "an if of an optional cost other than a spell's own"
+    );
+}
+
+/// CR 700.2a, 702.194a–b: Widow's Bite's "Choose one. If this spell was
+/// cast using teamwork, choose both instead." offers both modes while my
+/// Elves and Bears can pay "Teamwork 3", and choosing both is casting it
+/// using teamwork: my Bears gain deathtouch and my Elves get -2/-2. One
+/// mode is cast without it. With my Bears tapped by attacking, both
+/// aren't offered.
+#[test]
+fn widows_bite_chooses_both_modes_only_cast_using_teamwork() {
+    let mut game = deal(
+        &[
+            ("Forest", 15),
+            ("Swamp", 15),
+            ("Llanowar Elves", 8),
+            ("Grizzly Bears", 8),
+            ("Widow's Bite", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 2),
+            ("Swamp", 1),
+            ("Llanowar Elves", 1),
+            ("Grizzly Bears", 1),
+            ("Widow's Bite", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Llanowar Elves", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let elves = creature(&game, "Llanowar Elves").unwrap();
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    let bite = in_hand(&game, ME, "Widow's Bite").unwrap();
+    let both = Modes::of([0, 1]).unwrap();
+
+    let mut tapped = game.clone();
+    to_attackers(&mut tapped);
+    step(&mut tapped, Answer::Attack(vec![(bears, THEM)]));
+    through_combat(&mut tapped);
+    pass_until(&mut tapped, ME, Step::PostcombatMain);
+    let Decision::Mode { modes, .. } = step(&mut tapped, Answer::Act(Action::Cast(bite))) else {
+        panic!("{:?}", tapped.decision())
+    };
+    assert_eq!(modes, vec![mode(0), mode(1)], "power 1 untapped");
+
+    let mut one = game.clone();
+    let Decision::Mode { modes, .. } = step(&mut one, Answer::Act(Action::Cast(bite))) else {
+        panic!("{:?}", one.decision())
+    };
+    assert!(modes.contains(&both), "{modes:?}");
+    let d = step(&mut one, Answer::Mode(mode(1)));
+    assert!(matches!(d, Decision::Teamwork { power: 3, .. }), "{d:?}");
+    assert!(
+        one.clone().step(Answer::Teamwork(true)).is_err(),
+        "one mode"
+    );
+    step(&mut one, Answer::Teamwork(false));
+    let d = step(&mut one, Answer::Targets(vec![Target::Object(elves)]));
+    pay_all(&mut one, d);
+    resolve(&mut one);
+    assert_eq!(creature(&one, "Llanowar Elves"), None);
+    assert!(!one.permanents()[&bears].tapped);
+
+    step(&mut game, Answer::Act(Action::Cast(bite)));
+    step(&mut game, Answer::Mode(both));
+    assert!(
+        game.clone().step(Answer::Teamwork(false)).is_err(),
+        "both modes"
+    );
+    step(&mut game, Answer::Teamwork(true));
+    let d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Object(bears), Target::Object(elves)]),
+    );
+    let d = pay_all(&mut game, d);
+    let Decision::TapForCost { need, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(need, Tapping::TotalPower(3));
+    step(&mut game, Answer::Tap(vec![elves, bears]));
+    resolve(&mut game);
+    settle(&mut game);
+    assert_eq!(creature(&game, "Llanowar Elves"), None, "-2/-2");
+    assert!(
+        game.characteristics()[&bears].has(chancellor_of_the_spires::model::Keyword::Deathtouch)
+    );
+}
+
+/// "If this spell was cast using teamwork, choose both instead" on a card
+/// with kicker and no teamwork, and on one with entwine too, are refused
+/// by name, as is "you may choose both instead", where paying teamwork
+/// doesn't decide the modes.
+#[test]
+fn a_choice_of_modes_teamwork_changes_without_teamwork_or_beside_entwine_is_refused() {
+    for (name, node) in [
+        (
+            "Test Kicker Upgrade",
+            "a choice of modes an optional cost the card lacks changes",
+        ),
+        (
+            "Test Entwined Upgrade",
+            "entwine beside a choice of modes an optional cost changes",
+        ),
+        ("Test May Upgrade", "a modal spell choosing Upgrade"),
+    ] {
+        let game = deal(
+            &[("Forest", 30), (name, 30)],
+            &[("Island", 60)],
+            &[(name, 1)],
+        );
+        let c = in_hand(&game, ME, name).unwrap();
+        assert_eq!(game.refusal(c).expect("refused").node, node, "{name}");
+    }
 }

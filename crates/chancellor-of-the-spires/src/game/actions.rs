@@ -1959,10 +1959,8 @@ impl Game {
         paying: Paying,
     ) -> Option<(lower::Tapping, Filter)> {
         match paying {
-            Paying::Spell { .. } => self
-                .other_costs(spell)
-                .tapped
-                .map(|(n, f)| (lower::Tapping::Exactly(n), f)),
+            // Both, which the payment refuses by name, hold back nothing.
+            Paying::Spell { .. } => self.spell_taps(spell).ok().flatten(),
             Paying::Ability => self.ability_taps(),
             Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion => None,
         }

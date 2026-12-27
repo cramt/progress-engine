@@ -5529,6 +5529,12 @@ impl Driver<'_> {
                 event: "an additional cost that may be paid with mana instead".into(),
                 card: Some(self.name_of(card)),
             }),
+            // CR 702.194b: whether a spell was cast using teamwork, which
+            // no line read yet says.
+            Decision::Teamwork { card, .. } => Err(Stop::Unfollowed {
+                event: "a spell with teamwork".into(),
+                card: Some(self.name_of(card)),
+            }),
             d @ (Decision::Pay { .. }
             | Decision::PayX { .. }
             | Decision::Gift { .. }
@@ -7808,6 +7814,7 @@ impl Driver<'_> {
             Decision::Mode { .. }
                 | Decision::Gift { .. }
                 | Decision::Kicker { .. }
+                | Decision::Teamwork { .. }
                 | Decision::Buyback { .. }
                 | Decision::Instead { .. }
         ) {
@@ -11647,6 +11654,21 @@ impl Driver<'_> {
                 }))
             }
             _ => {}
+        }
+        // CR 702.194b: whether it was cast using teamwork, which no line
+        // read yet says. A kicker or buyback the line says, of a card with
+        // neither, still diverges first.
+        if matches!(self.game().decision(), Decision::Teamwork { .. }) {
+            if optional.kicked || optional.bought_back {
+                let paid = if optional.kicked { "kick" } else { "buy back" };
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("{paid} {name}"),
+                }));
+            }
+            return Err(Stop::Unfollowed {
+                event: "a spell with teamwork".into(),
+                card: Some(name.to_string()),
+            });
         }
         // CR 601.2b: the line says whether its kicker was paid.
         match self.game().decision() {

@@ -4296,10 +4296,13 @@ pub enum Effect {
         n: u32,
         then: Vec<Effect>,
     },
-    /// "If this spell was kicked, …" (CR 702.33d): these instructions only
-    /// if the spell resolving was kicked, or with `was` false only if it
-    /// wasn't, as the instruction an "instead" replaces is.
+    /// "If this spell was kicked, …" (CR 702.33d), "if this spell was
+    /// cast using teamwork, …" (CR 702.194b): these instructions only if
+    /// the spell resolving was cast paying that optional cost, or with
+    /// `was` false only if it wasn't, as the instruction an "instead"
+    /// replaces is.
     Kicked {
+        by: Paid,
         was: bool,
         then: Vec<Effect>,
     },
@@ -5513,6 +5516,14 @@ pub fn modes(
         i::Choose::OneOrBoth if found.is_none() && modes.len() == 2 => 1..=2,
         // "Choose one or more —": any of the modes but none, each once.
         i::Choose::OneOrMore if found.is_none() => 1..=modes.len(),
+        // "Choose one. If this spell was cast using teamwork, choose both
+        // instead.": one mode, or both, which `upgraded_by` says only that
+        // optional cost allows and requires.
+        i::Choose::Upgrade { .. }
+            if found.is_none() && upgraded_by(choose, modes.len()).is_some() =>
+        {
+            1..=2
+        }
         _ => return Some(Err(format!("a modal spell choosing {}", short(choose)))),
     };
     // The engine holds a choice of modes as 16 bits (`game::Modes`).
@@ -11448,14 +11459,18 @@ impl<'a> Scope<'a> {
                 won: *won,
                 then: self.effects(then)?,
             },
-            i::Effect::If {
-                cond: i::Condition::WasKicked,
-                then,
-                ..
-            } => Effect::Kicked {
-                was: true,
-                then: self.effects(then)?,
-            },
+            i::Effect::If { cond, then, .. } if paid_condition(cond).is_some() => {
+                let (by, was) = paid_condition(cond).expect("matched");
+                if !self.spell {
+                    return Err(UNSPELLED_PAID.into());
+                }
+                let slots = self.program.targets.len();
+                let then = self.effects(then)?;
+                if by == Paid::Teamwork && self.program.targets.len() != slots {
+                    return Err(UNCHOSEN_TEAMWORK_TARGET.into());
+                }
+                Effect::Kicked { by, was, then }
+            }
             // "If the gift was promised, …" (CR 702.174k). A target in it
             // would be chosen only if the gift was promised (CR 702.174m),
             // which the casting never asks.
@@ -13313,18 +13328,26 @@ impl<'a> Scope<'a> {
             // "~ deals 2 damage to any target. If this spell was kicked, it
             // deals 4 damage instead": the first only if it wasn't kicked,
             // the second only if it was (CR 702.33d).
-            if let Some(i::Effect::Instead {
-                cond: i::Condition::WasKicked,
-                then,
-            }) = effects.get(k + 1)
-            {
+            if let Some((then, (by, true))) = effects.get(k + 1).and_then(|e| match e {
+                i::Effect::Instead { cond, then } => Some((then, paid_condition(cond)?)),
+                _ => None,
+            }) {
+                if !self.spell {
+                    return Err(UNSPELLED_PAID.into());
+                }
                 let unkicked = self.effect(&effects[k])?;
+                let slots = self.program.targets.len();
                 let kicked = self.instead(&effects[k], &unkicked, then)?;
+                if by == Paid::Teamwork && self.program.targets.len() != slots {
+                    return Err(UNCHOSEN_TEAMWORK_TARGET.into());
+                }
                 out.push(Effect::Kicked {
+                    by,
                     was: false,
                     then: unkicked,
                 });
                 out.push(Effect::Kicked {
+                    by,
                     was: true,
                     then: kicked,
                 });
@@ -15151,6 +15174,63 @@ fn all_counters_on_itself(o: &Objects) -> bool {
     )
 }
 
+/// "Choose one. If this spell was cast using teamwork, choose both
+/// instead.": the optional cost whose paying chooses both of a spell's two
+/// modes, and not paying it one (CR 700.2a, 702.194b). `None` for any
+/// other choice, or one the caster may decline ("you may choose both").
+pub fn upgraded_by(choose: &i::Choose, modes: usize) -> Option<Paid> {
+    let i::Choose::Upgrade {
+        base,
+        cond,
+        to,
+        may: false,
+    } = choose
+    else {
+        return None;
+    };
+    match (&**base, &**to, paid_condition(cond)) {
+        (i::Choose::One, i::Choose::N(2), Some((Paid::Teamwork, true))) if modes == 2 => {
+            Some(Paid::Teamwork)
+        }
+        _ => None,
+    }
+}
+
+/// The optional cost a modal spell's text says chooses its modes, as
+/// `upgraded_by`.
+pub fn modes_upgraded_by(effects: &[i::Effect]) -> Option<Paid> {
+    match effects {
+        [i::Effect::Modal { choose, modes }] => upgraded_by(choose, modes.len()),
+        _ => None,
+    }
+}
+
+/// "If this spell was kicked" said other than in a spell's own
+/// instructions, which have the only record of what was paid to cast it.
+const UNSPELLED_PAID: &str = "an if of an optional cost other than a spell's own";
+
+/// CR 702.194c: a target of a part of a spell that has its effect only if
+/// teamwork was used is chosen only if it was, which the casting doesn't
+/// ask yet.
+const UNCHOSEN_TEAMWORK_TARGET: &str = "a target chosen only if the spell was cast using teamwork";
+
+/// "If this spell was kicked" (CR 702.33d), "if this spell was cast using
+/// teamwork" (CR 702.194b), or "if it wasn't": which optional cost it
+/// asks of the spell resolving, and whether it holds when that cost was
+/// paid.
+fn paid_condition(cond: &i::Condition) -> Option<(Paid, bool)> {
+    match cond {
+        i::Condition::WasKicked => Some((Paid::Kicker, true)),
+        i::Condition::CastUsing { what, keyword }
+            if itself(what) && keyword.eq_ignore_ascii_case("teamwork") =>
+        {
+            Some((Paid::Teamwork, true))
+        }
+        i::Condition::Not(c) => paid_condition(c).map(|(by, was)| (by, !was)),
+        _ => None,
+    }
+}
+
 fn itself(o: &Objects) -> bool {
     o.quant == Quant::SelfRef && o.filter == i::Filter::default()
 }
@@ -15976,6 +16056,51 @@ pub fn gift(k: &i::Keyword) -> Option<Result<(), String>> {
         Some(i::KeywordParam::Gift(g)) => Err(format!("gift {g:?}")),
         _ => Err("gift without what it gives".into()),
     })
+}
+
+/// The optional additional cost a spell may be cast with (CR 601.2b), one
+/// a card: kicker's mana (CR 702.33a) or teamwork's tapping (CR 702.194a).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OptionalCost {
+    Kicker(crate::mana::ManaCost),
+    /// "Teamwork 4": tapping any number of untapped creatures its caster
+    /// controls with total power 4 or more.
+    Teamwork(u32),
+}
+
+impl OptionalCost {
+    pub fn paid(&self) -> Paid {
+        match self {
+            OptionalCost::Kicker(_) => Paid::Kicker,
+            OptionalCost::Teamwork(_) => Paid::Teamwork,
+        }
+    }
+}
+
+/// Which optional cost an instruction asks was paid: "if this spell was
+/// kicked" (CR 702.33d) or "if this spell was cast using teamwork" (CR
+/// 702.194b). Each reads only its own keyword's cost (CR 702.33d, 702.194b).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Paid {
+    Kicker,
+    Teamwork,
+}
+
+/// "Teamwork 4" (CR 702.194a). `None` if the keyword isn't teamwork.
+pub fn teamwork(k: &i::Keyword) -> Option<Result<u32, String>> {
+    if !k.name.eq_ignore_ascii_case("teamwork") {
+        return None;
+    }
+    Some(match &k.param {
+        Some(i::KeywordParam::N(i::Amount::N(n))) => Ok(*n),
+        _ => Err("teamwork without a total power".into()),
+    })
+}
+
+/// What teamwork taps (CR 702.194a): creatures, of those its caster
+/// controls.
+pub fn teamwork_taps() -> Filter {
+    Filter(vec![Pred::Is(Prop::Type(CardType::Creature))])
 }
 
 /// "Kicker {4}": the optional additional cost a spell may be cast with

@@ -392,7 +392,20 @@ impl Game {
             Waiting::Kicker { player, card, .. } => Decision::Kicker {
                 player: *player,
                 card: *card,
-                cost: self.runs_of(*card).kicker.clone().expect("a kicker"),
+                cost: match &self.runs_of(*card).optional {
+                    Some(lower::OptionalCost::Kicker(cost)) => cost.clone(),
+                    _ => unreachable!("only a kicker is asked so"),
+                },
+            },
+            Waiting::Teamwork {
+                player,
+                card,
+                power,
+                ..
+            } => Decision::Teamwork {
+                player: *player,
+                card: *card,
+                power: *power,
             },
             Waiting::Divide {
                 player,

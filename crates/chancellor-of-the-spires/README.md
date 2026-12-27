@@ -4764,6 +4764,27 @@ Daring Tracker, The Chief Warg and Wilderland Scrounger. Wargling and
 Social Snub stop elsewhere. The milestone and the full replay are
 unchanged.
 
+Then teamwork: "Teamwork 2 (As an additional cost to cast this spell,
+you may tap any number of creatures you control with total power 2 or
+more.)" It is announced as kicker is (CR 702.194a, 601.2b), only while the
+caster's untapped creatures have that much power, and paid after the
+mana by tapping creatures of that total power (CR 601.2h); a mana ability
+may not tap a creature the teamwork then must. A card has one optional
+cost, kicker's or teamwork's, and each "if" reads its own: a spell cast
+using teamwork was not kicked (CR 702.33d, 702.194b). Helicarrier Strike's
+"If this spell was cast using teamwork, it deals 4 damage to that
+creature instead." is the "instead" kicker has, and Widow's Bite's
+"Choose one. If this spell was cast using teamwork, choose both
+instead." makes choosing both modes casting it using teamwork, and one
+not. A target only teamwork chooses (CR 702.194c, Cruel Alliance's), an
+"if it was kicked" outside a spell's own instructions, and teamwork
+beside another cost that taps are refused by name, as is any teamwork in
+a replayed line, which no log read yet prints.
+**That ran 8 more cards, 2,223 of 3,825 (58.1%), and 8 more whole, 1,963
+(51.3%)**: Helicarrier Strike, Team Tactics, We Say Thee Nay!, Go Nuts!,
+Murdock's Crusade, Widow's Bite, HULK SMASH! and Atlantis Attacks. The
+milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
