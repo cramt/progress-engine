@@ -1783,6 +1783,27 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                     }
                     Role::Ref(k) => {
                         let r = e.obj.clone().expect("a reference is an object");
+                        // `out_n` slices both lists, so they are filtered
+                        // only where it slices nothing off.
+                        let skip = redirect_skips(ld, ei, *k).filter(|_| out_n == (0, 0));
+                        let kept = |&(l, i): &(usize, usize)| {
+                            !skip.is_some_and(|rep| {
+                                l == li && {
+                                    let x = &ld.c.evs[i];
+                                    x.role == Role::Intro && x.frames.last() == Some(&rep)
+                                }
+                            })
+                        };
+                        let filtered: (Vec<_>, Vec<_>);
+                        let (r_intros, r_mentions) = if skip.is_some() {
+                            filtered = (
+                                intros.iter().filter(|t| kept(t)).cloned().collect(),
+                                mentions.iter().filter(|(t, _)| kept(t)).cloned().collect(),
+                            );
+                            (&filtered.0[..], &filtered.1[..])
+                        } else {
+                            (&intros[..], &mentions[..])
+                        };
                         let (pick, class, cands, note) = resolve_one(
                             lds,
                             li,
@@ -1790,10 +1811,10 @@ fn resolve_pass(lds: &[LineData], type_line: &str) -> Vec<Resolved> {
                             *k,
                             &r,
                             scope,
-                            &intros,
+                            r_intros,
                             self_at,
                             &earlier,
-                            &mentions,
+                            r_mentions,
                             out_n,
                             &intros_per_line,
                             type_line,
@@ -2083,6 +2104,33 @@ fn replaced_damage(ld: &LineData, li: usize, ei: usize, r: &Objects) -> Option<T
         *recipients.iter().find(|&&i| compat(r, &ld.c.evs[i]))?
     };
     Some(Target::Intro(li, i))
+}
+
+/// "Choose a creature you control. Until your next turn, all damage that
+/// would be dealt to creatures you control is dealt to that creature
+/// instead" (Ascent of the Worthy): the object a redirection deals the
+/// damage to is another one than the replaced event's (CR 614.9: "the
+/// same damage dealt to another … creature"), so the replacement frame
+/// whose event objects the reference passes over ([redirect-not-replaced]).
+fn redirect_skips(ld: &LineData, ei: usize, k: Kind) -> Option<usize> {
+    if !matches!(k, Kind::Text(_)) {
+        return None;
+    }
+    let e = &ld.c.evs[ei];
+    let d = e.effect_frame?;
+    let frame = &ld.c.frames;
+    // "is dealt to its controller instead" (Treacherous Link, Mirror
+    // Strike): the player is another recipient, and "its" is the event's
+    // object.
+    if frame[d].verb != "RedirectDamage" || *e.frames.last()? != d || e.controller_of {
+        return None;
+    }
+    e.frames.iter().rev().copied().find(|&f| {
+        matches!(
+            frame[f].verb.as_str(),
+            "@static:Replacement" | "Replacement"
+        )
+    })
 }
 
 /// The line, and within the reference's own line the effect, a listed
