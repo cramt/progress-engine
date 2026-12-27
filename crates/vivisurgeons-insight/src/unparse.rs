@@ -4252,6 +4252,7 @@ fn adj(o: &mut Out, a: &Adj, noun: Option<Num>) {
         Adj::Ability(AbilityKind::Mana) => "mana".into(),
         Adj::Ability(AbilityKind::Equip) => "equip".into(),
         Adj::Ability(AbilityKind::Ninjutsu) => "ninjutsu".into(),
+        Adj::Ability(AbilityKind::PowerUp) => "power-up".into(),
         Adj::OtherThan(_) | Adj::OtherThanPlayer(_) => "other".into(),
         Adj::ChosenType(_) => unreachable!("said above"),
     };

@@ -1408,6 +1408,9 @@ pub enum AbilityKind {
     Equip,
     /// "ninjutsu abilities": the ninjutsu keyword ability (CR 702.49a).
     Ninjutsu,
+    /// "power-up abilities": the activated abilities power-up adds its
+    /// rules to (CR 702.193a) ([power-up-abilities]).
+    PowerUp,
 }
 
 /// A designation a permanent becomes and keeps until it leaves the

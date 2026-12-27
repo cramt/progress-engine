@@ -215,3 +215,23 @@ fn youve_put_counters_this_turn_is_the_put_event_this_turn() {
     );
     assert_eq!(c, "[None]");
 }
+
+#[test]
+fn power_up_abilities_are_a_kind_of_ability() {
+    // Hulk, Gamma Goliath ([power-up-abilities]).
+    let (a, ls) = trees(
+        "Legendary Creature — Gamma Hero",
+        "Power-up abilities of other creatures you control cost {3} less to activate.",
+    );
+    assert!(a.contains("AbilityCostChange { kind: PowerUp"), "{a}");
+    round_trips(&ls);
+    // Near miss: the keyword's own line says "power-up" before a dash, not
+    // before "ability", and stays its prefix.
+    let (b, ls) = trees(
+        "Creature — Hero",
+        "Power-up — {1}{G}: Put a +1/+1 counter on this creature.",
+    );
+    assert!(b.contains("Some("), "{b}");
+    assert!(!b.contains("PowerUp)"), "{b}");
+    round_trips(&ls);
+}

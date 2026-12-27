@@ -372,6 +372,7 @@ pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
             | "mana"
             | "equip"
             | "ninjutsu"
+            | "power-up"
     ) {
         // Only before "ability": "activated" alone is no kind of object, and
         // "loyalty" is a counter's kind before "counter".
@@ -392,6 +393,7 @@ pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
             "mana" => AbilityKind::Mana,
             "equip" => AbilityKind::Equip,
             "ninjutsu" => AbilityKind::Ninjutsu,
+            "power-up" => AbilityKind::PowerUp,
             _ => AbilityKind::Loyalty,
         })
     } else if let Some(c) = color_word(w) {

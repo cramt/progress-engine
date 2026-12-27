@@ -484,7 +484,7 @@ face: Marvel Boy, Noh-Varr
 type: Legendary Creature — Kree Soldier Hero
 cost: {1}{R/W}
 > Whenever another creature you control enters and whenever you activate a power-up ability, put a +1/+1 counter on Marvel Boy.
-= BROKE at "ability" after: whenever another creature you control enters and whenever you activate a power-up
+= Triggered { trigger: When(Or([Enters { what: Objects { quant: Another, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, under: None, state: None }, Activates { who: You, what: Objects { quant: One, filter: Filter { alts: [[Ability(PowerUp)]], kind: Some(Ability), posts: [], or: None } } }])), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
 ## Miscalculation
 face: Miscalculation
