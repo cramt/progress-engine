@@ -4924,6 +4924,17 @@ Daughter of the Hand; Foot Ninjas; Leonardo, Big Brother; Leonardo,
 Cutting Edge; Oroku Saki, Shredder Rising; Raphael, the Nightwatcher;
 Shredder, Unrelenting; and Splinter, Hamato Yoshi.
 
+Then "your life total" as an amount: Space-Time Anomaly's "Target player
+mills cards equal to your life total." and Ajani, Caller of the Pride's
+"where X is your life total" read the resolving spell's or ability's
+controller's life (CR 109.5) as the instruction is followed (CR 608.2h),
+0 for one below 0 (CR 107.1b). A comparison uses a life total below 0 as
+it is, so an "if" or a mana value compared with one is refused by name.
+**That ran 1 more card, 2,263 of 3,825 (59.2%), and 2 more whole, 2,029
+(53.0%)**: Space-Time Anomaly and Ajani, Caller of the Pride. Ajani,
+Outland Chaperone's last ability now stops at Effect::Move. The milestone
+and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

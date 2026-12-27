@@ -4968,6 +4968,9 @@ impl Game {
                     .count() as u32
             }
             lower::Amount::ThatMuch => at.amount.unwrap_or(0),
+            // CR 107.1b: an amount below 0 that determines an effect's
+            // result is 0.
+            lower::Amount::YourLife => self.player(at.controller).life().max(0) as u32,
             lower::Amount::PaidX => match at.paid.as_ref().and_then(|p| p.x) {
                 Some(n) => n,
                 None => {

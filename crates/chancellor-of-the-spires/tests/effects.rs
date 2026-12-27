@@ -524,6 +524,21 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Storm Herd's and Space-Time Anomaly's text, for no mana.
+        "Test Storm Herd" => (
+            "Sorcery",
+            "{0}",
+            "Create X 1/1 white Pegasus creature tokens with flying, where X is your life total.",
+            vec![Color::White],
+            None,
+        ),
+        "Test Anomaly" => (
+            "Sorcery",
+            "{0}",
+            "Target player mills cards equal to your life total.",
+            vec![Color::White],
+            None,
+        ),
         // Temporal Manipulation, Time Warp, Seize the Day, Meditate and
         // Fatigue for no mana; an "additional combat phase" at instant
         // speed; and a combat phase skipped by a spell.
@@ -7539,6 +7554,68 @@ fn plasma_bolt_deals_two_when_only_a_land_left_this_turn() {
     cast(&mut game, "Plasma Bolt", Some(vec![Target::Player(THEM)]));
     resolve(&mut game);
     assert_eq!(game.player(THEM).life(), 18, "only a land left");
+}
+
+/// CR 109.5, 608.2h: Storm Herd's "where X is your life total" and
+/// Space-Time Anomaly's "equal to your life total" read the caster's life
+/// as each resolves: 20 Pegasus at 20 life, then 17 cards milled at 17.
+#[test]
+fn x_is_your_life_total_as_it_resolves() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 40),
+            ("Test Storm Herd", 10),
+            ("Test Anomaly", 10),
+        ],
+        &[("Mountain", 40), ("Lightning Bolt", 20)],
+        &[("Plains", 1), ("Test Storm Herd", 1), ("Test Anomaly", 1)],
+        &[("Mountain", 1), ("Lightning Bolt", 1)],
+    );
+    cast(&mut game, "Test Storm Herd", None);
+    resolve(&mut game);
+    let pegasi = game
+        .permanents()
+        .values()
+        .filter(|p| {
+            game.card(p.card)
+                .is_some_and(|t| t.name.contains("Pegasus"))
+        })
+        .count();
+    assert_eq!(pegasi, 20);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Player(ME)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 17);
+    my_next_main(&mut game);
+    let library = game.player(THEM).library().len();
+    cast(&mut game, "Test Anomaly", Some(vec![Target::Player(THEM)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).library().len(), library - 17);
+}
+
+/// CR 107.1b: a comparison with a life total, an "if"'s or a mana value a
+/// filter compares with it, uses one below 0 as it is, which the amount an
+/// effect reads as 0 doesn't, so it is refused by name.
+#[test]
+fn an_if_comparing_a_life_total_is_refused() {
+    for oracle in [
+        "If your life total is less than 10, draw a card.",
+        "Destroy each creature with mana value less than or equal to your life total.",
+    ] {
+        let text = CardText {
+            oracle: Oracle::OneFace(oracle.into()),
+            ..card("Test Anomaly")
+        };
+        let (refused, _) = Game::reads(&text);
+        let refused = refused.expect(oracle);
+        assert_eq!(refused.node, "a comparison with a life total", "{oracle}");
+    }
 }
 
 /// My warp cost, from my hand, as `Action::CastAlternative`, if offered.

@@ -4787,6 +4787,10 @@ pub enum Amount {
     /// The spell's X, the value announced or set as it was cast, while it
     /// is on the stack (CR 107.3a).
     X,
+    /// "Your life total": the resolving spell's or ability's controller's
+    /// (CR 109.5), read as the instruction is followed (CR 608.2h), 0 for
+    /// one below 0 (CR 107.1b). A comparison is refused (`unfloored`).
+    YourLife,
 }
 
 /// How many times a modification until end of turn applies.
@@ -8096,7 +8100,10 @@ impl<'a> Scope<'a> {
                     On::EachWithManaValue {
                         filter: objects(&rest)?,
                         cmp: cmp(*op),
-                        n: Box::new(self.resolved_amount(value)?),
+                        n: Box::new({
+                            unfloored(value)?;
+                            self.resolved_amount(value)?
+                        }),
                     },
                     counters,
                 )
@@ -8453,7 +8460,10 @@ impl<'a> Scope<'a> {
             i::Effect::Mill { who, n: k } => Effect::Mill {
                 who: self.who(who)?,
                 n: match k {
-                    i::Amount::CountOf(_) | i::Amount::X => self.resolved_amount(k)?,
+                    // Space-Time Anomaly's "equal to your life total".
+                    i::Amount::CountOf(_) | i::Amount::X | i::Amount::LifeTotal(i::Player::You) => {
+                        self.resolved_amount(k)?
+                    }
                     // Altar of Dementia's "equal to the sacrificed
                     // creature's power", as it last existed (CR 608.2h).
                     i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
@@ -10615,6 +10625,9 @@ impl<'a> Scope<'a> {
                     // "The number of counters on ~", a count of cards in
                     // graveyards or of permanents: read as any amount is.
                     i::Amount::CountOf(_) => self.resolved_amount(x)?,
+                    // Ajani, Caller of the Pride's "where X is your life
+                    // total".
+                    i::Amount::LifeTotal(i::Player::You) => self.resolved_amount(x)?,
                     i::Amount::ManaValueOf(o)
                         if self.cast_spell.is_some() && self.let_binder(o) == self.cast_spell =>
                     {
@@ -10925,7 +10938,10 @@ impl<'a> Scope<'a> {
                             stat: i::Stat::ManaValue,
                             op: i::Op::Le,
                             value,
-                        }) if max.is_none() => max = Some(self.resolved_amount(value)?),
+                        }) if max.is_none() => {
+                            unfloored(value)?;
+                            max = Some(self.resolved_amount(value)?)
+                        }
                         other => return Err(format!("a spell cast from a hand {}", short(other))),
                     }
                 }
@@ -11599,7 +11615,7 @@ impl<'a> Scope<'a> {
                     unreachable!("matched in the guard")
                 };
                 Effect::IfAmount {
-                    n: self.compared_amount(k)?,
+                    n: self.if_amount(k)?,
                     cmp: match op {
                         i::Op::Ge => Cmp::Below,
                         i::Op::Gt => Cmp::AtMost,
@@ -11607,7 +11623,7 @@ impl<'a> Scope<'a> {
                         i::Op::Lt => Cmp::AtLeast,
                         i::Op::Eq => unreachable!("matched in the guard"),
                     },
-                    than: self.compared_amount(value)?,
+                    than: self.if_amount(value)?,
                     then: self.effects(then)?,
                 }
             }
@@ -11646,9 +11662,9 @@ impl<'a> Scope<'a> {
                 then,
                 ..
             } => Effect::IfAmount {
-                n: self.compared_amount(k)?,
+                n: self.if_amount(k)?,
                 cmp: cmp(*op),
-                than: self.compared_amount(value)?,
+                than: self.if_amount(value)?,
                 then: self.effects(then)?,
             },
             // "If this is the second time this ability has resolved this
@@ -11921,9 +11937,9 @@ impl<'a> Scope<'a> {
                     unreachable!("matched in the guard")
                 };
                 Effect::IfAmount {
-                    n: self.compared_amount(k)?,
+                    n: self.if_amount(k)?,
                     cmp: cmp(*op),
-                    than: self.compared_amount(value)?,
+                    than: self.if_amount(value)?,
                     then: self.effects(then)?,
                 }
             }
@@ -13608,6 +13624,7 @@ impl<'a> Scope<'a> {
             i::Amount::X if self.cycled_x => Amount::CycledX,
             i::Amount::X if self.spell_x => Amount::SpellX,
             i::Amount::N(n) => Amount::N(*n),
+            i::Amount::LifeTotal(i::Player::You) => Amount::YourLife,
             // "X plus 2".
             i::Amount::Plus(a, k) => Amount::Plus(Box::new(self.resolved_amount(a)?), *k),
             i::Amount::CountOf(o) if all_counters_on_itself(o) => Amount::AllCountersOnItself,
@@ -13618,6 +13635,13 @@ impl<'a> Scope<'a> {
             },
             other => return Err(format!("an amount of {}", short(other))),
         })
+    }
+
+    /// An amount an "if" compares (`compared_amount`), less one reading
+    /// a life total (`unfloored`).
+    fn if_amount(&mut self, k: &i::Amount) -> Result<Amount, String> {
+        unfloored(k)?;
+        self.compared_amount(k)
     }
 
     /// An amount an "if" compares: one `resolved_amount` reads, or the
@@ -15863,6 +15887,16 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Plain,
         only_if: None,
     }))
+}
+
+/// Refuses an amount a comparison reads that reads a life total anywhere
+/// in it: a comparison uses one below 0 as it is (CR 107.1b), which
+/// `Amount::YourLife` reads as 0.
+fn unfloored(k: &i::Amount) -> Result<(), String> {
+    if format!("{k:?}").contains("LifeTotal(") {
+        return Err("a comparison with a life total".into());
+    }
+    Ok(())
 }
 
 /// "Evoke {2}{U}": "You may cast this card by paying [cost] rather than
