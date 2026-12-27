@@ -2624,14 +2624,13 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             if what.quant != Quant::Next {
                 return None;
             }
-            p.words("can be cast as though it had flash")?;
-            Some(Effect::May {
-                who: Player::You,
-                then: vec![Effect::CastAsThoughFlash {
-                    what,
-                    dur: Duration::Permanent,
-                }],
-            })
+            // "… can be cast without paying its mana cost" (World War
+            // Hulk): the same permission, to cast it for free.
+            let then = alt!(p;
+                |p| p.words("can be cast as though it had flash").map(|_| Effect::CastAsThoughFlash { what: what.clone(), dur: Duration::Permanent }),
+                |p| p.words("can be cast without paying its mana cost").map(|_| Effect::Cast { verb: CastVerb::Cast, what: what.clone(), payment: Payment::Free, dur: Duration::Permanent }),
+            )?;
+            Some(Effect::May { who: Player::You, then: vec![then] })
         },
         // "you may cast it by paying {1} rather than paying its mana cost".
         |p| {

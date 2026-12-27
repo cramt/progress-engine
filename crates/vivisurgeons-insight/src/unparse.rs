@@ -10077,6 +10077,30 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             });
             syn::can_be_cast(o, may, can_be);
         }
+        // [next-spell-flash]'s free-cast sibling (World War Hulk).
+        Effect::May {
+            who: Player::You,
+            then,
+        } if matches!(
+            then.as_slice(),
+            [Effect::Cast { verb: CastVerb::Cast, what, payment: Payment::Free, dur: Duration::Permanent }]
+                if what.quant == Quant::Next
+        ) =>
+        {
+            let [Effect::Cast { what, .. }] = then.as_slice() else {
+                unreachable!()
+            };
+            let may = out(|o| {
+                o.w("you may cast");
+                objects(o, what);
+                o.w("without paying its mana cost");
+            });
+            let can_be = out(|o| {
+                objects(o, what);
+                o.w("can be cast without paying its mana cost");
+            });
+            syn::can_be_cast(o, may, can_be);
+        }
         Effect::May { who, then } => {
             let inner = Cx {
                 implied: Some(match who {

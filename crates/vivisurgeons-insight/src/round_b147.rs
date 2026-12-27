@@ -159,3 +159,35 @@ fn you_may_have_it_take_a_keyword_action() {
     assert!(!b.contains("May {"), "{b}");
     round_trips(&ls);
 }
+
+#[test]
+fn the_next_spell_can_be_cast_for_free() {
+    // World War Hulk, Eye of Ojer Taq ([next-spell-flash]'s free-cast
+    // sibling).
+    let (a, ls) = trees(
+        "Sorcery",
+        "The next red or green creature spell you cast this turn can be cast without paying its mana cost.",
+    );
+    assert!(
+        a.contains("May { who: You, then: [Cast { verb: Cast, what: Objects { quant: Next"),
+        "{a}"
+    );
+    assert!(a.contains("payment: Free, dur: Permanent"), "{a}");
+    round_trips(&ls);
+    // Near miss: a subject that is not the next spell cast is refused (the
+    // line stays unread, as [next-spell-flash]'s own near miss), and the
+    // active form of the same words is an ordinary free cast, with no
+    // `Next`.
+    let (b, _) = trees(
+        "Sorcery",
+        "The creature card in your hand can be cast without paying its mana cost.",
+    );
+    assert_eq!(b, "[None]", "{b}");
+    let (c, ls) = trees(
+        "Sorcery",
+        "You may cast a creature card from your hand without paying its mana cost.",
+    );
+    assert!(c.contains("payment: Free"), "{c}");
+    assert!(!c.contains("quant: Next"), "{c}");
+    round_trips(&ls);
+}

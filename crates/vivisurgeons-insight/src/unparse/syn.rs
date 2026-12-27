@@ -1145,7 +1145,8 @@ pub fn phase_point_after_first(o: &mut Out, before: Out, after: Out, mid: Out, m
 /// Named rewrite [next-spell-flash]: "The next creature spell you cast this
 /// turn can be cast as though it had flash" (Quicken) is "you may cast the
 /// next creature spell you cast this turn as though it had flash": only
-/// its caster casts it.
+/// its caster casts it. So is "… can be cast without paying its mana cost"
+/// (World War Hulk), "you may cast … without paying its mana cost".
 pub fn can_be_cast(o: &mut Out, may: Out, can_be: Out) {
     alt(o, vec![may, can_be]);
 }
