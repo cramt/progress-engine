@@ -3223,46 +3223,51 @@ pub struct ManaActivation {
     pub taps: Taps,
 }
 
-/// What mana a restricted mana ability made may pay for (CR 106.6): to
-/// cast a spell of this card type or supertype, or perhaps activate an
-/// ability of a source of it, of this creature type too where the ability
-/// says "of the chosen type", the one its source chose as it entered, kept
+/// What mana a restricted mana ability made may pay for (CR 106.6): the
+/// spells and abilities its restriction names, with the creature type its
+/// source chose as it entered where it says "of the chosen type", kept
 /// with the mana.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SpendKey {
-    of: m::SpendOf,
-    /// The subtype the ability prints: "a Dragon creature spell".
-    subtype: Option<Subtype>,
+    only: m::SpendOnly,
+    /// `None` where nothing it names is of the chosen type, or where none
+    /// was chosen, which halts the game as the mana is made.
     chosen: Option<Subtype>,
-    uses: m::SpendUses,
 }
 
 impl SpendKey {
     /// Whether it may pay for a spell, or an ability of a source, with
     /// these characteristics, an ability activated from a permanent where
-    /// `of_permanent` says so.
+    /// `of_permanent` says so. A special action's cost is neither (CR
+    /// 116.2).
     fn admits(&self, chars: &Chars, paying: Paying, of_permanent: bool) -> bool {
-        let use_ok = match (self.uses, paying) {
-            (m::SpendUses::SpellsAndAbilities, _) => true,
-            (m::SpendUses::SpellsAndAbilitiesOfPermanents, Paying::Spell { .. }) => true,
-            (m::SpendUses::SpellsAndAbilitiesOfPermanents, Paying::Ability) => of_permanent,
-            (m::SpendUses::SpellsAndAbilitiesOfPermanents, _) => false,
-            (m::SpendUses::Spells | m::SpendUses::UncounterableSpells, Paying::Spell { .. }) => {
-                true
-            }
-            (m::SpendUses::Spells | m::SpendUses::UncounterableSpells, _) => false,
+        let spend = match paying {
+            Paying::Spell { .. } => self.only.spells(),
+            Paying::Ability => self
+                .only
+                .abilities()
+                .filter(|a| a.any_zone || of_permanent)
+                .map(|a| &a.of),
+            Paying::FaceUp(_) | Paying::Suspend | Paying::Plot | Paying::Companion => None,
         };
-        let of = match &self.of {
-            m::SpendOf::Type(t) => chars.is(*t),
-            m::SpendOf::Supertype(t) => chars.supertypes.contains(t),
-            m::SpendOf::Subtype(t) => chars.subtypes.contains(t),
-        };
-        use_ok
-            && of
-            && [&self.subtype, &self.chosen]
-                .into_iter()
-                .flatten()
-                .all(|t| chars.subtypes.contains(t))
+        match spend {
+            None => false,
+            Some(m::Spend::Any) => true,
+            Some(m::Spend::AnyOf(ones)) => ones.iter().any(|one| {
+                let of = match &one.of {
+                    m::SpendOf::Type(t) => chars.is(*t),
+                    m::SpendOf::NotType(t) => !chars.is(*t),
+                    m::SpendOf::Supertype(t) => chars.supertypes.contains(t),
+                    m::SpendOf::Subtype(t) => chars.subtypes.contains(t),
+                };
+                let chosen = match (one.of_chosen, &self.chosen) {
+                    (false, _) => true,
+                    (true, Some(t)) => chars.subtypes.contains(t),
+                    (true, None) => false,
+                };
+                of && chosen && one.subtype.iter().all(|t| chars.subtypes.contains(t))
+            }),
+        }
     }
 }
 
@@ -7289,8 +7294,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             ));
         }
         // CR 106.6: whose chosen type a granted ability's "of the chosen
-        // type" means, the land's or the granter's, isn't read yet.
-        if def.spend_only.is_some() {
+        // type" means, the land's or the granter's, isn't read yet. A
+        // restriction naming no chosen type reads nobody's choice.
+        if def.spend_only.as_ref().is_some_and(m::SpendOnly::of_chosen) {
             return Err(Unrunnable::new(
                 "a granted mana ability limited by SpendOnly",
                 "the game can't tell whose choice a granted ability's spending reads",

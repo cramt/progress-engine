@@ -1973,7 +1973,7 @@ impl Game {
                 } else {
                     ManaPool::default()
                 };
-                let chosen = match only.of_chosen {
+                let chosen = match only.of_chosen() {
                     false => None,
                     true => match self.battlefield.objects[&a.source].chosen_type.clone() {
                         Some(t) => Some(t),
@@ -1991,16 +1991,7 @@ impl Game {
                         }
                     },
                 };
-                Some((
-                    SpendKey {
-                        of: only.of.clone(),
-                        subtype: only.subtype.clone(),
-                        chosen,
-                        uses: only.uses,
-                    },
-                    a.adds.minus(&extra),
-                    extra,
-                ))
+                Some((SpendKey { only, chosen }, a.adds.minus(&extra), extra))
             }
         };
         let player = &mut self.players[p.0 as usize];

@@ -240,6 +240,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // The Emperor of Palamecia's mana ability on a land, so it taps
+        // the turn it is played.
+        "Test Palamecia Land" => (
+            "Land",
+            "",
+            "{T}: Add {U} or {R}. Spend this mana only to cast a noncreature spell.",
+            vec![],
+            None,
+        ),
         // Den of the Bugbear, its token attacking a player no "for each"
         // names, which the engine refuses.
         "Test Bugbear Den" => (
@@ -24983,11 +24992,12 @@ fn orb_of_dragonkind_s_mana_pays_only_for_dragons_and_their_abilities() {
     );
 }
 
-/// CR 106.6: only the restrictions to one card type or supertype, perhaps
-/// with a creature type, are read. Pillar of the Paruns's "Spend this mana only to cast a
-/// multicolored spell" is refused by name, not read as mana for
-/// anything, and so is the same with "and that spell can't be
-/// countered".
+/// CR 106.6: only restrictions to spells or abilities of card types,
+/// supertypes or subtypes, or "non" a type, are read. Pillar of the
+/// Paruns's "Spend this mana only to cast a multicolored spell" is
+/// refused by name, not read as mana for anything, and so is the same
+/// with "and that spell can't be countered", and Interdimensional Web
+/// Watch's "Spend this mana only to cast spells from exile".
 #[test]
 fn mana_spent_only_some_other_way_is_refused() {
     let mut text = card("Delighted Halfling");
@@ -24995,7 +25005,11 @@ fn mana_spent_only_some_other_way_is_refused() {
         panic!()
     };
     text.oracle = Oracle::OneFace(o.replace("a legendary spell", "a multicolored spell"));
-    for text in [card("Pillar of the Paruns"), text] {
+    for text in [
+        card("Pillar of the Paruns"),
+        text,
+        card("Interdimensional Web Watch"),
+    ] {
         let (refused, _) = Game::reads(&text);
         assert_eq!(
             refused.expect("refused").node,
@@ -25250,6 +25264,218 @@ fn fabrication_foundry_s_mana_pays_only_for_an_artifact() {
     let ring = in_hand(&game, ME, "Sol Ring").unwrap();
     let d = step(&mut game, Answer::Act(Action::Cast(ring)));
     assert_eq!(spends(&d), ["{W}"]);
+}
+
+/// Begin casting this card from my hand and say what of my pool may pay
+/// for it, then cancel.
+fn spendable_toward_spell(game: &mut Game, name: &str) -> String {
+    let c = in_hand(game, ME, name).expect("in hand");
+    step(game, Answer::Act(Action::Cast(c)));
+    let out = game.spendable(ME).to_string();
+    step(game, Answer::Pay(Payment::Cancel));
+    out
+}
+
+/// Begin activating `source`'s first activated ability and say what of my
+/// pool may pay for it, then cancel.
+fn spendable_toward_ability(
+    game: &mut Game,
+    source: chancellor_of_the_spires::model::ObjectId,
+) -> String {
+    activate(game, source);
+    let out = game.spendable(ME).to_string();
+    step(game, Answer::Pay(Payment::Cancel));
+    out
+}
+
+/// CR 106.6, 205.3m: Turtle Lair's "{T}: Add one mana of any color. Spend
+/// this mana only to cast a Ninja or Turtle spell." pays for Fang of
+/// Shigeki, a Ninja, and Riptide Turtle, a Turtle, and not for Elvish
+/// Mystic, an Elf.
+#[test]
+fn turtle_lair_s_mana_pays_for_a_ninja_or_a_turtle() {
+    let mut game = deal(
+        &[
+            ("Forest", 8),
+            ("Turtle Lair", 8),
+            ("Fang of Shigeki", 8),
+            ("Riptide Turtle", 8),
+            ("Elvish Mystic", 8),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Turtle Lair", 1),
+            ("Fang of Shigeki", 1),
+            ("Riptide Turtle", 1),
+            ("Elvish Mystic", 1),
+        ],
+    );
+    play(&mut game, "Turtle Lair");
+    tap_colored(&mut game, "Turtle Lair", "{G}");
+    assert_eq!(game.player(ME).held().to_string(), "{G}");
+    assert_eq!(spendable_toward_spell(&mut game, "Elvish Mystic"), "");
+    assert_eq!(spendable_toward_spell(&mut game, "Fang of Shigeki"), "{G}");
+    assert_eq!(spendable_toward_spell(&mut game, "Riptide Turtle"), "{G}");
+}
+
+/// CR 106.6, 205.3m: Maelstrom of the Spirit Dragon's "{T}: Add one mana
+/// of any color. Spend this mana only to cast a Dragon spell or an Omen
+/// spell.", its second spell its filter's "or", pays for Dragon Hatchling
+/// and not for Grizzly Bears.
+#[test]
+fn maelstrom_of_the_spirit_dragon_s_mana_pays_for_a_dragon() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Maelstrom of the Spirit Dragon", 10),
+            ("Dragon Hatchling", 10),
+            ("Grizzly Bears", 8),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Maelstrom of the Spirit Dragon", 1),
+            ("Dragon Hatchling", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Maelstrom of the Spirit Dragon");
+    tap_colored(&mut game, "Maelstrom of the Spirit Dragon", "{R}");
+    assert_eq!(game.player(ME).held().to_string(), "{R}");
+    assert_eq!(spendable_toward_spell(&mut game, "Grizzly Bears"), "");
+    assert_eq!(spendable_toward_spell(&mut game, "Dragon Hatchling"), "{R}");
+}
+
+/// CR 106.6, 205.2b: The Emperor of Palamecia's "{T}: Add {U} or {R}.
+/// Spend this mana only to cast a noncreature spell.", on a land: it pays
+/// for Opt and not for Grizzly Bears, a creature, nor Memnite, an artifact
+/// creature, which is a creature whatever else it is.
+#[test]
+fn mana_spent_only_on_a_noncreature_spell_pays_for_no_creature() {
+    let mut game = deal(
+        &[
+            ("Test Palamecia Land", 10),
+            ("Opt", 10),
+            ("Grizzly Bears", 10),
+            ("Memnite", 10),
+        ],
+        &[("Forest", 60)],
+        &[("Test Palamecia Land", 1), ("Opt", 1), ("Grizzly Bears", 1)],
+    );
+    play(&mut game, "Test Palamecia Land");
+    tap_colored(&mut game, "Test Palamecia Land", "{U}");
+    assert_eq!(game.player(ME).held().to_string(), "{U}");
+    assert_eq!(spendable_toward_spell(&mut game, "Grizzly Bears"), "");
+    assert_eq!(spendable_toward_spell(&mut game, "Memnite"), "");
+    assert_eq!(spendable_toward_spell(&mut game, "Opt"), "{U}");
+}
+
+/// CR 106.6, 109.2c: Steelswarm Operator's "{T}: Add {U}{U}. Spend this
+/// mana only to activate abilities of artifact sources." pays for Mind
+/// Stone's "{1}, {T}, Sacrifice this artifact: Draw a card.", an
+/// artifact's, and not for Flamekin Brawler's
+/// "{R}: …" nor a spell; Pit Automaton's "{T}: Add {C}{C}. Spend this mana
+/// only to activate abilities." pays for Flamekin Brawler's and not a spell.
+#[test]
+fn mana_spent_only_on_abilities_pays_for_no_spell() {
+    let mut game = deal(
+        &[
+            ("Island", 8),
+            ("Mountain", 8),
+            ("Steelswarm Operator", 8),
+            ("Pit Automaton", 8),
+            ("Mind Stone", 8),
+            ("Flamekin Brawler", 8),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 2),
+            ("Mountain", 1),
+            ("Steelswarm Operator", 1),
+            ("Pit Automaton", 1),
+            ("Mind Stone", 1),
+            ("Flamekin Brawler", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Flamekin Brawler", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Pit Automaton", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Steelswarm Operator", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let brawler = creature(&game, "Flamekin Brawler").unwrap();
+    tap_colored(&mut game, "Steelswarm Operator", "{U}{U}");
+    assert_eq!(game.player(ME).held().to_string(), "{U}{U}");
+    assert_eq!(spendable_toward_ability(&mut game, brawler), "");
+    assert_eq!(spendable_toward_spell(&mut game, "Mind Stone"), "");
+    let mut alone = game.clone();
+    cast(&mut alone, "Mind Stone", None);
+    resolve(&mut alone);
+    let stone = creature(&alone, "Mind Stone").unwrap();
+    assert_eq!(spendable_toward_ability(&mut alone, stone), "{U}{U}");
+    tap_colored(&mut game, "Pit Automaton", "{C}{C}");
+    assert_eq!(spendable_toward_ability(&mut game, brawler), "{C}{C}");
+    assert_eq!(spendable_toward_spell(&mut game, "Mind Stone"), "");
+    cast(&mut game, "Mind Stone", None);
+    resolve(&mut game);
+    let stone = creature(&game, "Mind Stone").unwrap();
+    assert_eq!(
+        spendable_toward_ability(&mut game, stone),
+        "{U}{U}{C}{C}",
+        "both may"
+    );
+}
+
+/// CR 106.6, 113.1a: Resonating Lute's "Lands you control have \"{T}: Add
+/// two mana of any one color. Spend this mana only to cast instant and
+/// sorcery spells.\"": an Island's granted mana pays for Opt and not for
+/// Grizzly Bears. It names no chosen type, so whose choice it reads
+/// is no question.
+#[test]
+fn resonating_lute_s_granted_mana_pays_only_for_instants_and_sorceries() {
+    let mut game = deal(
+        &[
+            ("Island", 8),
+            ("Mountain", 8),
+            ("Resonating Lute", 8),
+            ("Opt", 8),
+            ("Grizzly Bears", 8),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 2),
+            ("Mountain", 2),
+            ("Resonating Lute", 1),
+            ("Opt", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    for land in ["Island", "Mountain", "Island"] {
+        play(&mut game, land);
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Mountain");
+    cast(&mut game, "Resonating Lute", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let island = creature(&game, "Island").unwrap();
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let a = actions
+        .iter()
+        .find(|a| matches!(a, Action::Mana(m) if m.source == island && m.adds.to_string() == "{U}{U}"))
+        .copied()
+        .expect("the granted ability");
+    step(&mut game, Answer::Act(a));
+    assert_eq!(game.player(ME).held().to_string(), "{U}{U}");
+    assert_eq!(spendable_toward_spell(&mut game, "Grizzly Bears"), "");
+    assert_eq!(spendable_toward_spell(&mut game, "Opt"), "{U}{U}");
 }
 
 /// CR 115.1, 115.6: Aang's Iceberg's "When this enchantment enters, exile

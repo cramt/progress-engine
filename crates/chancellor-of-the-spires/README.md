@@ -4785,6 +4785,26 @@ a replayed line, which no log read yet prints.
 Murdock's Crusade, Widow's Bite, HULK SMASH! and Atlantis Attacks. The
 milestone and the full replay are unchanged.
 
+Then the rest of "Spend this mana only to …" (CR 106.6). The mana may
+pay for spells, abilities or both, and each side names any one of
+several characteristics. Turtle Lair's "Spend this mana only to cast a
+Ninja or Turtle spell" is one of two subtypes, The Emperor of
+Palamecia's "a noncreature spell" is any spell that isn't a creature,
+and Pit Automaton's "Spend this mana only to activate abilities" is any
+ability and no spell. The spell side and the ability side no longer have
+to name the same thing: Guidelight Optimizer's "Spend this mana only to
+cast an artifact spell or activate an ability". A granted mana ability
+with such a restriction runs unless the restriction reads a chosen type,
+whose choice it is being the open question (Resonating Lute's lands).
+Colours, zones ("spells from exile"), kicked spells and equip abilities
+are still refused by name.
+**That ran 11 more cards, 2,234 of 3,825 (58.4%), and 7 more whole, 1,970
+(51.5%)**: Great Hall of the Biblioplex, Guidelight Optimizer,
+Hydro-Channeler, Maelstrom of the Spirit Dragon, Pit Automaton, Purple
+Dragon Punks, Resonating Lute, Steelswarm Operator, The Emperor of
+Palamecia, Turtle Lair and White Lotus Hideout. The milestone is
+unchanged; the full replay follows 187,354 lines (from 187,305).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

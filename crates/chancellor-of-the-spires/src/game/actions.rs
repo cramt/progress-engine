@@ -1154,7 +1154,7 @@ impl Game {
         let Some(chars) = self.paying_chars(*spell, *paying) else {
             return false;
         };
-        let chosen = match only.of_chosen {
+        let chosen = match only.of_chosen() {
             false => None,
             true => match self
                 .battlefield
@@ -1167,13 +1167,7 @@ impl Game {
                 None => return true,
             },
         };
-        SpendKey {
-            of: only.of.clone(),
-            subtype: only.subtype.clone(),
-            chosen,
-            uses: only.uses,
-        }
-        .admits(&chars, *paying, self.paying_of_permanent(*paying))
+        SpendKey { only, chosen }.admits(&chars, *paying, self.paying_of_permanent(*paying))
     }
 
     /// The counter a mana ability takes off its source as its cost.
@@ -2247,7 +2241,7 @@ impl Game {
             // CR 106.6: Cavern of Souls's "and that spell can't be
             // countered" affects the spell its mana is spent on, only once
             // some is.
-            uncounterable |= k.uses == m::SpendUses::UncounterableSpells && !take.is_empty();
+            uncounterable |= k.only.uncounterable() && !take.is_empty();
             *held = held.minus(&take);
             left = left.minus(&take);
             if held.is_empty() {
