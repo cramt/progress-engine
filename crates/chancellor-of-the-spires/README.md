@@ -4753,6 +4753,17 @@ creature destroyed in the same check that sacrifices it.
 Tecton, Malignant Ruin and Zhao, Ruthless Admiral. The milestone is
 unchanged; the full replay follows 187,305 lines (from 187,177).
 
+Then ferocious's "while": Ravening Warg's "Whenever this creature attacks
+while you control a creature with power 4 or greater, you gain 2 life."
+What its controller controls is part of the trigger event (CR 603.2), so
+it is counted as the creature attacks, by the same count an intervening
+"if" makes, and not again as the ability resolves.
+**That ran 6 more cards, 2,215 of 3,825 (57.9%), and 6 more whole, 1,955
+(51.1%)**: Ravening Warg, Courageous Goblin, Nighthowl Pursuer, Ruby,
+Daring Tracker, The Chief Warg and Wilderland Scrounger. Wargling and
+Social Snub stop elsewhere. The milestone and the full replay are
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

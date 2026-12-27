@@ -5239,12 +5239,16 @@ pub struct Triggered {
 }
 
 /// What a trigger event says holds as it happens (CR 603.2): whose turn
-/// it is, or its source's designation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// it is, its source's designation, or what its controller controls.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum During {
     /// "Whenever this creature attacks while saddled": its source is
     /// saddled (CR 702.171b).
     Saddled,
+    /// Ravening Warg's "Whenever this creature attacks while you control a
+    /// creature with power 4 or greater": as many permanents its source's
+    /// controller controls as the event happens, not as it resolves.
+    Control(YouControl),
     /// "during your turn".
     YourTurn,
     /// "during an opponent's turn", "while it's not your turn": the active
@@ -5710,6 +5714,7 @@ pub fn triggered(
                     {
                         During::Saddled
                     }
+                    i::Condition::YouControl(o) => During::Control(you_control_now(o)?),
                     c => return Err(format!("Trigger::When(Event::While({}))", short(c))),
                 };
                 (i::Trigger::When(event.clone()), Some(during))

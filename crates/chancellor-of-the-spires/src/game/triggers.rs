@@ -1344,15 +1344,29 @@ impl Game {
                     Event::DamagedBy { by, .. } => Some(*by),
                     _ => None,
                 };
-                // CR 603.2: whose turn the event happens in, or its source's
-                // being saddled (CR 702.171b), is part of it.
-                let in_turn = match t.during {
+                // CR 603.2: whose turn the event happens in, its source's
+                // being saddled (CR 702.171b), or what its controller
+                // controls is part of it.
+                let in_turn = match &t.during {
                     None => true,
                     Some(lower::During::YourTurn) => self.active() == chars.controller,
                     Some(lower::During::NotYourTurn) => self.active() != chars.controller,
                     Some(lower::During::Saddled) => {
                         self.permanents.get(src).is_some_and(|p| p.saddled)
                     }
+                    Some(lower::During::Control(control)) => self.intervening(
+                        &lower::Intervening::Control {
+                            control: control.clone(),
+                            excluding: false,
+                            different_names: false,
+                        },
+                        *src,
+                        chars,
+                        None,
+                        None,
+                        None,
+                        &all,
+                    ),
                 };
                 // CR 603.4: an intervening "if" checked as it triggers.
                 let objects = objects.into_iter().filter(|(triggering, amount)| {

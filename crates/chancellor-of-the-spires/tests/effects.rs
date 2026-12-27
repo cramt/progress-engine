@@ -47547,3 +47547,65 @@ fn a_permanent_returned_as_a_sacrifice_frees_it_does_not_see_that_sacrifice() {
         "the Devil sees the Lions: {d:?}"
     );
 }
+
+/// CR 603.2: Ravening Warg's "Ferocious — Whenever this creature attacks
+/// while you control a creature with power 4 or greater, you gain 2 life."
+/// With my Hill Giant at power 3 and their Leatherback Baloth at 4, it
+/// doesn't trigger; with the Giant grown to 6 by Giant Growth before
+/// attackers are declared, it does.
+#[test]
+fn an_attack_trigger_while_you_control_a_creature_reads_your_creatures_as_it_attacks() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 10),
+            ("Mountain", 10),
+            ("Forest", 10),
+            ("Ravening Warg", 10),
+            ("Hill Giant", 10),
+            ("Giant Growth", 10),
+        ],
+        &[("Forest", 40), ("Leatherback Baloth", 20)],
+        &[
+            ("Swamp", 1),
+            ("Mountain", 2),
+            ("Forest", 1),
+            ("Ravening Warg", 1),
+            ("Hill Giant", 1),
+            ("Giant Growth", 1),
+        ],
+        &[("Forest", 3), ("Leatherback Baloth", 1)],
+    );
+    play(&mut game, "Swamp");
+    for (turn, land) in ["Mountain", "Mountain", "Forest"].into_iter().enumerate() {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        if turn == 2 {
+            cast_as(&mut game, THEM, "Leatherback Baloth", None);
+            resolve(&mut game);
+        }
+        my_next_main(&mut game);
+        play(&mut game, land);
+        if turn == 0 {
+            cast(&mut game, "Ravening Warg", None);
+            resolve(&mut game);
+        }
+    }
+    cast(&mut game, "Hill Giant", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Leatherback Baloth").is_some());
+    my_next_main(&mut game);
+    let warg = creature(&game, "Ravening Warg").unwrap();
+    let giant = creature(&game, "Hill Giant").unwrap();
+    let mut small = game.clone();
+    to_attackers(&mut small);
+    step(&mut small, Answer::Attack(vec![(warg, THEM)]));
+    settle(&mut small);
+    assert_eq!(small.player(ME).life(), 20, "power 3 mine, 4 theirs");
+    cast(&mut game, "Giant Growth", Some(vec![Target::Object(giant)]));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, giant), pt(6, 6));
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(warg, THEM)]));
+    settle(&mut game);
+    assert_eq!(game.player(ME).life(), 22, "my 6-power Giant");
+}
