@@ -4639,6 +4639,17 @@ with Insight's commit before Tolarian Terror's rule, the full replay
 plays 539 games to the end and follows 186,375 lines of 587,864, and
 Insight can't read 204 of the list.
 
+Then "draw a card for each" permanent you control: The Spirit Oasis's
+"When The Spirit Oasis enters, draw a card for each Shrine you control."
+As many draws as there are permanents counted (CR 121.2), counted once as
+the instruction is followed (CR 608.2h), so it is "draw cards equal to
+the number of Shrines you control". Only "you" draws so: a drawer named
+by each permanent would be a different player each pass, and a count of
+cards in a zone is no count of permanents; both are refused. **That ran
+2 more cards, 2,178 of 3,825 (56.9%), and 2 more whole, 1,879 (49.1%)**:
+The Spirit Oasis and Infinite Guideline Station. The milestone and the
+full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

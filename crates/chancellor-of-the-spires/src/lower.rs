@@ -10099,6 +10099,28 @@ impl<'a> Scope<'a> {
                     into: None,
                 }
             }
+            // The Spirit Oasis's "draw a card for each Shrine you control":
+            // as many draws as there are permanents counted (CR 121.2),
+            // counted once as the instruction is followed (CR 608.2h), so
+            // "draw cards equal to the number of Shrines you control". Only
+            // "you" draws: a drawer named by each permanent ("its
+            // controller draws a card") is a different player each pass.
+            i::Effect::ForEach { each, then, .. }
+                if matches!(each.quant, Quant::Plural | Quant::All | Quant::Each)
+                    && matches!(each.filter.kind, None | Some(i::Noun::Permanent))
+                    && matches!(
+                        then.as_slice(),
+                        [i::Effect::Draw {
+                            who: i::Player::You,
+                            n: i::Amount::N(1),
+                        }]
+                    ) =>
+            {
+                return self.effect_once(&i::Effect::Draw {
+                    who: i::Player::You,
+                    n: i::Amount::CountOf(Box::new(each.clone())),
+                });
+            }
             i::Effect::ForEach { each, then, .. } => match then.as_slice() {
                 [m @ i::Effect::Modify {
                     what,

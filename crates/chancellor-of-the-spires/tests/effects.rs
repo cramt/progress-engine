@@ -1774,6 +1774,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Armor Wars's first chapter, as a sorcery for nothing.
+        "Test Artifact Draw" => (
+            "Sorcery",
+            "{0}",
+            "Draw a card for each artifact you control.",
+            vec![],
+            None,
+        ),
         // Dawnhand Eulogist's condition, alone, for nothing.
         "Test Elf Eulogy" => (
             "Sorcery",
@@ -46370,4 +46378,74 @@ fn leaves_from_the_vine_runs() {
 fn dawnhand_eulogist_runs() {
     let (refused, _) = Game::reads(&card("Dawnhand Eulogist"));
     assert!(refused.is_none(), "{refused:?}");
+}
+
+/// CR 121.2, 608.2h: "Draw a card for each artifact you control" is as many
+/// draws as the artifacts I control as it resolves: none with only an
+/// Island, two with my two Ornithopters, and still two once they have one
+/// of their own.
+#[test]
+fn draw_a_card_for_each_artifact_you_control_draws_that_many() {
+    let mut game = deal_both(
+        &[
+            ("Island", 30),
+            ("Test Artifact Draw", 10),
+            ("Ornithopter", 20),
+        ],
+        &[("Island", 40), ("Ornithopter", 20)],
+        &[("Island", 1), ("Test Artifact Draw", 3), ("Ornithopter", 2)],
+        &[("Ornithopter", 1)],
+    );
+    let drawn = |game: &mut Game| {
+        let before = game.player(ME).hand().len();
+        cast(game, "Test Artifact Draw", None);
+        resolve(game);
+        // The spell itself left the hand.
+        game.player(ME).hand().len() + 1 - before
+    };
+    play(&mut game, "Island");
+    assert_eq!(drawn(&mut game), 0, "an Island is no artifact");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    assert_eq!(drawn(&mut game), 2, "theirs isn't mine");
+}
+
+/// "Draw a card for each card in your hand" counts cards, not permanents,
+/// and "target player draws a card for each creature you control" is a
+/// drawer the rule doesn't read: each refused by name, never read as a
+/// count of permanents I draw.
+#[test]
+fn draw_a_card_for_each_card_in_a_zone_is_not_a_count_of_permanents() {
+    let with = |text: &str| CardText {
+        oracle: Oracle::OneFace(text.into()),
+        ..card("Test Artifact Draw")
+    };
+    let (refused, _) = Game::reads(&with("Draw a card for each artifact you control."));
+    assert!(refused.is_none(), "{refused:?}");
+    for text in [
+        "Draw a card for each card in your hand.",
+        "Target player draws a card for each creature you control.",
+    ] {
+        let (refused, _) = Game::reads(&with(text));
+        let r = refused.expect(text);
+        assert_eq!(r.node, "Effect::ForEach", "{text}: {r:?}");
+    }
+}
+
+/// The Spirit Oasis's "When The Spirit Oasis enters, draw a card for each
+/// Shrine you control." and Infinite Guideline Station's "Whenever
+/// Infinite Guideline Station attacks, draw a card for each multicolored
+/// permanent you control." run.
+#[test]
+fn the_spirit_oasis_runs() {
+    for name in ["The Spirit Oasis", "Infinite Guideline Station"] {
+        let (refused, _) = Game::reads(&card(name));
+        assert!(refused.is_none(), "{name}: {refused:?}");
+    }
 }
