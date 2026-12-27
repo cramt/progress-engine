@@ -17038,6 +17038,9 @@ pub enum OwnCostIf {
     /// filter matches, as a target of its own would, is among the targets
     /// chosen for it (CR 601.2c, before its total cost, CR 601.2f).
     Targets(Filter),
+    /// Dreaded Bat-Cloud's "if a creature died this turn": what happened
+    /// this turn holds for its caster, as an intervening "if" reads it.
+    ThisTurn(ThisTurn),
 }
 
 /// A spell's change to its own cost, as `OwnCostChange`, or `None` for any
@@ -17172,6 +17175,14 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
                     }
                 }
             }
+            // "If a creature died this turn", "if you've cast another
+            // spell this turn": read as an intervening "if" reads them, of
+            // the caster. Its total cost is determined before it becomes
+            // cast (CR 601.2f, 601.2i), so every spell cast this turn is
+            // another.
+            cond if this_turn(&another_cast_as_any(cond)).is_some() => {
+                OwnCostIf::ThisTurn(this_turn(&another_cast_as_any(cond)).expect("read above")?)
+            }
             other => return Err(format!("a spell's own cost change if {}", short(other))),
         };
         Ok(OwnCostChange {
@@ -17179,6 +17190,26 @@ pub fn own_cost_change(parts: &[i::Static]) -> Option<Result<OwnCostChange, Stri
             when: Some(when),
         })
     })())
+}
+
+/// "You've cast another spell this turn" as "a spell", for a spell whose
+/// cost is being determined and so isn't among those cast yet (CR 601.2i).
+fn another_cast_as_any(cond: &i::Condition) -> i::Condition {
+    match cond {
+        i::Condition::DidThisTurn(e) => match &**e {
+            i::Event::Casts { who, what } if what.quant == Quant::Another => {
+                i::Condition::DidThisTurn(Box::new(i::Event::Casts {
+                    who: who.clone(),
+                    what: Objects {
+                        quant: Quant::One,
+                        ..what.clone()
+                    },
+                }))
+            }
+            _ => cond.clone(),
+        },
+        _ => cond.clone(),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

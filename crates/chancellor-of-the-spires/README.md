@@ -4830,6 +4830,21 @@ is still refused by name.
 (51.8%)**: Silk, Web Weaver, Spider-Man India, Spider-Man, Brooklyn
 Visionary and Spider-Man, Web-Slinger.
 
+Then a spell's own cost change "if" something happened this turn, read
+as an intervening "if" reads it, of the caster: Dreaded Bat-Cloud's
+"This spell costs {3} less to cast if a creature died this turn." and
+Traxos, Academy Guardian's "if you've cast a noncreature spell this
+turn", by each spell's characteristics as it became cast. Focus the
+Mind's "if you've cast another spell this turn" counts every spell cast
+this turn, since a spell's total cost is determined before it becomes
+cast (CR 601.2f, 601.2i). What the intervening "if" doesn't read, Wilt
+in the Heat's "if one or more cards left your graveyard this turn", is
+refused by name.
+**That ran 6 more cards, 2,251 of 3,825 (58.8%), and 6 more whole, 1,987
+(51.9%)**: Dreaded Bat-Cloud, Focus the Mind, Gigastorm Titan, Rally the
+Monastery, Temporal Intervention and Traxos, Academy Guardian. The
+milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

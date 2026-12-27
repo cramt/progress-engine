@@ -1398,6 +1398,8 @@ impl Game {
             lower::OwnCostIf::YouControl(f) => {
                 all.values().any(|c| c.controller == p && f.matches_card(c))
             }
+            // Of no permanent: the spell is on the stack.
+            lower::OwnCostIf::ThisTurn(t) => self.happened_this_turn(t, p, None),
             // CR 601.2c: the targets chosen, which come before the total
             // cost; none yet is no reduction yet.
             lower::OwnCostIf::Targets(f) => {

@@ -48529,3 +48529,96 @@ fn a_choice_of_modes_teamwork_changes_without_teamwork_or_beside_entwine_is_refu
         assert_eq!(game.refusal(c).expect("refused").node, node, "{name}");
     }
 }
+
+/// CR 601.2f, 601.2i: Focus the Mind's "This spell costs {2} less to cast
+/// if you've cast another spell this turn." costs {4}{U} before any spell
+/// and {2}{U} once its caster has cast Opt this turn, the spell itself not
+/// yet among those cast as its cost is determined. Last turn's Opt
+/// doesn't count.
+#[test]
+fn a_spell_costs_less_if_you_ve_cast_another_spell_this_turn() {
+    let mut game = deal(
+        &[("Island", 30), ("Opt", 15), ("Focus the Mind", 15)],
+        &[("Swamp", 60)],
+        &[("Island", 2), ("Opt", 2), ("Focus the Mind", 1)],
+    );
+    play(&mut game, "Island");
+    assert_eq!(owed_for(&mut game, ME, "Focus the Mind"), "{4}{U}");
+    cast(&mut game, "Opt", None);
+    resolve_all(&mut game);
+    assert_eq!(owed_for(&mut game, ME, "Focus the Mind"), "{2}{U}");
+    my_next_main(&mut game);
+    assert_eq!(owed_for(&mut game, ME, "Focus the Mind"), "{4}{U}");
+}
+
+/// Traxos, Academy Guardian's "This spell costs {2} less to cast if you've
+/// cast a noncreature spell this turn." reads the spells cast by their
+/// characteristics: Memnite, an artifact creature spell, takes nothing off
+/// its {3}{U}, and Opt takes {2}.
+#[test]
+fn a_spell_costs_less_if_you_ve_cast_a_noncreature_spell_this_turn() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Opt", 10),
+            ("Memnite", 10),
+            ("Traxos, Academy Guardian", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Island", 1),
+            ("Opt", 1),
+            ("Memnite", 1),
+            ("Traxos, Academy Guardian", 1),
+        ],
+    );
+    play(&mut game, "Island");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    assert_eq!(
+        owed_for(&mut game, ME, "Traxos, Academy Guardian"),
+        "{3}{U}"
+    );
+    cast(&mut game, "Opt", None);
+    resolve_all(&mut game);
+    assert_eq!(
+        owed_for(&mut game, ME, "Traxos, Academy Guardian"),
+        "{1}{U}"
+    );
+}
+
+/// Dreaded Bat-Cloud's "This spell costs {3} less to cast if a creature
+/// died this turn." costs {4}{B} until Lightning Bolt kills Memnite, and
+/// {1}{B} after.
+#[test]
+fn a_spell_costs_less_if_a_creature_died_this_turn() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Swamp", 10),
+            ("Memnite", 10),
+            ("Lightning Bolt", 10),
+            ("Dreaded Bat-Cloud", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Memnite", 1),
+            ("Lightning Bolt", 1),
+            ("Dreaded Bat-Cloud", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    assert_eq!(owed_for(&mut game, ME, "Dreaded Bat-Cloud"), "{4}{B}");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(memnite)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Memnite").is_none());
+    assert_eq!(owed_for(&mut game, ME, "Dreaded Bat-Cloud"), "{1}{B}");
+}
