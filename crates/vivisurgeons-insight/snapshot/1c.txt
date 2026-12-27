@@ -858,7 +858,7 @@ cost: {R}{W}
 > Whenever a source you control deals noncombat damage to a creature equal to that creature's toughness, draw a card.
 > {X}, {T}: If a source you control would deal noncombat damage to a permanent or player this turn, it deals that much damage plus X instead.
 = BROKE at "to" after: whenever a source you control deals noncombat damage to a creature equal
-= BROKE at "x" after: {X} , {T} : if a source you control would deal noncombat damage to a permanent or player this turn , it deals that much damage plus
+= Activated { cost: [Mana(Mana(["X"])), Tap], effect: [During { dur: ThisTurn, then: [Replacement { event: DealsNoncombatDamageTo { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Source), posts: [Controller(You)], or: None } }, to: [Objects(Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: Some(Filter { alts: [], kind: Some(Player), posts: [], or: None }) } })] }, instead: [ThatDamage { source: Objects { quant: Bound(1), filter: Filter { alts: [], kind: None, posts: [], or: None } }, n: Sum(ThatDamage, X), to: None }] }] }], limits: [] }
 
 ## Tam, Mindful First-Year
 face: Tam, Mindful First-Year

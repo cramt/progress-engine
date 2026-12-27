@@ -11971,6 +11971,11 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.w("that much damage plus");
                     syn::number(o, *k);
                 }
+                Amount::Sum(_, b) if **b == Amount::X => o.w("that much damage plus x"),
+                Amount::Sum(_, b) => {
+                    o.w("that much damage plus an amount of damage equal to");
+                    measure(o, b);
+                }
                 Amount::Thrice(_) => o.w("triple that damage"),
                 _ => o.w("double that damage"),
             }

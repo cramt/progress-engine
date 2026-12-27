@@ -1723,9 +1723,21 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let source = objects(p)?;
             p.verb("deal")?;
             p.words("that much damage plus")?;
-            let k = number(p)?;
+            let that = Box::new(Amount::ThatDamage);
+            // "plus X" (Taii Wakeen, Hawkeye) and "plus an amount of damage
+            // equal to the number of fire counters on this enchantment"
+            // (Fated Firepower): the added damage is an amount, not a
+            // number ([damage-plus-amount]).
+            let n = alt!(p;
+                |p| number(p).map(|k| Amount::Plus(that.clone(), k)),
+                |p| p.word("x").map(|_| Amount::Sum(that.clone(), Box::new(Amount::X))),
+                |p| {
+                    p.words("an amount of damage equal to")?;
+                    Some(Amount::Sum(that.clone(), Box::new(measure(p)?)))
+                },
+            )?;
             let to = p.attempt(|p| { p.word("to")?; recipients(p) });
-            Some(Effect::ThatDamage { source, n: Amount::Plus(Box::new(Amount::ThatDamage), k), to })
+            Some(Effect::ThatDamage { source, n, to })
         },
         // "it deals double that damage instead": a replacement's new amount.
         |p| {
