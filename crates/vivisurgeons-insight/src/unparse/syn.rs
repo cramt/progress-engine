@@ -610,7 +610,14 @@ pub fn an_ability_named(o: &mut Out, keyword: &str) {
     alt(
         o,
         vec![
-            of(&format!("an {keyword} ability")),
+            of(&format!(
+                "{} {keyword} ability",
+                if keyword.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                    "an"
+                } else {
+                    "a"
+                }
+            )),
             of(&format!("{keyword} abilities")),
         ],
     );

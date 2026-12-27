@@ -51,3 +51,24 @@ fn a_redirect_may_deal_the_damage_back_to_its_source() {
     );
     round_trips(&ls);
 }
+
+#[test]
+fn power_up_mana_is_spent_on_the_keyword_s_abilities() {
+    // Quinjet Technician ([spend-special-uses]): power-up is a keyword on
+    // the activated ability it marks (CR 702.193a), as equip is.
+    for text in [
+        "{T}: Add {R}{R}. Spend this mana only to activate power-up abilities.",
+        "{T}: Add {R}. Spend this mana only to activate a power-up ability.",
+    ] {
+        let (a, ls) = trees("Artifact Creature — Robot", text);
+        assert!(a.contains("uses: [ActivateKeyword(\"power-up\")]"), "{a}");
+        round_trips(&ls);
+    }
+    // Near miss: "activate abilities" with no keyword is any ability.
+    let (b, ls) = trees(
+        "Artifact Creature — Robot",
+        "{T}: Add {C}{C}. Spend this mana only to activate abilities.",
+    );
+    assert!(b.contains("uses: [ActivateAny]"), "{b}");
+    round_trips(&ls);
+}

@@ -703,10 +703,15 @@ pub(super) fn spend_uses(p: &mut P) -> Option<Vec<SpendUse>> {
             |p| {
                 p.attempt(|p| p.word("to"));
                 p.word("activate")?;
-                let one = p.attempt(|p| p.word("an")).is_some();
-                p.word("equip")?;
+                let one = p.attempt(|p| p.one_of(&["an", "a"])).is_some();
+                // Power-up is a keyword on the activated ability it marks
+                // (CR 702.193a), as equip is (Quinjet Technician).
+                let k = alt!(p;
+                    |p| p.word("equip").map(|_| "equip"),
+                    |p| p.word("power-up").map(|_| "power-up"),
+                )?;
                 p.word(if one { "ability" } else { "abilities" })?;
-                Some(SpendUse::ActivateKeyword("equip".into()))
+                Some(SpendUse::ActivateKeyword(k.into()))
             },
             |p| { p.attempt(|p| p.word("to")); p.words("pay cumulative upkeep costs").map(|_| SpendUse::CumulativeUpkeep) },
             |p| {
