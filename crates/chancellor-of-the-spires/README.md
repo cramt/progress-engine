@@ -4817,6 +4817,19 @@ Bolt Bend's "a creature with power 4 or greater", are refused by name.
 Toss, Venom's Hunger, Visions of Villainy and Wrath of the Bloodmane.
 The milestone and the full replay are unchanged.
 
+Then web-slinging (CR 702.188a): Spider-Man, Web-Slinger's "Web-slinging
+{W}" casts it from its owner's hand for {W} and the return of a tapped
+creature they control to its owner's hand, rather than its mana cost,
+with the timing its type has. The creature is chosen once the mana is
+paid, of those tapped then (CR 601.2h), and with none tapped as the
+spell is proposed the cost isn't offered. A cast's line names
+web-slinging as it names evoke, so the replay never casts a card for it
+on a line that says nothing of how. "If it was cast using web-slinging"
+is still refused by name.
+**That ran 4 more cards, 2,245 of 3,825 (58.7%), and 4 more whole, 1,981
+(51.8%)**: Silk, Web Weaver, Spider-Man India, Spider-Man, Brooklyn
+Visionary and Spider-Man, Web-Slinger.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

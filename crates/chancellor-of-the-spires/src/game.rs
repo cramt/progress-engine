@@ -673,6 +673,10 @@ struct Runnable {
     /// `alternatives`, and its instructions with every "target" changed
     /// to "each", which a spell cast for that cost follows.
     overload: Option<(u16, Program)>,
+    /// The indices in `alternatives` of web-slinging's, a keyword a
+    /// cast's line names when it is paid (CR 702.188a), so a line that
+    /// says nothing of how was never cast for it.
+    named_alternatives: BTreeSet<u16>,
     /// Its optional additional cost, kicker's or teamwork's, which it may
     /// be cast paying (CR 601.2b, 702.33a, 702.194a).
     optional: Option<lower::OptionalCost>,
@@ -6162,6 +6166,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         alternatives: BTreeMap::new(),
         from_graveyard: BTreeMap::new(),
         overload: None,
+        named_alternatives: BTreeSet::new(),
         optional: None,
         entwine: None,
         upgraded_by: None,
@@ -6462,6 +6467,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                                 runs.alternatives.insert(n, alt);
                             }
                             Err(node) => runs.dormant.push(format!("sneak: {node}")),
+                        }
+                    } else if let Some(alt) = lower::web_slinging(k) {
+                        // One the engine can't pay for is carried and
+                        // never offered: the card is still cast for its
+                        // mana cost.
+                        match alt {
+                            Ok(alt) => {
+                                runs.alternatives.insert(n, alt);
+                                runs.named_alternatives.insert(n);
+                            }
+                            Err(node) => runs.dormant.push(format!("web-slinging: {node}")),
                         }
                     } else if let Some(station) = lower::station(k) {
                         // CR 702.184a: an activated ability, offered as

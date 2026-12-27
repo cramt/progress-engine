@@ -1216,8 +1216,8 @@ impl Game {
 
     /// The zones a card may be cast from by its alternative costs (CR
     /// 118.9), when, and whether the cost is one a cast's line always
-    /// names, evoke's or overload's (CR 702.74a, 702.96a), before any
-    /// game.
+    /// names, evoke's, overload's or web-slinging's (CR 702.74a,
+    /// 702.96a, 702.188a), before any game.
     pub fn alternatives_of(text: &CardText) -> Vec<(lower::CastFrom, lower::CastWhen, bool)> {
         match &known(text.clone()).runs {
             Ok(r) => r
@@ -1225,7 +1225,8 @@ impl Game {
                 .iter()
                 .map(|(n, a)| {
                     let overload = r.overload.as_ref().is_some_and(|(k, _)| k == n);
-                    (a.from, a.when, a.evoked || overload)
+                    let named = r.named_alternatives.contains(n);
+                    (a.from, a.when, a.evoked || overload || named)
                 })
                 .collect(),
             Err(_) => Vec::new(),

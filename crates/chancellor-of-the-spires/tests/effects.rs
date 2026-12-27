@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use chancellor_of_the_spires::deck::{self, CardText, DeckCards, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::*;
-use chancellor_of_the_spires::lower::{HandChoice, Tapping};
+use chancellor_of_the_spires::lower::{CastFrom, CastWhen, HandChoice, Tapping};
 use chancellor_of_the_spires::model::{pt, Ability, CardType, Color, Counter, ObjectId, PlayerId};
 use chip_scryfall::index::IndexFile;
 
@@ -17660,6 +17660,128 @@ fn michelangelos_technique_sneaks_in_for_an_unblocked_attacker() {
     bottom.sort();
     rest.sort();
     assert_eq!(bottom, rest);
+}
+
+/// CR 702.188a, 118.9, 601.2h: Spider-Man, Web-Slinger's web-slinging is
+/// cast for {W} by returning a tapped creature its caster controls to its
+/// owner's hand rather than paying {2}{W}. An untapped creature of theirs
+/// and a tapped one of another player's pay nothing, so with only those it
+/// isn't offered.
+#[test]
+fn spider_man_web_slinger_returns_a_tapped_creature_rather_than_pay_its_mana_cost() {
+    let mut game = deal_both(
+        &[
+            ("Plains", 24),
+            ("Savannah Lions", 18),
+            ("Spider-Man, Web-Slinger", 18),
+        ],
+        &[("Plains", 30), ("Savannah Lions", 30)],
+        &[
+            ("Plains", 3),
+            ("Savannah Lions", 1),
+            ("Spider-Man, Web-Slinger", 1),
+        ],
+        &[("Plains", 2), ("Savannah Lions", 1)],
+    );
+    let spider = in_hand(&game, ME, "Spider-Man, Web-Slinger").unwrap();
+    let slinging = |game: &Game| {
+        let Decision::Priority { actions, .. } = game.decision() else {
+            return None;
+        };
+        actions
+            .into_iter()
+            .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == spider))
+    };
+    play(&mut game, "Plains");
+    cast(&mut game, "Savannah Lions", None);
+    resolve(&mut game);
+    let lions = creature(&game, "Savannah Lions").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, "Savannah Lions", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    // Their Lions attack, and stay tapped through my turn.
+    let theirs = loop {
+        match game.decision() {
+            Decision::Attackers { can, .. } => {
+                step(&mut game, Answer::Attack(vec![(can[0], ME)]));
+                break can[0];
+            }
+            _ => {
+                step(&mut game, Answer::Act(Action::Pass));
+            }
+        }
+    };
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Plains");
+    assert!(game.permanents()[&theirs].tapped, "their Lions are tapped");
+    assert!(!game.permanents()[&lions].tapped);
+    assert!(
+        slinging(&game).is_none(),
+        "neither my untapped Lions nor their tapped Lions pay it"
+    );
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(lions, THEM)]));
+    while game.step_now() != Step::PostcombatMain {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    let alt = slinging(&game).expect("my tapped Lions pay it");
+    let mut d = step(&mut game, Answer::Act(alt));
+    let mut paid = 0;
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a Plains pays {W}");
+        paid += 1;
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    assert!(paid >= 1);
+    let Decision::ReturnToHand { count, legal, .. } = d else {
+        panic!("{d:?}")
+    };
+    assert_eq!((count, legal.clone()), (1, vec![lions]));
+    let lions_in_hand = named(&game, game.player(ME).hand(), "Savannah Lions");
+    step(&mut game, Answer::ReturnToHand(legal));
+    assert!(!game.permanents().contains_key(&lions));
+    assert_eq!(
+        named(&game, game.player(ME).hand(), "Savannah Lions"),
+        lions_in_hand + 1
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Spider-Man, Web-Slinger").is_some());
+    // {W} of my three Plains: two still untapped.
+    let all = game.characteristics();
+    let untapped = game
+        .permanents()
+        .iter()
+        .filter(|(o, p)| {
+            !p.tapped
+                && all[*o].controller == ME
+                && game.card(p.card).is_some_and(|c| c.name == "Plains")
+        })
+        .count();
+    assert_eq!(untapped, 2);
+    // A cast's line names web-slinging as it names evoke, so the replay
+    // never casts a card for it on a line that says nothing of how;
+    // Gush's return is often unsaid.
+    assert_eq!(
+        Game::alternatives_of(&card("Spider-Man, Web-Slinger")),
+        vec![(CastFrom::Hand, CastWhen::AsItsType, true)]
+    );
+    assert_eq!(
+        Game::alternatives_of(&card("Gush")),
+        vec![(CastFrom::Hand, CastWhen::AsItsType, false)]
+    );
 }
 
 /// CR 700.2c, 608.2c: Archdruid's Charm's first mode finds a creature or

@@ -15944,6 +15944,43 @@ pub fn sneak(k: &i::Keyword) -> Option<Result<Alternative, String>> {
     }))
 }
 
+/// "Web-slinging {R}{G}": "You may cast this spell by paying [cost] and
+/// returning a tapped creature you control to its owner's hand rather
+/// than paying its mana cost" (CR 702.188a), with the timing its type has.
+/// `None` if the keyword isn't web-slinging, the node it can't lower if
+/// its cost is more than mana.
+pub fn web_slinging(k: &i::Keyword) -> Option<Result<Alternative, String>> {
+    if !k.name.eq_ignore_ascii_case("web-slinging") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("web-slinging without a cost".into()));
+    };
+    let mana = match cost.as_slice() {
+        [i::Cost::Mana(m)] => crate::mana::ManaCost::from_symbols(m),
+        _ => Err("web-slinging with a cost other than mana".into()),
+    };
+    // Tapped as the cost is paid, read from the battlefield then, and
+    // only of the caster's (`Game::sacrificable`), CR 601.2h.
+    let creature = Filter(vec![
+        Pred::Is(Prop::Type(CardType::Creature)),
+        Pred::Tapped(true),
+    ]);
+    Some(mana.map(|mana| Alternative {
+        from: CastFrom::Hand,
+        mana,
+        other: OtherCosts {
+            returned: Some(Returned::Permanents(1, creature)),
+            ..OtherCosts::default()
+        },
+        exiled: false,
+        instant_or_sorcery: false,
+        when: CastWhen::AsItsType,
+        evoked: false,
+        only_if: None,
+    }))
+}
+
 /// Suspend's number of time counters and its cost (CR 702.62a), and the
 /// instructions of its two triggered abilities: at its owner's upkeep,
 /// "remove a time counter", and when the last is removed, "you may cast
