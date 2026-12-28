@@ -2156,6 +2156,18 @@ enum Waiting {
         blind: bool,
         resume: Resuming,
     },
+    /// "Reveal cards from the top of your library until you reveal a
+    /// land card", reaching a card no one had named: `cards` is the
+    /// library from the top, and the game names the hidden ones of them
+    /// revealed, up to the first the filter matches (the module's
+    /// "Hidden cards"). `resume` is that instruction, followed again once
+    /// they are named.
+    RevealUntil {
+        player: PlayerId,
+        cards: Vec<CardId>,
+        filter: CardFilter,
+        resume: Resuming,
+    },
     /// CR 700.3: `player` separates `cards` into two piles, the first
     /// bound to `into`.
     SeparatePiles {
@@ -2882,6 +2894,16 @@ pub enum Decision {
         /// goes on to do reads what the cards are (Fact or Fiction's), so
         /// one who can't say may leave them hidden.
         blind: bool,
+    },
+    /// "Reveal cards from the top of your library until you reveal a land
+    /// card" (CR 701.20a), reaching hidden cards: `cards` is `player`'s
+    /// library from the top, answered `Answer::Reveal` with what each
+    /// hidden one revealed is, in order, up to and with the first the
+    /// filter matches, or each of them if none does. A deck file's cards
+    /// are all known, so only a replay is asked this.
+    RevealUntil {
+        player: PlayerId,
+        cards: Vec<CardId>,
     },
     /// CR 700.3a, 700.3d: `player` separates `cards` into two piles,
     /// answered `Answer::Piles` with the first; the second is the rest,

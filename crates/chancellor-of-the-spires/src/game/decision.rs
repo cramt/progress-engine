@@ -216,6 +216,10 @@ impl Game {
                 cards: cards.clone(),
                 blind: *blind,
             },
+            Waiting::RevealUntil { player, cards, .. } => Decision::RevealUntil {
+                player: *player,
+                cards: cards.clone(),
+            },
             Waiting::SeparatePiles { player, cards, .. } => Decision::SeparatePiles {
                 player: *player,
                 cards: cards.clone(),

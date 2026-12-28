@@ -567,6 +567,8 @@ const INDEXED: &[&str] = &[
     "Sunset Saboteur",
     "Bloodrage Brawler",
     "Stoke the Flames",
+    "Gamekeeper",
+    "Spinner of Souls",
 ];
 
 fn index() -> &'static IndexFile {
@@ -16866,6 +16868,206 @@ fn a_kick_whose_sacrifice_cant_be_paid_diverges() {
                 ..
             } if what == "kick Vicious Offering, whose kicker cost can't be paid"
         ),
+        "{:?}",
+        r.end
+    );
+}
+
+/// Gamekeeper dies to a Lightning Bolt and its trigger is taken.
+fn gamekeeper(reveals: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Mountain].
+        Turn 2: alice
+        alice plays [Forest].
+        Turn 2: bob
+        bob plays [Mountain].
+        Turn 3: alice
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Mountain].
+        Turn 4: alice
+        alice plays [Forest].
+        alice casts [Gamekeeper].
+        bob casts [Lightning Bolt] targeting [Gamekeeper].
+        alice puts a triggered ability from [Gamekeeper] onto the stack (When this creature dies, you may exile it. If you do, reveal cards from the top of your library unti...).
+        alice chooses to use [Gamekeeper]'s ability.
+        {reveals}
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+        "
+    )
+}
+
+/// CR 701.20a: Gamekeeper's "reveal cards from the top of your library
+/// until you reveal a creature card. Put that card onto the battlefield and
+/// put all other cards revealed this way into your graveyard.", which
+/// Magic Online prints a "reveals [X]." line a card: the hidden cards are
+/// those the lines name, the Bears enters and the Forests go to the
+/// graveyard, Gamekeeper itself exiled.
+#[test]
+fn gamekeeper_reveals_until_a_creature_a_line_a_card() {
+    let (_, r) = run(&gamekeeper(
+        "alice reveals [Forest].
+        alice reveals [Forest].
+        alice reveals [Grizzly Bears].",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("replayed");
+    let names = |cards: &imbl::Vector<CardId>| -> Vec<String> {
+        cards
+            .iter()
+            .map(|c| game.card(*c).map_or("?".into(), |t| t.name.clone()))
+            .collect()
+    };
+    assert_eq!(names(game.player(ALICE).graveyard()), ["Forest", "Forest"]);
+    assert!(game
+        .permanents()
+        .values()
+        .any(|p| game.owner(p.card) == ALICE
+            && game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears")));
+    assert!(game
+        .exile()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Gamekeeper")));
+}
+
+/// A card revealed after the creature found is no reveal Gamekeeper made:
+/// the replay stops there, and doesn't take the creature for one of the
+/// rest.
+#[test]
+fn a_reveal_past_the_card_found_is_no_reveal_until_it() {
+    let (_, r) = run(&gamekeeper(
+        "alice reveals [Grizzly Bears].
+        alice reveals [Forest].",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Diverged(Divergence::Unlogged { what }), .. }
+            if what.contains("past or short")),
+        "{:?}",
+        r.end
+    );
+    let game = r.game.as_ref().expect("replayed");
+    assert!(!game
+        .permanents()
+        .values()
+        .any(|p| game.card(p.card).is_some_and(|c| c.name == "Grizzly Bears")));
+}
+
+/// With no "reveals" line after the trigger, nothing says what the
+/// library's cards were: the replay stops by name.
+#[test]
+fn a_reveal_until_found_the_log_never_prints_stops() {
+    let (_, r) = run(&gamekeeper(
+        "Turn 4: bob
+        bob plays [Mountain].",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Diverged(Divergence::Unlogged { what }), .. }
+            if what.contains("reveals until one is found")),
+        "{:?}",
+        r.end
+    );
+}
+
+/// The reveals ending at a Forest, with library left and no creature
+/// among them, is a reveal stopped short of the card it was until: the log
+/// disagrees with the engine on what was revealed.
+#[test]
+fn a_reveal_stopping_short_of_a_card_found_diverges() {
+    let (_, r) = run(&gamekeeper(
+        "alice reveals [Forest].
+        Turn 4: bob
+        bob plays [Mountain].",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Diverged(Divergence::Unlogged { what }), .. }
+            if what.contains("past or short")),
+        "{:?}",
+        r.end
+    );
+}
+
+/// CR 701.20a: Spinner of Souls's "you may reveal cards from the top of
+/// your library until you reveal a creature card. Put that card into your
+/// hand and the rest on the bottom of your library in a random order.",
+/// which Magic Online prints as one line of the Spinner's: "reveals 2 cards
+/// with [Spinner of Souls]: …". The Bears goes to alice's hand.
+#[test]
+fn spinner_of_souls_reveals_a_line_of_its_own() {
+    let lines = "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob plays [Mountain].
+        Turn 2: alice
+        alice plays [Forest].
+        alice casts [Grizzly Bears].
+        Turn 2: bob
+        bob plays [Mountain].
+        Turn 3: alice
+        alice plays [Forest].
+        alice casts [Spinner of Souls].
+        Turn 3: bob
+        bob plays [Mountain].
+        bob casts [Lightning Bolt] targeting [Grizzly Bears].
+        alice puts a triggered ability from [Spinner of Souls] onto the stack (Whenever another nontoken creature you control dies, you may reveal cards from the top of y...).
+        alice chooses to use [Spinner of Souls]'s ability.
+        alice reveals 2 cards with [Spinner of Souls]: [Forest] and [Grizzly Bears].
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.as_ref().expect("replayed");
+    assert!(game
+        .player(ALICE)
+        .hand()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Grizzly Bears")));
+    let bottom = *game.player(ALICE).library().last().expect("a library");
+    assert_eq!(game.card(bottom).map(|t| t.name.as_str()), Some("Forest"));
+
+    // Another card's reveal is no reveal of the Spinner's.
+    let other = lines.replace(
+        "alice reveals 2 cards with [Spinner of Souls]: [Forest] and [Grizzly Bears].",
+        "alice reveals 2 cards with [Gamekeeper]: [Forest] and [Grizzly Bears].",
+    );
+    assert_ne!(other, lines);
+    let (_, r) = run(&other);
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Diverged(Divergence::Unlogged { what }), .. }
+            if what.contains("reveals until one is found")),
+        "{:?}",
+        r.end
+    );
+}
+
+/// The reveals are printed as the trigger's "may" is taken: a "reveals"
+/// line after another line is no reveal of Gamekeeper's, and the replay
+/// stops there by name rather than take it.
+#[test]
+fn a_reveal_after_another_line_is_not_gamekeepers() {
+    let (_, r) = run(&gamekeeper(
+        "alice plays [Forest].
+        alice reveals [Grizzly Bears].",
+    ));
+    assert!(
+        matches!(&r.end, End::Stopped { stop: Stop::Diverged(Divergence::Unlogged { what }), .. }
+            if what.contains("reveals until one is found")),
         "{:?}",
         r.end
     );

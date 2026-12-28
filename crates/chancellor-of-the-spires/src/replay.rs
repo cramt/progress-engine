@@ -2944,6 +2944,9 @@ impl Driver<'_> {
                             self.act(Answer::May(true))?
                         }
                         Decision::Reveal { .. } if game.looked_at_revealed() => self.pass()?,
+                        // Revealed until a card is found, a line a card:
+                        // `reveal_until` reads this one and those after.
+                        Decision::RevealUntil { player, .. } if player == p => self.pass()?,
                         Decision::Search {
                             player,
                             filter,
@@ -3642,6 +3645,7 @@ impl Driver<'_> {
                             Decision::May { .. }
                             | Decision::CollectEvidence { .. }
                             | Decision::Reveal { .. }
+                            | Decision::RevealUntil { .. }
                             | Decision::Targets { .. }
                             | Decision::Order { .. }
                             | Decision::TriggerMode { .. }
@@ -4020,6 +4024,7 @@ impl Driver<'_> {
                                 | Decision::PayLifeOr { .. }
                                 | Decision::Surveil { .. }
                                 | Decision::Reveal { .. }
+                                | Decision::RevealUntil { .. }
                                 | Decision::Targets { .. }
                                 | Decision::Order { .. }
                                 | Decision::TriggerMode { .. }
@@ -5505,6 +5510,7 @@ impl Driver<'_> {
                 cards,
                 blind,
             } => self.reveal(player, &cards, blind),
+            Decision::RevealUntil { player, cards } => self.reveal_until(player, &cards),
             Decision::SeparatePiles { cards, .. } => self.separate_piles(cards),
             // The piles differ only in which cards `separate_piles` put in
             // the first, so taking it, as many ways as it tries, is each
@@ -10178,6 +10184,7 @@ impl Driver<'_> {
                 | Decision::PayLifeOr { .. }
                 | Decision::Surveil { .. }
                 | Decision::Reveal { .. }
+                | Decision::RevealUntil { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
                 | Decision::ExileOnePerType { .. }
@@ -10249,6 +10256,7 @@ impl Driver<'_> {
                 | Decision::PayLifeOr { .. }
                 | Decision::Surveil { .. }
                 | Decision::Reveal { .. }
+                | Decision::RevealUntil { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
                 | Decision::ExileOnePerType { .. }
@@ -10334,6 +10342,7 @@ impl Driver<'_> {
                         | Decision::PutFromHand { .. }
                         | Decision::Search { .. }
                         | Decision::Reveal { .. }
+                        | Decision::RevealUntil { .. }
                         | Decision::ChooseAmong { .. }
                         | Decision::ChooseMatching { .. }
                         | Decision::ExileOnePerType { .. }
@@ -10427,6 +10436,7 @@ impl Driver<'_> {
                         | Decision::PutFromHand { .. }
                         | Decision::Search { .. }
                         | Decision::Reveal { .. }
+                        | Decision::RevealUntil { .. }
                         | Decision::ChooseAmong { .. }
                         | Decision::ChooseMatching { .. }
                         | Decision::ExileOnePerType { .. }
@@ -10540,6 +10550,7 @@ impl Driver<'_> {
                 | Decision::PutFromHand { .. }
                 | Decision::Search { .. }
                 | Decision::Reveal { .. }
+                | Decision::RevealUntil { .. }
                 | Decision::ChooseAmong { .. }
                 | Decision::ChooseMatching { .. }
                 | Decision::ExileOnePerType { .. }
@@ -13845,6 +13856,7 @@ impl Driver<'_> {
                     | Decision::PayLifeOr { .. }
                     | Decision::Surveil { .. }
                     | Decision::Reveal { .. }
+                    | Decision::RevealUntil { .. }
                     | Decision::ChooseAmong { .. }
                     | Decision::ChooseMatching { .. }
                     | Decision::ExileOnePerType { .. }
@@ -13942,6 +13954,105 @@ impl Driver<'_> {
             .map(|n| self.text(n))
             .collect::<Result<Vec<_>, _>>()?;
         self.act(Answer::Reveal(texts))
+    }
+
+    /// `p`'s library revealed from the top until a card is found (Gamekeeper's
+    /// "reveal cards from the top of your library until you reveal a
+    /// creature card"): the log prints the cards revealed, known ones too,
+    /// from the line being followed (chat aside), as a "reveals [X]."
+    /// line a card (Gamekeeper's, Hermit Druid's) or as "reveals 3 cards with
+    /// [Spinner of Souls]: …" and "reveals [X] with [Spinner of Souls]." of
+    /// the resolving card's (Spinner of Souls's, Evolutionary Leap's), and
+    /// anything else ends them. Each card named is the next of the library,
+    /// a known one by its own name; the hidden ones' names are the answer,
+    /// which the game judges as stopping at the first card found.
+    fn reveal_until(&mut self, p: PlayerId, cards: &[CardId]) -> Followed {
+        let game = self.game.as_ref().expect("set up");
+        let by = game
+            .resolving()
+            .map(|c| self.name_of(c))
+            // zero: only names the source in a stop's message, never read as a card
+            .unwrap_or_default();
+        let mut lines = Vec::new();
+        for (k, e) in self.entries.iter().enumerate().skip(self.at) {
+            match &e.event {
+                Event::Chat { .. } | Event::Watching { .. } => {}
+                Event::Reveals {
+                    player,
+                    how:
+                        log::Reveal::Plain
+                        | log::Reveal::With(log::Source::Card(_))
+                        | log::Reveal::Many {
+                            with: log::Source::Card(_),
+                            ..
+                        },
+                    ..
+                } if self.seat(*player) == p
+                    && !self.consumed.contains(&k)
+                    && match &e.event {
+                        Event::Reveals {
+                            how:
+                                log::Reveal::With(log::Source::Card(s))
+                                | log::Reveal::Many {
+                                    with: log::Source::Card(s),
+                                    ..
+                                },
+                            ..
+                        } => s.name() == by,
+                        _ => true,
+                    } =>
+                {
+                    lines.push(k)
+                }
+                // The reveals are printed together, from the line being
+                // followed: anything else ends them, and a reveal after
+                // another line isn't these.
+                _ => break,
+            }
+        }
+        let mut names = Vec::new();
+        for k in &lines {
+            if let Event::Reveals { cards: shown, .. } = &self.entries[*k].event {
+                names.extend(shown.iter().map(|c| c.name().to_string()));
+            }
+        }
+        if names.is_empty() || names.len() > cards.len() {
+            return Err(Stop::Diverged(Divergence::Unlogged {
+                what: format!("the cards {by} reveals until one is found"),
+            }));
+        }
+        let mut hidden = Vec::new();
+        for (c, name) in cards.iter().zip(&names) {
+            let known = self.game().card(*c).map(|t| t.name.clone());
+            match known {
+                // A two-faced card is printed by its front face.
+                Some(known) if self.text(name).is_ok_and(|t| t.name == known) => {}
+                Some(known) => {
+                    return Err(Stop::Diverged(Divergence::Unlogged {
+                        what: format!(
+                            "{by} revealing {name} where the library's next card is {known}"
+                        ),
+                    }))
+                }
+                None => hidden.push(name.clone()),
+            }
+        }
+        for k in lines {
+            self.consumed.insert(k);
+        }
+        let texts = hidden
+            .iter()
+            .map(|n| self.text(n))
+            .collect::<Result<Vec<_>, _>>()?;
+        // The game rejects a reveal past the first card found, or one
+        // stopping short of it with library left: the log disagrees with
+        // the engine on what was found, a divergence.
+        self.act(Answer::Reveal(texts)).map_err(|stop| match stop {
+            Stop::Illegal { .. } => Stop::Diverged(Divergence::Unlogged {
+                what: format!("the cards {by} reveals, past or short of the one found"),
+            }),
+            other => other,
+        })
     }
 
     /// `p`'s hand, revealed or looked at by a resolving instruction with

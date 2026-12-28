@@ -50017,3 +50017,99 @@ fn a_kicker_that_sacrifices_cant_be_announced_with_nothing_to_sacrifice() {
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), life + 1);
 }
+
+/// Spinner of Souls and Grizzly Bears out, and the Bears bolted on bob's
+/// turn: Spinner's "may" is mine to answer.
+fn spinner_sees_the_bears_die(me: &[(&str, usize)], wants: &[(&str, usize)]) -> Game {
+    let mut game = deal_both(
+        me,
+        &[("Mountain", 50), ("Lightning Bolt", 10)],
+        wants,
+        &[("Lightning Bolt", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Spinner of Souls", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    let bears = creature(&game, "Grizzly Bears").expect("cast");
+    cast_as(
+        &mut game,
+        THEM,
+        "Lightning Bolt",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    let spinner = to_may(&mut game);
+    assert_eq!(game.card(spinner).unwrap().name, "Spinner of Souls");
+    game
+}
+
+/// CR 701.20a: Spinner of Souls's "you may reveal cards from the top of
+/// your library until you reveal a creature card. Put that card into your
+/// hand and the rest on the bottom of your library in a random order.":
+/// the first creature card from the top, and none below it, goes to my
+/// hand, and the cards above it to the bottom.
+#[test]
+fn spinner_of_souls_reveals_until_a_creature_and_bottoms_the_rest() {
+    let mut game = spinner_sees_the_bears_die(
+        &[
+            ("Forest", 40),
+            ("Grizzly Bears", 10),
+            ("Spinner of Souls", 10),
+        ],
+        &[("Forest", 3), ("Grizzly Bears", 1), ("Spinner of Souls", 1)],
+    );
+    let library: Vec<CardId> = game.player(ME).library().iter().copied().collect();
+    let is_creature = |c: &CardId| game.card(*c).unwrap().type_line.contains("Creature");
+    let k = library
+        .iter()
+        .position(is_creature)
+        .expect("a creature in the library");
+    assert!(k > 0, "the seed puts a land above it");
+    let (above, found) = (library[..k].to_vec(), library[k]);
+    let hand = game.player(ME).hand().len();
+    step(&mut game, Answer::May(true));
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+    assert!(game.player(ME).hand().contains(&found));
+    let after: Vec<CardId> = game.player(ME).library().iter().copied().collect();
+    assert_eq!(after.len(), library.len() - 1);
+    assert_eq!(after[..library.len() - 1 - k], library[k + 1..]);
+    let mut bottom = after[after.len() - k..].to_vec();
+    bottom.sort();
+    let mut above = above;
+    above.sort();
+    assert_eq!(bottom, above);
+}
+
+/// CR 701.20a: with no creature card in the library, Spinner of Souls
+/// reveals all of it and finds none: nothing goes to my hand, and the
+/// library is all still there.
+#[test]
+fn spinner_of_souls_finding_no_creature_puts_nothing_in_hand() {
+    let mut game = spinner_sees_the_bears_die(
+        &[
+            ("Forest", 18),
+            ("Grizzly Bears", 1),
+            ("Spinner of Souls", 1),
+        ],
+        &[("Forest", 3), ("Grizzly Bears", 1), ("Spinner of Souls", 1)],
+    );
+    let mut library: Vec<CardId> = game.player(ME).library().iter().copied().collect();
+    assert!(library
+        .iter()
+        .all(|c| !game.card(*c).unwrap().type_line.contains("Creature")));
+    let hand = game.player(ME).hand().clone();
+    step(&mut game, Answer::May(true));
+    assert_eq!(game.player(ME).hand(), &hand);
+    let mut after: Vec<CardId> = game.player(ME).library().iter().copied().collect();
+    after.sort();
+    library.sort();
+    assert_eq!(after, library);
+}

@@ -587,6 +587,57 @@ impl Game {
                 },
                 Answer::Unsaid,
             ) => self.follow(resume),
+            // The names are of the hidden cards revealed, in order from the
+            // top, and the revealing stops at the first card the filter
+            // matches, as the card's text says: a name after it, or too few
+            // before the library is all revealed, is no reveal that happened.
+            (
+                Waiting::RevealUntil {
+                    cards,
+                    filter,
+                    resume,
+                    ..
+                },
+                Answer::Reveal(named),
+            ) => {
+                let mut names = named.iter();
+                let mut faces = Vec::new();
+                let mut short = false;
+                for c in cards.iter().copied() {
+                    let (name, matched) = match self.known(c) {
+                        Some(k) => (k.text.name.clone(), k.found_by(&filter, false)),
+                        None => {
+                            let Some(text) = names.next() else {
+                                short = true;
+                                break;
+                            };
+                            let k = known(text.clone());
+                            if let Some(refused) = self.breaks_presumption(c, &k) {
+                                return Err(refused);
+                            }
+                            faces.push((c, text.clone()));
+                            (k.text.name.clone(), k.found_by(&filter, false))
+                        }
+                    };
+                    match matched {
+                        Ok(false) => {}
+                        Ok(true) => break,
+                        Err(refusal) => {
+                            return Err(Rejected::Refused {
+                                card: name,
+                                refusal,
+                            })
+                        }
+                    }
+                }
+                if short || names.next().is_some() {
+                    return Err(Rejected::Illegal(answer));
+                }
+                for (c, text) in faces {
+                    self.cards[c.0 as usize].face = Face::of(text);
+                }
+                self.follow(resume);
+            }
             (
                 Waiting::SeparatePiles {
                     cards,

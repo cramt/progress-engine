@@ -1402,8 +1402,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-26 368 of the 500 replay to
-the end and 88.26% of their lines are followed** (27,941 of 31,659), 3
+Worked card by card from there, **on 2026-12-28 369 of the 500 replay to
+the end and 88.43% of their lines are followed** (27,996 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 416 games have no card the engine refuses before any game (from 21). The
@@ -4979,6 +4979,27 @@ announced. A replayed kick whose sacrifice the engine's game can't pay
 diverges. **That ran 3 more cards whole, 2,269 of 3,825 run (59.3%) and
 2,038 of them whole (53.3%)**: Eject the Warp Core, Stomped by the Foot
 and Vayne's Treachery. The milestone and the full replay are unchanged.
+
+Then revealing until a card is found: "reveal cards from the top of your
+library until you reveal a creature card" reveals the library's cards from
+the top (CR 701.20a), one at a time as the card's text says, stopping at
+the first the filter matches, or at none once all of it is revealed (as
+discover and cascade spell out for theirs, CR 701.57a, 702.85a). "Exile
+cards … until you exile a nonland card" exiles each face up instead (CR
+406.3). The card found and "the rest", or "all other cards revealed this
+way", are bound for what follows. A hidden card reached is named before the
+next is, so a replay is asked the hidden ones' names up to the card found,
+and a name past it, or too few, diverges; the log prints them as a
+"reveals [X]." line a card (Gamekeeper's) or a line of the resolving
+card's (Spinner of Souls's), from the line being followed, and a reveal
+after another line, or another card's, is no reveal of these. One by a
+player other than the controller is refused by name, and so is a move of
+the rest of cards exiled this way. **That ran 2 more cards, 2,271 of 3,825
+(59.4%), and 3 more whole, 2,041 (53.4%)**: Spinner of Souls and The
+Regalia, and Identity Echo, which ran carrying its activated ability. The
+milestone plays 369 of 500 to the end (from 368), Gamekeeper's game
+933380242, and the full replay 541 (from 540), following 187,564 lines
+(from 187,422).
 
 ## Speed
 

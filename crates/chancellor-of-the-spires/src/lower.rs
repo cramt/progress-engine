@@ -4137,6 +4137,25 @@ pub enum Effect {
         into: Slot,
         blind: bool,
     },
+    /// "Reveal cards from the top of your library until you reveal a land
+    /// card": `whose` library's cards are revealed (CR 701.20a) one at a
+    /// time from the top, as the card's text says, stopping at the first
+    /// the filter matches (discover's and cascade's, CR 701.57a, 702.85a,
+    /// spell the same out), or at
+    /// none once the library is all revealed. That card is bound to
+    /// `into`, and every card revealed, it too, to `all`, which "the rest"
+    /// reads. With `exile`, "exile cards from the top of your library
+    /// until you exile a nonland card": each is exiled face up instead
+    /// (CR 406.3). `enters` if an instruction after puts the card found
+    /// onto the battlefield.
+    RevealUntil {
+        whose: Who,
+        filter: CardFilter,
+        exile: bool,
+        enters: bool,
+        into: Slot,
+        all: Slot,
+    },
     /// "Look at the top four cards of your library": bound to `into`,
     /// seen by the controller alone, so to everyone else they stay
     /// hidden (CR 400.2).
@@ -7615,6 +7634,31 @@ impl<'a> Scope<'a> {
                 match self.among.get(&of) {
                     Some(from) => Ok(Cards::Rest { of, from: *from }),
                     None => Ok(Cards::Bound(of)),
+                }
+            }
+            // Gamekeeper's "all other cards revealed this way", said of the
+            // card found among them: "the rest", in other words.
+            Quant::All
+                if o.filter.kind == Some(i::Noun::Card)
+                    && o.filter.or.is_none()
+                    && o.filter.posts == [Post::Marked(i::Marked::Revealed)]
+                    && matches!(o.filter.alts.as_slice(), [alt] if matches!(alt.as_slice(),
+                        [i::Adj::OtherThan(that)] if matches!(that.quant, Quant::Bound(_))
+                            && that.filter == i::Filter::default())) =>
+            {
+                let [alt] = o.filter.alts.as_slice() else {
+                    unreachable!("matched")
+                };
+                let [i::Adj::OtherThan(that)] = alt.as_slice() else {
+                    unreachable!("matched")
+                };
+                let Quant::Bound(i) = that.quant else {
+                    unreachable!("matched")
+                };
+                let of = self.found(i.into()).ok_or("the rest of nothing found")??;
+                match self.among.get(&of) {
+                    Some(from) => Ok(Cards::Rest { of, from: *from }),
+                    None => Err("cards revealed other than one not found among them".into()),
                 }
             }
             // "all Goblin cards revealed this way": of the innermost cards
@@ -11395,8 +11439,14 @@ impl<'a> Scope<'a> {
                 // Cards exiled, or chosen from among them, are in exile,
                 // which no `FoundIn` moves from: read as the library's they
                 // would move nothing.
+                // "The rest" of cards exiled is in exile too.
+                let exiled = self.exiled;
+                if let Cards::Rest { from, .. } = &cards {
+                    if exiled == Some(*from) {
+                        return Err("cards in exile moved as found cards".into());
+                    }
+                }
                 if let Cards::Bound(slot) = &cards {
-                    let exiled = self.exiled;
                     if exiled.is_some()
                         && (Some(*slot) == exiled || self.among.get(slot).copied() == exiled)
                     {
@@ -12428,6 +12478,58 @@ impl<'a> Scope<'a> {
                     },
                 })?;
                 return Ok(vec![Effect::FromOutside(filter)]);
+            }
+            // "Reveal cards from the top of your library until you reveal a
+            // creature card": the card found, which the binder describes,
+            // and every card revealed with it, "the rest".
+            [o] if o.quant == Quant::One
+                && o.filter.kind == Some(i::Noun::Card)
+                && matches!(then.first(), Some(i::Effect::UntilFound { until, .. })
+                    if until.quant == Quant::Introduced(0) && until.filter == i::Filter::default()) =>
+            {
+                let Some(i::Effect::UntilFound {
+                    who, verb, zone, ..
+                }) = then.first()
+                else {
+                    unreachable!("matched")
+                };
+                let whose = match (who, zone) {
+                    (i::Player::You, i::Zone::TopOfLibrary(i::Player::You)) => Who::You,
+                    _ => {
+                        return Err(format!(
+                            "cards Player::{} reveals until one is found, from {}",
+                            short(who),
+                            short(zone)
+                        ))
+                    }
+                };
+                if !o.filter.posts.is_empty() {
+                    return Err("cards revealed until one with a quality past its type".into());
+                }
+                let filter = card_filter(o)?;
+                let exile = *verb == i::DigVerb::Exile;
+                let all = self.new_slot();
+                let into = self.new_slot();
+                self.among.insert(into, all);
+                self.whose.insert(all, whose);
+                self.whose.insert(into, whose);
+                if exile {
+                    self.exiled = Some(all);
+                    self.exiles += 1;
+                }
+                out.push(Effect::RevealUntil {
+                    whose,
+                    filter,
+                    exile,
+                    enters: moves_onto_battlefield(then),
+                    into,
+                    all,
+                });
+                self.withs.push(Some(into));
+                let lowered = self.effects(&then[1..]);
+                self.withs.pop();
+                out.extend(lowered?);
+                return Ok(out);
             }
             // "Search your library for a basic land card": the card the
             // search finds, which it describes.

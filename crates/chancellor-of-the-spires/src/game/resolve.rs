@@ -3449,6 +3449,74 @@ impl Game {
                         return;
                     }
                 }
+                // The card's own text reveals from the top until a card it
+                // names, as discover and cascade spell out for theirs (CR
+                // 701.57a, 702.85a): whether the next is revealed turns on
+                // what the one before was. A hidden card reached is named
+                // first, and the instruction followed again.
+                Effect::RevealUntil {
+                    whose,
+                    ref filter,
+                    exile,
+                    enters,
+                    into,
+                    all,
+                } => {
+                    let Some(q) = who(whose) else { continue };
+                    let library: Vec<CardId> = self.player(q).library.iter().copied().collect();
+                    let mut revealed = Vec::new();
+                    let mut found = None;
+                    for c in &library {
+                        let Some(known) = self.known(*c) else {
+                            self.waiting = Waiting::RevealUntil {
+                                player: q,
+                                cards: library.clone(),
+                                filter: filter.clone(),
+                                resume: here,
+                            };
+                            return;
+                        };
+                        revealed.push(*c);
+                        // One that doesn't match stays where it is, so only
+                        // the one found is asked whether it can enter.
+                        let matched =
+                            known
+                                .found_by(filter, false)
+                                .and_then(|m| match m && enters {
+                                    true => known.found_by(filter, true),
+                                    false => Ok(m),
+                                });
+                        match matched {
+                            Ok(false) => {}
+                            Ok(true) => {
+                                found = Some(*c);
+                                break;
+                            }
+                            Err(refusal) => {
+                                self.halted = Some(Rejected::Refused {
+                                    card: known.text.name.clone(),
+                                    refusal,
+                                });
+                                return;
+                            }
+                        }
+                    }
+                    if exile {
+                        // CR 607.2a, as `ExileTop`'s.
+                        let linked = (!matches!(at.what, Instructions::Spell { .. }))
+                            .then_some(at.object)
+                            .flatten();
+                        for c in &revealed {
+                            self.players[q.0 as usize].library.keep(|x| x != c);
+                            self.put_in_exile(*c);
+                            if let Some(source) = linked {
+                                self.exiled_with.insert(*c, source);
+                            }
+                        }
+                    }
+                    at.found.insert(all, revealed);
+                    at.found.insert(into, found.into_iter().collect());
+                }
                 Effect::SeparatePiles { from, into } => {
                     let cards = self.still_in_library(&at, Cards::Bound(from));
                     let opponents: Vec<PlayerId> = (0..self.players.len())

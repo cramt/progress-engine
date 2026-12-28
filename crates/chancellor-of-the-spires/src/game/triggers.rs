@@ -695,6 +695,7 @@ impl Game {
             | Waiting::Search { resume: at, .. }
             | Waiting::May { at, .. }
             | Waiting::Reveal { resume: at, .. }
+            | Waiting::RevealUntil { resume: at, .. }
             | Waiting::SeparatePiles { resume: at, .. }
             | Waiting::ChoosePile { resume: at, .. }
             | Waiting::ChooseAmong { resume: at, .. }
