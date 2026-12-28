@@ -3984,6 +3984,10 @@ pub enum Effect {
         step: TurnStep,
         next: bool,
         effects: Vec<Effect>,
+        /// Sneak Attack's "Sacrifice the creature": for each pair, the
+        /// permanents the cards in the first slot are as the trigger is
+        /// created, bound as objects in the second (CR 603.7c, 400.7).
+        entered: Vec<(Slot, Slot)>,
     },
     /// Earthbend's "When that land dies or is put into exile, return it to
     /// the battlefield tapped under your control" (CR 701.66a): a delayed
@@ -4122,6 +4126,9 @@ pub enum Effect {
         /// (CR 508.4): attacking the player its controller attacks, never
         /// declared an attacker.
         attacking: bool,
+        /// Sneak Attack's "That creature gains haste": the card put, or
+        /// none, bound here for what follows.
+        into: Option<Slot>,
     },
     /// "Each opponent may put any number of artifact, creature,
     /// enchantment, and/or land cards from their hand": each player
@@ -7310,6 +7317,9 @@ struct Scope<'a> {
     described: BTreeMap<Slot, (Objects, Goes)>,
     /// The described slots a search finds a card for.
     searched: BTreeSet<Slot>,
+    /// The slots of cards put onto the battlefield from a hand, with what
+    /// the binder said of them, which "the creature" may say again.
+    entered: BTreeMap<Slot, i::Filter>,
     /// The slots whose cards an instruction after the search reveals.
     revealing: BTreeSet<Slot>,
     /// The slots of cards looked at, which a reveal shows everyone.
@@ -7410,6 +7420,7 @@ impl<'a> Scope<'a> {
             in_graveyard: BTreeSet::new(),
             choose_one: false,
             described: BTreeMap::new(),
+            entered: BTreeMap::new(),
             searched: BTreeSet::new(),
             revealing: BTreeSet::new(),
             looked: BTreeSet::new(),
@@ -7665,6 +7676,11 @@ impl<'a> Scope<'a> {
         }
         match o.quant {
             Quant::Bound(i) | Quant::Introduced(i) => match self.found(i.into()) {
+                // A permanent now, which no instruction reads or moves
+                // as a card of the zone it was chosen from.
+                Some(Ok(slot)) if self.entered.contains_key(&slot) => {
+                    Err("a card put onto the battlefield, read or moved as a card".into())
+                }
                 Some(slot) => Ok(Cards::Bound(slot?)),
                 None => Err("a card bound as the ability was put on the stack".into()),
             },
@@ -10169,6 +10185,7 @@ impl<'a> Scope<'a> {
                     step: TurnStep::Upkeep,
                     next: false,
                     effects,
+                    entered: Vec::new(),
                 }
             }
             // "Sacrifice them at the beginning of the next end step": its
@@ -10194,15 +10211,40 @@ impl<'a> Scope<'a> {
                         Some((b, *into))
                     })
                     .collect();
+                // Sneak Attack's "Sacrifice the creature at the beginning
+                // of the next end step": a card this put onto the
+                // battlefield is followed as the permanent it became, bound
+                // as the trigger is created (CR 603.7c), so one that left
+                // and came back is another object (CR 400.7).
+                let cards: Vec<(Slot, i::Filter)> = self
+                    .withs
+                    .iter()
+                    .flatten()
+                    .filter_map(|s| self.entered.get(s).map(|f| (*s, f.clone())))
+                    .collect();
+                let entered: Vec<(Slot, Slot, i::Filter)> = cards
+                    .into_iter()
+                    .map(|(s, f)| (s, self.new_slot(), f))
+                    .collect();
                 let mut inner = Scope::new(if flickered.is_empty() { &[] } else { self.bind });
                 inner.flickered_binders = flickered;
                 inner.slots = self.slots;
                 inner.made_objects = self.made_objects.clone();
                 inner.mass = self.mass.clone();
+                for (_, into, said) in &entered {
+                    inner.made_objects.insert(*into);
+                    inner.mass.insert(*into, said.clone());
+                }
                 inner.withs = self
                     .withs
                     .iter()
-                    .map(|w| w.filter(|s| self.made_objects.contains(s)))
+                    .map(|w| {
+                        let w = (*w)?;
+                        match entered.iter().find(|(s, _, _)| *s == w) {
+                            Some((_, into, _)) => Some(*into),
+                            None => Some(w).filter(|s| self.made_objects.contains(s)),
+                        }
+                    })
                     .collect();
                 let effects = inner.effects(then)?;
                 self.slots = inner.slots;
@@ -10213,6 +10255,7 @@ impl<'a> Scope<'a> {
                     step: TurnStep::End,
                     next: true,
                     effects,
+                    entered: entered.into_iter().map(|(s, into, _)| (s, into)).collect(),
                 }
             }
             i::Effect::CreateCopy {
@@ -10398,6 +10441,18 @@ impl<'a> Scope<'a> {
                 }
             }
             i::Effect::Becomes {
+                what,
+                dur: i::Duration::Permanent,
+                ..
+            } => {
+                let on = self.on(what)?;
+                let r = resolution(e).map_err(|_| node())?;
+                Effect::Indefinitely { on, ops: r.ops }
+            }
+            // Sneak Attack's "That creature gains haste.", with no
+            // duration: until the game ends (CR 611.2a), on the objects
+            // as it resolves (CR 611.2c).
+            i::Effect::Modify {
                 what,
                 dur: i::Duration::Permanent,
                 ..
@@ -12322,6 +12377,7 @@ impl<'a> Scope<'a> {
                     tapped: *tapped,
                     mana_value,
                     attacking: false,
+                    into: None,
                 }
             }
             // CR 508.4: "put … from your hand onto the battlefield tapped
@@ -12342,11 +12398,13 @@ impl<'a> Scope<'a> {
                         tapped,
                         mana_value,
                         attacking: false,
+                        into: None,
                     }] => Effect::PutFromHand {
                         filter: filter.clone(),
                         tapped: *tapped,
                         mana_value: mana_value.clone(),
                         attacking: true,
+                        into: None,
                     },
                     _ => return Err("EntersAttacking of other than a card put from a hand".into()),
                 }
@@ -12729,6 +12787,55 @@ impl<'a> Scope<'a> {
                     into,
                     all,
                 });
+                self.withs.push(Some(into));
+                let lowered = self.effects(&then[1..]);
+                self.withs.pop();
+                out.extend(lowered?);
+                return Ok(out);
+            }
+            // Sneak Attack's "You may put a creature card from your hand
+            // onto the battlefield. That creature gains haste.": the card
+            // its controller chooses of their hand, if one matches (CR
+            // 609.3), bound for what follows, which names the permanent it
+            // became (CR 110.1).
+            [o] if o.quant == Quant::One
+                && matches!(o.filter.kind, Some(i::Noun::Card | i::Noun::PermanentCard))
+                && o.filter.or.is_none()
+                && o.filter.posts == [Post::In(i::Zone::Hand(i::Player::You))]
+                && matches!(then.first(), Some(i::Effect::Move {
+                    what,
+                    from: None,
+                    to: i::Zone::Battlefield,
+                    transformed: false,
+                    under: None,
+                    order: None,
+                    ..
+                }) if what.quant == Quant::Introduced(0) && what.filter == i::Filter::default()) =>
+            {
+                let Some(i::Effect::Move { tapped, .. }) = then.first() else {
+                    unreachable!("matched")
+                };
+                let into = self.new_slot();
+                out.push(Effect::PutFromHand {
+                    filter: hand_card(&Objects {
+                        quant: Quant::One,
+                        filter: i::Filter {
+                            posts: Vec::new(),
+                            ..o.filter.clone()
+                        },
+                    })?,
+                    tapped: *tapped,
+                    mana_value: None,
+                    attacking: false,
+                    into: Some(into),
+                });
+                self.entered.insert(
+                    into,
+                    i::Filter {
+                        posts: Vec::new(),
+                        ..o.filter.clone()
+                    },
+                );
                 self.withs.push(Some(into));
                 let lowered = self.effects(&then[1..]);
                 self.withs.pop();

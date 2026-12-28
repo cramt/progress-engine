@@ -2240,6 +2240,8 @@ enum Waiting {
         tapped: bool,
         /// Put onto the battlefield attacking (CR 508.4).
         attacking: bool,
+        /// The slot the card put is bound to, if one is.
+        into: Option<Slot>,
         resume: Resuming,
     },
     /// "Each opponent exiles a card from their hand": the first of

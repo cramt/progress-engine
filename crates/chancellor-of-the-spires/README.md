@@ -2963,6 +2963,15 @@ And "target tapped creature", a permanent's status read from the
 battlefield as the target is chosen and as it resolves (CR 110.5,
 601.2c, 608.2b): Swift Response's "Destroy target tapped creature.",
 whose game goes to the end.
+And a card put from its controller's hand that what follows names:
+"You may put a creature card from your hand onto the battlefield. That
+creature gains haste. Sacrifice the creature at the beginning of the
+next end step.", the card chosen of the hand if one matches (CR 609.3),
+"that creature" the permanent it became, its haste with no duration
+lasting the game (CR 611.2a, 611.2c), and the delayed sacrifice
+following that object as the trigger is created, so one that left and
+came back is untouched (CR 603.7c, 400.7): Sneak Attack, which runs
+whole. Through the Breach's 2 games now stop at its splice.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

@@ -895,7 +895,8 @@ impl Game {
                     player,
                     tapped,
                     attacking,
-                    resume,
+                    into,
+                    mut resume,
                     ..
                 },
                 Answer::Pick(pick),
@@ -903,6 +904,13 @@ impl Game {
                 let Decision::PutFromHand { legal, unsure, .. } = self.decision() else {
                     unreachable!("waiting on a card from a hand")
                 };
+                // None put is none to name (CR 609.3).
+                if let Some(s) = into {
+                    resume.found.insert(
+                        s,
+                        pick.iter().filter(|c| legal.contains(c)).copied().collect(),
+                    );
+                }
                 match pick {
                     Some(c) if legal.contains(c) && attacking => {
                         self.put_attacking(*c, player, tapped, resume);

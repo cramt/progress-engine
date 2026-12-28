@@ -2927,6 +2927,7 @@ impl Game {
                     step,
                     next,
                     effects,
+                    entered,
                 } => self.delayed.push_back(Delayed {
                     source: at.what.card(),
                     controller: p,
@@ -2939,7 +2940,23 @@ impl Game {
                         targets: Vec::new(),
                         effects,
                     },
-                    objects: at.objects.clone(),
+                    // CR 603.7c, 400.7: the permanent each card became,
+                    // if it still is one, as this resolves.
+                    objects: {
+                        let mut objects = at.objects.clone();
+                        for (cards, into) in entered {
+                            let became: Vec<ObjectId> = self
+                                .permanents
+                                .iter()
+                                .filter(|(_, perm)| {
+                                    at.found.get(&cards).is_some_and(|f| f.contains(&perm.card))
+                                })
+                                .map(|(o, _)| *o)
+                                .collect();
+                            objects.insert(into, became);
+                        }
+                        objects
+                    },
                     found: at.found.clone(),
                     exiled: at
                         .found
@@ -3451,6 +3468,7 @@ impl Game {
                     tapped,
                     mana_value,
                     attacking,
+                    into,
                 } => {
                     let filter = match mana_value {
                         None => filter,
@@ -3475,6 +3493,7 @@ impl Game {
                         filter,
                         tapped,
                         attacking,
+                        into,
                         resume,
                     };
                     return;

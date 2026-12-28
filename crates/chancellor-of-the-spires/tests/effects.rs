@@ -2102,6 +2102,38 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Through the Breach's instructions as a sorcery for nothing, a
+        // put with no sacrifice after it, and Unsummon's.
+        "Free Breach" => (
+            "Sorcery",
+            "{0}",
+            "You may put a creature card from your hand onto the battlefield. That creature gains \
+             haste. Sacrifice that creature at the beginning of the next end step.",
+            vec![],
+            None,
+        ),
+        "Free Drop" => (
+            "Sorcery",
+            "{0}",
+            "You may put a creature card from your hand onto the battlefield.",
+            vec![],
+            None,
+        ),
+        "Free Blink" => (
+            "Sorcery",
+            "{0}",
+            "You may put a creature card from your hand onto the battlefield. Then put it on top \
+             of your library.",
+            vec![],
+            None,
+        ),
+        "Free Bounce" => (
+            "Instant",
+            "{0}",
+            "Return target creature to its owner's hand.",
+            vec![],
+            None,
+        ),
         "Free Kill" => (
             "Sorcery",
             "{0}",
@@ -50772,4 +50804,125 @@ fn a_permission_while_you_control_a_spell_is_refused() {
         panic!("{:?}", game.decision())
     };
     assert_eq!(refusal.node, "a permission while you control no permanent");
+}
+
+/// CR 609.3, 603.7c, 611.2a: Through the Breach's "You may put a creature
+/// card from your hand onto the battlefield. That creature gains haste.
+/// Sacrifice that creature at the beginning of the next end step.": a
+/// creature card, never a land, enters; it has haste from then on; and it
+/// is sacrificed as my end step begins, not before.
+#[test]
+fn a_creature_put_from_hand_has_haste_and_is_sacrificed_at_the_next_end_step() {
+    let mut game = deal(
+        &[("Free Breach", 1), ("Grizzly Bears", 20), ("Island", 19)],
+        &[("Island", 40)],
+        &[("Free Breach", 1), ("Grizzly Bears", 1), ("Island", 1)],
+    );
+    let bears = in_hand(&game, ME, "Grizzly Bears").unwrap();
+    let island = in_hand(&game, ME, "Island").unwrap();
+    cast(&mut game, "Free Breach", None);
+    resolve(&mut game);
+    let Decision::PutFromHand { legal, unsure, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("a card to choose")
+    };
+    assert_eq!(unsure, 0);
+    assert!(legal.contains(&bears));
+    assert!(!legal.contains(&island), "an Island isn't a creature card");
+    step(&mut game, Answer::Pick(Some(bears)));
+    let o = creature_of(&game, bears);
+    assert!(game.characteristics()[&o].has(chancellor_of_the_spires::model::Keyword::Haste));
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    assert!(
+        game.permanents().contains_key(&o),
+        "not before the end step"
+    );
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&o));
+    assert!(game.player(ME).graveyard().contains(&bears));
+}
+
+/// CR 400.7: the creature put onto the battlefield that left and came back
+/// is a new object, which the delayed trigger doesn't name: it isn't
+/// sacrificed, and the creature it didn't put isn't either.
+#[test]
+fn a_creature_put_from_hand_that_left_and_came_back_is_not_sacrificed() {
+    let mut game = deal(
+        &[
+            ("Free Breach", 1),
+            ("Free Bounce", 1),
+            ("Free Drop", 1),
+            ("Grizzly Bears", 20),
+            ("Island", 17),
+        ],
+        &[("Island", 40)],
+        &[
+            ("Free Breach", 1),
+            ("Free Bounce", 1),
+            ("Free Drop", 1),
+            ("Grizzly Bears", 2),
+        ],
+    );
+    let bears: Vec<CardId> = game
+        .player(ME)
+        .hand()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).unwrap().name == "Grizzly Bears")
+        .take(2)
+        .collect();
+    cast(&mut game, "Free Breach", None);
+    resolve(&mut game);
+    step(&mut game, Answer::May(true));
+    step(&mut game, Answer::Pick(Some(bears[0])));
+    let first = creature_of(&game, bears[0]);
+    cast(&mut game, "Free Bounce", Some(vec![Target::Object(first)]));
+    resolve(&mut game);
+    assert!(game.player(ME).hand().contains(&bears[0]));
+    cast(&mut game, "Free Drop", None);
+    resolve(&mut game);
+    step(&mut game, Answer::May(true));
+    step(&mut game, Answer::Pick(Some(bears[0])));
+    let again = creature_of(&game, bears[0]);
+    assert_ne!(again, first);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "the first put's trigger");
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&again), "another object");
+    assert!(game.player(ME).hand().contains(&bears[1]));
+}
+
+/// CR 609.3: with no creature card in hand, nothing is put, and the end
+/// step's trigger sacrifices nothing.
+#[test]
+fn a_put_from_hand_with_no_creature_card_puts_nothing() {
+    let mut game = deal(
+        &[("Free Breach", 1), ("Island", 39)],
+        &[("Grizzly Bears", 40)],
+        &[("Free Breach", 1)],
+    );
+    let before = game.permanents().len();
+    cast(&mut game, "Free Breach", None);
+    resolve(&mut game);
+    let Decision::PutFromHand { legal, .. } = step(&mut game, Answer::May(true)) else {
+        panic!("a card to choose")
+    };
+    assert!(legal.is_empty());
+    step(&mut game, Answer::Pick(None));
+    assert_eq!(game.permanents().len(), before);
+    pass_until(&mut game, ME, Step::End);
+    if !game.stack().is_empty() {
+        resolve(&mut game);
+    }
+    assert_eq!(game.permanents().len(), before);
+}
+
+/// The card put from a hand is a permanent once it has entered: "put it on
+/// top of your library" after it, read as a card of the zone it was chosen
+/// from, would move nothing, so the move is refused.
+#[test]
+fn a_card_put_from_hand_moved_after_as_a_card_is_refused() {
+    let (refused, _) = Game::reads(&card("Free Blink"));
+    assert_eq!(refused.expect("refused").node, "Effect::Move");
 }
