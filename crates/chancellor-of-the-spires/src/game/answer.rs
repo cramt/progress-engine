@@ -1306,16 +1306,15 @@ impl Game {
                 self.buyback_or_x(player, card, base, from_command);
             }
             (
-                Waiting::Blighting {
+                Waiting::PayOptional {
                     player,
                     card,
                     base,
                     from_command,
-                    ..
                 },
-                Answer::Blighting(paid),
+                Answer::PayOptional(paid),
             ) => {
-                // Both modes chosen is the blight paid, and one isn't.
+                // Both modes chosen is the cost paid, and one isn't.
                 if self.upgraded_by_optional(card) {
                     let both = matches!(self.stack.back(),
                         Some(StackObject::Spell { mode, .. }) if mode.iter().count() > 1);
@@ -1324,9 +1323,34 @@ impl Game {
                     }
                 }
                 if *paid {
-                    // CR 701.68b.
-                    if self.blightable(player).is_empty() {
-                        return Err(Rejected::Illegal(answer));
+                    match &self.runs_of(card).optional {
+                        // CR 701.68b.
+                        Some(lower::OptionalCost::Blight(_)) => {
+                            if self.blightable(player).is_empty() {
+                                return Err(Rejected::Illegal(answer));
+                            }
+                        }
+                        // CR 701.4a, 601.2h: with nothing of its quality
+                        // the game sees, only a hidden card in the hand
+                        // could pay it, which one the game can't say.
+                        Some(lower::OptionalCost::Behold(f)) => match self.beholdable(player, f) {
+                            (true, _) => {}
+                            (false, true) => {
+                                return Err(Rejected::Refused {
+                                    card: self
+                                        .card(card)
+                                        .expect("a card cast is known")
+                                        .name
+                                        .clone(),
+                                    refusal: Unrunnable::new(
+                                        "beholding a hidden card",
+                                        "beholds a card of its hand the game can't see",
+                                    ),
+                                });
+                            }
+                            (false, false) => return Err(Rejected::Illegal(answer)),
+                        },
+                        _ => unreachable!("only a blight or a behold is asked so"),
                     }
                     if let Some(StackObject::Spell { kicked, .. }) = self.stack.back_mut() {
                         *kicked = true;

@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use chancellor_of_the_spires::deck::{self, CardText, DeckCards, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::*;
-use chancellor_of_the_spires::lower::{CastFrom, CastWhen, HandChoice, Tapping};
+use chancellor_of_the_spires::lower::{CastFrom, CastWhen, HandChoice, OptionalCost, Tapping};
 use chancellor_of_the_spires::model::{pt, Ability, CardType, Color, Counter, ObjectId, PlayerId};
 use chip_scryfall::index::IndexFile;
 
@@ -3383,6 +3383,43 @@ fn invented(name: &str) -> Option<CardText> {
             "{0}",
             "As an additional cost to cast this spell, you may blight 1.\nYou gain 1 life. Destroy target creature instead if this spell's additional cost was paid.",
             vec![Color::Black],
+            None,
+        ),
+        // An optional behold (CR 701.4a) and "if a [quality] was beheld"
+        // of it and of others.
+        "Test Behold Upgrade" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may behold a Dragon.\nChoose one. If this spell's additional cost was paid, choose both instead.\n• You gain 1 life.\n• You gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Behold Gain" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may behold a Dragon.\nYou gain 1 life. If a Dragon was beheld, you gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Behold Goblin" => (
+            "Sorcery",
+            "{R}",
+            "As an additional cost to cast this spell, you may behold a Goblin.\nYou gain 1 life. If a Goblin was beheld, you gain 2 life.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Behold Mismatch" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may behold a Dragon.\nYou gain 1 life. If a Goblin was beheld, you gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Beheld Without" => (
+            "Sorcery",
+            "{0}",
+            "You gain 1 life. If a Dragon was beheld, you gain 2 life.",
+            vec![Color::Green],
             None,
         ),
         // A kicker's choice of modes, and a kicker the engine can't pay,
@@ -49348,8 +49385,17 @@ fn an_optional_blight_is_announced_then_paid_and_its_if_reads_it() {
     for paid in [false, true] {
         let mut game = game.clone();
         let d = step(&mut game, Answer::Act(Action::Cast(spell)));
-        assert!(matches!(d, Decision::Blighting { n: 1, .. }), "{d:?}");
-        let d = step(&mut game, Answer::Blighting(paid));
+        assert!(
+            matches!(
+                d,
+                Decision::PayOptional {
+                    cost: OptionalCost::Blight(1),
+                    ..
+                }
+            ),
+            "{d:?}"
+        );
+        let d = step(&mut game, Answer::PayOptional(paid));
         let d = pay_all(&mut game, d);
         if paid {
             let Decision::Blight { n: 1, legal, .. } = d else {
@@ -49388,8 +49434,8 @@ fn an_optional_blight_cant_be_chosen_with_no_creature() {
     let spell = in_hand(&game, ME, "Test Blight Gain").unwrap();
     let life = game.player(ME).life();
     step(&mut game, Answer::Act(Action::Cast(spell)));
-    assert!(game.clone().step(Answer::Blighting(true)).is_err());
-    let d = step(&mut game, Answer::Blighting(false));
+    assert!(game.clone().step(Answer::PayOptional(true)).is_err());
+    let d = step(&mut game, Answer::PayOptional(false));
     pay_all(&mut game, d);
     resolve(&mut game);
     assert_eq!(game.player(ME).life(), life + 1);
@@ -49422,10 +49468,10 @@ fn an_optional_blight_chooses_both_modes_only_paid() {
     assert!(modes.contains(&both), "{modes:?}");
     step(&mut one, Answer::Mode(mode(1)));
     assert!(
-        one.clone().step(Answer::Blighting(true)).is_err(),
+        one.clone().step(Answer::PayOptional(true)).is_err(),
         "one mode"
     );
-    let d = step(&mut one, Answer::Blighting(false));
+    let d = step(&mut one, Answer::PayOptional(false));
     pay_all(&mut one, d);
     resolve(&mut one);
     assert_eq!(one.player(ME).life(), life + 2);
@@ -49434,10 +49480,10 @@ fn an_optional_blight_chooses_both_modes_only_paid() {
     step(&mut game, Answer::Act(Action::Cast(spell)));
     step(&mut game, Answer::Mode(both));
     assert!(
-        game.clone().step(Answer::Blighting(false)).is_err(),
+        game.clone().step(Answer::PayOptional(false)).is_err(),
         "both modes"
     );
-    let d = step(&mut game, Answer::Blighting(true));
+    let d = step(&mut game, Answer::PayOptional(true));
     let d = pay_all(&mut game, d);
     assert!(matches!(d, Decision::Blight { .. }), "{d:?}");
     step(&mut game, Answer::Blight(bears));
@@ -49487,7 +49533,14 @@ fn optional_additional_costs_the_game_cant_pay_are_refused() {
             "Test Dormant Additional",
             "an additional cost paid that the game never offers",
         ),
-        ("Dispelling Exhale", "an optional additional cost to behold"),
+        (
+            "Test Behold Mismatch",
+            "a beheld quality other than its optional cost's",
+        ),
+        (
+            "Test Beheld Without",
+            "a beheld quality other than its optional cost's",
+        ),
         (
             "Spirit Water Revival",
             "an optional additional cost to waterbend",
@@ -49543,8 +49596,17 @@ fn cinder_strike_deals_4_instead_with_its_blight_paid() {
     for paid in [false, true] {
         let mut game = game.clone();
         let d = step(&mut game, Answer::Act(Action::Cast(strike)));
-        assert!(matches!(d, Decision::Blighting { n: 1, .. }), "{d:?}");
-        step(&mut game, Answer::Blighting(paid));
+        assert!(
+            matches!(
+                d,
+                Decision::PayOptional {
+                    cost: OptionalCost::Blight(1),
+                    ..
+                }
+            ),
+            "{d:?}"
+        );
+        step(&mut game, Answer::PayOptional(paid));
         let d = step(&mut game, Answer::Targets(vec![Target::Object(giant)]));
         let d = pay_all(&mut game, d);
         if paid {
@@ -49588,7 +49650,7 @@ fn a_blight_left_with_no_creature_by_its_mana_is_refused() {
     let skirk = creature(&game, "Skirk Prospector").unwrap();
     let strike = in_hand(&game, ME, "Cinder Strike").unwrap();
     step(&mut game, Answer::Act(Action::Cast(strike)));
-    step(&mut game, Answer::Blighting(true));
+    step(&mut game, Answer::PayOptional(true));
     let Decision::Pay { actions, .. } =
         step(&mut game, Answer::Targets(vec![Target::Object(skirk)]))
     else {
@@ -49612,4 +49674,221 @@ fn a_blight_left_with_no_creature_by_its_mana_is_refused() {
         panic!("{r:?}")
     };
     assert_eq!(refusal.node, "a blight with no creature once mana is made");
+}
+
+/// CR 118.8b, 601.2b, 701.4a–b: Piercing Exhale's "As an additional cost
+/// to cast this spell, you may behold a Dragon." is paid by revealing the
+/// Shivan Dragon in my hand, which moves nothing, and "If a Dragon was
+/// beheld, surveil 2." reads it. Unpaid, it doesn't surveil. With no
+/// Dragon in my hand or on the battlefield, it can't be paid.
+#[test]
+fn piercing_exhale_beholds_a_dragon_in_hand_and_surveils() {
+    let (game, elves, bears) = elves_and_bears(&[("Piercing Exhale", 1), ("Shivan Dragon", 1)]);
+    let spell = in_hand(&game, ME, "Piercing Exhale").unwrap();
+    for paid in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(spell)));
+        let Decision::PayOptional {
+            cost: OptionalCost::Behold(_),
+            ..
+        } = d
+        else {
+            panic!("{d:?}")
+        };
+        step(&mut game, Answer::PayOptional(paid));
+        let d = step(
+            &mut game,
+            Answer::Targets(vec![Target::Object(bears), Target::Object(elves)]),
+        );
+        pay_all(&mut game, d);
+        let d = resolve(&mut game);
+        assert_eq!(matches!(d, Decision::Surveil { .. }), paid, "{d:?}");
+        if let Decision::Surveil { cards, .. } = d {
+            assert_eq!(cards.len(), 2);
+            step(
+                &mut game,
+                Answer::Surveil {
+                    top: cards,
+                    graveyard: vec![],
+                },
+            );
+        }
+        assert!(
+            in_hand(&game, ME, "Shivan Dragon").is_some(),
+            "beholding moves nothing"
+        );
+        settle(&mut game);
+        assert_eq!(creature(&game, "Llanowar Elves"), None);
+    }
+
+    let (game, elves, bears) = elves_and_bears(&[("Piercing Exhale", 1)]);
+    let mut game = game;
+    for c in game.player(ME).hand().clone() {
+        assert!(game.card(c).is_some_and(|t| t.name != "Shivan Dragon"));
+    }
+    let spell = in_hand(&game, ME, "Piercing Exhale").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    assert!(
+        matches!(
+            game.clone().step(Answer::PayOptional(true)),
+            Err(Rejected::Illegal(_))
+        ),
+        "no Dragon"
+    );
+    step(&mut game, Answer::PayOptional(false));
+    let d = step(
+        &mut game,
+        Answer::Targets(vec![Target::Object(bears), Target::Object(elves)]),
+    );
+    pay_all(&mut game, d);
+    assert!(!matches!(resolve(&mut game), Decision::Surveil { .. }));
+}
+
+/// CR 700.2a, 701.4a: "choose both instead" of an optional behold offers
+/// both modes only while there is a Dragon to behold.
+#[test]
+fn an_optional_behold_chooses_both_modes_only_with_a_dragon() {
+    let both = Modes::of([0, 1]).unwrap();
+    for dragon in [false, true] {
+        let mut wants = vec![("Forest", 1), ("Test Behold Upgrade", 1)];
+        let mut me = vec![("Forest", 30), ("Test Behold Upgrade", 20)];
+        if dragon {
+            wants.push(("Shivan Dragon", 1));
+            me.push(("Shivan Dragon", 10));
+        }
+        let mut game = deal(&me, &[("Island", 60)], &wants);
+        if !dragon {
+            assert!(in_hand(&game, ME, "Shivan Dragon").is_none());
+        }
+        let life = game.player(ME).life();
+        let spell = in_hand(&game, ME, "Test Behold Upgrade").unwrap();
+        let Decision::Mode { modes, .. } = step(&mut game, Answer::Act(Action::Cast(spell))) else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!(modes.contains(&both), dragon, "{modes:?}");
+        if dragon {
+            step(&mut game, Answer::Mode(both));
+            assert!(game.clone().step(Answer::PayOptional(false)).is_err());
+            let d = step(&mut game, Answer::PayOptional(true));
+            pay_all(&mut game, d);
+            resolve(&mut game);
+            assert_eq!(game.player(ME).life(), life + 3);
+        }
+    }
+}
+
+/// CR 701.4a: with no Dragon the game sees, an optional behold could be
+/// paid only with a hidden card in my hand, which the game can't say is
+/// one, so paying it is refused by name; not paying it is cast as ever.
+#[test]
+fn an_optional_behold_of_a_hidden_card_is_refused() {
+    let mut game = (0..2000)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    DeckCards {
+                        hidden: 40,
+                        companion: None,
+                        ..deck(&[("Forest", 19), ("Test Behold Gain", 1)])
+                    },
+                    deck(&[("Island", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            let hand = g.player(ME).hand();
+            named(g, hand, "Test Behold Gain") == 1 && hand.iter().any(|c| g.card(*c).is_none())
+        })
+        .expect("a seed deals the spell and a hidden card");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let c = in_hand(&game, ME, "Test Behold Gain").unwrap();
+    let life = game.player(ME).life();
+    let d = step(&mut game, Answer::Act(Action::Cast(c)));
+    assert!(matches!(d, Decision::PayOptional { .. }), "{d:?}");
+    match game.clone().step(Answer::PayOptional(true)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(refusal.node, "beholding a hidden card")
+        }
+        other => panic!("{other:?}"),
+    }
+    let d = step(&mut game, Answer::PayOptional(false));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 1);
+}
+
+/// CR 701.4a, 601.2h, 734.1: my Skirk Prospector is the Goblin an optional
+/// "behold a Goblin" chooses on the battlefield, paid for {R} with
+/// Mountains. Sacrificed for that {R} instead, there is no Goblin left to
+/// behold once the mana is made, which would undo the cast, so the game is
+/// refused by name there.
+#[test]
+fn an_optional_behold_of_a_permanent_gone_for_its_mana_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Skirk Prospector", 1),
+            ("Test Behold Goblin", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 2),
+            ("Skirk Prospector", 1),
+            ("Test Behold Goblin", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Skirk Prospector", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let skirk = creature(&game, "Skirk Prospector").unwrap();
+    let spell = in_hand(&game, ME, "Test Behold Goblin").unwrap();
+    let life = game.player(ME).life();
+
+    let mut paid = game.clone();
+    step(&mut paid, Answer::Act(Action::Cast(spell)));
+    let d = step(&mut paid, Answer::PayOptional(true));
+    let Decision::Pay { actions, .. } = d else {
+        panic!("{d:?}")
+    };
+    let land = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Mana(m) if m.source != skirk))
+        .copied()
+        .expect("a Mountain");
+    let d = step(&mut paid, Answer::Pay(land));
+    pay_all(&mut paid, d);
+    resolve(&mut paid);
+    assert_eq!(paid.player(ME).life(), life + 3, "the Prospector beheld");
+
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    let Decision::Pay { actions, .. } = step(&mut game, Answer::PayOptional(true)) else {
+        panic!("{:?}", game.decision())
+    };
+    let sac = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Mana(m) if m.source == skirk && m.sacrifices == Some(skirk)))
+        .copied()
+        .expect("the Prospector sacrifices itself for {R}");
+    let mut r = game.step(Answer::Pay(sac));
+    while let Ok(Decision::Pay { actions, .. }) = &r {
+        let spend = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .copied()
+            .expect("the {R} made");
+        r = game.step(Answer::Pay(spend));
+    }
+    let Err(Rejected::Refused { refusal, .. }) = r else {
+        panic!("{r:?}")
+    };
+    assert_eq!(
+        refusal.node,
+        "a behold with nothing of its quality once mana is made"
+    );
 }

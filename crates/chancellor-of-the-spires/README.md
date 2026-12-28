@@ -4954,6 +4954,19 @@ action (behold, waterbend). **That ran 3 more cards, all whole, 2,266 of
 and Requiting Hex. Burning Curiosity now stops at With. The milestone
 and the full replay are unchanged.
 
+Then the optional behold: "As an additional cost to cast this spell, you
+may behold a Dragon." is announced as the blight is, and can't be chosen
+with no Dragon in its caster's hand or under their control (CR 701.4a).
+With none the game sees but a hidden card in the hand, paying it is
+refused by name. It is checked again once the mana is made (CR 601.2h),
+so a Dragon sacrificed for that mana is refused by name too. "If a
+Dragon was beheld" reads it (CR 701.4b), and only of that cost's quality:
+of another quality, or on a card with no optional behold (a mandatory
+"behold a Kithkin or pay {2}"), it is refused by name. **That ran 3 more
+cards, all whole, 2,269 of 3,825 (59.3%) and 2,035 whole (53.2%)**:
+Dispelling Exhale, Osseous Exhale and Piercing Exhale. The milestone and
+the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

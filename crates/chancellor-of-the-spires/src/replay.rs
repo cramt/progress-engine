@@ -5592,10 +5592,10 @@ impl Driver<'_> {
                 event: "a spell with teamwork".into(),
                 card: Some(self.name_of(card)),
             }),
-            // CR 118.8b: whether a spell's optional blight was paid, which
-            // no line read yet says.
-            Decision::Blighting { card, .. } => Err(Stop::Unfollowed {
-                event: "a spell with an optional blight".into(),
+            // CR 118.8b: whether a spell's optional additional cost was
+            // paid, which no line read yet says.
+            Decision::PayOptional { card, .. } => Err(Stop::Unfollowed {
+                event: "a spell with an optional additional cost".into(),
                 card: Some(self.name_of(card)),
             }),
             d @ (Decision::Pay { .. }
@@ -7889,7 +7889,7 @@ impl Driver<'_> {
                 | Decision::Gift { .. }
                 | Decision::Kicker { .. }
                 | Decision::Teamwork { .. }
-                | Decision::Blighting { .. }
+                | Decision::PayOptional { .. }
                 | Decision::Buyback { .. }
                 | Decision::Instead { .. }
         ) {
@@ -11733,7 +11733,8 @@ impl Driver<'_> {
         // CR 702.194b: whether it was cast using teamwork, which no line
         // read yet says. A kicker or buyback the line says, of a card with
         // neither, still diverges first.
-        if let d @ (Decision::Teamwork { .. } | Decision::Blighting { .. }) = self.game().decision()
+        if let d @ (Decision::Teamwork { .. } | Decision::PayOptional { .. }) =
+            self.game().decision()
         {
             if optional.kicked || optional.bought_back {
                 let paid = if optional.kicked { "kick" } else { "buy back" };
@@ -11741,10 +11742,11 @@ impl Driver<'_> {
                     what: format!("{paid} {name}"),
                 }));
             }
-            // CR 118.8b: nor whether its optional blight was paid.
+            // CR 118.8b: nor whether its optional additional cost was
+            // paid.
             let event = match d {
                 Decision::Teamwork { .. } => "a spell with teamwork",
-                _ => "a spell with an optional blight",
+                _ => "a spell with an optional additional cost",
             };
             return Err(Stop::Unfollowed {
                 event: event.into(),

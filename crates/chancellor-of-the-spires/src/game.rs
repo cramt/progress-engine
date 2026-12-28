@@ -2019,12 +2019,11 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
-    /// CR 601.2b, 118.8b: as `Kicker`, for the blight its text lists as
-    /// an optional additional cost, `n` -1/-1 counters.
-    Blighting {
+    /// CR 601.2b, 118.8b: as `Kicker`, for the optional additional cost
+    /// its text lists, a blight or a behold.
+    PayOptional {
         player: PlayerId,
         card: CardId,
-        n: u32,
         base: ManaCost,
         from_command: bool,
     },
@@ -2697,14 +2696,14 @@ pub enum Decision {
         power: u32,
     },
     /// CR 601.2b, 118.8b: `player` casting `card` announces whether they
-    /// pay the blight its text lists as an optional additional cost, `n`
-    /// -1/-1 counters on a creature they control (CR 701.68a), answered
-    /// `Answer::Blighting`. The creature is chosen as the costs are paid
-    /// (CR 601.2h), a `Blight` decision.
-    Blighting {
+    /// pay `cost`, the optional additional cost its text lists, answered
+    /// `Answer::PayOptional`: a blight, whose creature is chosen as the
+    /// costs are paid (CR 601.2h, 701.68a), a `Blight` decision, or a
+    /// behold, which moves nothing (CR 701.4a).
+    PayOptional {
         player: PlayerId,
         card: CardId,
-        n: u32,
+        cost: lower::OptionalCost,
     },
     /// CR 601.2d: `player` casting `card` divides `n` damage among
     /// `among`, its targets in slot order, answered `Answer::Divide`: one
@@ -3463,9 +3462,11 @@ pub enum Answer {
     Kick(bool),
     /// CR 601.2b, 702.194a: `true` pays the spell's teamwork.
     Teamwork(bool),
-    /// CR 601.2b, 118.8b: `true` pays the spell's optional blight, which a
-    /// player who controls no creature can't choose (CR 701.68b).
-    Blighting(bool),
+    /// CR 601.2b, 118.8b: `true` pays the optional additional cost its
+    /// text lists: a blight, which a player who controls no creature can't
+    /// choose (CR 701.68b), or a behold, which one with nothing of its
+    /// quality can't (CR 701.4a).
+    PayOptional(bool),
     /// CR 601.2b, 702.27a: `true` pays the spell's buyback.
     Buyback(bool),
     /// CR 601.2b: `true` pays the mana the spell's additional cost may be
@@ -7187,6 +7188,22 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
     }
     // "If this spell's additional cost was paid" with no optional cost the
     // game offers, one it can't pay left dormant, would read as never paid.
+    // "If a Dragon was beheld" reads the behold its spell may be cast
+    // paying, so only of that cost's quality: a behold that the condition
+    // names nothing of can't say what was beheld.
+    for what in lower::beheld_qualities(&runs.lowered.unread) {
+        let same = match (&runs.optional, lower::beheld(&what)) {
+            (Some(lower::OptionalCost::Behold(f)), Ok(g)) => *f == g,
+            _ => false,
+        };
+        if !same {
+            return Err(Unrunnable::new(
+                "a beheld quality other than its optional cost's",
+                "the game can't run \"if a [quality] was beheld\" but of the behold the spell \
+                 may be cast paying",
+            ));
+        }
+    }
     if runs.optional.is_none() && lower::reads_additional_cost_paid(&runs.lowered.unread) {
         return Err(Unrunnable::new(
             "an additional cost paid that the game never offers",

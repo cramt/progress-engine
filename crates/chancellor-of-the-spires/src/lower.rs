@@ -15315,7 +15315,7 @@ const UNCHOSEN_TEAMWORK_TARGET: &str = "a target chosen only if the spell was ca
 fn unchosen_target(by: Paid) -> &'static str {
     match by {
         Paid::Teamwork => UNCHOSEN_TEAMWORK_TARGET,
-        Paid::Kicker | Paid::Additional => {
+        Paid::Kicker | Paid::Additional | Paid::Beheld => {
             "a target chosen only if the spell's additional cost was paid"
         }
     }
@@ -15334,6 +15334,9 @@ fn paid_condition(cond: &i::Condition) -> Option<(Paid, bool)> {
             Some((Paid::Teamwork, true))
         }
         i::Condition::AdditionalCostPaid => Some((Paid::Additional, true)),
+        // CR 701.4b: of the behold its spell may be cast paying, whose
+        // quality `runnable` checks is this one.
+        i::Condition::Beheld(_) => Some((Paid::Beheld, true)),
         i::Condition::Not(c) => paid_condition(c).map(|(by, was)| (by, !was)),
         _ => None,
     }
@@ -16267,6 +16270,11 @@ pub enum OptionalCost {
     /// 701.68a), which a caster who controls none can't choose to put
     /// (CR 701.68b).
     Blight(u32),
+    /// "As an additional cost to cast this spell, you may behold a
+    /// Dragon.": a card of the caster's hand revealed or a permanent of
+    /// theirs chosen that the filter matches, which moves nothing (CR
+    /// 701.4a).
+    Behold(Filter),
 }
 
 impl OptionalCost {
@@ -16275,6 +16283,7 @@ impl OptionalCost {
             OptionalCost::Kicker(_) => Paid::Kicker,
             OptionalCost::Teamwork(_) => Paid::Teamwork,
             OptionalCost::Blight(_) => Paid::Additional,
+            OptionalCost::Behold(_) => Paid::Beheld,
         }
     }
 }
@@ -16289,6 +16298,9 @@ pub enum Paid {
     Kicker,
     Teamwork,
     Additional,
+    /// "If a Dragon was beheld" (CR 701.4b): the behold the spell may be
+    /// cast paying was paid, of that quality alone (`beheld_qualities`).
+    Beheld,
 }
 
 impl Paid {
@@ -16323,6 +16335,31 @@ pub fn reads_additional_cost_paid(abilities: &[i::Ability]) -> bool {
     finds.0
 }
 
+/// The qualities a card's abilities ask "if a [quality] was beheld" of
+/// (CR 701.4b).
+pub fn beheld_qualities(abilities: &[i::Ability]) -> Vec<Objects> {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(Vec<Objects>);
+    impl Visitor for Finds {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut i::Ability) -> bool {
+            true
+        }
+        fn condition(&mut self, c: &mut i::Condition) {
+            if let i::Condition::Beheld(what) = c {
+                self.0.push(what.clone());
+            }
+        }
+    }
+    let mut finds = Finds(Vec::new());
+    for a in abilities {
+        a.clone().walk(&mut finds);
+    }
+    finds.0
+}
+
 /// "As an additional cost to cast this spell, you may blight 1." (CR
 /// 118.8b, 701.68a). `None` if the static isn't an optional additional
 /// cost; the node it can't lower if it is one other than a blight.
@@ -16335,6 +16372,9 @@ pub fn optional_additional_cost(parts: &[i::Static]) -> Option<Result<OptionalCo
             name,
             n: i::Amount::N(n),
         }] if name == "blight" && *n > 0 => Ok(OptionalCost::Blight(*n)),
+        [i::Cost::ActionOn { name, what }] if name == "behold" => {
+            beheld(what).map(OptionalCost::Behold)
+        }
         [i::Cost::Action { name, .. }
         | i::Cost::ActionMana { name, .. }
         | i::Cost::ActionOn { name, .. }] => Err(format!("an optional additional cost to {name}")),
@@ -16721,7 +16761,7 @@ pub fn additional_cost(parts: &[i::Static]) -> Option<Result<Additional, String>
 
 /// "Behold a Kithkin": a filter of characteristics alone, which reads a
 /// permanent and a card in a hand alike (CR 701.4a), of one object.
-fn beheld(what: &Objects) -> Result<Filter, String> {
+pub fn beheld(what: &Objects) -> Result<Filter, String> {
     if what.quant != Quant::One {
         return Err(format!("beholding {}", short(&what.quant)));
     }

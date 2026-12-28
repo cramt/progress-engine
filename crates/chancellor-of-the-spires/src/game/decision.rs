@@ -114,12 +114,14 @@ impl Game {
                 n: *n,
                 legal: self.untappable(resume, on),
             },
-            Waiting::Blighting {
-                player, card, n, ..
-            } => Decision::Blighting {
+            Waiting::PayOptional { player, card, .. } => Decision::PayOptional {
                 player: *player,
                 card: *card,
-                n: *n,
+                cost: self
+                    .runs_of(*card)
+                    .optional
+                    .clone()
+                    .expect("only a spell with an optional cost is asked so"),
             },
             Waiting::BlightCost { player, spell, n } => Decision::Blight {
                 player: *player,

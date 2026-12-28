@@ -542,6 +542,22 @@ impl Game {
     /// mana was made can leave the blight unpayable, which would undo the
     /// cast (CR 734.1), so the game is refused by name there.
     pub(super) fn sacrifice_or_rest(&mut self, player: PlayerId, spell: CardId) {
+        // CR 601.2h, 701.4a: a behold is paid now too, and what it would
+        // reveal or choose may have left as the mana was made.
+        if let Some(f) = self.behold_paid(spell) {
+            if !self.beholdable(player, &f).0 {
+                let card = self.face_name(spell).unwrap_or("a spell").to_string();
+                self.halted.get_or_insert(Rejected::Refused {
+                    card,
+                    refusal: Unrunnable::new(
+                        "a behold with nothing of its quality once mana is made",
+                        "a spell's caster chose to behold but has nothing of its quality the game \
+                         sees once its mana is made, and the game doesn't undo a cast",
+                    ),
+                });
+                return;
+            }
+        }
         let Some(n) = self.blight_paid(spell) else {
             return self.sacrifice_or_cards(player, spell);
         };
@@ -568,6 +584,23 @@ impl Game {
         match (runs.upgraded_by, &runs.optional) {
             (Some(by), Some(cost)) => by.answered_by(cost),
             _ => false,
+        }
+    }
+
+    /// What `spell`'s optional behold reveals or chooses, if it is being
+    /// cast paying it (CR 118.8b, 701.4a).
+    pub(super) fn behold_paid(&self, spell: CardId) -> Option<Filter> {
+        let paid = self
+            .stack
+            .iter()
+            .any(|o| matches!(o, StackObject::Spell { card, kicked: true, .. } if *card == spell));
+        // A spell cast face down, with no runs to read, paid none.
+        if !paid {
+            return None;
+        }
+        match &self.runs_of(spell).optional {
+            Some(lower::OptionalCost::Behold(f)) => Some(f.clone()),
+            _ => None,
         }
     }
 
@@ -1019,11 +1052,10 @@ impl Game {
                 };
                 return;
             }
-            Some(lower::OptionalCost::Blight(n)) => {
-                self.waiting = Waiting::Blighting {
+            Some(lower::OptionalCost::Blight(_) | lower::OptionalCost::Behold(_)) => {
+                self.waiting = Waiting::PayOptional {
                     player: p,
                     card,
-                    n,
                     base,
                     from_command,
                 };
@@ -1200,6 +1232,10 @@ impl Game {
             }
             (Some(by), Some(cost @ lower::OptionalCost::Blight(_))) if by.answered_by(cost) => {
                 !self.blightable(p).is_empty()
+            }
+            (Some(by), Some(cost @ lower::OptionalCost::Behold(f))) if by.answered_by(cost) => {
+                let (known, unsure) = self.beholdable(p, f);
+                known || unsure
             }
             _ => true,
         };
