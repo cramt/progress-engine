@@ -4967,6 +4967,19 @@ cards, all whole, 2,269 of 3,825 (59.3%) and 2,035 whole (53.2%)**:
 Dispelling Exhale, Osseous Exhale and Piercing Exhale. The milestone and
 the full replay are unchanged.
 
+Then a kicker that sacrifices: "Kicker—Sacrifice an artifact or
+creature." is announced as a mana kicker is (CR 601.2b), can't be by a
+player with nothing to sacrifice (CR 601.2h), and its sacrifice is added
+to the spell's other costs and paid with them (CR 702.33a, 601.2f). A
+kicker cost moving what another of the spell's costs moves, or beside an
+additional cost mana may pay instead, is refused by name. A kicker
+costing life, or returning, tapping or discarding, is still carried and
+the spell cast unkicked: the game checks a life cost only as it is
+announced. A replayed kick whose sacrifice the engine's game can't pay
+diverges. **That ran 3 more cards whole, 2,269 of 3,825 run (59.3%) and
+2,038 of them whole (53.3%)**: Eject the Warp Core, Stomped by the Foot
+and Vayne's Treachery. The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

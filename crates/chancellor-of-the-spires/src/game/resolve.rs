@@ -48,7 +48,7 @@ impl Game {
                     && kicked
                     && matches!(
                         self.runs_of(card).optional,
-                        Some(lower::OptionalCost::Kicker(_))
+                        Some(lower::OptionalCost::Kicker(..))
                     )
                 {
                     self.kicked.insert(card);

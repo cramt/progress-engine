@@ -1267,8 +1267,31 @@ impl Game {
                     if let Some(StackObject::Spell { kicked, .. }) = self.stack.back_mut() {
                         *kicked = true;
                     }
+                    let unkick = |game: &mut Self| {
+                        if let Some(StackObject::Spell { kicked, .. }) = game.stack.back_mut() {
+                            *kicked = false;
+                        }
+                    };
+                    // CR 601.2f: an escape a permanent grants moving what
+                    // the kicker moves, which `runnable` never sees.
+                    let Some(other) = self.other_costs_bought(card, false) else {
+                        unkick(self);
+                        return Err(Rejected::Refused {
+                            card: self.card(card).expect("a card cast is known").name.clone(),
+                            refusal: Unrunnable::new(
+                                "a kicker beside a cost of its kind",
+                                "pays a kicker that moves the same kind of thing as the rest of \
+                                 its cost, which the game can't pay together yet",
+                            ),
+                        });
+                    };
+                    // CR 601.2h: a cost that can't be paid can't be chosen.
+                    if !self.other_payable(player, card, &other) {
+                        unkick(self);
+                        return Err(Rejected::Illegal(answer));
+                    }
                     match &self.runs_of(card).optional {
-                        Some(lower::OptionalCost::Kicker(cost)) => base.plus(cost),
+                        Some(lower::OptionalCost::Kicker(cost, _)) => base.plus(cost),
                         _ => unreachable!("only a kicker is asked so"),
                     }
                 } else {

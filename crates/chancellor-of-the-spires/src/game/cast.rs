@@ -1033,7 +1033,7 @@ impl Game {
         from_command: bool,
     ) {
         match self.runs_of(card).optional {
-            Some(lower::OptionalCost::Kicker(_)) => {
+            Some(lower::OptionalCost::Kicker(..)) => {
                 self.waiting = Waiting::Kicker {
                     player: p,
                     card,
@@ -1812,6 +1812,15 @@ impl Game {
                 .and(&more.other)
                 .expect("an alternative its additional cost clashes with is dormant"),
             None => base,
+        };
+        // CR 601.2f, 702.33a: kicked, its kicker's cost beyond mana too.
+        let kicked = self
+            .stack
+            .iter()
+            .any(|o| matches!(o, StackObject::Spell { card, kicked: true, .. } if *card == spell));
+        let base = match &runs.optional {
+            Some(lower::OptionalCost::Kicker(_, kick)) if kicked => base.and(kick)?,
+            _ => base,
         };
         // CR 601.2f, 702.27a.
         match &runs.buyback {

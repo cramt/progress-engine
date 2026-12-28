@@ -408,7 +408,7 @@ impl Game {
                 player: *player,
                 card: *card,
                 cost: match &self.runs_of(*card).optional {
-                    Some(lower::OptionalCost::Kicker(cost)) => cost.clone(),
+                    Some(lower::OptionalCost::Kicker(cost, _)) => cost.clone(),
                     _ => unreachable!("only a kicker is asked so"),
                 },
             },

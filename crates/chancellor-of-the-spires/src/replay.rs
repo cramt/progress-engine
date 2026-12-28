@@ -11753,8 +11753,20 @@ impl Driver<'_> {
                 card: Some(name.to_string()),
             });
         }
-        // CR 601.2b: the line says whether its kicker was paid.
+        // CR 601.2b: the line says whether its kicker was paid. A kicker
+        // whose cost the engine's state can't pay is as never offered.
         match self.game().decision() {
+            Decision::Kicker { .. }
+                if optional.kicked
+                    && matches!(
+                        self.game().clone().step(Answer::Kick(true)),
+                        Err(Rejected::Illegal(_))
+                    ) =>
+            {
+                return Err(Stop::Diverged(Divergence::NeverOffered {
+                    what: format!("kick {name}, whose kicker cost can't be paid"),
+                }))
+            }
             Decision::Kicker { .. } => self.act(Answer::Kick(optional.kicked))?,
             _ if optional.kicked => {
                 return Err(Stop::Diverged(Divergence::NeverOffered {

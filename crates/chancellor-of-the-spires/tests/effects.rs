@@ -3422,6 +3422,36 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // A kicker that sacrifices (CR 702.33a), and one beside an
+        // additional cost that sacrifices too.
+        "Test Black Brute" => (
+            "Creature — Ogre",
+            "{0}",
+            "",
+            vec![Color::Black],
+            Some(pt(4, 4)),
+        ),
+        "Test Sacrifice Kicker" => (
+            "Sorcery",
+            "{0}",
+            "Kicker—Sacrifice a creature.\nYou gain 1 life. If this spell was kicked, you gain 2 life.",
+            vec![Color::Black],
+            None,
+        ),
+        "Test Kicker Instead" => (
+            "Sorcery",
+            "{0}",
+            "Kicker—Sacrifice a creature.\nAs an additional cost to cast this spell, behold a Goblin or pay {2}.\nYou gain 1 life.",
+            vec![Color::Black],
+            None,
+        ),
+        "Test Kicker Clash" => (
+            "Sorcery",
+            "{0}",
+            "Kicker—Sacrifice a creature.\nAs an additional cost to cast this spell, sacrifice an artifact.\nYou gain 1 life.",
+            vec![Color::Black],
+            None,
+        ),
         // A kicker's choice of modes, and a kicker the engine can't pay,
         // each read as "this spell's additional cost".
         "Test Kicker Upgrade Additional" => (
@@ -3434,7 +3464,7 @@ fn invented(name: &str) -> Option<CardText> {
         "Test Dormant Additional" => (
             "Sorcery",
             "{0}",
-            "Kicker—Sacrifice a creature.\nYou gain 1 life. If this spell's additional cost was paid, you gain 2 life.",
+            "Kicker—Discard a card.\nYou gain 1 life. If this spell's additional cost was paid, you gain 2 life.",
             vec![Color::Green],
             None,
         ),
@@ -49534,6 +49564,14 @@ fn optional_additional_costs_the_game_cant_pay_are_refused() {
             "an additional cost paid that the game never offers",
         ),
         (
+            "Test Kicker Clash",
+            "a kicker cost moving what another cost moves too",
+        ),
+        (
+            "Test Kicker Instead",
+            "a kicker cost beside an additional cost mana may pay instead",
+        ),
+        (
             "Test Behold Mismatch",
             "a beheld quality other than its optional cost's",
         ),
@@ -49891,4 +49929,91 @@ fn an_optional_behold_of_a_permanent_gone_for_its_mana_is_refused() {
         refusal.node,
         "a behold with nothing of its quality once mana is made"
     );
+}
+
+/// CR 702.33a, 601.2b, 601.2h: Eject the Warp Core's "Kicker—Sacrifice an
+/// artifact or creature." is announced as it is cast and paid with its
+/// other costs, a creature of mine sacrificed, and "If this spell was
+/// kicked, that creature gets -6/-6 until end of turn instead." reads it:
+/// my other 4/4 Brute dies kicked and lives unkicked, a 2/2.
+#[test]
+fn eject_the_warp_core_kicked_sacrifices_a_creature_and_gives_minus_six() {
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Test Black Brute", 8),
+            ("Eject the Warp Core", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 2),
+            ("Test Black Brute", 2),
+            ("Eject the Warp Core", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Test Black Brute", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Black Brute", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    let brutes: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Test Black Brute")
+        })
+        .map(|(o, _)| *o)
+        .collect();
+    let [fodder, target] = brutes[..] else {
+        panic!("{brutes:?}")
+    };
+    let eject = in_hand(&game, ME, "Eject the Warp Core").unwrap();
+    for kick in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(eject)));
+        assert!(matches!(d, Decision::Kicker { .. }), "{d:?}");
+        step(&mut game, Answer::Kick(kick));
+        let d = step(&mut game, Answer::Targets(vec![Target::Object(target)]));
+        let d = pay_all(&mut game, d);
+        if kick {
+            let Decision::Sacrifice { legal, .. } = d else {
+                panic!("{d:?}")
+            };
+            assert!(legal.contains(&fodder) && legal.contains(&target));
+            step(&mut game, Answer::Sacrifice(vec![fodder]));
+        } else {
+            assert!(!matches!(d, Decision::Sacrifice { .. }), "{d:?}");
+        }
+        resolve(&mut game);
+        settle(&mut game);
+        assert_eq!(game.permanents().contains_key(&target), !kick);
+        assert_eq!(game.permanents().contains_key(&fodder), !kick);
+    }
+}
+
+/// CR 601.2h: a kicker that sacrifices a creature can't be announced by a
+/// player who controls none.
+#[test]
+fn a_kicker_that_sacrifices_cant_be_announced_with_nothing_to_sacrifice() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Test Sacrifice Kicker", 30)],
+        &[("Island", 60)],
+        &[("Test Sacrifice Kicker", 1)],
+    );
+    let spell = in_hand(&game, ME, "Test Sacrifice Kicker").unwrap();
+    let life = game.player(ME).life();
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    assert!(matches!(
+        game.step(Answer::Kick(true)),
+        Err(Rejected::Illegal(_))
+    ));
+    // The rejected kick left the spell unkicked: still asked.
+    assert!(matches!(game.decision(), Decision::Kicker { .. }));
+    let d = step(&mut game, Answer::Kick(false));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 1);
 }

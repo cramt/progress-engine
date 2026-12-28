@@ -16261,7 +16261,10 @@ pub fn gift(k: &i::Keyword) -> Option<Result<(), String>> {
 /// a blight its text lists (CR 118.8b).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OptionalCost {
-    Kicker(crate::mana::ManaCost),
+    /// Its mana, and what else it costs: "Kicker—Sacrifice an artifact or
+    /// creature." (CR 702.33a), paid with the spell's other costs (CR
+    /// 601.2h). Only a sacrifice is read beside the mana (`kicker`).
+    Kicker(crate::mana::ManaCost, OtherCosts),
     /// "Teamwork 4": tapping any number of untapped creatures its caster
     /// controls with total power 4 or more.
     Teamwork(u32),
@@ -16280,7 +16283,7 @@ pub enum OptionalCost {
 impl OptionalCost {
     pub fn paid(&self) -> Paid {
         match self {
-            OptionalCost::Kicker(_) => Paid::Kicker,
+            OptionalCost::Kicker(..) => Paid::Kicker,
             OptionalCost::Teamwork(_) => Paid::Teamwork,
             OptionalCost::Blight(_) => Paid::Additional,
             OptionalCost::Behold(_) => Paid::Beheld,
@@ -16399,20 +16402,29 @@ pub fn teamwork_taps() -> Filter {
     Filter(vec![Pred::Is(Prop::Type(CardType::Creature))])
 }
 
-/// "Kicker {4}": the optional additional cost a spell may be cast with
-/// (CR 702.33a, 601.2b). `None` if the keyword isn't kicker; the node it
-/// can't lower if its cost is more than mana.
-pub fn kicker(k: &i::Keyword) -> Option<Result<crate::mana::ManaCost, String>> {
+/// "Kicker {4}", "Kicker—Sacrifice an artifact or creature.": the
+/// optional additional cost a spell may be cast with (CR 702.33a, 601.2b),
+/// as mana and the rest. `None` if the keyword isn't kicker; the node it
+/// can't lower if its cost is more than mana and a sacrifice. Life isn't
+/// read yet: the game checks a spell's life cost only as it is announced,
+/// and mana abilities may cost life after that.
+pub fn kicker(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, OtherCosts), String>> {
     if !k.name.eq_ignore_ascii_case("kicker") {
         return None;
     }
     let Some(i::KeywordParam::Cost(cost)) = &k.param else {
         return Some(Err("kicker without a cost".into()));
     };
-    Some(match cost.as_slice() {
-        [i::Cost::Mana(m)] => crate::mana::ManaCost::from_symbols(m),
-        _ => Err("kicker with a cost other than mana".into()),
-    })
+    Some(spell_cost(cost).and_then(|(mana, other)| {
+        let more = OtherCosts {
+            sacrifice: other.sacrifice.clone(),
+            ..OtherCosts::default()
+        };
+        if more != other {
+            return Err("kicker with a cost other than mana and a sacrifice".into());
+        }
+        Ok((mana, other))
+    }))
 }
 
 /// "Entwine {3}": the additional cost a modal spell may be cast with to

@@ -454,6 +454,7 @@ const INDEXED: &[&str] = &[
     "City of Brass",
     "Forbidden Orchard",
     "Burst Lightning",
+    "Vicious Offering",
     "Gush",
     "Coral Eel",
     "Exalted Angel",
@@ -16828,5 +16829,44 @@ fn a_color_chosen_as_it_entered_that_no_line_prints_stops_the_replay() {
         })),
         "{:?}",
         r.trace
+    );
+}
+
+/// CR 702.33a, 601.2h: "casts [Vicious Offering] with kicker" while alice
+/// controls no creature to sacrifice: its "Kicker—Sacrifice a creature."
+/// can't be paid in the engine's game, so the kick the line says was never
+/// offered, a divergence, not an illegal answer. Bob's Llanowar Elves is
+/// its target.
+#[test]
+fn a_kick_whose_sacrifice_cant_be_paid_diverges() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Swamp].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        bob casts [Llanowar Elves].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Vicious Offering] with kicker targeting [Llanowar Elves].
+        Turn 2: bob
+        bob draws a card.
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { what }),
+                ..
+            } if what == "kick Vicious Offering, whose kicker cost can't be paid"
+        ),
+        "{:?}",
+        r.end
     );
 }

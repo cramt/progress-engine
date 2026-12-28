@@ -6587,7 +6587,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                                      yet",
                                 ))
                             }
-                            Ok(cost) => runs.optional = Some(lower::OptionalCost::Kicker(cost)),
+                            Ok((mana, other)) => {
+                                runs.optional = Some(lower::OptionalCost::Kicker(mana, other))
+                            }
                             Err(node) => runs.dormant.push(format!("kicker: {node}")),
                         }
                     } else if let Some(teamwork) = lower::teamwork(k) {
@@ -7171,7 +7173,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         if !runs
             .optional
             .as_ref()
-            .is_some_and(|o| !matches!(o, lower::OptionalCost::Kicker(_)) && by.answered_by(o))
+            .is_some_and(|o| !matches!(o, lower::OptionalCost::Kicker(..)) && by.answered_by(o))
         {
             return Err(Unrunnable::new(
                 "a choice of modes an optional cost the card lacks changes",
@@ -7343,6 +7345,51 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             runs.alternatives.remove(&n);
             runs.dormant
                 .push("an alternative cost moving what its additional cost moves too".into());
+        }
+    }
+    // CR 601.2f, 702.33a: kicked, its cost beyond mana is added to
+    // whichever cost it was cast for, its additional cost and its buyback,
+    // which here holds one cost moving cards or permanents of each kind.
+    if let Some(lower::OptionalCost::Kicker(_, kick)) = &runs.optional {
+        // The kicker is announced before whether the additional cost is
+        // paid with mana instead (CR 601.2b), so whether the two can be
+        // paid together isn't known yet as it is.
+        if *kick != lower::OtherCosts::default()
+            && runs
+                .additional
+                .as_ref()
+                .is_some_and(|a| a.instead.is_some())
+        {
+            return Err(Unrunnable::new(
+                "a kicker cost beside an additional cost mana may pay instead",
+                "the game can't pay a kicker cost beside an additional cost that may be paid \
+                 with mana instead yet",
+            ));
+        }
+        let base = match &runs.additional {
+            Some(more) => more.other.clone(),
+            // zero: a spell with no additional cost asks nothing more (CR 601.2f).
+            None => lower::OtherCosts::default(),
+        };
+        let bought = match &runs.buyback {
+            Some((_, bought)) => bought.clone(),
+            // zero: a spell with no buyback asks nothing more (CR 702.27a).
+            None => lower::OtherCosts::default(),
+        };
+        let clashes = std::iter::once(lower::OtherCosts::default())
+            .chain(runs.alternatives.values().map(|a| a.other.clone()))
+            .any(|o| {
+                o.and(&base)
+                    .and_then(|o| o.and(kick))
+                    .and_then(|o| o.and(&bought))
+                    .is_none()
+            });
+        if clashes {
+            return Err(Unrunnable::new(
+                "a kicker cost moving what another cost moves too",
+                "the game can't pay a kicker cost beside another cost moving the same kind of \
+                 thing yet",
+            ));
         }
     }
     // CR 601.2f, 702.27a: bought back, its cost is added to whichever
