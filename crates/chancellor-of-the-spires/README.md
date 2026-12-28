@@ -482,7 +482,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**57 of Loam's 90 distinct cards are played or cast and resolved, 48 of
+**58 of Loam's 90 distinct cards are played or cast and resolved, 49 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -531,7 +531,9 @@ Drownyard Temple, since "{3}: Return this card from your graveyard to the
 battlefield tapped." works from a graveyard, 56 and 47 whole, 2026-12-25,
 and Midnight Tilling, since "Mill four cards, then you may return a
 permanent card from among them to your hand." chooses among the cards
-milled, 57 and 48 whole, 2026-12-26:
+milled, 57 and 48 whole, 2026-12-26, and Noxious Revival, since "Put
+target card from a graveyard on top of its owner's library." runs, 58
+and 49 whole, 2026-12-28:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card and playing
@@ -5049,6 +5051,18 @@ its sacrifice of any number of lands. Final Frontier and Prishe's
 Wanderings, which search for "a basic land card or Planet card" and
 "Town card", now stop at beam me up and at "When you search your library
 this way". The milestone and the full replay are unchanged.
+
+Then a card from a graveyard into a library: "Put target card from a
+graveyard on the bottom of its owner's library" puts the card, if it is
+still there (CR 608.2b), into its owner's library (CR 400.3) at that end,
+and "on top of your library" reads only a card of your graveyard, since
+any other would go to its owner's. A commander, which its owner may put
+into the command zone instead (CR 903.9b), is refused by name. **That ran
+1 more card, 2,295 of 3,825 (60.0%), and 4 more whole, 2,068 (54.1%)**:
+Monastery Messenger, and Chrome Companion, Jade-Cast Sentinel and
+Cybernetic Specialist, which ran carrying that ability. Loam's Noxious
+Revival runs too. The milestone is unchanged, and the full replay follows
+187,609 lines (from 187,607).
 
 ## Speed
 

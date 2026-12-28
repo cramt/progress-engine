@@ -1750,6 +1750,36 @@ impl Game {
                         }
                     }
                 }
+                // CR 608.2b: an empty "up to" slot is no card to move, and
+                // a target that has left the graveyard isn't taken from
+                // it. A commander may go to the command zone instead (CR
+                // 903.9b), which isn't asked: refused, as from the
+                // battlefield.
+                Effect::FromGraveyardToLibrary(slot, end) => {
+                    let Some(Target::Card(c)) = at.targets[slot] else {
+                        continue;
+                    };
+                    let owner = self.owner(c);
+                    if self.cards[c.0 as usize].commander {
+                        self.unknowable
+                            .borrow_mut()
+                            .get_or_insert_with(|| Rejected::Refused {
+                                card: self
+                                    .face_name(at.what.card())
+                                    .unwrap_or("an instruction")
+                                    .to_string(),
+                                refusal: Unrunnable::new(
+                                    "a commander put into a library",
+                                    "puts a commander into a library, which its owner may replace",
+                                ),
+                            });
+                        continue;
+                    }
+                    let left = self.players[owner.0 as usize].graveyard.take(|x| *x == c);
+                    for c in self.left_graveyard(owner, left) {
+                        self.put_in_library(&[c], end == lower::End::Top);
+                    }
+                }
                 // CR 400.7: a source that has left the battlefield is
                 // no longer the permanent that would have become prepared.
                 Effect::BecomesPrepared => {

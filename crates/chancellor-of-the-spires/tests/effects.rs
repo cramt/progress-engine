@@ -2056,6 +2056,45 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             None,
         ),
+        // Chrome Companion's and Monastery Messenger's instructions, as
+        // sorceries for nothing, and one into your library from theirs.
+        "Free Bury" => (
+            "Instant",
+            "{0}",
+            "Put target card from a graveyard on the bottom of its owner's library.",
+            vec![],
+            None,
+        ),
+        "Free Restack" => (
+            "Sorcery",
+            "{0}",
+            "Put up to one target noncreature, nonland card from your graveyard on top of your \
+             library.",
+            vec![],
+            None,
+        ),
+        // Noxious Revival's and Conjurer's Bauble's.
+        "Free Revive" => (
+            "Sorcery",
+            "{0}",
+            "Put target card from a graveyard on top of its owner's library.",
+            vec![],
+            None,
+        ),
+        "Free Tuck" => (
+            "Sorcery",
+            "{0}",
+            "Put up to one target card from your graveyard on the bottom of your library.",
+            vec![],
+            None,
+        ),
+        "Free Pilfer" => (
+            "Sorcery",
+            "{0}",
+            "Put target card from a graveyard on top of your library.",
+            vec![],
+            None,
+        ),
         "Free Recall" => (
             "Sorcery",
             "{0}",
@@ -45559,6 +45598,141 @@ fn cards_leaving_an_opponents_graveyard_dont_trigger_yours() {
     assert_eq!(game.player(THEM).graveyard().len(), 1, "only Free Bog");
     assert!(game.stack().is_empty(), "{:?}", game.stack());
     assert_eq!(game.player(ME).life(), 20);
+}
+
+/// CR 400.3, 608.2b: Chrome Companion's "Put target card from a graveyard
+/// on the bottom of its owner's library" takes a card from an opponent's
+/// graveyard to the bottom of their library, not mine; and one that has
+/// left the graveyard by then is no card to move.
+#[test]
+fn a_card_put_from_a_graveyard_on_the_bottom_goes_to_its_owner_s_library() {
+    let mut game = deal_both(
+        &[("Free Bury", 3), ("Island", 37)],
+        &[("Free Mill", 1), ("Grizzly Bears", 39)],
+        &[("Free Bury", 3)],
+        &[("Free Mill", 1)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Free Mill", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let bears = *game
+        .player(THEM)
+        .graveyard()
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Grizzly Bears")
+        .expect("a Bears milled");
+    let (mine, theirs) = (
+        game.player(ME).library().len(),
+        game.player(THEM).library().len(),
+    );
+    cast(&mut game, "Free Bury", Some(vec![Target::Card(bears)]));
+    resolve(&mut game);
+    assert!(!game.player(THEM).graveyard().contains(&bears));
+    assert_eq!(game.player(THEM).library().back(), Some(&bears));
+    assert_eq!(game.player(THEM).library().len(), theirs + 1);
+    assert_eq!(game.player(ME).library().len(), mine);
+
+    // Two at one card: the first moves it, and the second's only target
+    // has left, so it doesn't resolve (CR 608.2b).
+    let other = *game
+        .player(THEM)
+        .graveyard()
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Grizzly Bears")
+        .expect("another Bears milled");
+    cast(&mut game, "Free Bury", Some(vec![Target::Card(other)]));
+    cast(&mut game, "Free Bury", Some(vec![Target::Card(other)]));
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).library().back(), Some(&other));
+    let library = game.player(THEM).library().clone();
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).library(), &library, "nothing moved again");
+}
+
+/// CR 400.3, 608.2b: Monastery Messenger's "put up to one target
+/// noncreature, nonland card from your graveyard on top of your library":
+/// Free Mill, a sorcery, may be chosen and goes on top; the creature cards
+/// milled with it may not; and none chosen moves nothing.
+#[test]
+fn a_noncreature_card_put_from_your_graveyard_on_top_of_your_library() {
+    let mut game = deal(
+        &[("Free Mill", 1), ("Free Restack", 1), ("Grizzly Bears", 38)],
+        &[("Island", 40)],
+        &[("Free Mill", 1), ("Free Restack", 1)],
+    );
+    cast(&mut game, "Free Mill", None);
+    resolve(&mut game);
+    let mill = *game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Free Mill")
+        .unwrap();
+    let c = in_hand(&game, ME, "Free Restack").unwrap();
+    let Decision::Targets { slots, .. } = game.clone().step(Answer::Act(Action::Cast(c))).unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(
+        slots,
+        vec![vec![Target::Card(mill), Target::Nothing]],
+        "never a Bears"
+    );
+    let mut none = game.clone();
+    let library = none.player(ME).library().clone();
+    cast(&mut none, "Free Restack", Some(vec![Target::Nothing]));
+    resolve(&mut none);
+    assert_eq!(none.player(ME).library(), &library);
+    cast(&mut game, "Free Restack", Some(vec![Target::Card(mill)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).library().front(), Some(&mill));
+    assert!(!game.player(ME).graveyard().contains(&mill));
+}
+
+/// Noxious Revival's "on top of its owner's library" puts the card on top,
+/// and Conjurer's Bauble's "on the bottom of your library" on the bottom.
+#[test]
+fn a_card_from_a_graveyard_goes_to_the_end_of_the_library_its_text_names() {
+    let mut game = deal(
+        &[
+            ("Free Mill", 1),
+            ("Free Revive", 1),
+            ("Free Tuck", 1),
+            ("Grizzly Bears", 37),
+        ],
+        &[("Island", 40)],
+        &[("Free Mill", 1), ("Free Revive", 1), ("Free Tuck", 1)],
+    );
+    cast(&mut game, "Free Mill", None);
+    resolve(&mut game);
+    let bears: Vec<CardId> = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).unwrap().name == "Grizzly Bears")
+        .take(2)
+        .collect();
+    cast(&mut game, "Free Revive", Some(vec![Target::Card(bears[0])]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).library().front(), Some(&bears[0]));
+    cast(&mut game, "Free Tuck", Some(vec![Target::Card(bears[1])]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).library().back(), Some(&bears[1]));
+    assert_eq!(game.player(ME).library().front(), Some(&bears[0]));
+}
+
+/// CR 400.3: "on top of your library" from any graveyard would take an
+/// opponent's card to its owner's library, not yours, which the text
+/// doesn't say: refused by name.
+#[test]
+fn a_card_put_into_your_library_from_another_graveyard_is_refused() {
+    let (refused, _) = Game::reads(&card("Free Pilfer"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a target card put into your library from a graveyard not yours"
+    );
 }
 
 /// CR 603.2c: two targets of one "return up to two target creature cards"

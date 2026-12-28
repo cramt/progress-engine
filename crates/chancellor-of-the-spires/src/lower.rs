@@ -3429,6 +3429,11 @@ pub enum Effect {
     /// following the instruction. They leave the graveyard together (CR
     /// 603.2c).
     FromGraveyardToHand(Vec<usize>),
+    /// Chrome Companion's "Put target card from a graveyard on the bottom
+    /// of its owner's library": the card targeted in that slot, if it is
+    /// still in a graveyard (CR 608.2b), put into its owner's library (CR
+    /// 400.3) at that end.
+    FromGraveyardToLibrary(usize, End),
     /// Inspiration from Beyond's "return an instant or sorcery card from
     /// your graveyard to your hand", no target: the controller chooses
     /// one of the cards of their graveyard the filter matches as it
@@ -9744,6 +9749,63 @@ impl<'a> Scope<'a> {
                 } else {
                     spec
                 })])
+            }
+            // Chrome Companion's "Put target card from a graveyard on the
+            // bottom of its owner's library", Monastery Messenger's "put up
+            // to one target noncreature, nonland card from your graveyard
+            // on top of your library": the card, if it is still there (CR
+            // 608.2b), into its owner's library (CR 400.3) at that end.
+            i::Effect::Move {
+                what,
+                from: None,
+                to:
+                    to @ (i::Zone::OwnersLibraryBottom
+                    | i::Zone::OwnersLibraryTop
+                    | i::Zone::TopOfLibrary(i::Player::You)
+                    | i::Zone::BottomOfLibrary(i::Player::You)),
+                tapped: false,
+                transformed: false,
+                under: None,
+                order: None,
+            } if matches!(
+                what.quant,
+                Quant::Target {
+                    n: i::Amount::N(1),
+                    ..
+                }
+            ) && graveyard_card(what).is_some() =>
+            {
+                let up_to = matches!(what.quant, Quant::Target { up_to: true, .. });
+                let spec = graveyard_card(what).expect("a graveyard card")?;
+                let (end, yours) = match to {
+                    i::Zone::OwnersLibraryTop => (End::Top, false),
+                    i::Zone::OwnersLibraryBottom => (End::Bottom, false),
+                    i::Zone::TopOfLibrary(_) => (End::Top, true),
+                    _ => (End::Bottom, true),
+                };
+                // "Your library" is its owner's only for a card of your
+                // graveyard.
+                if yours
+                    && !matches!(
+                        spec,
+                        TargetSpec::GraveyardCard {
+                            whose: Graveyards::Of(Whose::Yours),
+                            ..
+                        }
+                    )
+                {
+                    return Err(
+                        "a target card put into your library from a graveyard not yours".into(),
+                    );
+                }
+                Effect::FromGraveyardToLibrary(
+                    self.slot(if up_to {
+                        TargetSpec::UpToOne(Box::new(spec))
+                    } else {
+                        spec
+                    }),
+                    end,
+                )
             }
             i::Effect::Move {
                 what,

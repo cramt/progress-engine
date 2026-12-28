@@ -1093,7 +1093,7 @@ fn loam_coverage() {
     }
     assert_eq!(cards.len(), 90);
     // The README's number: a change that moves it updates it there.
-    assert_eq!((runs.len(), whole.len()), (57, 48));
+    assert_eq!((runs.len(), whole.len()), (58, 49));
 }
 
 fn hidden(n: usize) -> DeckCards {
@@ -1969,6 +1969,71 @@ fn a_commander_chosen_from_a_graveyard_into_a_hand_is_refused() {
         Err(Rejected::Refused { card, refusal }) => {
             assert_eq!(card, "Corpse Churn");
             assert_eq!(refusal.node, "a commander put into a hand");
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// CR 903.9b: Reclaim's "Put target card from your graveyard on top of
+/// your library." targeting my commander, Rograkh, left in my graveyard
+/// as it died: I may put it into the command zone instead, a choice the
+/// engine doesn't offer, so the spell is refused by name.
+#[test]
+fn a_commander_put_from_a_graveyard_into_a_library_is_refused() {
+    let deck = || DeckCards {
+        hidden: 0,
+        companion: None,
+        commander: vec![card("Rograkh, Son of Rohgahh")],
+        library: [
+            copies(&CardText::basic("Swamp"), 10),
+            copies(&CardText::basic("Forest"), 10),
+            copies(&card("Disfigure"), 5),
+            copies(&card("Reclaim"), 5),
+        ]
+        .concat(),
+    };
+    let seed = (0..)
+        .find(|s| {
+            let game = Game::new(vec![deck(), forests(20)], *s);
+            ["Disfigure", "Reclaim", "Swamp", "Forest"]
+                .iter()
+                .all(|n| in_hand(&game, ME, n).is_some())
+        })
+        .unwrap();
+    let mut game = Game::new(vec![deck(), forests(20)], seed);
+    let rograkh = game.command()[0];
+    my_next_main(&mut game);
+    let swamp = in_hand(&game, ME, "Swamp").unwrap();
+    act(&mut game, Action::PlayLand(swamp));
+    act(&mut game, Action::Cast(rograkh));
+    assert!(pay(&mut game));
+    resolve_stack(&mut game);
+    let id = permanent(&game, rograkh).expect("on the battlefield");
+
+    my_next_main(&mut game);
+    let forest = in_hand(&game, ME, "Forest").unwrap();
+    act(&mut game, Action::PlayLand(forest));
+    let disfigure = in_hand(&game, ME, "Disfigure").unwrap();
+    act(&mut game, Action::Cast(disfigure));
+    game.step(Answer::Targets(vec![Target::Object(id)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    let d = act(&mut game, Action::Pass);
+    assert!(matches!(d, Decision::ReturnCommander { .. }), "{d:?}");
+    game.step(Answer::CommandZone(false)).unwrap();
+    assert!(game.player(ME).graveyard().contains(&rograkh));
+
+    let reclaim = in_hand(&game, ME, "Reclaim").unwrap();
+    act(&mut game, Action::Cast(reclaim));
+    game.step(Answer::Targets(vec![Target::Card(rograkh)]))
+        .unwrap();
+    assert!(pay(&mut game));
+    act(&mut game, Action::Pass);
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Reclaim");
+            assert_eq!(refusal.node, "a commander put into a library");
         }
         other => panic!("{other:?}"),
     }
