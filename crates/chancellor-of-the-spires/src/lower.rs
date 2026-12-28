@@ -11542,8 +11542,8 @@ impl<'a> Scope<'a> {
                 }
                 let slots = self.program.targets.len();
                 let then = self.effects(then)?;
-                if by == Paid::Teamwork && self.program.targets.len() != slots {
-                    return Err(UNCHOSEN_TEAMWORK_TARGET.into());
+                if by != Paid::Kicker && self.program.targets.len() != slots {
+                    return Err(unchosen_target(by).into());
                 }
                 Effect::Kicked { by, was, then }
             }
@@ -13414,8 +13414,8 @@ impl<'a> Scope<'a> {
                 let unkicked = self.effect(&effects[k])?;
                 let slots = self.program.targets.len();
                 let kicked = self.instead(&effects[k], &unkicked, then)?;
-                if by == Paid::Teamwork && self.program.targets.len() != slots {
-                    return Err(UNCHOSEN_TEAMWORK_TARGET.into());
+                if by != Paid::Kicker && self.program.targets.len() != slots {
+                    return Err(unchosen_target(by).into());
                 }
                 out.push(Effect::Kicked {
                     by,
@@ -15273,9 +15273,11 @@ pub fn upgraded_by(choose: &i::Choose, modes: usize) -> Option<Paid> {
         return None;
     };
     match (&**base, &**to, paid_condition(cond)) {
-        (i::Choose::One, i::Choose::N(2), Some((Paid::Teamwork, true))) if modes == 2 => {
-            Some(Paid::Teamwork)
-        }
+        (
+            i::Choose::One,
+            i::Choose::N(2),
+            Some((by @ (Paid::Teamwork | Paid::Additional), true)),
+        ) if modes == 2 => Some(by),
         _ => None,
     }
 }
@@ -15306,6 +15308,19 @@ fn reads_paid(effects: &[Effect]) -> bool {
 /// ask yet.
 const UNCHOSEN_TEAMWORK_TARGET: &str = "a target chosen only if the spell was cast using teamwork";
 
+/// A target of a part of a spell that has its effect only if its optional
+/// additional cost was paid, chosen only if it was (CR 702.194c for
+/// teamwork's), which the casting doesn't ask yet. Kicker's is read as
+/// the rest of the spell's targets are.
+fn unchosen_target(by: Paid) -> &'static str {
+    match by {
+        Paid::Teamwork => UNCHOSEN_TEAMWORK_TARGET,
+        Paid::Kicker | Paid::Additional => {
+            "a target chosen only if the spell's additional cost was paid"
+        }
+    }
+}
+
 /// "If this spell was kicked" (CR 702.33d), "if this spell was cast using
 /// teamwork" (CR 702.194b), or "if it wasn't": which optional cost it
 /// asks of the spell resolving, and whether it holds when that cost was
@@ -15318,6 +15333,7 @@ fn paid_condition(cond: &i::Condition) -> Option<(Paid, bool)> {
         {
             Some((Paid::Teamwork, true))
         }
+        i::Condition::AdditionalCostPaid => Some((Paid::Additional, true)),
         i::Condition::Not(c) => paid_condition(c).map(|(by, was)| (by, !was)),
         _ => None,
     }
@@ -16238,13 +16254,19 @@ pub fn gift(k: &i::Keyword) -> Option<Result<(), String>> {
 }
 
 /// The optional additional cost a spell may be cast with (CR 601.2b), one
-/// a card: kicker's mana (CR 702.33a) or teamwork's tapping (CR 702.194a).
+/// a card: kicker's mana (CR 702.33a), teamwork's tapping (CR 702.194a) or
+/// a blight its text lists (CR 118.8b).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OptionalCost {
     Kicker(crate::mana::ManaCost),
     /// "Teamwork 4": tapping any number of untapped creatures its caster
     /// controls with total power 4 or more.
     Teamwork(u32),
+    /// "As an additional cost to cast this spell, you may blight 1.":
+    /// that many -1/-1 counters on a creature its caster controls (CR
+    /// 701.68a), which a caster who controls none can't choose to put
+    /// (CR 701.68b).
+    Blight(u32),
 }
 
 impl OptionalCost {
@@ -16252,17 +16274,72 @@ impl OptionalCost {
         match self {
             OptionalCost::Kicker(_) => Paid::Kicker,
             OptionalCost::Teamwork(_) => Paid::Teamwork,
+            OptionalCost::Blight(_) => Paid::Additional,
         }
     }
 }
 
 /// Which optional cost an instruction asks was paid: "if this spell was
-/// kicked" (CR 702.33d) or "if this spell was cast using teamwork" (CR
-/// 702.194b). Each reads only its own keyword's cost (CR 702.33d, 702.194b).
+/// kicked" (CR 702.33d), "if this spell was cast using teamwork" (CR
+/// 702.194b), each reading only its own keyword's cost, or "if this
+/// spell's additional cost was paid", which reads whichever optional
+/// additional cost the spell has (CR 118.8b).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Paid {
     Kicker,
     Teamwork,
+    Additional,
+}
+
+impl Paid {
+    /// Whether paying `cost` is what this asks: its own keyword's, or for
+    /// "this spell's additional cost", any of them, each an optional
+    /// additional cost (CR 118.8b, 702.33a, 702.194a).
+    pub fn answered_by(self, cost: &OptionalCost) -> bool {
+        self == Paid::Additional || cost.paid() == self
+    }
+}
+
+/// Whether any of a card's abilities asks "if this spell's additional
+/// cost was paid".
+pub fn reads_additional_cost_paid(abilities: &[i::Ability]) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, _: &mut Objects) -> bool {
+            true
+        }
+        fn ability(&mut self, _: &mut i::Ability) -> bool {
+            true
+        }
+        fn condition(&mut self, c: &mut i::Condition) {
+            self.0 |= matches!(c, i::Condition::AdditionalCostPaid);
+        }
+    }
+    let mut finds = Finds(false);
+    for a in abilities {
+        a.clone().walk(&mut finds);
+    }
+    finds.0
+}
+
+/// "As an additional cost to cast this spell, you may blight 1." (CR
+/// 118.8b, 701.68a). `None` if the static isn't an optional additional
+/// cost; the node it can't lower if it is one other than a blight.
+pub fn optional_additional_cost(parts: &[i::Static]) -> Option<Result<OptionalCost, String>> {
+    let [i::Static::OptionalAdditionalCost(cost)] = parts else {
+        return None;
+    };
+    Some(match cost.as_slice() {
+        [i::Cost::Action {
+            name,
+            n: i::Amount::N(n),
+        }] if name == "blight" && *n > 0 => Ok(OptionalCost::Blight(*n)),
+        [i::Cost::Action { name, .. }
+        | i::Cost::ActionMana { name, .. }
+        | i::Cost::ActionOn { name, .. }] => Err(format!("an optional additional cost to {name}")),
+        _ => Err("an optional additional cost other than a keyword action".into()),
+    })
 }
 
 /// "Teamwork 4" (CR 702.194a). `None` if the keyword isn't teamwork.

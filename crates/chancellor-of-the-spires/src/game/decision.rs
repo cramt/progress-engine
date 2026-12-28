@@ -114,6 +114,19 @@ impl Game {
                 n: *n,
                 legal: self.untappable(resume, on),
             },
+            Waiting::Blighting {
+                player, card, n, ..
+            } => Decision::Blighting {
+                player: *player,
+                card: *card,
+                n: *n,
+            },
+            Waiting::BlightCost { player, spell, n } => Decision::Blight {
+                player: *player,
+                card: *spell,
+                n: *n,
+                legal: self.blightable(*player),
+            },
             Waiting::Blight {
                 player, spell, n, ..
             } => Decision::Blight {

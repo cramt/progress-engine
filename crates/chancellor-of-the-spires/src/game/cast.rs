@@ -537,9 +537,60 @@ impl Game {
         }
     }
 
-    /// A spell's sacrifices, once its mana is paid and what it taps
-    /// tapped, then its cards and returns (CR 601.2h).
+    /// A spell's blight, once its mana is paid and what it taps tapped,
+    /// then the rest of its costs (CR 601.2h). A creature that left as its
+    /// mana was made can leave the blight unpayable, which would undo the
+    /// cast (CR 734.1), so the game is refused by name there.
     pub(super) fn sacrifice_or_rest(&mut self, player: PlayerId, spell: CardId) {
+        let Some(n) = self.blight_paid(spell) else {
+            return self.sacrifice_or_cards(player, spell);
+        };
+        if self.blightable(player).is_empty() {
+            let card = self.face_name(spell).unwrap_or("a spell").to_string();
+            self.halted.get_or_insert(Rejected::Refused {
+                card,
+                refusal: Unrunnable::new(
+                    "a blight with no creature once mana is made",
+                    "a spell's caster chose to blight but controls no creature once its mana is \
+                     made, and the game doesn't undo a cast",
+                ),
+            });
+            return;
+        }
+        self.waiting = Waiting::BlightCost { player, spell, n };
+    }
+
+    /// Whether `card`'s choice of modes is changed by its own optional
+    /// cost, so that paying it and choosing both are one (CR 702.194a,
+    /// 118.8b).
+    pub(super) fn upgraded_by_optional(&self, card: CardId) -> bool {
+        let runs = self.runs_of(card);
+        match (runs.upgraded_by, &runs.optional) {
+            (Some(by), Some(cost)) => by.answered_by(cost),
+            _ => false,
+        }
+    }
+
+    /// How many -1/-1 counters `spell`'s optional blight puts, if it is
+    /// being cast paying it (CR 118.8b, 701.68a).
+    pub(super) fn blight_paid(&self, spell: CardId) -> Option<u32> {
+        let paid = self
+            .stack
+            .iter()
+            .any(|o| matches!(o, StackObject::Spell { card, kicked: true, .. } if *card == spell));
+        // A spell cast face down, with no runs to read, paid none.
+        if !paid {
+            return None;
+        }
+        match self.runs_of(spell).optional {
+            Some(lower::OptionalCost::Blight(n)) => Some(n),
+            _ => None,
+        }
+    }
+
+    /// A spell's sacrifices, once its mana is paid, what it taps tapped
+    /// and its blight put, then its cards and returns (CR 601.2h).
+    pub(super) fn sacrifice_or_cards(&mut self, player: PlayerId, spell: CardId) {
         match self.other_costs(spell).sacrifice {
             Some((count, filter)) => {
                 self.waiting = Waiting::Sacrifice {
@@ -968,6 +1019,16 @@ impl Game {
                 };
                 return;
             }
+            Some(lower::OptionalCost::Blight(n)) => {
+                self.waiting = Waiting::Blighting {
+                    player: p,
+                    card,
+                    n,
+                    base,
+                    from_command,
+                };
+                return;
+            }
             None => {}
         }
         self.buyback_or_x(p, card, base, from_command);
@@ -1126,13 +1187,20 @@ impl Game {
         let source = self.spell_chars(card);
         let runs = self.runs_of(card);
         // CR 702.194a: both modes are chosen only by paying teamwork, so
-        // only while its creatures can be tapped.
+        // only while its creatures can be tapped; CR 701.68b: or by
+        // paying a blight, only while its caster controls a creature.
         let both_payable = match (runs.upgraded_by, &runs.optional) {
-            (Some(lower::Paid::Teamwork), Some(lower::OptionalCost::Teamwork(power))) => self
-                .enough_to_tap(
+            (Some(by), Some(cost @ lower::OptionalCost::Teamwork(power)))
+                if by.answered_by(cost) =>
+            {
+                self.enough_to_tap(
                     &self.tappable(p, &lower::teamwork_taps()),
                     lower::Tapping::TotalPower(*power),
-                ),
+                )
+            }
+            (Some(by), Some(cost @ lower::OptionalCost::Blight(_))) if by.answered_by(cost) => {
+                !self.blightable(p).is_empty()
+            }
             _ => true,
         };
         modes

@@ -3349,6 +3349,67 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // An optional blight (CR 118.8b, 701.68a) and what reads it.
+        "Test Blight Gain" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may blight 1.\nYou gain 1 life. If this spell's additional cost was paid, you gain 2 life.",
+            vec![Color::Black],
+            None,
+        ),
+        "Test Blight Upgrade" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may blight 1.\nChoose one. If this spell's additional cost was paid, choose both instead.\n• You gain 1 life.\n• You gain 2 life.",
+            vec![Color::Black],
+            None,
+        ),
+        "Test Blight Target" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may blight 1.\nYou gain 1 life. If this spell's additional cost was paid, destroy target creature.",
+            vec![Color::Black],
+            None,
+        ),
+        "Test Blight Kicker" => (
+            "Sorcery",
+            "{0}",
+            "Kicker {1}\nAs an additional cost to cast this spell, you may blight 1.\nYou gain 1 life.",
+            vec![Color::Black],
+            None,
+        ),
+        "Test Blight Instead Target" => (
+            "Sorcery",
+            "{0}",
+            "As an additional cost to cast this spell, you may blight 1.\nYou gain 1 life. Destroy target creature instead if this spell's additional cost was paid.",
+            vec![Color::Black],
+            None,
+        ),
+        // A kicker's choice of modes, and a kicker the engine can't pay,
+        // each read as "this spell's additional cost".
+        "Test Kicker Upgrade Additional" => (
+            "Sorcery",
+            "{0}",
+            "Kicker {1}\nChoose one. If this spell's additional cost was paid, choose both instead.\n• You gain 1 life.\n• You gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Dormant Additional" => (
+            "Sorcery",
+            "{0}",
+            "Kicker—Sacrifice a creature.\nYou gain 1 life. If this spell's additional cost was paid, you gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
+        // "This spell's additional cost" of a kicker: kicker's cost is an
+        // optional additional cost too (CR 702.33a).
+        "Test Kicker Additional" => (
+            "Sorcery",
+            "{0}",
+            "Kicker {1}\nYou gain 1 life. If this spell's additional cost was paid, you gain 2 life.",
+            vec![Color::Green],
+            None,
+        ),
         // Teamwork's "choose both instead" on a card with kicker, and
         // beside entwine.
         "Test Kicker Upgrade" => (
@@ -49272,4 +49333,283 @@ fn massacre_wurm_makes_the_controller_of_each_creature_that_dies_lose_life() {
     assert!(creature(&game, "Centaur Courser").is_none());
     assert_eq!(game.player(THEM).life(), theirs - 6);
     assert_eq!(game.player(ME).life(), mine);
+}
+
+/// CR 118.8b, 601.2b, 601.2h, 701.68a: "As an additional cost to cast
+/// this spell, you may blight 1." is announced as the spell is cast and
+/// paid once its mana is, a -1/-1 counter on a creature I choose, and
+/// "if this spell's additional cost was paid" reads it: 3 life paid, 1
+/// unpaid, with no blight asked.
+#[test]
+fn an_optional_blight_is_announced_then_paid_and_its_if_reads_it() {
+    let (game, elves, bears) = elves_and_bears(&[("Test Blight Gain", 1)]);
+    let spell = in_hand(&game, ME, "Test Blight Gain").unwrap();
+    let life = game.player(ME).life();
+    for paid in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(spell)));
+        assert!(matches!(d, Decision::Blighting { n: 1, .. }), "{d:?}");
+        let d = step(&mut game, Answer::Blighting(paid));
+        let d = pay_all(&mut game, d);
+        if paid {
+            let Decision::Blight { n: 1, legal, .. } = d else {
+                panic!("{d:?}")
+            };
+            assert!(legal.contains(&elves) && legal.contains(&bears));
+            let forest = *game
+                .permanents()
+                .iter()
+                .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Forest"))
+                .expect("a Forest")
+                .0;
+            assert!(
+                game.clone().step(Answer::Blight(forest)).is_err(),
+                "not a creature"
+            );
+            step(&mut game, Answer::Blight(bears));
+        } else {
+            assert!(!matches!(d, Decision::Blight { .. }), "{d:?}");
+        }
+        resolve(&mut game);
+        assert_eq!(game.player(ME).life(), life + if paid { 3 } else { 1 });
+        assert_eq!(game.counters_on(bears, &Counter::MinusOne), u32::from(paid));
+        assert_eq!(game.counters_on(elves, &Counter::MinusOne), 0);
+    }
+}
+
+/// CR 701.68b: a player who controls no creature can't choose to blight.
+#[test]
+fn an_optional_blight_cant_be_chosen_with_no_creature() {
+    let mut game = deal(
+        &[("Forest", 30), ("Test Blight Gain", 30)],
+        &[("Island", 60)],
+        &[("Test Blight Gain", 1)],
+    );
+    let spell = in_hand(&game, ME, "Test Blight Gain").unwrap();
+    let life = game.player(ME).life();
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    assert!(game.clone().step(Answer::Blighting(true)).is_err());
+    let d = step(&mut game, Answer::Blighting(false));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 1);
+}
+
+/// CR 700.2a, 118.8b: "Choose one. If this spell's additional cost was
+/// paid, choose both instead." offers both modes only while I control a
+/// creature to blight, and choosing both is paying it.
+#[test]
+fn an_optional_blight_chooses_both_modes_only_paid() {
+    let both = Modes::of([0, 1]).unwrap();
+    let mut none = deal(
+        &[("Forest", 30), ("Test Blight Upgrade", 30)],
+        &[("Island", 60)],
+        &[("Test Blight Upgrade", 1)],
+    );
+    let spell = in_hand(&none, ME, "Test Blight Upgrade").unwrap();
+    let Decision::Mode { modes, .. } = step(&mut none, Answer::Act(Action::Cast(spell))) else {
+        panic!("{:?}", none.decision())
+    };
+    assert_eq!(modes, vec![mode(0), mode(1)], "no creature to blight");
+
+    let (game, _, bears) = elves_and_bears(&[("Test Blight Upgrade", 1)]);
+    let spell = in_hand(&game, ME, "Test Blight Upgrade").unwrap();
+    let life = game.player(ME).life();
+    let mut one = game.clone();
+    let Decision::Mode { modes, .. } = step(&mut one, Answer::Act(Action::Cast(spell))) else {
+        panic!("{:?}", one.decision())
+    };
+    assert!(modes.contains(&both), "{modes:?}");
+    step(&mut one, Answer::Mode(mode(1)));
+    assert!(
+        one.clone().step(Answer::Blighting(true)).is_err(),
+        "one mode"
+    );
+    let d = step(&mut one, Answer::Blighting(false));
+    pay_all(&mut one, d);
+    resolve(&mut one);
+    assert_eq!(one.player(ME).life(), life + 2);
+
+    let mut game = game;
+    step(&mut game, Answer::Act(Action::Cast(spell)));
+    step(&mut game, Answer::Mode(both));
+    assert!(
+        game.clone().step(Answer::Blighting(false)).is_err(),
+        "both modes"
+    );
+    let d = step(&mut game, Answer::Blighting(true));
+    let d = pay_all(&mut game, d);
+    assert!(matches!(d, Decision::Blight { .. }), "{d:?}");
+    step(&mut game, Answer::Blight(bears));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 3);
+}
+
+/// CR 118.8b, 702.33a: kicker's cost is an optional additional cost, so
+/// "if this spell's additional cost was paid" of a kicker reads whether it
+/// was kicked.
+#[test]
+fn this_spells_additional_cost_of_a_kicker_is_its_kicker() {
+    let (game, _, _) = elves_and_bears(&[("Test Kicker Additional", 1)]);
+    let spell = in_hand(&game, ME, "Test Kicker Additional").unwrap();
+    let life = game.player(ME).life();
+    for kick in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(spell)));
+        assert!(matches!(d, Decision::Kicker { .. }), "{d:?}");
+        let d = step(&mut game, Answer::Kick(kick));
+        pay_all(&mut game, d);
+        resolve(&mut game);
+        assert_eq!(game.player(ME).life(), life + if kick { 3 } else { 1 });
+    }
+}
+
+/// A target chosen only if an optional blight was paid, which the casting
+/// doesn't ask, a blight beside a kicker, and optional additional costs
+/// the engine can't pay yet are each refused by name.
+#[test]
+fn optional_additional_costs_the_game_cant_pay_are_refused() {
+    for (name, node) in [
+        (
+            "Test Blight Target",
+            "a target chosen only if the spell's additional cost was paid",
+        ),
+        (
+            "Test Blight Instead Target",
+            "a target chosen only if the spell's additional cost was paid",
+        ),
+        ("Test Blight Kicker", "a second optional additional cost"),
+        (
+            "Test Kicker Upgrade Additional",
+            "a choice of modes an optional cost the card lacks changes",
+        ),
+        (
+            "Test Dormant Additional",
+            "an additional cost paid that the game never offers",
+        ),
+        ("Dispelling Exhale", "an optional additional cost to behold"),
+        (
+            "Spirit Water Revival",
+            "an optional additional cost to waterbend",
+        ),
+    ] {
+        let game = deal(
+            &[("Forest", 30), (name, 30)],
+            &[("Island", 60)],
+            &[(name, 1)],
+        );
+        let c = in_hand(&game, ME, name).unwrap();
+        assert_eq!(game.refusal(c).expect("refused").node, node, "{name}");
+    }
+}
+
+/// CR 118.8b, 701.68a, 608.2h: Cinder Strike's "It deals 4 damage to that
+/// creature instead if this spell's additional cost was paid." Blighting my
+/// Goblin Piker, it kills my Hill Giant; unpaid, its 2 damage doesn't.
+#[test]
+fn cinder_strike_deals_4_instead_with_its_blight_paid() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Goblin Piker", 8),
+            ("Hill Giant", 8),
+            ("Cinder Strike", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 3),
+            ("Goblin Piker", 1),
+            ("Hill Giant", 1),
+            ("Cinder Strike", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Goblin Piker", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        if in_hand(&game, ME, "Mountain").is_some() {
+            play(&mut game, "Mountain");
+        }
+    }
+    cast(&mut game, "Hill Giant", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let giant = creature(&game, "Hill Giant").expect("cast");
+    let piker = creature(&game, "Goblin Piker").expect("cast");
+    let strike = in_hand(&game, ME, "Cinder Strike").unwrap();
+    for paid in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(strike)));
+        assert!(matches!(d, Decision::Blighting { n: 1, .. }), "{d:?}");
+        step(&mut game, Answer::Blighting(paid));
+        let d = step(&mut game, Answer::Targets(vec![Target::Object(giant)]));
+        let d = pay_all(&mut game, d);
+        if paid {
+            assert!(matches!(d, Decision::Blight { .. }), "{d:?}");
+            step(&mut game, Answer::Blight(piker));
+        }
+        resolve(&mut game);
+        settle(&mut game);
+        assert_eq!(creature(&game, "Hill Giant").is_some(), !paid);
+        assert_eq!(
+            creature(&game, "Goblin Piker").is_some(),
+            !paid,
+            "a 2/1 blighted 1"
+        );
+    }
+}
+
+/// CR 601.2h, 734.1: Cinder Strike's blight announced while my Skirk
+/// Prospector is my only creature, then the Prospector sacrificed for the
+/// {R}: the blight can't be paid once the mana is made, which would undo
+/// the cast, so the game is refused by name there.
+#[test]
+fn a_blight_left_with_no_creature_by_its_mana_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Skirk Prospector", 8),
+            ("Cinder Strike", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Skirk Prospector", 1),
+            ("Cinder Strike", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Skirk Prospector", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let skirk = creature(&game, "Skirk Prospector").unwrap();
+    let strike = in_hand(&game, ME, "Cinder Strike").unwrap();
+    step(&mut game, Answer::Act(Action::Cast(strike)));
+    step(&mut game, Answer::Blighting(true));
+    let Decision::Pay { actions, .. } =
+        step(&mut game, Answer::Targets(vec![Target::Object(skirk)]))
+    else {
+        panic!("{:?}", game.decision())
+    };
+    let sac = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Mana(m) if m.source == skirk && m.sacrifices == Some(skirk)))
+        .copied()
+        .expect("the Prospector sacrifices itself for {R}");
+    let mut r = game.step(Answer::Pay(sac));
+    while let Ok(Decision::Pay { actions, .. }) = &r {
+        let spend = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .copied()
+            .expect("the {R} made");
+        r = game.step(Answer::Pay(spend));
+    }
+    let Err(Rejected::Refused { refusal, .. }) = r else {
+        panic!("{r:?}")
+    };
+    assert_eq!(refusal.node, "a blight with no creature once mana is made");
 }

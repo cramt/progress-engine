@@ -4935,6 +4935,25 @@ it is, so an "if" or a mana value compared with one is refused by name.
 Outland Chaperone's last ability now stops at Effect::Move. The milestone
 and the full replay are unchanged.
 
+Then an optional additional cost a spell's text lists (CR 118.8b):
+"As an additional cost to cast this spell, you may blight 1." is
+announced as the spell is cast, beside kicker and teamwork (CR 601.2b),
+and can't be chosen by a player who controls no creature (CR 701.68b).
+It is paid once the spell's mana is (CR 601.2h): its caster chooses the
+creature its -1/-1 counters go on (CR 701.68a), and a creature gone as
+the mana was made is refused by name rather than undoing the cast (CR
+734.1). "If this spell's additional cost was paid" reads it, and of a
+kicker reads the kicker, an optional additional cost too (CR 702.33a).
+"Choose one. If this spell's additional cost was paid, choose both
+instead." chooses both only by paying it, as teamwork's does. A target
+chosen only if it was paid, a kicker's modes so changed, and the phrase
+on a card with no optional cost the game offers are each refused by
+name, as is every optional additional cost but a blight, named for its
+action (behold, waterbend). **That ran 3 more cards, all whole, 2,266 of
+3,825 (59.2%) and 2,032 whole (53.1%)**: Cinder Strike, Pyrrhic Strike
+and Requiting Hex. Burning Curiosity now stops at With. The milestone
+and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

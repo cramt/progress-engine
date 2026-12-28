@@ -677,8 +677,9 @@ struct Runnable {
     /// cast's line names when it is paid (CR 702.188a), so a line that
     /// says nothing of how was never cast for it.
     named_alternatives: BTreeSet<u16>,
-    /// Its optional additional cost, kicker's or teamwork's, which it may
-    /// be cast paying (CR 601.2b, 702.33a, 702.194a).
+    /// Its optional additional cost, kicker's, teamwork's or a blight its
+    /// text lists, which it may be cast paying (CR 601.2b, 118.8b,
+    /// 702.33a, 702.194a).
     optional: Option<lower::OptionalCost>,
     /// Entwine (CR 702.42a): every mode of its spell, the choice in
     /// `spell` it allows, and the additional cost that choice is cast with.
@@ -1211,8 +1212,8 @@ pub enum StackObject {
         /// (CR 601.2b).
         via: Via,
         /// Its optional additional cost was paid: it was kicked (CR
-        /// 702.33d) or cast using teamwork (CR 702.194b), whichever its
-        /// card has.
+        /// 702.33d), cast using teamwork (CR 702.194b) or its blight paid
+        /// (CR 118.8b), whichever its card has.
         kicked: bool,
         /// The opponent its gift was promised to (CR 702.174k).
         gift: Option<PlayerId>,
@@ -2018,6 +2019,24 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
+    /// CR 601.2b, 118.8b: as `Kicker`, for the blight its text lists as
+    /// an optional additional cost, `n` -1/-1 counters.
+    Blighting {
+        player: PlayerId,
+        card: CardId,
+        n: u32,
+        base: ManaCost,
+        from_command: bool,
+    },
+    /// CR 601.2h, 701.68a: `player`, paying the costs of `spell`, chooses
+    /// the creature its blight puts `n` -1/-1 counters on. CR 601.2h pays
+    /// costs in any order; the engine pays it once the mana is paid and
+    /// what the costs tap is tapped, before the sacrifices.
+    BlightCost {
+        player: PlayerId,
+        spell: CardId,
+        n: u32,
+    },
     /// CR 601.2b, 702.27a: as `Kicker`, for its buyback.
     Buyback {
         player: PlayerId,
@@ -2676,6 +2695,16 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         power: u32,
+    },
+    /// CR 601.2b, 118.8b: `player` casting `card` announces whether they
+    /// pay the blight its text lists as an optional additional cost, `n`
+    /// -1/-1 counters on a creature they control (CR 701.68a), answered
+    /// `Answer::Blighting`. The creature is chosen as the costs are paid
+    /// (CR 601.2h), a `Blight` decision.
+    Blighting {
+        player: PlayerId,
+        card: CardId,
+        n: u32,
     },
     /// CR 601.2d: `player` casting `card` divides `n` damage among
     /// `among`, its targets in slot order, answered `Answer::Divide`: one
@@ -3434,6 +3463,9 @@ pub enum Answer {
     Kick(bool),
     /// CR 601.2b, 702.194a: `true` pays the spell's teamwork.
     Teamwork(bool),
+    /// CR 601.2b, 118.8b: `true` pays the spell's optional blight, which a
+    /// player who controls no creature can't choose (CR 701.68b).
+    Blighting(bool),
     /// CR 601.2b, 702.27a: `true` pays the spell's buyback.
     Buyback(bool),
     /// CR 601.2b: `true` pays the mana the spell's additional cost may be
@@ -6771,6 +6803,25 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     Err(node) => runs.dormant.push(format!("an alternative cost: {node}")),
                 }
             }
+            // Never left dormant: a line saying it was paid would find it
+            // never offered.
+            i::Ability::Static(parts) if lower::optional_additional_cost(parts).is_some() => {
+                let cost = lower::optional_additional_cost(parts)
+                    .expect("an optional additional cost")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its optional additional cost: {node}"),
+                        )
+                    })?;
+                if runs.optional.is_some() {
+                    return Err(Unrunnable::new(
+                        "a second optional additional cost",
+                        "the game can't run two optional additional costs on one spell yet",
+                    ));
+                }
+                runs.optional = Some(cost);
+            }
             // Never left dormant: cast without it, the spell would cost
             // less than it does.
             i::Ability::Static(parts) if lower::additional_cost(parts).is_some() => {
@@ -7113,9 +7164,14 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         }
     }
     // "If this spell was cast using teamwork, choose both instead" of a
-    // card without teamwork, or with entwine choosing both too.
+    // card without teamwork, or with entwine choosing both too. A
+    // kicker's announcement doesn't check the modes chosen with it.
     if let Some(by) = runs.upgraded_by {
-        if runs.optional.as_ref().map(lower::OptionalCost::paid) != Some(by) {
+        if !runs
+            .optional
+            .as_ref()
+            .is_some_and(|o| !matches!(o, lower::OptionalCost::Kicker(_)) && by.answered_by(o))
+        {
             return Err(Unrunnable::new(
                 "a choice of modes an optional cost the card lacks changes",
                 "the game can't run a choice of modes an optional cost the card doesn't have \
@@ -7128,6 +7184,15 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 "the game can't run entwine beside a choice of modes an optional cost changes yet",
             ));
         }
+    }
+    // "If this spell's additional cost was paid" with no optional cost the
+    // game offers, one it can't pay left dormant, would read as never paid.
+    if runs.optional.is_none() && lower::reads_additional_cost_paid(&runs.lowered.unread) {
+        return Err(Unrunnable::new(
+            "an additional cost paid that the game never offers",
+            "the game can't run \"if this spell's additional cost was paid\" without an optional \
+             cost it offers",
+        ));
     }
     // CR 702.42a: entwine allows one more choice of modes, all of them,
     // refused if chosen as the others are when the engine can't run it.

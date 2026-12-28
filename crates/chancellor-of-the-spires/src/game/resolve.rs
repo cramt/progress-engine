@@ -4489,7 +4489,7 @@ impl Game {
                             .runs_of(card)
                             .optional
                             .as_ref()
-                            .is_some_and(|o| o.paid() == by),
+                            .is_some_and(|o| by.answered_by(o)),
                         _ => false,
                     };
                     if kicked == was {

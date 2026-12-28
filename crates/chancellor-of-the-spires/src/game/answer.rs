@@ -535,6 +535,14 @@ impl Game {
                 self.put_counters(*chosen, Counter::MinusOne, n);
                 self.follow(resume);
             }
+            // CR 601.2h, 701.68a: the blight its caster chose to pay.
+            (Waiting::BlightCost { player, spell, n }, Answer::Blight(chosen)) => {
+                if !self.blightable(player).contains(chosen) {
+                    return Err(Rejected::Illegal(answer));
+                }
+                self.put_counters(*chosen, Counter::MinusOne, n);
+                self.sacrifice_or_cards(player, spell);
+            }
             (Waiting::TopOrBottom { object, resume, .. }, Answer::LibraryEnd(end)) => {
                 self.leave_battlefield(object, Zone::Library(*end));
                 self.follow(resume);
@@ -1279,7 +1287,7 @@ impl Game {
                 Answer::Teamwork(used),
             ) => {
                 // Both modes chosen is teamwork paid, and one isn't.
-                if self.runs_of(card).upgraded_by == Some(lower::Paid::Teamwork) {
+                if self.upgraded_by_optional(card) {
                     let both = matches!(self.stack.back(),
                         Some(StackObject::Spell { mode, .. }) if mode.iter().count() > 1);
                     if *used != both {
@@ -1289,6 +1297,35 @@ impl Game {
                 if *used {
                     let legal = self.tappable(player, &lower::teamwork_taps());
                     if !self.enough_to_tap(&legal, lower::Tapping::TotalPower(power)) {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                    if let Some(StackObject::Spell { kicked, .. }) = self.stack.back_mut() {
+                        *kicked = true;
+                    }
+                }
+                self.buyback_or_x(player, card, base, from_command);
+            }
+            (
+                Waiting::Blighting {
+                    player,
+                    card,
+                    base,
+                    from_command,
+                    ..
+                },
+                Answer::Blighting(paid),
+            ) => {
+                // Both modes chosen is the blight paid, and one isn't.
+                if self.upgraded_by_optional(card) {
+                    let both = matches!(self.stack.back(),
+                        Some(StackObject::Spell { mode, .. }) if mode.iter().count() > 1);
+                    if *paid != both {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                }
+                if *paid {
+                    // CR 701.68b.
+                    if self.blightable(player).is_empty() {
                         return Err(Rejected::Illegal(answer));
                     }
                     if let Some(StackObject::Spell { kicked, .. }) = self.stack.back_mut() {
