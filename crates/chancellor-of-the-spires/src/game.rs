@@ -6154,14 +6154,15 @@ fn says_madness(text: &str) -> bool {
 /// Abilities that work only from a hand or a graveyard, which nothing
 /// offers yet (CR 702.29a, 702.29e, 702.53a; unearth, scavenge and plot,
 /// CR 702.84a, 702.97a, 702.170a), disturb, which casts a card
-/// transformed from a graveyard (CR 702.146a, 712.8a), and flashback
-/// whose cost the engine can't pay (CR 702.34a).
+/// transformed from a graveyard (CR 702.146a, 712.8a), splice, which
+/// works only from a hand as a spell of its quality is cast (CR 702.47a),
+/// and flashback whose cost the engine can't pay (CR 702.34a).
 fn hand_keyword(k: &i::Keyword) -> bool {
     let name = k.name.to_lowercase();
     name.ends_with("cycling")
         || matches!(
             name.as_str(),
-            "transmute" | "flashback" | "unearth" | "scavenge" | "plot" | "disturb"
+            "transmute" | "flashback" | "unearth" | "scavenge" | "plot" | "disturb" | "splice"
         )
 }
 

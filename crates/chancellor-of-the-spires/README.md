@@ -1404,11 +1404,11 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-28 369 of the 500 replay to
-the end and 88.46% of their lines are followed** (28,007 of 31,659), 3
+Worked card by card from there, **on 2026-12-28 370 of the 500 replay to
+the end and 88.48% of their lines are followed** (28,013 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
-and 416 games have no card the engine refuses before any game (from 21). The
+and 424 games have no card the engine refuses before any game (from 21). The
 general rules each card needed, in the order the worklist asked:
 protection and the keywords the layers name; cost changes (Thalia, Goblin
 Warchief); "for each" sizes counted on resolution (Goblin Piledriver);
@@ -2971,7 +2971,10 @@ next end step.", the card chosen of the hand if one matches (CR 609.3),
 lasting the game (CR 611.2a, 611.2c), and the delayed sacrifice
 following that object as the trigger is created, so one that left and
 came back is untouched (CR 603.7c, 400.7): Sneak Attack, which runs
-whole. Through the Breach's 2 games now stop at its splice.
+whole. And splice, which works only from a hand as a spell of its
+quality is cast (CR 702.47a), carried and never offered, a log line
+splicing a card a stop by name: Through the Breach, whose 2 games go
+on, one to the end.
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with

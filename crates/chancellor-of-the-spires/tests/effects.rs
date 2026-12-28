@@ -50926,3 +50926,13 @@ fn a_card_put_from_hand_moved_after_as_a_card_is_refused() {
     let (refused, _) = Game::reads(&card("Free Blink"));
     assert_eq!(refused.expect("refused").node, "Effect::Move");
 }
+
+/// CR 702.47a: splice works only from a hand, as an Arcane spell is cast,
+/// which nothing offers yet: Through the Breach is carried with it and
+/// cast for its own text.
+#[test]
+fn splice_is_carried_and_never_offered() {
+    let (refused, dormant) = Game::reads(&card("Through the Breach"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(dormant, vec!["splice".to_string()]);
+}
