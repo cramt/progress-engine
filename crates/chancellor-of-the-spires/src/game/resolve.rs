@@ -3173,6 +3173,38 @@ impl Game {
                         self.put_counters(o, counter.clone(), n);
                     }
                 }
+                Effect::Endure { on, n, .. } => {
+                    // CR 701.63b: endure 0 does nothing.
+                    if self.amount(&at, n) == 0 {
+                        continue;
+                    }
+                    let Some(controller) = self.now_or_last(&at, on).map(|c| c.controller) else {
+                        self.halted = Some(Rejected::Refused {
+                            card: self
+                                .face_name(at.what.card())
+                                .unwrap_or("an instruction")
+                                .to_string(),
+                            refusal: Unrunnable::new(
+                                "endure by no permanent",
+                                "tells a permanent to endure that it can't find, on the \
+                                 battlefield or as it last existed, so who would choose is unknown",
+                            ),
+                        });
+                        return;
+                    };
+                    // CR 701.63a, 608.2h: a permanent gone can take no counters, so
+                    // its controller as it last existed makes the token.
+                    if self.object(&at, on).is_none() {
+                        at = here;
+                        at.next.push(0);
+                        continue;
+                    }
+                    self.waiting = Waiting::May {
+                        player: controller,
+                        at: here,
+                    };
+                    return;
+                }
                 Effect::UntilEndOfTurn { on, ops, per } => {
                     let ops = match per {
                         None => ops,

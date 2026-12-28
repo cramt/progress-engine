@@ -4043,6 +4043,16 @@ pub enum Effect {
         counter: Counter,
         n: Amount,
     },
+    /// Endure N (CR 701.63a): the controller of `on` chooses to put `n`
+    /// +1/+1 counters on it, and if they don't, `otherwise` makes the
+    /// N/N Spirit. Endure 0 does nothing (CR 701.63b), and a permanent
+    /// that has left the battlefield can take no counters, so the token is
+    /// made with no choice.
+    Endure {
+        on: Obj,
+        n: Amount,
+        otherwise: Vec<Effect>,
+    },
     /// "Remove all fate counters from all permanents": every counter of
     /// the kind on each.
     RemoveAllCounters {
@@ -4520,6 +4530,9 @@ impl Effect {
                 otherwise: then, ..
             }
             | Effect::UnlessLife {
+                otherwise: then, ..
+            }
+            | Effect::Endure {
                 otherwise: then, ..
             } => Some(then),
             _ => None,
@@ -8822,6 +8835,102 @@ impl<'a> Scope<'a> {
                         },
                     },
                 ]);
+            }
+            // CR 701.70a: "'Recruit' means 'Draw a card, then discard a
+            // card. If you discarded a nonland card this way, create a 1/1
+            // white Human Soldier creature token.'" The token is made once
+            // for each nonland card discarded, which is that one or none.
+            i::Effect::Action {
+                by: None,
+                name,
+                n: None,
+            } if name == "recruit" => {
+                let into = self.new_slot();
+                self.discarded = Some(into);
+                return Ok(vec![
+                    Effect::Draw {
+                        who: Who::You,
+                        n: Amount::N(1),
+                    },
+                    Effect::Discard {
+                        who: Who::You,
+                        n: 1,
+                        into,
+                        random: false,
+                    },
+                    Effect::Create {
+                        who: Who::You,
+                        n: Amount::PerFound {
+                            each: 1,
+                            slot: into,
+                            filter: CardFilter(vec![Filter(vec![Pred::IsNot(Prop::Type(
+                                CardType::Land,
+                            ))])]),
+                        },
+                        token: Box::new(token_text(&i::Token {
+                            tapped: false,
+                            pt: Some(IPt {
+                                power: PtPart::N(1),
+                                toughness: PtPart::N(1),
+                                signed: false,
+                            }),
+                            colors: vec![i::Color::White],
+                            types: vec!["human".into(), "soldier".into(), "creature".into()],
+                            keywords: Vec::new(),
+                            abilities: Vec::new(),
+                            named: None,
+                            attacking: None,
+                        })?),
+                        size: None,
+                        counters: None,
+                        tapped: false,
+                        attacking: Attacks::No,
+                        into: None,
+                    },
+                ]);
+            }
+            // CR 701.63a: "To [endure N], that permanent's controller
+            // creates an N/N white Spirit creature token unless they put N
+            // +1/+1 counters on that permanent." One permanent, the one
+            // the instruction names.
+            i::Effect::Action {
+                by: Some(by),
+                name,
+                n: Some(k),
+            } if name == "endure" => {
+                let on = match self.on(by)? {
+                    On::One(o) => o,
+                    other => return Err(format!("endure by {}", short(&other))),
+                };
+                let n = match k {
+                    i::Amount::N(n) => Amount::N(*n),
+                    // "Where X is …", or the X its cost set (Krumar Initiate).
+                    i::Amount::X => self.resolved_amount(k)?,
+                    other => return Err(format!("endure {}", short(other))),
+                };
+                Effect::Endure {
+                    on,
+                    n: n.clone(),
+                    otherwise: vec![Effect::Create {
+                        who: Who::ControllerOf(on),
+                        n: Amount::N(1),
+                        token: Box::new(token_text(&i::Token {
+                            tapped: false,
+                            pt: None,
+                            colors: vec![i::Color::White],
+                            types: vec!["spirit".into(), "creature".into()],
+                            keywords: Vec::new(),
+                            abilities: Vec::new(),
+                            named: None,
+                            attacking: None,
+                        })?),
+                        size: Some(n),
+                        counters: None,
+                        tapped: false,
+                        attacking: Attacks::No,
+                        into: None,
+                    }],
+                }
             }
             // CR 701.66a: "Target land you control becomes a 0/0 land
             // creature with haste in addition to its other types. Put N

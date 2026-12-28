@@ -50173,3 +50173,242 @@ fn a_permission_to_cast_a_land_exiled_this_turn_never_plays_it() {
     assert!(!offered(&game).contains(&Action::PlayLand(top)));
     assert!(!offered(&game).contains(&Action::Cast(top)));
 }
+
+/// Fortress Kin-Guard cast on my second turn, its "When this creature
+/// enters, it endures 1." resolving: the Kin-Guard, and what it asks.
+fn fortress_kin_guard_endures() -> (Game, ObjectId, Decision) {
+    let mut game = deal(
+        &[("Plains", 40), ("Fortress Kin-Guard", 20)],
+        &[("Forest", 60)],
+        &[("Plains", 2), ("Fortress Kin-Guard", 1)],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Fortress Kin-Guard", None);
+    resolve(&mut game);
+    let guard = creature(&game, "Fortress Kin-Guard").expect("it entered");
+    let d = resolve(&mut game);
+    (game, guard, d)
+}
+
+/// CR 701.63a: "that permanent's controller creates an N/N white Spirit
+/// creature token unless they put N +1/+1 counters on that permanent":
+/// its controller is asked, and the counters put make no token.
+#[test]
+fn a_permanent_that_endures_may_take_the_counters() {
+    let (mut game, guard, d) = fortress_kin_guard_endures();
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    step(&mut game, Answer::May(true));
+    assert_eq!(game.counters_on(guard, &Counter::PlusOne), 1);
+    assert_eq!(pt_of(&game, guard), pt(2, 3));
+    assert!(tokens_made(&game).is_empty());
+    assert!(game.stack().is_empty());
+}
+
+/// CR 701.63a: the counters not put, the N/N white Spirit is made, under
+/// the enduring permanent's controller.
+#[test]
+fn a_permanent_that_endures_without_the_counters_makes_a_spirit() {
+    let (mut game, guard, _) = fortress_kin_guard_endures();
+    step(&mut game, Answer::May(false));
+    assert_eq!(game.counters_on(guard, &Counter::PlusOne), 0);
+    let spirit = creature(&game, "Spirit Token").expect("a Spirit token");
+    let chars = game.characteristics();
+    assert_eq!(chars[&spirit].controller, ME);
+    assert_eq!(pt_of(&game, spirit), pt(1, 1));
+    assert!(chars[&spirit]
+        .colors
+        .contains(&chancellor_of_the_spires::model::Color::White));
+}
+
+/// CR 701.63a and its ruling: a permanent gone can take no counters, so
+/// its controller makes the Spirit, asked nothing. The Kin-Guard bolted
+/// with its trigger on the stack.
+#[test]
+fn a_permanent_gone_endures_as_a_spirit_without_a_choice() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Mountain", 10),
+            ("Fortress Kin-Guard", 10),
+            ("Lightning Bolt", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 2),
+            ("Mountain", 1),
+            ("Fortress Kin-Guard", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Fortress Kin-Guard", None);
+    resolve(&mut game);
+    let guard = creature(&game, "Fortress Kin-Guard").expect("it entered");
+    assert_eq!(game.stack().len(), 1, "the trigger");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(guard)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&guard), "bolted");
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::May { .. }), "{d:?}");
+    let spirit = creature(&game, "Spirit Token").expect("a Spirit token");
+    assert_eq!(game.characteristics()[&spirit].controller, ME);
+    assert_eq!(pt_of(&game, spirit), pt(1, 1));
+}
+
+/// CR 701.63b: "If a permanent is instructed to endure 0, nothing
+/// happens." Warden of the Grove's "it endures X, where X is the number
+/// of counters on this creature" with none on it asks nothing and makes
+/// no Spirit.
+#[test]
+fn a_permanent_told_to_endure_0_does_nothing() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Warden of the Grove", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 5),
+            ("Warden of the Grove", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Warden of the Grove", None);
+    resolve(&mut game);
+    let warden = creature(&game, "Warden of the Grove").expect("it entered");
+    assert_eq!(game.counters_on(warden, &Counter::PlusOne), 0);
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("it entered");
+    assert_eq!(game.stack().len(), 1, "the Warden's trigger");
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::May { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert!(tokens_made(&game).is_empty());
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 0);
+}
+
+/// Patient Instructor cast on my third turn, its "When this creature
+/// enters, recruit." resolving, and the card named discarded.
+fn patient_instructor_recruits(discard: &str) -> Game {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Patient Instructor", 15),
+            ("Grizzly Bears", 15),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Plains", 4),
+            ("Patient Instructor", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Patient Instructor", None);
+    resolve(&mut game);
+    let hand = game.player(ME).hand().len();
+    let Decision::Discard {
+        player,
+        count,
+        random,
+        ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, count, random), (ME, 1, false));
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drew first");
+    let card = in_hand(&game, ME, discard).expect("in hand");
+    step(&mut game, Answer::Discard(vec![card]));
+    assert!(game.player(ME).graveyard().contains(&card));
+    game
+}
+
+/// CR 701.70a: "Draw a card, then discard a card. If you discarded a
+/// nonland card this way, create a 1/1 white Human Soldier creature
+/// token."
+#[test]
+fn recruiting_and_discarding_a_nonland_card_makes_a_human_soldier() {
+    let game = patient_instructor_recruits("Grizzly Bears");
+    let soldier = creature(&game, "Human Soldier Token").expect("a Human Soldier token");
+    let chars = game.characteristics();
+    assert_eq!(chars[&soldier].controller, ME);
+    assert_eq!(pt_of(&game, soldier), pt(1, 1));
+    assert!(chars[&soldier]
+        .colors
+        .contains(&chancellor_of_the_spires::model::Color::White));
+    assert_eq!(tokens_made(&game).len(), 1);
+}
+
+#[test]
+fn recruiting_and_discarding_a_land_makes_nothing() {
+    let game = patient_instructor_recruits("Plains");
+    assert!(tokens_made(&game).is_empty());
+}
+
+/// Warden of the Grove's "Whenever another nontoken creature you control
+/// enters, it endures X, where X is the number of counters on this
+/// creature.": X counted as it resolves, and "it" the creature that
+/// entered, which takes the counters.
+#[test]
+fn the_creature_that_entered_endures_as_many_as_the_warden_has_counters() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Warden of the Grove", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 4),
+            ("Warden of the Grove", 1),
+            ("Grizzly Bears", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Warden of the Grove", None);
+    resolve(&mut game);
+    let warden = creature(&game, "Warden of the Grove").expect("it entered");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    assert_eq!(
+        game.counters_on(warden, &Counter::PlusOne),
+        2,
+        "two end steps"
+    );
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("it entered");
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    step(&mut game, Answer::May(true));
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 2);
+    assert_eq!(game.counters_on(warden, &Counter::PlusOne), 2);
+    assert!(tokens_made(&game).is_empty());
+}

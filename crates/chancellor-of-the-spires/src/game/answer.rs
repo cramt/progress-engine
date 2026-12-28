@@ -872,7 +872,18 @@ impl Game {
             }
             (Waiting::May { at, .. }, Answer::May(yes)) => {
                 let mut at = at;
-                if *yes {
+                // CR 701.63a: endure's "may" is the counters, and its
+                // instructions the token made unless they are put.
+                if let Some(Effect::Endure { on, n, .. }) = self.instruction_at(&at).cloned() {
+                    match self.object(&at, on).filter(|_| *yes) {
+                        Some(o) => {
+                            let n = self.amount(&at, n);
+                            self.put_counters(o, Counter::PlusOne, n);
+                            *at.next.last_mut().expect("a cursor") += 1;
+                        }
+                        None => at.next.push(0),
+                    }
+                } else if *yes {
                     at.next.push(0);
                 } else {
                     *at.next.last_mut().expect("a cursor") += 1;

@@ -5013,6 +5013,21 @@ Chandra, Flameshaper, which ran carrying that permission. The milestone
 still plays 369 of 500 to the end and follows 28,007 lines (88.46%, from
 27,996), and the full replay 187,593 (from 187,564).
 
+Then two keyword actions: recruit draws a card, then discards one, and
+makes a 1/1 white Human Soldier if the card discarded was nonland (CR
+701.70a). Endure N asks the permanent's controller whether to put N
++1/+1 counters on it, and if they don't, they make an N/N white Spirit
+(CR 701.63a). Endure 0 does nothing (CR 701.63b), and a permanent that
+has left can take no counters, so its controller as it last existed
+makes the Spirit with no choice (CR 608.2h). The log never prints the
+choice, so the replay tries the counters first and goes back to the
+Spirit when a later line contradicts them. **That ran 16 more cards,
+2,291 of 3,825 (59.9%), 2,062 of them whole (53.9%)**: Fortress
+Kin-Guard, Warden of the Grove, Anafenza, Unyielding Lineage and six more
+that endure, and Patient Instructor, The Queen of Dale and five more that
+recruit. The milestone is unchanged, and the full replay follows 187,607
+lines (from 187,593).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

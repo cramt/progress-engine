@@ -4823,17 +4823,21 @@ impl Game {
         };
         self.madness.iter().copied().filter(move |c| live(*c))
     }
-    /// What the "may" waiting would have its player do, as lowered.
-    pub fn waiting_may(&self) -> Option<&[Effect]> {
-        let Waiting::May { at, .. } = &self.waiting else {
-            return None;
-        };
+    /// The instruction a cursor is at, as lowered.
+    fn instruction_at(&self, at: &Resuming) -> Option<&Effect> {
         let (k, outer) = at.next.split_last()?;
         let mut list: &[Effect] = &self.program(at.what).effects;
         for j in outer {
             list = list.get(*j)?.inner()?;
         }
-        match list.get(*k)? {
+        list.get(*k)
+    }
+    /// What the "may" waiting would have its player do, as lowered.
+    pub fn waiting_may(&self) -> Option<&[Effect]> {
+        let Waiting::May { at, .. } = &self.waiting else {
+            return None;
+        };
+        match self.instruction_at(at)? {
             Effect::May(_, then) => Some(then),
             _ => None,
         }
