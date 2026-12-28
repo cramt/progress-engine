@@ -4751,8 +4751,10 @@ impl Game {
             .filter(|(c, _)| self.exile.contains(c))
             .map(|(c, t)| (*c, *t))
     }
-    /// The cards in exile `p` may play until the end of their next turn
-    /// (CR 611.2a). One that left exile is no longer one (CR 400.7).
+    /// The cards in exile `p` may play for as long as each permission
+    /// lasts: this turn, until the end of their next turn, or while it
+    /// stays exiled (CR 611.2a, 514.2). One that left exile is no longer
+    /// one (CR 400.7).
     pub fn may_play(&self, p: PlayerId) -> impl Iterator<Item = CardId> + '_ {
         self.may_play
             .iter()

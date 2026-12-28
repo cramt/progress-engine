@@ -2787,6 +2787,15 @@ fn invented(name: &str) -> Option<CardText> {
             Vec::new(),
             None,
         ),
+        // Territorial Bruntar's permission on a card exiled from the top,
+        // so a land may be the card exiled.
+        "Lucky Cast Test" => (
+            "Sorcery",
+            "{0}",
+            "Exile the top card of your library. You may cast that card this turn.",
+            vec![Color::Black],
+            None,
+        ),
         // Cruelclaw's Heist's permission without its gift or its filter,
         // so a land may be the card exiled.
         "Land Heist Test" => (
@@ -50112,4 +50121,55 @@ fn spinner_of_souls_finding_no_creature_puts_nothing_in_hand() {
     after.sort();
     library.sort();
     assert_eq!(after, library);
+}
+
+/// CR 514.2, 116.2a: Count on Luck's "At the beginning of your upkeep,
+/// exile the top card of your library. You may play that card this turn.":
+/// the card exiled is offered that turn, a land as a land play, and no
+/// longer once the turn's cleanup has ended "this turn" effects.
+#[test]
+fn count_on_luck_lets_the_card_it_exiled_be_played_that_turn_only() {
+    let mut game = deal(
+        &[("Mountain", 59), ("Count on Luck", 1)],
+        &[("Forest", 60)],
+        &[("Mountain", 3), ("Count on Luck", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Count on Luck", None);
+    resolve(&mut game);
+    let top = *game.player(ME).library().front().expect("a library");
+    my_next_main(&mut game);
+    assert!(game.exile().contains(&top), "exiled in my upkeep");
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), [top]);
+    // Count on Luck is in hand, so the library is all Mountains.
+    assert!(game.card(top).unwrap().type_line.contains("Land"));
+    let play = Action::PlayLand(top);
+    assert!(offered(&game).contains(&play), "{:?}", offered(&game));
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(game.may_play(ME).count(), 0, "ended in my cleanup");
+    my_next_main(&mut game);
+    assert!(!offered(&game).contains(&play));
+}
+
+/// CR 116.2a, 601.3: "you may cast that card this turn" of a land exiled
+/// from the top lets it be cast, which a land never is: no land play.
+#[test]
+fn a_permission_to_cast_a_land_exiled_this_turn_never_plays_it() {
+    let mut game = deal(
+        &[("Swamp", 59), ("Lucky Cast Test", 1)],
+        &[("Forest", 60)],
+        &[("Lucky Cast Test", 1)],
+    );
+    let top = *game.player(ME).library().front().expect("a library");
+    assert!(game.card(top).unwrap().type_line.contains("Land"));
+    cast(&mut game, "Lucky Cast Test", None);
+    resolve(&mut game);
+    assert!(game.exile().contains(&top));
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), [top]);
+    assert!(!offered(&game).contains(&Action::PlayLand(top)));
+    assert!(!offered(&game).contains(&Action::Cast(top)));
 }

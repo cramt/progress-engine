@@ -981,15 +981,17 @@ impl Game {
                     self.quoted_on.clear();
                     self.extra_lands_this_turn.clear();
                     // "Until the end of your next turn": through a turn
-                    // of theirs after the one it was given in.
+                    // of theirs after the one it was given in. "This
+                    // turn": through this one (CR 514.2).
                     let (active, turn) = (self.active, self.turn);
                     self.may_play = self
                         .may_play
                         .iter()
                         .filter(|(_, m)| {
-                            !(m.until == lower::ExiledFor::EndOfYourNextTurn
-                                && m.player == active
-                                && m.given < turn)
+                            m.until != lower::ExiledFor::ThisTurn
+                                && !(m.until == lower::ExiledFor::EndOfYourNextTurn
+                                    && m.player == active
+                                    && m.given < turn)
                         })
                         .map(|(c, v)| (*c, *v))
                         .collect();

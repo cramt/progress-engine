@@ -3641,7 +3641,8 @@ pub enum Effect {
     /// object exiled, which its abilities are linked to (CR 607.2a).
     ExiledWithToHands,
     /// "You may play cards exiled this way until the end of your next
-    /// turn": the controller may play the cards bound to `cards` while
+    /// turn", or Count on Luck's "You may play that card this turn": the
+    /// controller may play the cards bound to `cards` while
     /// they stay in exile (CR 400.7), a land as a land play (CR 305.2a)
     /// and a spell as its type allows (CR 117.1a), for as long as `until`
     /// says. "You may cast that card for as long as it remains exiled, and
@@ -4586,6 +4587,9 @@ pub enum ExiledFor {
     /// "For as long as it remains exiled": until it leaves, which makes it
     /// a new object (CR 400.7, 611.2b).
     AsLongAs,
+    /// "You may play that card this turn": through the cleanup of the turn
+    /// it was given in (CR 514.2).
+    ThisTurn,
 }
 
 /// Cards a resolution found, as an instruction names them.
@@ -10999,20 +11003,26 @@ impl<'a> Scope<'a> {
             // Impulse's "Exile the top two cards of your library. Until the
             // end of your next turn, you may play those cards.", and Breya's
             // Apprentice's "that card", the one exiled.
+            // "You may play that card this turn", Territorial Bruntar's
+            // "You may cast that card this turn": the same, until the turn's
+            // cleanup, and with "cast" no land among them played.
             i::Effect::May {
                 who: i::Player::You,
                 then,
             } if matches!(
                 then.as_slice(),
                 [i::Effect::Cast {
-                    verb: i::CastVerb::Play,
+                    verb: i::CastVerb::Play | i::CastVerb::Cast,
                     payment: i::Payment::ManaCost,
-                    dur: i::Duration::UntilEndOfYourNextTurn,
+                    dur: i::Duration::UntilEndOfYourNextTurn | i::Duration::ThisTurn,
                     what,
                 }] if bound_card(what).is_some()
             ) =>
             {
-                let [i::Effect::Cast { what, .. }] = then.as_slice() else {
+                let [i::Effect::Cast {
+                    what, verb, dur, ..
+                }] = then.as_slice()
+                else {
                     unreachable!("matched")
                 };
                 let k = bound_card(what).expect("matched");
@@ -11025,8 +11035,13 @@ impl<'a> Scope<'a> {
                 }
                 Effect::MayPlayExiled {
                     cards,
-                    lands: true,
-                    until: ExiledFor::EndOfYourNextTurn,
+                    // CR 116.2a, 305.9, 601.3: a land is played, never cast.
+                    lands: *verb == i::CastVerb::Play,
+                    until: match dur {
+                        i::Duration::ThisTurn => ExiledFor::ThisTurn,
+                        i::Duration::UntilEndOfYourNextTurn => ExiledFor::EndOfYourNextTurn,
+                        _ => unreachable!("matched"),
+                    },
                     any_type: false,
                 }
             }

@@ -1403,7 +1403,7 @@ matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
 Worked card by card from there, **on 2026-12-28 369 of the 500 replay to
-the end and 88.43% of their lines are followed** (27,996 of 31,659), 3
+the end and 88.46% of their lines are followed** (28,007 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 416 games have no card the engine refuses before any game (from 21). The
@@ -5000,6 +5000,18 @@ Regalia, and Identity Echo, which ran carrying its activated ability. The
 milestone plays 369 of 500 to the end (from 368), Gamekeeper's game
 933380242, and the full replay 541 (from 540), following 187,564 lines
 (from 187,422).
+
+Then a permission for this turn: "You may play that card this turn" lets
+the controller play the card a resolution exiled until the turn's cleanup
+ends "this turn" effects (CR 514.2), whoever's turn it was given in, and
+"You may cast that card this turn" the same, except that a land is played
+and never cast, so a land exiled that way stays where it is (CR 116.2a,
+305.9, 601.3). **That ran 4 more cards, 2,275 of 3,825 (59.5%), and 5
+more whole, 2,046 (53.5%)**: Count on Luck, Redcap Gutter-Dweller,
+Territorial Bruntar and Exploratory Mission, and Zuko, Exiled Prince and
+Chandra, Flameshaper, which ran carrying that permission. The milestone
+still plays 369 of 500 to the end and follows 28,007 lines (88.46%, from
+27,996), and the full replay 187,593 (from 187,564).
 
 ## Speed
 
