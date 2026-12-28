@@ -17456,8 +17456,27 @@ fn card_filter(o: &Objects) -> Result<CardFilter, String> {
         return Err(format!("searching for {}", short(&o.quant)));
     }
     let f = &o.filter;
-    if !matches!(f.kind, Some(i::Noun::Card | i::Noun::PermanentCard)) || f.or.is_some() {
+    if !matches!(f.kind, Some(i::Noun::Card | i::Noun::PermanentCard)) {
         return Err("searching for other than a card by its characteristics".into());
+    }
+    // "A basic land card or Planet card": a card either description
+    // matches, each read with its own words.
+    if let Some(other) = &f.or {
+        let mut either = card_filter(&Objects {
+            quant: Quant::One,
+            filter: i::Filter {
+                or: None,
+                ..f.clone()
+            },
+        })?;
+        either.0.extend(
+            card_filter(&Objects {
+                quant: Quant::One,
+                filter: (**other).clone(),
+            })?
+            .0,
+        );
+        return Ok(either);
     }
     // "A Rebel permanent card": one of a permanent's types (CR 110.4a).
     let mut every = Vec::new();

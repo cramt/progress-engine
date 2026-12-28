@@ -809,6 +809,16 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Starfield Shepherd's trigger, on a one-drop.
+        "Test Shepherd" => (
+            "Creature — Angel",
+            "{W}",
+            "When this creature enters, search your library for a basic Plains card or a \
+             creature card with mana value 1 or less, reveal it, put it into your hand, then \
+             shuffle.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // Anticausal Vestige's leaving trigger for one mana, and a way to
         // return it to its owner's hand rather than a graveyard.
         "Test Vestige" => (
@@ -8548,6 +8558,43 @@ fn a_vestige_leaving_for_a_hand_draws_and_puts_a_card_of_at_most_its_lands_mana_
     step(&mut game, Answer::Pick(Some(elves)));
     let elves = creature(&game, "Llanowar Elves").expect("put onto the battlefield");
     assert!(game.permanents()[&elves].tapped, "tapped");
+}
+
+/// CR 701.23a: Starfield Shepherd's "search your library for a basic
+/// Plains card or a creature card with mana value 1 or less" finds a card
+/// either description matches, each with its own words: a Plains,
+/// Llanowar Elves or another Shepherd, never a Forest (basic, not a
+/// Plains) or Grizzly Bears (a creature of mana value 2).
+#[test]
+fn a_search_for_one_card_or_another_finds_either_and_nothing_else() {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Forest", 10),
+            ("Llanowar Elves", 10),
+            ("Grizzly Bears", 10),
+            ("Test Shepherd", 10),
+        ],
+        &[("Island", 60)],
+        &[("Plains", 1), ("Test Shepherd", 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, "Test Shepherd", None);
+    resolve(&mut game);
+    let Decision::Search { known, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let names: std::collections::BTreeSet<&str> = known
+        .iter()
+        .map(|c| game.card(*c).unwrap().name.as_str())
+        .collect();
+    assert_eq!(
+        names,
+        ["Llanowar Elves", "Plains", "Test Shepherd"]
+            .into_iter()
+            .collect(),
+        "only a basic Plains or a creature of mana value 1 or less"
+    );
 }
 
 /// CR 603.6c, 700.4: a creature sacrificed leaves the battlefield and

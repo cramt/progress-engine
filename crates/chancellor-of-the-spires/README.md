@@ -5040,6 +5040,16 @@ which is no permanent, it is refused by name. **That ran 1 more card,
 Security Sergeant. Gwen Stacy now stops at her back face's "Whenever you
 play a land from exile". The milestone and the full replay are unchanged.
 
+Then a search for one card or another: "a basic Plains card or a creature
+card with mana value 1 or less" finds a card either description matches,
+each read with its own words, so the mana value narrows only the creature
+(CR 701.23a). **That ran 2 more cards, 2,294 of 3,825 (60.0%), 2,064 of
+them whole (54.0%)**: Starfield Shepherd, and Genesis Device, carrying
+its sacrifice of any number of lands. Final Frontier and Prishe's
+Wanderings, which search for "a basic land card or Planet card" and
+"Town card", now stop at beam me up and at "When you search your library
+this way". The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
