@@ -5028,6 +5028,18 @@ that endure, and Patient Instructor, The Queen of Dale and five more that
 recruit. The milestone is unchanged, and the full replay follows 187,607
 lines (from 187,593).
 
+Then a permission for as long as its source stays yours: "You may play
+that card for as long as you control ~" lets the card be played while
+the permanent whose ability gave it is on the battlefield under its
+controller's control. It ends once another player controls it, and
+doesn't begin again when control comes back (CR 611.2b and Lightning,
+Security Sergeant's ruling), or once the permanent leaves (CR 400.7).
+Given while another player controls it, it never begins. Said by a spell,
+which is no permanent, it is refused by name. **That ran 1 more card,
+2,292 of 3,825 (59.9%), 2,063 of them whole (53.9%)**: Lightning,
+Security Sergeant. Gwen Stacy now stops at her back face's "Whenever you
+play a land from exile". The milestone and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

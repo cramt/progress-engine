@@ -4603,6 +4603,26 @@ pub enum ExiledFor {
     /// "You may play that card this turn": through the cleanup of the turn
     /// it was given in (CR 514.2).
     ThisTurn,
+    /// "For as long as you control ~": while the permanent whose ability
+    /// gave it stays on the battlefield under its controller's control,
+    /// ending once it doesn't, for good (CR 611.2b, 400.7).
+    WhileYouControlSource,
+}
+
+/// How long "you may play that card …" lasts, for the durations a
+/// permission to play an exiled card is given for.
+fn permission_lasts(dur: &i::Duration) -> Option<ExiledFor> {
+    match dur {
+        i::Duration::ThisTurn => Some(ExiledFor::ThisTurn),
+        i::Duration::UntilEndOfYourNextTurn => Some(ExiledFor::EndOfYourNextTurn),
+        i::Duration::ForAsLongAs(c)
+            if matches!(&**c, i::Condition::YouControl(o)
+                if o.quant == Quant::SelfRef && o.filter == i::Filter::default()) =>
+        {
+            Some(ExiledFor::WhileYouControlSource)
+        }
+        _ => None,
+    }
 }
 
 /// Cards a resolution found, as an instruction names them.
@@ -11114,7 +11134,9 @@ impl<'a> Scope<'a> {
             // Apprentice's "that card", the one exiled.
             // "You may play that card this turn", Territorial Bruntar's
             // "You may cast that card this turn": the same, until the turn's
-            // cleanup, and with "cast" no land among them played.
+            // cleanup, and with "cast" no land among them played. Lightning,
+            // Security Sergeant's "You may play that card for as long as you
+            // control ~": while its source stays under your control.
             i::Effect::May {
                 who: i::Player::You,
                 then,
@@ -11123,9 +11145,9 @@ impl<'a> Scope<'a> {
                 [i::Effect::Cast {
                     verb: i::CastVerb::Play | i::CastVerb::Cast,
                     payment: i::Payment::ManaCost,
-                    dur: i::Duration::UntilEndOfYourNextTurn | i::Duration::ThisTurn,
+                    dur,
                     what,
-                }] if bound_card(what).is_some()
+                }] if bound_card(what).is_some() && permission_lasts(dur).is_some()
             ) =>
             {
                 let [i::Effect::Cast {
@@ -11146,11 +11168,7 @@ impl<'a> Scope<'a> {
                     cards,
                     // CR 116.2a, 305.9, 601.3: a land is played, never cast.
                     lands: *verb == i::CastVerb::Play,
-                    until: match dur {
-                        i::Duration::ThisTurn => ExiledFor::ThisTurn,
-                        i::Duration::UntilEndOfYourNextTurn => ExiledFor::EndOfYourNextTurn,
-                        _ => unreachable!("matched"),
-                    },
+                    until: permission_lasts(dur).expect("matched"),
                     any_type: false,
                 }
             }

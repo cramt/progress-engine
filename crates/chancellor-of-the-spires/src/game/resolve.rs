@@ -3047,6 +3047,7 @@ impl Game {
                                     until: lower::ExiledFor::AsLongAs,
                                     any_type: false,
                                     warped: true,
+                                    source: None,
                                 },
                             );
                         }
@@ -3935,6 +3936,31 @@ impl Game {
                     any_type,
                 } => {
                     let given = self.turn;
+                    // CR 611.2b: "for as long as you control ~" with it gone
+                    // or another's never starts: `may_play` offers nothing
+                    // while it isn't p's, and a change of control ends it.
+                    // Said with no permanent at all, a spell's, it is
+                    // refused rather than read as never.
+                    let source = match until {
+                        lower::ExiledFor::WhileYouControlSource => match at.object {
+                            Some(o) => Some(o),
+                            None => {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self
+                                        .face_name(at.what.card())
+                                        .unwrap_or("an instruction")
+                                        .to_string(),
+                                    refusal: Unrunnable::new(
+                                        "a permission while you control no permanent",
+                                        "lets a card be played for as long as you control an \
+                                         object that is no permanent, which says no duration",
+                                    ),
+                                });
+                                return;
+                            }
+                        },
+                        _ => None,
+                    };
                     // zero: no exile ran, so no card was exiled this way.
                     for c in at.found.get(&cards).cloned().unwrap_or_default() {
                         if self.exile.contains(&c) {
@@ -3947,6 +3973,7 @@ impl Game {
                                     until,
                                     any_type,
                                     warped: false,
+                                    source,
                                 },
                             );
                         }

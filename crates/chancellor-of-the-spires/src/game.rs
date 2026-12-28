@@ -1323,6 +1323,9 @@ struct MayPlay {
     /// A warped card's: cast only after the turn it was exiled in has
     /// ended (CR 702.185a–b).
     warped: bool,
+    /// With `ExiledFor::WhileYouControlSource`, the permanent whose
+    /// ability gave it, which `player` must still control.
+    source: Option<ObjectId>,
 }
 
 /// Whose instructions are resolving.
@@ -4752,14 +4755,23 @@ impl Game {
             .map(|(c, t)| (*c, *t))
     }
     /// The cards in exile `p` may play for as long as each permission
-    /// lasts: this turn, until the end of their next turn, or while it
-    /// stays exiled (CR 611.2a, 514.2). One that left exile is no longer
-    /// one (CR 400.7).
+    /// lasts: this turn, until the end of their next turn, while it stays
+    /// exiled, or while they control the permanent that gave it (CR
+    /// 611.2a, 611.2b, 514.2). One that left exile is no longer one (CR
+    /// 400.7).
     pub fn may_play(&self, p: PlayerId) -> impl Iterator<Item = CardId> + '_ {
         self.may_play
             .iter()
             .filter(move |(c, m)| {
-                m.player == p && self.exile.contains(c) && !(m.warped && m.given == self.turn)
+                m.player == p
+                    && self.exile.contains(c)
+                    && !(m.warped && m.given == self.turn)
+                    && (m.until != lower::ExiledFor::WhileYouControlSource
+                        || m.source.is_some_and(|o| {
+                            self.permanents
+                                .get(&o)
+                                .is_some_and(|perm| perm.controlled_by == p)
+                        }))
             })
             .map(|(c, _)| *c)
     }

@@ -1298,6 +1298,15 @@ impl Game {
             perm.controlled_by = c;
             perm.since = turn;
             self.remove_from_combat(id);
+            // "For as long as you control ~" has ended (CR 611.2b), and
+            // Lightning, Security Sergeant's ruling: it doesn't begin
+            // again if control comes back.
+            self.may_play = self
+                .may_play
+                .iter()
+                .filter(|(_, m)| m.source != Some(id))
+                .map(|(c, m)| (*c, *m))
+                .collect();
         }
     }
 

@@ -2796,6 +2796,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Lightning, Security Sergeant's permission said by a spell, which
+        // is no permanent to control.
+        "Controlled Gamble Test" => (
+            "Sorcery",
+            "{0}",
+            "Exile the top card of your library. You may play that card for as long as you control Controlled Gamble Test.",
+            vec![Color::Red],
+            None,
+        ),
         // Cruelclaw's Heist's permission without its gift or its filter,
         // so a land may be the card exiled.
         "Land Heist Test" => (
@@ -50411,4 +50420,135 @@ fn the_creature_that_entered_endures_as_many_as_the_warden_has_counters() {
     assert_eq!(game.counters_on(bears, &Counter::PlusOne), 2);
     assert_eq!(game.counters_on(warden, &Counter::PlusOne), 2);
     assert!(tokens_made(&game).is_empty());
+}
+
+/// Lightning, Security Sergeant on my third turn, attacking on my fourth
+/// unblocked until its combat damage trigger is on the stack, with ten of
+/// `also` in my deck and `n` of them in my hand.
+fn lightning_hits_them(also: &str, n: usize) -> (Game, ObjectId) {
+    let me = [
+        ("Mountain", 40),
+        ("Lightning, Security Sergeant", 10),
+        (also, 10),
+    ];
+    let wants = [
+        ("Mountain", 3),
+        ("Lightning, Security Sergeant", 1),
+        (also, n),
+    ];
+    let mut game = deal(&me, &[("Forest", 60)], &wants);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Lightning, Security Sergeant", None);
+    resolve(&mut game);
+    let lightning = creature(&game, "Lightning, Security Sergeant").expect("it entered");
+    my_next_main(&mut game);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(lightning, THEM)]));
+    while game.stack().is_empty() {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            Decision::Priority { .. } => step(&mut game, Answer::Act(Action::Pass)),
+            d => panic!("{d:?}"),
+        };
+    }
+    assert_eq!(game.player(THEM).life(), 18);
+    (game, lightning)
+}
+
+/// CR 611.2b and Lightning's ruling: "You may play that card for as long
+/// as you control Lightning" is offered while I control it, and ends for
+/// good once another player does, even when I control it again.
+#[test]
+fn a_card_played_while_you_control_its_source_is_no_longer_once_control_is_lost() {
+    let (mut game, lightning) = lightning_hits_them("Instant Threat", 2);
+    let top = *game.player(ME).library().front().expect("a library");
+    resolve(&mut game);
+    assert!(game.exile().contains(&top));
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), [top]);
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(THEM), Target::Object(lightning)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&lightning].controller, THEM);
+    assert_eq!(game.may_play(ME).count(), 0, "control lost");
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(ME), Target::Object(lightning)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&lightning].controller, ME);
+    assert_eq!(game.may_play(ME).count(), 0, "not again once regained");
+}
+
+/// CR 611.2b: "If the 'for as long as' duration never starts, the effect
+/// does nothing." Lightning given to them with its trigger on the stack:
+/// the card is exiled, no permission is given, and none begins when I
+/// control Lightning again.
+#[test]
+fn a_permission_while_you_control_a_source_you_dont_is_never_given() {
+    let (mut game, lightning) = lightning_hits_them("Instant Threat", 2);
+    let top = *game.player(ME).library().front().expect("a library");
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(THEM), Target::Object(lightning)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&lightning].controller, THEM);
+    resolve(&mut game);
+    assert!(game.exile().contains(&top));
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    assert_eq!(game.may_play(ME).count(), 0, "theirs");
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(ME), Target::Object(lightning)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&lightning].controller, ME);
+    assert_eq!(game.may_play(ME).count(), 0);
+}
+
+/// CR 400.7: Lightning gone, the permission it gave ends with it.
+#[test]
+fn a_permission_while_you_control_a_source_ends_when_it_leaves() {
+    let (mut game, lightning) = lightning_hits_them("Lightning Bolt", 1);
+    let top = *game.player(ME).library().front().expect("a library");
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    assert_eq!(game.may_play(ME).collect::<Vec<_>>(), [top]);
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(lightning)]),
+    );
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&lightning), "bolted");
+    assert_eq!(game.may_play(ME).count(), 0);
+}
+
+/// "For as long as you control ~" said by a spell names no permanent, so
+/// how long the permission lasts is unknown: refused by name as it
+/// resolves, not read as never.
+#[test]
+fn a_permission_while_you_control_a_spell_is_refused() {
+    let mut game = deal(
+        &[("Mountain", 40), ("Controlled Gamble Test", 20)],
+        &[("Forest", 60)],
+        &[("Controlled Gamble Test", 1)],
+    );
+    cast(&mut game, "Controlled Gamble Test", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    let Err(Rejected::Refused { refusal, .. }) = game.step(Answer::Act(Action::Pass)) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(refusal.node, "a permission while you control no permanent");
 }
