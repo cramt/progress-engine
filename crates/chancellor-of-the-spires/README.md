@@ -5115,6 +5115,18 @@ dealt counts the same way; "that many" of the creatures that attacked
 (54.2%)**: Kyoshi Island Plaza and Hexhaven Invigorator. The milestone,
 the full replay and the Commander rooms are unchanged.
 
+Then how many creatures may block a creature, by a static of its own:
+"can't be blocked by more than one creature" makes a second blocker
+illegal, and "can't be blocked except by three or more creatures" one or
+two (CR 509.1b), as menace does for one (CR 702.111b). A requirement to
+block it, provoke's, is obeyed where enough other blockers can join (CR
+509.1c). The same restriction on other creatures (Rocksteady's "Boars
+you control") stays refused. **That ran 3 more cards, 2,304 of 3,825
+(60.2%), 2,076 of them whole (54.3%)**: Professional Wrestler, Safewright
+Cavalry and Relentless X-ATM092, which carries its activated ability
+unoffered. The milestone, the full replay and the Commander rooms are
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -320,7 +320,8 @@ impl Game {
     }
 
     /// Whether blocks with these, and perhaps more of `can` (a creature
-    /// with menace needs a second), disobey no restriction.
+    /// blocked by fewer than `fewest_blockers` needs more), disobey no
+    /// restriction.
     pub(super) fn completes(
         &self,
         chars: &BTreeMap<ObjectId, Chars>,
@@ -333,7 +334,8 @@ impl Game {
             return true;
         }
         let Some(lone) = attackers.iter().find(|a| {
-            chars[*a].has(Keyword::Menace) && declared.iter().filter(|(_, x)| x == *a).count() == 1
+            let by = declared.iter().filter(|(_, x)| x == *a).count();
+            by > 0 && by < self.fewest_blockers(chars, **a)
         }) else {
             return false;
         };
@@ -472,8 +474,36 @@ impl Game {
                 Some(lower::Evasion::Unblockable) => by.is_empty(),
                 Some(lower::Evasion::By(f)) => by.iter().all(|b| !matches(f, *b)),
                 Some(lower::Evasion::ExceptBy(f)) => by.iter().all(|b| matches(f, *b)),
+                Some(lower::Evasion::AtMostOne) => by.len() <= 1,
+                Some(lower::Evasion::AtLeast(k)) => by.is_empty() || by.len() >= *k as usize,
             }
         })
+    }
+
+    /// The fewest creatures that may block attacker `a`, if any do: two
+    /// with menace (CR 702.111b), and as many as a static of its own says
+    /// ("can't be blocked except by three or more creatures") (CR
+    /// 509.1b), so a declaration obeying a requirement with fewer may be
+    /// completed with more (CR 509.1c).
+    fn fewest_blockers(&self, chars: &BTreeMap<ObjectId, Chars>, a: ObjectId) -> usize {
+        let menace = if chars[&a].has(Keyword::Menace) { 2 } else { 1 };
+        let Some(runs) = self
+            .known(self.permanents[&a].card)
+            .and_then(|k| k.runs.as_ref().ok())
+        else {
+            return menace;
+        };
+        chars[&a]
+            .abilities
+            .iter()
+            .filter_map(|ab| match ab {
+                Ability::Unread(n) => match runs.evasions.get(n) {
+                    Some(lower::Evasion::AtLeast(k)) => Some(*k as usize),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .fold(menace, usize::max)
     }
 
     /// CR 508.1h: the attack's total cost, owed before `declared` attack,

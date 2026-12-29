@@ -267,6 +267,29 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // Professional Wrestler's and Relentless X-ATM092's blocking
+        // restrictions, on creatures for nothing.
+        "Test Lone Wrestler" => (
+            "Creature — Human Warrior",
+            "{0}",
+            "This creature can't be blocked by more than one creature.",
+            vec![Color::Red],
+            Some(pt(2, 2)),
+        ),
+        "Test Crowd Breaker" => (
+            "Artifact Creature — Robot",
+            "{0}",
+            "This creature can't be blocked except by three or more creatures.",
+            vec![Color::Black],
+            Some(pt(2, 2)),
+        ),
+        "Test Crowd Provoker" => (
+            "Artifact Creature — Robot",
+            "{0}",
+            "Provoke\nThis creature can't be blocked except by three or more creatures.",
+            vec![Color::Black],
+            Some(pt(2, 2)),
+        ),
         "Test Blaze Host" => (
             "Creature — Human",
             "{0}",
@@ -51219,4 +51242,170 @@ fn kyoshi_island_plaza_beside_another_shrine_finds_two() {
 fn a_counted_search_for_cards_of_no_quality_is_refused() {
     let (refused, _) = Game::reads(&card("Diabolic Revelation"));
     assert!(refused.is_some(), "Diabolic Revelation runs");
+}
+
+/// My Test creature cast on my first turn, their `blockers` Ornithopters
+/// on theirs, and my creature attacking on my second: the game at their
+/// declaration of blockers, with the attacker and their creatures.
+fn blocked_by_ornithopters(
+    mine: &str,
+    blockers: usize,
+) -> (
+    Game,
+    chancellor_of_the_spires::model::ObjectId,
+    Vec<chancellor_of_the_spires::model::ObjectId>,
+) {
+    let mut game = deal_both(
+        &[("Forest", 40), (mine, 20)],
+        &[("Forest", 40), ("Ornithopter", 20)],
+        &[(mine, 1)],
+        &[("Ornithopter", blockers)],
+    );
+    cast(&mut game, mine, None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    for _ in 0..blockers {
+        cast_as(&mut game, THEM, "Ornithopter", None);
+        resolve(&mut game);
+    }
+    let theirs: Vec<_> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Ornithopter"))
+        .map(|(id, _)| *id)
+        .collect();
+    assert_eq!(theirs.len(), blockers);
+    my_next_main(&mut game);
+    let attacker = creature(&game, mine).unwrap();
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(attacker, THEM)]));
+    while !matches!(game.decision(), Decision::Blockers { .. }) {
+        step(&mut game, Answer::Act(Action::Pass));
+    }
+    (game, attacker, theirs)
+}
+
+/// CR 509.1b: "This creature can't be blocked by more than one creature":
+/// two blockers on it is illegal, one is legal.
+#[test]
+fn a_creature_blocked_by_at_most_one_refuses_a_second_blocker() {
+    let (game, a, theirs) = blocked_by_ornithopters("Test Lone Wrestler", 2);
+    let both = vec![(theirs[0], a), (theirs[1], a)];
+    assert!(matches!(
+        game.clone().step(Answer::Block(both)),
+        Err(Rejected::Illegal(_))
+    ));
+    assert!(game
+        .clone()
+        .step(Answer::Block(vec![(theirs[0], a)]))
+        .is_ok());
+}
+
+/// CR 509.1b, 702.111b: "can't be blocked except by three or more
+/// creatures": one or two blockers is illegal, three or none is legal.
+#[test]
+fn a_creature_blocked_by_three_or_more_refuses_fewer() {
+    let (game, a, theirs) = blocked_by_ornithopters("Test Crowd Breaker", 3);
+    let by = |k: usize| theirs[..k].iter().map(|b| (*b, a)).collect::<Vec<_>>();
+    for k in [1, 2] {
+        assert!(matches!(
+            game.clone().step(Answer::Block(by(k))),
+            Err(Rejected::Illegal(_))
+        ));
+    }
+    assert!(game.clone().step(Answer::Block(by(3))).is_ok());
+    assert!(game.clone().step(Answer::Block(vec![])).is_ok());
+}
+
+/// Rocksteady's "Boars you control can't be blocked by more than one
+/// creature" is a restriction on other permanents, which the evasion of
+/// a creature's own doesn't read: refused.
+#[test]
+fn a_block_count_restriction_on_other_creatures_is_refused() {
+    let (refused, _) = Game::reads(&card("Rocksteady, Crash Courser"));
+    assert_eq!(refused.expect("Rocksteady runs").node, "Restrict");
+}
+
+/// CR 509.1c, 702.39a: provoke on a creature that can't be blocked except
+/// by three or more: the provoked Ornithopter's block alone breaks the
+/// restriction, but beside the other two it doesn't, so a declaration
+/// obeying the requirement exists, and blocking with none is illegal.
+#[test]
+fn a_provoked_block_is_completed_to_three_blockers() {
+    let (mut game, a, theirs) = provoked_crowd(3);
+    let illegal = |game: &Game,
+                   d: Vec<(
+        chancellor_of_the_spires::model::ObjectId,
+        chancellor_of_the_spires::model::ObjectId,
+    )>| {
+        matches!(
+            game.clone().step(Answer::Block(d)),
+            Err(Rejected::Illegal(_))
+        )
+    };
+    assert!(illegal(&game, vec![]), "it must block");
+    assert!(illegal(&game, vec![(theirs[0], a)]), "alone, too few");
+    assert!(
+        illegal(&game, vec![(theirs[0], a), (theirs[1], a)]),
+        "two, too few"
+    );
+    let all: Vec<_> = theirs.iter().map(|b| (*b, a)).collect();
+    step(&mut game, Answer::Block(all));
+}
+
+/// CR 509.1c: the same provoke with only two Ornithopters: no declaration
+/// obeys the requirement without breaking the restriction, so blocking
+/// with none is legal.
+#[test]
+fn a_provoked_block_that_cant_be_completed_isnt_required() {
+    let (game, _, _) = provoked_crowd(2);
+    assert!(game.clone().step(Answer::Block(vec![])).is_ok());
+}
+
+/// Test Crowd Provoker attacking, its provoke on their first of
+/// `blockers` Ornithopters: the game at their declaration of blockers.
+fn provoked_crowd(
+    blockers: usize,
+) -> (
+    Game,
+    chancellor_of_the_spires::model::ObjectId,
+    Vec<chancellor_of_the_spires::model::ObjectId>,
+) {
+    {
+        let mut game = deal_both(
+            &[("Forest", 40), ("Test Crowd Provoker", 20)],
+            &[("Forest", 40), ("Ornithopter", 20)],
+            &[("Test Crowd Provoker", 1)],
+            &[("Ornithopter", blockers)],
+        );
+        cast(&mut game, "Test Crowd Provoker", None);
+        resolve(&mut game);
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        for _ in 0..blockers {
+            cast_as(&mut game, THEM, "Ornithopter", None);
+            resolve(&mut game);
+        }
+        let theirs: Vec<_> = game
+            .permanents()
+            .iter()
+            .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Ornithopter"))
+            .map(|(id, _)| *id)
+            .collect();
+        my_next_main(&mut game);
+        let a = creature(&game, "Test Crowd Provoker").unwrap();
+        to_attackers(&mut game);
+        let d = step(&mut game, Answer::Attack(vec![(a, THEM)]));
+        assert!(
+            matches!(d, Decision::Targets { .. }),
+            "provoke's target: {d:?}"
+        );
+        step(&mut game, Answer::Targets(vec![Target::Object(theirs[0])]));
+        let d = resolve(&mut game);
+        assert!(matches!(d, Decision::May { .. }), "{d:?}");
+        step(&mut game, Answer::May(true));
+        while !matches!(game.decision(), Decision::Blockers { .. }) {
+            step(&mut game, Answer::Act(Action::Pass));
+        }
+        (game, a, theirs)
+    }
 }

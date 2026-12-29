@@ -18562,6 +18562,11 @@ pub enum Evasion {
     By(Filter),
     /// Only creatures the filter matches may block it.
     ExceptBy(Filter),
+    /// "Can't be blocked by more than one creature".
+    AtMostOne,
+    /// "Can't be blocked except by three or more creatures": blocked,
+    /// by at least that many, as menace is by two (CR 702.111b).
+    AtLeast(u32),
 }
 
 /// A static restricting how its own permanent may be blocked, as
@@ -18587,6 +18592,8 @@ pub fn evasion(parts: &[i::Static]) -> Option<Result<Evasion, String>> {
         i::Restriction::CantBeBlocked => Ok(Evasion::Unblockable),
         i::Restriction::CantBeBlockedBy(f) => blockers(f).map(Evasion::By),
         i::Restriction::CantBeBlockedExceptBy(f) => blockers(f).map(Evasion::ExceptBy),
+        i::Restriction::CantBeBlockedByMoreThanOne => Ok(Evasion::AtMostOne),
+        i::Restriction::CantBeBlockedByFewerThan(n) => Ok(Evasion::AtLeast(*n)),
         _ => return None,
     })
 }
