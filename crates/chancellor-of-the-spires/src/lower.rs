@@ -3438,6 +3438,11 @@ pub enum Effect {
         /// "Reveal it", "reveal those cards": an instruction after shows
         /// the card found (CR 701.23a, 701.20a).
         reveals: bool,
+        /// "Search your library for up to X basic land cards": `Some(n)`
+        /// finds up to n cards, n counted once as the search starts (CR
+        /// 608.2h), as one search for each (CR 701.23h), none finding a
+        /// card one before found (CR 701.23a). `None` finds one.
+        up_to: Option<Amount>,
     },
     /// "Search target opponent's graveyard, hand, and library for up to
     /// four cards with that name and exile them. That player shuffles,
@@ -7379,6 +7384,9 @@ struct Scope<'a> {
     among: BTreeMap<Slot, Slot>,
     /// The most cards a slot can hold, where an instruction fixes it.
     sizes: BTreeMap<Slot, u32>,
+    /// The slots a search fills with up to a number of cards counted as
+    /// it resolves.
+    counted_search: BTreeMap<Slot, Amount>,
     /// The slots whose cards were chosen from a hand, not a library.
     in_hand: BTreeSet<Slot>,
     /// The slots whose cards were milled, or chosen from among cards
@@ -7492,6 +7500,7 @@ impl<'a> Scope<'a> {
             whose: BTreeMap::new(),
             among: BTreeMap::new(),
             sizes: BTreeMap::new(),
+            counted_search: BTreeMap::new(),
             in_hand: BTreeSet::new(),
             in_graveyard: BTreeSet::new(),
             choose_one: false,
@@ -11081,6 +11090,7 @@ impl<'a> Scope<'a> {
                     into,
                     goes,
                     reveals: self.revealing.contains(&into),
+                    up_to: self.counted_search.get(&into).cloned(),
                 }
             }
             // A card looked at is hidden to all but its controller until
@@ -13019,6 +13029,43 @@ impl<'a> Scope<'a> {
                 out.push(Effect::Gather { from: each, into });
                 self.withs.push(Some(into));
                 let lowered = self.effects(&then[1..]);
+                self.withs.pop();
+                out.extend(lowered?);
+                return Ok(out);
+            }
+            // Kyoshi Island Plaza's "search your library for up to X basic
+            // land cards, where X is the number of Shrines you control":
+            // the same search, its number counted once as it starts (CR
+            // 608.2h), so a search that finds up to that many.
+            [o] if matches!(&o.quant, Quant::UpTo(k) if !matches!(k, i::Amount::N(_)))
+                && o.filter.kind == Some(i::Noun::Card)
+                && !o.filter.alts.is_empty()
+                && matches!(then.first(), Some(i::Effect::Search { what, zones, .. })
+                    if what.quant == Quant::Introduced(0)
+                        && what.filter == i::Filter::default()
+                        && zones.iter().all(|z| matches!(z, i::Zone::Library(_)))) =>
+            {
+                let Quant::UpTo(k) = &o.quant else {
+                    unreachable!("matched")
+                };
+                let n = self.resolved_amount(k)?;
+                let s = self.new_slot();
+                self.described.insert(
+                    s,
+                    (
+                        Objects {
+                            quant: Quant::One,
+                            filter: o.filter.clone(),
+                        },
+                        goes(then, false),
+                    ),
+                );
+                if reveals_found(then) {
+                    self.revealing.insert(s);
+                }
+                self.counted_search.insert(s, n);
+                self.withs.push(Some(s));
+                let lowered = self.effects(then);
                 self.withs.pop();
                 out.extend(lowered?);
                 return Ok(out);
@@ -18703,6 +18750,7 @@ pub fn typecycling(k: &i::Keyword) -> Option<Result<(crate::mana::ManaCost, Prog
                         into: found,
                         goes: Goes::Elsewhere,
                         reveals: true,
+                        up_to: None,
                     },
                     Effect::ToHand {
                         cards: Cards::Bound(found),

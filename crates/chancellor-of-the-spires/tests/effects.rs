@@ -51047,3 +51047,176 @@ fn base_power_and_toughness_become_a_number_said_before_until_end_of_turn() {
     let (refused, _) = Game::reads(&card("Galion, Elvenking's Butler"));
     assert_eq!(refused.expect("refused").node, "Effect::BaseBecomes");
 }
+
+/// Hexhaven Invigorator, cast on my fourth turn, then dealt 2 by my Shock:
+/// its "you may search your library for up to that many land cards",
+/// taken, as it resolves.
+fn hexhaven_shocked() -> (Game, Decision) {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Mountain", 10),
+            ("Hexhaven Invigorator", 10),
+            ("Shock", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 4),
+            ("Mountain", 1),
+            ("Hexhaven Invigorator", 1),
+            ("Shock", 1),
+        ],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Hexhaven Invigorator", None);
+    resolve(&mut game);
+    let hexhaven = creature(&game, "Hexhaven Invigorator").expect("entered");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Shock", Some(vec![Target::Object(hexhaven)]));
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    let d = step(&mut game, Answer::May(true));
+    (game, d)
+}
+
+/// CR 608.2h, 701.23b, 701.23h: "up to that many land cards", that many
+/// the 2 damage dealt: two searches, the second unable to find the card
+/// the first did, and both cards enter tapped. No third is asked.
+#[test]
+fn hexhaven_invigorator_dealt_two_finds_up_to_two_lands() {
+    let (mut game, d) = hexhaven_shocked();
+    let Decision::Search { known, .. } = d else {
+        panic!("the first search: {d:?}")
+    };
+    let first = known[0];
+    let d = step(&mut game, Answer::Find(Found::Card(first)));
+    let Decision::Search { known, .. } = d else {
+        panic!("the second search: {d:?}")
+    };
+    assert!(!known.contains(&first), "found already");
+    let second = known[0];
+    let d = step(&mut game, Answer::Find(Found::Card(second)));
+    assert!(matches!(d, Decision::Priority { .. }), "no third: {d:?}");
+    for c in [first, second] {
+        let entered = game
+            .permanents()
+            .values()
+            .find(|p| p.card == c)
+            .map(|p| p.tapped);
+        assert_eq!(entered, Some(true), "entered tapped");
+    }
+}
+
+/// CR 701.23b: finding nothing on the first of up to two, the player has
+/// found all they will: no second search, and no land enters.
+#[test]
+fn a_counted_search_that_finds_nothing_ends() {
+    let (mut game, d) = hexhaven_shocked();
+    assert!(matches!(d, Decision::Search { .. }), "{d:?}");
+    let lands = game.permanents().len();
+    let d = step(&mut game, Answer::Find(Found::Nothing));
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    assert_eq!(game.permanents().len(), lands);
+}
+
+/// CR 608.2h: Kyoshi Island Plaza's "search your library for up to X
+/// basic land cards, where X is the number of Shrines you control", the
+/// Plaza the only Shrine: X is 1, one search, and the land enters tapped.
+#[test]
+fn kyoshi_island_plaza_alone_finds_one_basic_land() {
+    let mut game = deal(
+        &[("Forest", 40), ("Kyoshi Island Plaza", 20)],
+        &[("Swamp", 60)],
+        &[("Forest", 4), ("Kyoshi Island Plaza", 1)],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Kyoshi Island Plaza", None);
+    resolve(&mut game);
+    let d = resolve(&mut game);
+    let Decision::Search { known, .. } = d else {
+        panic!("the search: {d:?}")
+    };
+    let forest = known[0];
+    let d = step(&mut game, Answer::Find(Found::Card(forest)));
+    assert!(matches!(d, Decision::Priority { .. }), "one only: {d:?}");
+    let entered = game
+        .permanents()
+        .values()
+        .find(|p| p.card == forest)
+        .map(|p| p.tapped);
+    assert_eq!(entered, Some(true));
+}
+
+/// CR 608.2h: Kyoshi Island Plaza beside Sanctum of Stone Fangs, X the
+/// two Shrines I control as the trigger resolves: two searches, each a
+/// different basic land, both entering tapped.
+#[test]
+fn kyoshi_island_plaza_beside_another_shrine_finds_two() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Swamp", 10),
+            ("Kyoshi Island Plaza", 10),
+            ("Sanctum of Stone Fangs", 10),
+        ],
+        &[("Plains", 60)],
+        &[
+            ("Forest", 3),
+            ("Swamp", 1),
+            ("Kyoshi Island Plaza", 1),
+            ("Sanctum of Stone Fangs", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Sanctum of Stone Fangs", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        // The Sanctum's trigger at the beginning of my precombat main.
+        if !game.stack().is_empty() {
+            resolve(&mut game);
+        }
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Kyoshi Island Plaza", None);
+    resolve(&mut game);
+    let Decision::Search { known, .. } = resolve(&mut game) else {
+        panic!("the first search: {:?}", game.decision())
+    };
+    let first = known[0];
+    let Decision::Search { known, .. } = step(&mut game, Answer::Find(Found::Card(first))) else {
+        panic!("the second search: {:?}", game.decision())
+    };
+    let second = known[0];
+    let d = step(&mut game, Answer::Find(Found::Card(second)));
+    assert!(matches!(d, Decision::Priority { .. }), "no third: {d:?}");
+    for c in [first, second] {
+        let entered = game
+            .permanents()
+            .values()
+            .find(|p| p.card == c)
+            .map(|p| p.tapped);
+        assert_eq!(entered, Some(true), "entered tapped");
+    }
+}
+
+/// Diabolic Revelation's "Search your library for up to X cards" is for
+/// cards of no stated quality (CR 701.23d), which the counted search
+/// doesn't read: refused, never searched for as a land search is.
+#[test]
+fn a_counted_search_for_cards_of_no_quality_is_refused() {
+    let (refused, _) = Game::reads(&card("Diabolic Revelation"));
+    assert!(refused.is_some(), "Diabolic Revelation runs");
+}

@@ -5104,6 +5104,17 @@ ran 2 more cards, 2,299 of 3,825 (60.1%), 2,072 of them whole (54.2%)**:
 Mirkwood Meditator, and Moon Girl and Devil Dinosaur. The milestone, the
 full replay and the Commander rooms are unchanged.
 
+Then a search for up to a counted number of cards: "search your library
+for up to X basic land cards, where X is the number of Shrines you
+control" counts X once as the search starts (CR 608.2h) and is that many
+searches of one, none finding a card one before found, ended by the
+first that finds nothing (CR 701.23b, 701.23h). "That many" of the damage
+dealt counts the same way; "that many" of the creatures that attacked
+(The Earth King) is refused, as is "up to X cards" of no stated quality.
+**That ran 2 more cards, 2,301 of 3,825 (60.2%), 2,074 of them whole
+(54.2%)**: Kyoshi Island Plaza and Hexhaven Invigorator. The milestone,
+the full replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -1691,7 +1691,8 @@ impl Game {
                     goes,
                     into,
                     mut resume,
-                    ..
+                    reveals,
+                    left,
                 },
                 Answer::Find(found),
             ) => {
@@ -1742,8 +1743,23 @@ impl Game {
                     }
                 };
                 // Found, it stays where it is until an instruction moves it.
-                resume.found.insert(into, card.into_iter().collect());
-                self.follow(resume);
+                resume.found.entry(into).or_default().extend(card);
+                // CR 701.23b: one found of up to several, the player may
+                // search for the next; finding none, they've found all
+                // they will.
+                if card.is_some() && left > 0 {
+                    self.waiting = Waiting::Search {
+                        player,
+                        filter,
+                        goes,
+                        reveals,
+                        into,
+                        left: left - 1,
+                        resume,
+                    };
+                } else {
+                    self.follow(resume);
+                }
             }
             (
                 Waiting::Sacrifice {

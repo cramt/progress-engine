@@ -2394,6 +2394,9 @@ enum Waiting {
         goes: lower::Goes,
         reveals: bool,
         into: Slot,
+        /// The searches of this instruction still to come after this one
+        /// (`Effect::Search`'s `up_to`), each finding one more card.
+        left: u32,
         resume: Resuming,
     },
     /// CR 601.2h: `player` sacrifices `count` permanents `filter`

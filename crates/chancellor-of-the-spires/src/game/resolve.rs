@@ -650,14 +650,29 @@ impl Game {
                     into,
                     goes,
                     reveals,
+                    up_to,
                 } => {
                     let Some(q) = who(w) else { continue };
+                    let left = match &up_to {
+                        None => 0,
+                        Some(n) => match self.amount(&at, n.clone()) {
+                            // Up to none: the search finds nothing.
+                            0 => {
+                                at.found.insert(into, Vec::new());
+                                continue;
+                            }
+                            n => n - 1,
+                        },
+                    };
+                    let mut resume = resume;
+                    resume.found.insert(into, Vec::new());
                     self.waiting = Waiting::Search {
                         player: q,
                         filter,
                         goes,
                         reveals,
                         into,
+                        left,
                         resume,
                     };
                     return;
