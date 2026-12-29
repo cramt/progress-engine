@@ -51409,3 +51409,126 @@ fn provoked_crowd(
         (game, a, theirs)
     }
 }
+
+/// Hungry Graffalon, a 3/4, cast on my fourth turn, then a second cast on
+/// my fifth: the game with the second on the stack and the first's
+/// increment trigger, if any, above it.
+fn graffalon_then_another() -> (Game, chancellor_of_the_spires::model::ObjectId) {
+    let mut game = deal(
+        &[
+            ("Forest", 50),
+            ("Hungry Graffalon", 5),
+            ("Llanowar Elves", 5),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 4),
+            ("Hungry Graffalon", 2),
+            ("Llanowar Elves", 1),
+        ],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Hungry Graffalon", None);
+    resolve(&mut game);
+    let first = creature(&game, "Hungry Graffalon").expect("entered");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Hungry Graffalon", None);
+    (game, first)
+}
+
+/// CR 702.191a: four mana spent on a spell is greater than Hungry
+/// Graffalon's power of 3, so its increment puts a +1/+1 counter on it;
+/// one spent on Llanowar Elves is greater than neither 4 nor 5, so it
+/// doesn't trigger.
+#[test]
+fn increment_counts_the_mana_spent_against_power_and_toughness() {
+    let (mut game, first) = graffalon_then_another();
+    assert_eq!(
+        game.stack().len(),
+        2,
+        "the second Graffalon and the trigger"
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1);
+    resolve(&mut game);
+    cast(&mut game, "Llanowar Elves", None);
+    assert_eq!(
+        game.stack().len(),
+        1,
+        "the Elves alone: 1 is greater than neither"
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1);
+}
+
+/// CR 702.191a: grown to 4/5 by the second's increment, the first
+/// Graffalon doesn't trigger on a third cast for four, which is greater
+/// than neither; the second, a 3/4, does.
+#[test]
+fn increment_doesnt_trigger_once_the_creature_has_grown() {
+    let mut game = deal(
+        &[("Forest", 50), ("Hungry Graffalon", 10)],
+        &[("Swamp", 60)],
+        &[("Forest", 4), ("Hungry Graffalon", 3)],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Hungry Graffalon", None);
+    resolve(&mut game);
+    let first = creature(&game, "Hungry Graffalon").expect("entered");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Hungry Graffalon", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1, "4/5 now");
+    let second = game
+        .permanents()
+        .iter()
+        .find(|(id, p)| **id != first && game.card(p.card).unwrap().name == "Hungry Graffalon")
+        .map(|(id, _)| *id)
+        .expect("the second entered");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Hungry Graffalon", None);
+    assert_eq!(game.stack().len(), 2, "the third and one trigger");
+    resolve(&mut game);
+    assert_eq!(game.counters_on(second, &Counter::PlusOne), 1);
+    assert_eq!(game.counters_on(first, &Counter::PlusOne), 1);
+}
+
+/// CR 702.191a: "Whenever you cast a spell": their Graffalon, cast for
+/// four, triggers nothing of mine.
+#[test]
+fn increment_doesnt_trigger_on_an_opponents_spell() {
+    let mut game = deal_both(
+        &[("Forest", 50), ("Hungry Graffalon", 10)],
+        &[("Forest", 50), ("Hungry Graffalon", 10)],
+        &[("Forest", 4), ("Hungry Graffalon", 1)],
+        &[("Forest", 4), ("Hungry Graffalon", 1)],
+    );
+    for _ in 0..3 {
+        play(&mut game, "Forest");
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    cast(&mut game, "Hungry Graffalon", None);
+    resolve(&mut game);
+    let mine = creature(&game, "Hungry Graffalon").expect("entered");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Hungry Graffalon", None);
+    assert_eq!(game.stack().len(), 1, "their Graffalon alone");
+    resolve(&mut game);
+    assert_eq!(game.counters_on(mine, &Counter::PlusOne), 0);
+}

@@ -5127,6 +5127,15 @@ Cavalry and Relentless X-ATM092, which carries its activated ability
 unoffered. The milestone, the full replay and the Commander rooms are
 unchanged.
 
+Then increment, written out as CR 702.191a defines it: a trigger on each
+spell its controller casts, if the permanent is a creature and the mana
+spent on the spell is greater than its power or its toughness, which
+puts a +1/+1 counter on it, the "if" read again as it resolves (CR
+603.4). **That ran 3 more cards, 2,307 of 3,825 (60.3%), 2,079 of them whole (54.4%)**: Cuboid Colony, Hungry Graffalon and
+Textbook Tabulator. Berta, Fractal Tender, Pensive Professor, Tester of
+the Tangential and Topiary Lecturer now stop at their next ability. The
+milestone, the full replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

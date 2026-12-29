@@ -5498,6 +5498,11 @@ pub enum Intervening {
     /// Echo's "if this permanent came under your control since the
     /// beginning of your last upkeep" (CR 702.30a).
     ArrivedSinceLastUpkeep,
+    /// Increment's "if this permanent is a creature and the amount of mana
+    /// spent to cast that spell is greater than this creature's power or
+    /// this creature's toughness" (CR 702.191a): the mana spent the
+    /// event's amount, as `ManaSpent`'s is.
+    Increment,
     /// Cumulative upkeep's "if this permanent is on the battlefield" (CR
     /// 702.24a).
     OnBattlefield,
@@ -7061,7 +7066,8 @@ fn returns_itself(effect: &[i::Effect]) -> Option<Result<Vec<Op>, String>> {
 
 /// The keywords that are triggered abilities and that the engine runs,
 /// written out as their rules define them: exalted (CR 702.83a), prowess
-/// (CR 702.108a), training (CR 702.149a), provoke (CR 702.39a), annihilator
+/// (CR 702.108a), training (CR 702.149a), increment (CR 702.191a),
+/// provoke (CR 702.39a), annihilator
 /// (CR 702.86a), and echo and cumulative upkeep
 /// for mana (CR 702.30a, 702.24a). `None` for any other keyword.
 pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
@@ -7222,6 +7228,31 @@ pub fn keyword_trigger(k: &i::Keyword) -> Option<Triggered> {
                 )],
             },
             condition: None,
+            during: None,
+            modes: None,
+        }),
+        // CR 702.191a: "Whenever you cast a spell, if this permanent is a
+        // creature and the amount of mana spent to cast that spell is
+        // greater than this creature's power or this creature's
+        // toughness, put a +1/+1 counter on this creature."
+        "increment" if k.param.is_none() => Some(Triggered {
+            event: TriggerEvent::Casts {
+                by: CastBy::You,
+                spells: CardFilter(vec![Filter::default()]),
+                targeting: None,
+                from_graveyard: false,
+                nth: None,
+                spent: true,
+            },
+            program: Program {
+                targets: Vec::new(),
+                effects: vec![Effect::PutCounters {
+                    on: On::One(Obj::Itself),
+                    counter: Counter::PlusOne,
+                    n: Amount::N(1),
+                }],
+            },
+            condition: Some(Intervening::Increment),
             during: None,
             modes: None,
         }),

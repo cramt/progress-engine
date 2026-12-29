@@ -2133,6 +2133,19 @@ impl Game {
                 };
                 return count.holds(n);
             }
+            // Lowered only of increment's cast trigger, whose mana spent
+            // the trigger records as its amount. Of the source as it is,
+            // or as it last existed (CR 608.2h); a creature's
+            // characteristics always carry a power and toughness.
+            lower::Intervening::Increment => {
+                let Some(n) = amount else {
+                    unreachable!("increment's cast trigger records the mana spent")
+                };
+                return source_chars.is(CardType::Creature)
+                    && source_chars
+                        .pt
+                        .is_some_and(|pt| n as i32 > pt.power || n as i32 > pt.toughness);
+            }
             lower::Intervening::ArrivedSinceLastUpkeep => {
                 let last = self.player(source_chars.controller).last_turn;
                 return self
