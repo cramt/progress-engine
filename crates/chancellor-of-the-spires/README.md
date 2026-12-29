@@ -2979,7 +2979,10 @@ parts, each lasting that long as if it said so itself (CR 611.2a), its
 objects fixed as it begins (CR 611.2c), and a "where X" around them
 lifted only where X, counted once (CR 608.2h), can't change between the
 parts: Wargling's "until end of turn, this creature gets +1/+0 and
-creatures you control gain trample."
+creatures you control gain trample." And a base size set until end of
+turn, both stats a number, in layer 7b (CR 613.4b): Mirkwood
+Meditator's "you may have this creature's base power and toughness
+become 4/2 until end of turn."
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with
@@ -5091,6 +5094,15 @@ ran 2 more cards, 2,297 of 3,825 (60.1%), 2,070 of them whole (54.1%)**:
 Wargling and Monoist Circuit-Feeder. I'm a Doctor, Not a . . . now stops
 at its "becomes a Doctor". The milestone, the full replay and the
 Commander rooms are unchanged.
+
+Then a base size set until end of turn: "base power and toughness become
+4/2" sets both in layer 7b (CR 613.4b), under any modification of layer
+7c, for as long as it says or as "until end of turn" said before it. A
+size counted from the game (Galion, Elvenking's Butler's "equal to
+Galion's power and toughness") or one stat set alone is refused. **That
+ran 2 more cards, 2,299 of 3,825 (60.1%), 2,072 of them whole (54.2%)**:
+Mirkwood Meditator, and Moon Girl and Devil Dinosaur. The milestone, the
+full replay and the Commander rooms are unchanged.
 
 ## Speed
 

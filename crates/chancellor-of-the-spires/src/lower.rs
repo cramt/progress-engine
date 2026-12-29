@@ -1383,6 +1383,22 @@ pub fn resolution(effect: &i::Effect) -> Result<Resolution, Refusal> {
                 counters: vec![],
             })
         }
+        // Mirkwood Meditator's "this creature's base power and toughness
+        // become 4/2 until end of turn": both set in layer 7b (CR 613.4b),
+        // under any modification of layer 7c. A size counted from the
+        // game ("equal to Galion's power and toughness") is refused, and
+        // so is one stat set alone.
+        i::Effect::BaseBecomes {
+            power: Some(i::Amount::N(p)),
+            toughness: Some(i::Amount::N(t)),
+            ..
+        } => Ok(Resolution {
+            ops: vec![Op::SetBasePt(PtValue::Fixed(pt(
+                i32::try_from(*p).map_err(|_| refuse())?,
+                i32::try_from(*t).map_err(|_| refuse())?,
+            )))],
+            counters: vec![],
+        }),
         // Spectacular Pileup's "All creatures and Vehicles lose
         // indestructible until end of turn": each keyword removed in
         // layer 6 (CR 613.1f), after any granted before it by timestamp
@@ -2666,13 +2682,13 @@ fn each_players_amount(k: &i::Amount) -> Result<Amount, String> {
 /// The parts of "until end of turn, …", each saying "until end of turn"
 /// itself: `None` unless every part states no duration of its own and is
 /// of a kind `Scope::effect` lowers when it does, a modification, a
-/// "becomes" or a keyword lost. Monoist Circuit-Feeder's "…, where X is the
-/// number of artifacts you control" is one part around them, which defines
-/// X for each and lasts no time itself. X is counted once (CR 608.2h), but
-/// each part lowered apart counts it again as it applies, after the parts
-/// before it: so of several parts, none may be a "becomes", and X must count
-/// permanents by their types and controller alone, which no modification
-/// of size or keywords changes.
+/// "becomes", a base size set or a keyword lost. Monoist Circuit-Feeder's
+/// "…, where X is the number of artifacts you control" is one part around
+/// them, which defines X for each and lasts no time itself. X is counted
+/// once (CR 608.2h), but each part lowered apart counts it again as it
+/// applies, after the parts before it: so of several parts, each must be a
+/// modification or a keyword lost, and X must count permanents by their
+/// types and controller alone, which neither changes.
 fn until_end_of_turn_said_before(then: &[i::Effect]) -> Option<Vec<i::Effect>> {
     if let [i::Effect::Where { then, x }] = then {
         let parts = until_end_of_turn_said_before(then)?;
@@ -2707,6 +2723,10 @@ fn until_end_of_turn_said_before(then: &[i::Effect]) -> Option<Vec<i::Effect>> {
                 ..
             }
             | i::Effect::LoseKeywords {
+                dur: i::Duration::Permanent,
+                ..
+            }
+            | i::Effect::BaseBecomes {
                 dur: i::Duration::Permanent,
                 ..
             } => {
@@ -10481,6 +10501,11 @@ impl<'a> Scope<'a> {
                 ..
             }
             | i::Effect::Becomes {
+                what,
+                dur: i::Duration::UntilEndOfTurn,
+                ..
+            }
+            | i::Effect::BaseBecomes {
                 what,
                 dur: i::Duration::UntilEndOfTurn,
                 ..

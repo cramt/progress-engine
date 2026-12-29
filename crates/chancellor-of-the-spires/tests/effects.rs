@@ -51002,3 +51002,48 @@ fn until_end_of_turn_said_before_a_part_it_cant_lower_is_refused_whole() {
     let (refused, _) = Game::reads(&card("Brad Boimler, Eager Ensign"));
     assert_eq!(refused.expect("refused").node, "Effect::During");
 }
+
+/// CR 613.4b, 611.2a: Mirkwood Meditator's "Landfall — Whenever a land you
+/// control enters, you may have this creature's base power and toughness
+/// become 4/2 until end of turn." The 2/4 is a 4/2 once I say yes, and a
+/// 2/4 again after cleanup.
+#[test]
+fn base_power_and_toughness_become_a_size_until_end_of_turn() {
+    let mut game = deal(
+        &[("Island", 30), ("Mirkwood Meditator", 30)],
+        &[("Forest", 60)],
+        &[("Island", 4), ("Mirkwood Meditator", 1)],
+    );
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Mirkwood Meditator", None);
+    resolve(&mut game);
+    let meditator = creature(&game, "Mirkwood Meditator").unwrap();
+    assert_eq!(pt_of(&game, meditator), pt(2, 4));
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    assert_eq!(game.stack().len(), 1);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::May { player: ME, .. }), "{d:?}");
+    step(&mut game, Answer::May(true));
+    assert_eq!(pt_of(&game, meditator), pt(4, 2));
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(pt_of(&game, meditator), pt(2, 4));
+}
+
+/// Moon Girl and Devil Dinosaur's "until end of turn, Moon Girl and Devil
+/// Dinosaur's base power and toughness become 6/6 and they gain trample":
+/// a base size set of numbers is a part the duration said before reaches.
+/// Galion, Elvenking's Butler's "become equal to Galion's power and
+/// toughness" is a size counted from the game, and stays refused.
+#[test]
+fn base_power_and_toughness_become_a_number_said_before_until_end_of_turn() {
+    let (refused, dormant) = Game::reads(&card("Moon Girl and Devil Dinosaur"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(dormant.is_empty(), "{dormant:?}");
+    let (refused, _) = Game::reads(&card("Galion, Elvenking's Butler"));
+    assert_eq!(refused.expect("refused").node, "Effect::BaseBecomes");
+}
