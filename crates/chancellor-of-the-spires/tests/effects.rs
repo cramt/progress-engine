@@ -50936,3 +50936,69 @@ fn splice_is_carried_and_never_offered() {
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(dormant, vec!["splice".to_string()]);
 }
+
+/// CR 611.2a, 611.2c: Wargling's "until end of turn, this creature gets
+/// +1/+0 and creatures you control gain trample" is one stated duration
+/// for both parts. It attacks beside Ravenous Baloth, power 4: it is a
+/// 3/2, both have trample, the Baloth stays a 4/4, and after cleanup
+/// neither has trample and Wargling is a 2/2 again.
+#[test]
+fn until_end_of_turn_said_before_two_parts_lasts_for_each() {
+    use chancellor_of_the_spires::model::Keyword;
+    let mut game = deal(
+        &[("Forest", 30), ("Wargling", 15), ("Ravenous Baloth", 15)],
+        &[("Forest", 60)],
+        &[("Forest", 4), ("Wargling", 1), ("Ravenous Baloth", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Wargling", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Ravenous Baloth", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    let wargling = creature(&game, "Wargling").unwrap();
+    let baloth = creature(&game, "Ravenous Baloth").unwrap();
+    assert!(!has_keyword(&game, baloth, Keyword::Trample));
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(wargling, THEM)]));
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, wargling), pt(3, 2));
+    assert_eq!(pt_of(&game, baloth), pt(4, 4));
+    assert!(has_keyword(&game, wargling, Keyword::Trample));
+    assert!(has_keyword(&game, baloth, Keyword::Trample));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 17);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    assert_eq!(pt_of(&game, wargling), pt(2, 2));
+    assert!(!has_keyword(&game, wargling, Keyword::Trample));
+    assert!(!has_keyword(&game, baloth, Keyword::Trample));
+}
+
+/// CR 611.2a, 107.3c: Monoist Circuit-Feeder's "until end of turn, target
+/// creature you control gets +X/+0 and target creature an opponent
+/// controls gets -0/-X, where X is the number of artifacts you control":
+/// the "where X" around both parts defines X for each and lasts no time
+/// itself, so the duration said before reaches both.
+#[test]
+fn until_end_of_turn_said_before_reaches_through_where_x() {
+    let (refused, dormant) = Game::reads(&card("Monoist Circuit-Feeder"));
+    assert!(refused.is_none(), "{refused:?}");
+    assert!(dormant.is_empty(), "{dormant:?}");
+}
+
+/// Brad Boimler, Eager Ensign's "until end of turn, if one or more
+/// counters would be put on a permanent you control, that many plus one
+/// of each of those kinds of counters are put on that permanent instead":
+/// a replacement is no part the engine lowers as saying "until end of
+/// turn" itself, so the whole stays refused.
+#[test]
+fn until_end_of_turn_said_before_a_part_it_cant_lower_is_refused_whole() {
+    let (refused, _) = Game::reads(&card("Brad Boimler, Eager Ensign"));
+    assert_eq!(refused.expect("refused").node, "Effect::During");
+}

@@ -2663,6 +2663,62 @@ fn each_players_amount(k: &i::Amount) -> Result<Amount, String> {
     })
 }
 
+/// The parts of "until end of turn, …", each saying "until end of turn"
+/// itself: `None` unless every part states no duration of its own and is
+/// of a kind `Scope::effect` lowers when it does, a modification, a
+/// "becomes" or a keyword lost. Monoist Circuit-Feeder's "…, where X is the
+/// number of artifacts you control" is one part around them, which defines
+/// X for each and lasts no time itself. X is counted once (CR 608.2h), but
+/// each part lowered apart counts it again as it applies, after the parts
+/// before it: so of several parts, none may be a "becomes", and X must count
+/// permanents by their types and controller alone, which no modification
+/// of size or keywords changes.
+fn until_end_of_turn_said_before(then: &[i::Effect]) -> Option<Vec<i::Effect>> {
+    if let [i::Effect::Where { then, x }] = then {
+        let parts = until_end_of_turn_said_before(then)?;
+        let counted_once = parts.len() == 1
+            || (parts
+                .iter()
+                .all(|e| matches!(e, i::Effect::Modify { .. } | i::Effect::LoseKeywords { .. }))
+                && matches!(x, i::Amount::CountOf(o)
+                if o.filter.kind.is_none()
+                    && o.filter.or.is_none()
+                    && o.filter.alts.iter().flatten().all(|a| matches!(a, Adj::Type(_)))
+                    && o.filter.posts.iter().all(|p| matches!(p, Post::Controller(_)))));
+        if !counted_once {
+            return None;
+        }
+        return Some(vec![i::Effect::Where {
+            then: parts,
+            x: x.clone(),
+        }]);
+    }
+    if then.is_empty() {
+        return None;
+    }
+    then.iter()
+        .map(|e| match e {
+            i::Effect::Modify {
+                dur: i::Duration::Permanent,
+                ..
+            }
+            | i::Effect::Becomes {
+                dur: i::Duration::Permanent,
+                ..
+            }
+            | i::Effect::LoseKeywords {
+                dur: i::Duration::Permanent,
+                ..
+            } => {
+                let mut e = e.clone();
+                *e.dur_mut()? = i::Duration::UntilEndOfTurn;
+                Some(e)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 /// Pillar of Flame's "If a creature dealt damage this way would die this
 /// turn, exile it instead.", exactly.
 fn exiles_dealt_damage_this_way(e: &i::Effect) -> bool {
@@ -10756,6 +10812,22 @@ impl<'a> Scope<'a> {
                 // Unread if `with` refused before reaching it.
                 self.choose_one = false;
                 return lowered;
+            }
+            // Wargling's "until end of turn, this creature gets +1/+0 and
+            // creatures you control gain trample": one stated duration for
+            // each part that states none of its own (CR 611.2a), each part's
+            // objects fixed as it begins (CR 611.2c), so each lowers as if it
+            // said "until end of turn" itself.
+            i::Effect::During {
+                dur: i::Duration::UntilEndOfTurn,
+                then,
+            } if until_end_of_turn_said_before(then).is_some() => {
+                let parts = until_end_of_turn_said_before(then).expect("matched in the guard");
+                let mut out = Vec::new();
+                for part in &parts {
+                    out.extend(self.effect(part)?);
+                }
+                return Ok(out);
             }
             // "Until end of turn, this land becomes a 3/3 black Beholder
             // creature with menace and \"Whenever this creature attacks,

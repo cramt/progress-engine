@@ -2974,7 +2974,12 @@ came back is untouched (CR 603.7c, 400.7): Sneak Attack, which runs
 whole. And splice, which works only from a hand as a spell of its
 quality is cast (CR 702.47a), carried and never offered, a log line
 splicing a card a stop by name: Through the Breach, whose 2 games go
-on, one to the end.
+on, one to the end. And "until end of turn" said once before several
+parts, each lasting that long as if it said so itself (CR 611.2a), its
+objects fixed as it begins (CR 611.2c), and a "where X" around them
+lifted only where X, counted once (CR 608.2h), can't change between the
+parts: Wargling's "until end of turn, this creature gets +1/+0 and
+creatures you control gain trample."
 And
 the replay's inferences: a hand of one card revealed to Duress, which
 Magic Online prints without its count ("reveals [Disenchant] with
@@ -5075,6 +5080,17 @@ Monastery Messenger, and Chrome Companion, Jade-Cast Sentinel and
 Cybernetic Specialist, which ran carrying that ability. Loam's Noxious
 Revival runs too. The milestone is unchanged, and the full replay follows
 187,609 lines (from 187,607).
+
+Then "until end of turn" said once before several parts: each part that
+states no duration of its own lasts until end of turn (CR 611.2a), its
+objects fixed as it begins (CR 611.2c), so long as each is a
+modification, a "becomes" or a keyword lost. A "where X" around several
+parts is lifted only where X counts permanents by type and controller,
+which none of them changes, since X is counted once (CR 608.2h). **That
+ran 2 more cards, 2,297 of 3,825 (60.1%), 2,070 of them whole (54.1%)**:
+Wargling and Monoist Circuit-Feeder. I'm a Doctor, Not a . . . now stops
+at its "becomes a Doctor". The milestone, the full replay and the
+Commander rooms are unchanged.
 
 ## Speed
 
