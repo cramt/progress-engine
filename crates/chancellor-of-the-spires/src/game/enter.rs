@@ -154,6 +154,7 @@ impl Game {
         chars.controller = controller;
         let mut would = self.layer_state();
         let id = would.enter(chars, runs.lowered.statics.clone());
+        self.read_this_turn(&mut would);
         let now = characteristics(&would);
         let me = &now[&id];
         let holds = |cond: &YouControl| {
@@ -245,6 +246,7 @@ impl Game {
         } else {
             would.enter(chars.clone(), statics.to_vec())
         };
+        self.read_this_turn(&mut would);
         let me = &characteristics(&would)[&id];
         sources.into_iter().any(|(src, filter, n)| {
             let source_chars = &before[&src];
@@ -304,6 +306,7 @@ impl Game {
         chars.controller = controller;
         let mut would = self.layer_state();
         let id = would.enter(chars, runs.lowered.statics.clone());
+        self.read_this_turn(&mut would);
         let me = &characteristics(&would)[&id];
         runs.enters
             .iter()
@@ -324,6 +327,7 @@ impl Game {
         chars.controller = controller;
         let mut would = self.layer_state();
         let id = would.enter(chars, runs.lowered.statics.clone());
+        self.read_this_turn(&mut would);
         let now = characteristics(&would);
         let me = &now[&id];
         let a = runs.enters.iter().find_map(|(n, e)| match e {

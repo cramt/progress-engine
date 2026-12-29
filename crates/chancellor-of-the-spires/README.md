@@ -5152,6 +5152,18 @@ other Heroes", one event across several permanents, is refused by name.
 The milestone and the Commander rooms are unchanged; the full replay
 follows 28 more lines, 187,672.
 
+Then a static's "as long as" over what happened this turn, read from the
+turn's record as an intervening "if" reads it: spells its controller
+cast (counted as each becomes cast, CR 601.2i), permanents that entered,
+left or died, life lost, attackers declared. The game reads it for each
+static as it reads the layers, for whoever controls the static's object
+then (CR 611.3a), and "another creature" is any but that object.
+**That ran 2 more cards, 2,318 of 3,825 (60.6%), 2,090 of them whole
+(54.6%)**: Brightspear Zealot and Bristlebane Outrider. Mechan
+Shieldmate and Starfleet Spanner Jockey now stop at attacking as though
+they didn't have defender. The milestone, the full replay and the
+Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

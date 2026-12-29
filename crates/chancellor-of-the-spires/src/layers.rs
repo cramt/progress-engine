@@ -200,7 +200,7 @@ impl Run<'_> {
                     && self.state.statics[&s]
                         .condition
                         .as_ref()
-                        .is_none_or(|c| self.holds(c, o, now))
+                        .is_none_or(|c| self.holds(c, s, o, now))
             }
             Effect::Resolved(_) => true,
         }
@@ -208,9 +208,23 @@ impl Run<'_> {
 
     /// "As long as you control a Mountain": counted among the permanents
     /// the source's controller controls.
-    fn holds(&self, cond: &Condition, source: ObjectId, now: &BTreeMap<ObjectId, Chars>) -> bool {
+    fn holds(
+        &self,
+        cond: &Condition,
+        s: StaticId,
+        source: ObjectId,
+        now: &BTreeMap<ObjectId, Chars>,
+    ) -> bool {
         let source_chars = self.source_chars(source, now);
         let cond = match cond {
+            Condition::ThisTurn(_) => {
+                return self
+                    .state
+                    .this_turn
+                    .get(&(s, source))
+                    .expect("the game reads every such static (`Game::read_this_turn`)")
+                    .contains(&source_chars.controller)
+            }
             Condition::YouControl(c) => c,
             Condition::OpponentControlsOne(any_of) => {
                 return now.iter().any(|(id, c)| {
@@ -379,7 +393,7 @@ impl Run<'_> {
         if let Some(cond) = &ability.condition {
             let mut after = self.now.clone();
             after.insert(o, after_a.clone());
-            if self.holds(cond, source, &self.now) != self.holds(cond, source, &after) {
+            if self.holds(cond, s, source, &self.now) != self.holds(cond, s, source, &after) {
                 return true;
             }
         }

@@ -2313,6 +2313,11 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
             Some(Err(node)) => return Err(node),
             _ => return Err("AsLongAs(AmountIs)".into()),
         },
+        // "As long as you've cast two or more spells this turn": the
+        // turn's record, as an intervening "if" reads it.
+        cond if this_turn(cond).is_some() => {
+            Condition::ThisTurn(this_turn(cond).expect("read above")?)
+        }
         other => return Err(format!("AsLongAs({})", short(other))),
     })
 }
@@ -3201,9 +3206,9 @@ impl CardFilter {
     }
 }
 
-/// Something that happened this turn, which an instruction or an
-/// intervening "if" asks of as it is followed.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Something that happened this turn, which an instruction, an
+/// intervening "if" or an "as long as" asks of.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ThisTurn {
     /// "A nonland permanent left the battlefield this turn": one the
     /// filter matches, by its characteristics as it last existed there

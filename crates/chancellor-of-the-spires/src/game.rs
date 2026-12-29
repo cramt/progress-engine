@@ -5747,7 +5747,44 @@ impl Game {
                 .filter_map(|(q, c)| Some((q, self.known(c)?.printed.clone()?)))
                 .collect();
         }
+        self.read_this_turn(&mut state);
         state
+    }
+
+    /// Reads, for each static in `state` whose condition is what happened
+    /// this turn, whether it holds for each player, of each object that
+    /// may have it: the layers say which object has it and who controls
+    /// that (a static granting a static gives it to another, CR 613.1f),
+    /// and "another creature" is read of that object.
+    pub(super) fn read_this_turn(&self, state: &mut State) {
+        let mut read = OrdMap::new();
+        if !state
+            .statics
+            .values()
+            .any(|s| matches!(s.condition, Some(model::Condition::ThisTurn(_))))
+        {
+            state.this_turn = read;
+            return;
+        }
+        let objects: Vec<ObjectId> = state
+            .objects
+            .keys()
+            .chain(state.graveyard_sources.keys())
+            .copied()
+            .collect();
+        for (s, ability) in state.statics.iter() {
+            let Some(model::Condition::ThisTurn(t)) = &ability.condition else {
+                continue;
+            };
+            for o in &objects {
+                let players = (0..self.players.len())
+                    .map(|q| PlayerId(q as u8))
+                    .filter(|p| self.happened_this_turn(t, *p, Some(*o)))
+                    .collect();
+                read.insert((*s, *o), players);
+            }
+        }
+        state.this_turn = read;
     }
 
     /// A static on the battlefield that counts cards in graveyards

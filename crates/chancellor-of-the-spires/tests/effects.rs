@@ -2495,9 +2495,9 @@ fn invented(name: &str) -> Option<CardText> {
         // "Entered this turn" of an object other than its source.
         "Fresh Glory" => (
             "Enchantment",
-            "{W}",
+            "{0}",
             "As long as a creature entered this turn, creatures you control get +1/+1.",
-            vec![Color::White],
+            vec![],
             None,
         ),
         // A filter over a keyword the layers don't name.
@@ -3307,6 +3307,21 @@ fn invented(name: &str) -> Option<CardText> {
             "Artifact Creature — Construct",
             "{0}",
             "At the beginning of your end step, if you've cast a noncreature spell this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // Brightspear Zealot's and Bristlebane Outrider's statics.
+        "Test Zealot Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "This creature gets +2/+0 as long as you've cast two or more spells this turn.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Outrider Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "As long as another creature entered the battlefield under your control this turn, this creature gets +2/+0.",
             vec![],
             Some(pt(1, 1)),
         ),
@@ -8312,6 +8327,62 @@ fn two_or_more_spells_cast_are_mine() {
     let memnite = creature(&game, "Memnite").unwrap();
     unmake(&mut game, memnite);
     assert_eq!(through_my_end_step(&mut game), 1, "two of mine");
+}
+
+/// A static's "as long as you've cast two or more spells this turn" (CR
+/// 611.3a, 601.2i): the Bear is one spell, their Ambusher none of mine,
+/// Memnite the second, and the count is the turn's.
+#[test]
+fn as_long_as_two_spells_were_cast_this_turn() {
+    let mut game = watching_against("Test Zealot Bear", &[], "Test Ambusher");
+    cast(&mut game, "Test Zealot Bear", None);
+    resolve(&mut game);
+    let bear = creature(&game, "Test Zealot Bear").unwrap();
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "one spell");
+    they_ambush(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "one of mine, one of theirs");
+    cast(&mut game, "Memnite", None);
+    assert_eq!(pt_of(&game, bear), pt(3, 1), "cast, still on the stack");
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(3, 1), "two of mine");
+    my_next_main(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "last turn");
+}
+
+/// "As long as another creature entered the battlefield under your
+/// control this turn" (CR 611.3a): not the Bear itself, nor their
+/// Ambusher entering under theirs; my Memnite.
+#[test]
+fn as_long_as_another_creature_entered_under_your_control() {
+    let mut game = watching_against("Test Outrider Bear", &[], "Test Ambusher");
+    cast(&mut game, "Test Outrider Bear", None);
+    resolve(&mut game);
+    let bear = creature(&game, "Test Outrider Bear").unwrap();
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "itself");
+    they_ambush(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "theirs");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(3, 1), "my Memnite");
+    my_next_main(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "last turn");
+}
+
+/// "As long as a creature entered this turn", anyone's (CR 611.3a): not
+/// my Memnite of last turn, nor the Glory, an enchantment; their
+/// Ambusher entering on my turn.
+#[test]
+fn as_long_as_a_creature_entered_this_turn_is_anyones() {
+    let mut game = watching_against("Fresh Glory", &[], "Test Ambusher");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    cast(&mut game, "Fresh Glory", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    assert_eq!(pt_of(&game, memnite), pt(1, 1), "none this turn");
+    they_ambush(&mut game);
+    assert_eq!(pt_of(&game, memnite), pt(2, 2), "theirs");
 }
 
 /// "A noncreature spell": the Watcher and Memnite are creature spells,
@@ -27021,7 +27092,6 @@ fn a_filter_over_hexproof_or_an_unnamed_keyword_is_refused() {
     for (name, node) in [
         ("Hexproof Snipe", "WithoutKeyword"),
         ("Flash Snipe", "WithKeyword"),
-        ("Fresh Glory", "AsLongAs(DidThisTurn)"),
         ("Aimed Quake", "damage to each and Player::"),
         ("Loose Familiar", "of a return to hand of anyone's"),
         ("Double Lair", "of a return to hand of several"),

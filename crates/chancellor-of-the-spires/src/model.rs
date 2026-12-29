@@ -880,6 +880,11 @@ pub enum Condition {
     /// Serra Ascendant's "As long as you have 30 or more life": its
     /// controller's (CR 109.5) life total against the number.
     Life(Count),
+    /// Brightspear Zealot's "as long as you've cast two or more spells
+    /// this turn": what happened this turn, asked by its source's
+    /// controller. The game reads it (`State::this_turn`), since the
+    /// record of the turn isn't the battlefield's.
+    ThisTurn(crate::lower::ThisTurn),
 }
 
 /// "You control a Mountain or a Plains", "you control two or fewer other
@@ -1055,6 +1060,12 @@ pub struct State {
     /// The players with max speed, a speed of 4 (CR 702.179e), for max
     /// speed's "as long as your speed is 4"; the game sets it too.
     pub max_speed: OrdSet<PlayerId>,
+    /// For each static whose condition is what happened this turn
+    /// (`Condition::ThisTurn`), and each object that may have it, the
+    /// players for whom it holds were they its source's controller; the
+    /// game sets it as it reads the layers, and again as a permanent
+    /// would enter.
+    pub this_turn: OrdMap<(StaticId, ObjectId), OrdSet<PlayerId>>,
     /// The cards in every graveyard, by their owner and their own
     /// characteristics, for a static that counts them; the game sets it
     /// only while a static on the battlefield reads it.
