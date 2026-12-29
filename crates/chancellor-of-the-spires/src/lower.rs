@@ -4133,6 +4133,13 @@ pub enum Effect {
         counter: Counter,
         n: Amount,
     },
+    /// "Put a +1/+1 counter and a double strike counter on ~": counters
+    /// of several kinds put on each at once, one event for each permanent
+    /// (CR 122.6, 603.2c).
+    PutCountersEach {
+        on: On,
+        counters: Vec<(Counter, u32)>,
+    },
     /// Endure N (CR 701.63a): the controller of `on` chooses to put `n`
     /// +1/+1 counters on it, and if they don't, `otherwise` makes the
     /// N/N Spirit. Endure 0 does nothing (CR 701.63b), and a permanent
@@ -5328,6 +5335,20 @@ pub enum TriggerEvent {
     /// chapter's N before and at least N after (CR 715.2b), once for each
     /// N it crossed, being one ability per chapter symbol (CR 715.2c).
     Chapters(Vec<u32>),
+    /// "Whenever one or more +1/+1 counters are put on this creature",
+    /// Knight of Wundagore's "Whenever you put a +1/+1 counter on another
+    /// creature": counters of `counter`'s kind, of any kind if none, are
+    /// put on a permanent the filter matches, on the battlefield or as it
+    /// enters (CR 122.6), by a player `by` names relative to its
+    /// controller, the object's controller putting those it enters with
+    /// (CR 122.6a). Once for the event however many if `at_once` ("one or
+    /// more"), else once for each counter (CR 603.2c).
+    CountersPut {
+        by: CastBy,
+        counter: Option<Counter>,
+        on: Filter,
+        at_once: bool,
+    },
 }
 
 /// Where a card's own trigger on going to a graveyard looks for it to
@@ -6751,6 +6772,43 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 spent: false,
             }
         }
+        i::Event::CountersPut { by, counters, on } => TriggerEvent::CountersPut {
+            by: match by {
+                None => CastBy::Anyone,
+                Some(i::Actor::Player(i::Player::You)) => CastBy::You,
+                Some(i::Actor::Player(i::Player::APlayer | i::Player::Each)) => CastBy::Anyone,
+                Some(i::Actor::Player(i::Player::AnOpponent | i::Player::EachOpponent)) => {
+                    CastBy::Opponents
+                }
+                Some(a) => return Err(format!("counters put by {}", short(a))),
+            },
+            counter: match &counters.filter {
+                i::Filter {
+                    kind: Some(i::Noun::Counter(kind)),
+                    alts,
+                    posts,
+                    or: None,
+                } if alts.is_empty() && posts.is_empty() => match kind {
+                    None => None,
+                    Some(k) => {
+                        Some(counter(k).ok_or_else(|| format!("counters put of {}", short(k)))?)
+                    }
+                },
+                _ => return Err("counters put of other than a kind of counter".into()),
+            },
+            // Invisible Woman's "on one or more other Heroes" is one
+            // event across several permanents, which the engine announces
+            // one permanent at a time.
+            on: match on.quant {
+                Quant::SelfRef | Quant::One | Quant::Another => entering(on)?,
+                ref q => return Err(format!("counters put on {}", short(q))),
+            },
+            at_once: match counters.quant {
+                Quant::AtLeast(i::Amount::N(1)) => true,
+                Quant::One => false,
+                ref q => return Err(format!("{} counters put", short(q))),
+            },
+        },
         _ => return Err(format!("Trigger::When(Event::{})", short(e))),
     })
 }
@@ -10462,20 +10520,15 @@ impl<'a> Scope<'a> {
                 counter: counter(kind).ok_or_else(node)?,
                 n: *k,
             },
-            // "Put a +1/+1 counter and a double strike counter on ~": each
-            // kind put on in turn.
-            i::Effect::PutCountersEach { counters, on } if itself(on) => {
-                let on = self.on(on)?;
-                let mut each = Vec::new();
-                for (k, kind) in counters {
-                    each.push(Effect::PutCounters {
-                        on: on.clone(),
-                        counter: put_counter(kind)?,
-                        n: Amount::N(n(k)?),
-                    });
-                }
-                return Ok(each);
-            }
+            // "Put a +1/+1 counter and a double strike counter on ~": the
+            // kinds put on at once.
+            i::Effect::PutCountersEach { counters, on } if itself(on) => Effect::PutCountersEach {
+                on: self.on(on)?,
+                counters: counters
+                    .iter()
+                    .map(|(k, kind)| Ok((put_counter(kind)?, n(k)?)))
+                    .collect::<Result<_, String>>()?,
+            },
             i::Effect::Modify { .. }
                 if protection_from_a_color(e, &i::Palette::ChoiceOf(i::Player::You)).is_some() =>
             {

@@ -532,7 +532,7 @@ impl Game {
                 if !self.blightable(player).contains(chosen) {
                     return Err(Rejected::Illegal(answer));
                 }
-                self.put_counters(*chosen, Counter::MinusOne, n);
+                self.put_counters(player, *chosen, Counter::MinusOne, n);
                 self.follow(resume);
             }
             // CR 601.2h, 701.68a: the blight its caster chose to pay.
@@ -540,7 +540,7 @@ impl Game {
                 if !self.blightable(player).contains(chosen) {
                     return Err(Rejected::Illegal(answer));
                 }
-                self.put_counters(*chosen, Counter::MinusOne, n);
+                self.put_counters(player, *chosen, Counter::MinusOne, n);
                 self.sacrifice_or_cards(player, spell);
             }
             (Waiting::TopOrBottom { object, resume, .. }, Answer::LibraryEnd(end)) => {
@@ -870,7 +870,7 @@ impl Game {
                 self.put_in_library(order, top);
                 self.follow(resume);
             }
-            (Waiting::May { at, .. }, Answer::May(yes)) => {
+            (Waiting::May { player, at }, Answer::May(yes)) => {
                 let mut at = at;
                 // CR 701.63a: endure's "may" is the counters, and its
                 // instructions the token made unless they are put.
@@ -878,7 +878,9 @@ impl Game {
                     match self.object(&at, on).filter(|_| *yes) {
                         Some(o) => {
                             let n = self.amount(&at, n);
-                            self.put_counters(o, Counter::PlusOne, n);
+                            // CR 701.63a: the permanent's controller,
+                            // the "may"'s player.
+                            self.put_counters(player, o, Counter::PlusOne, n);
                             *at.next.last_mut().expect("a cursor") += 1;
                         }
                         None => at.next.push(0),

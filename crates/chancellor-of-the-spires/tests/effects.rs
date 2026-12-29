@@ -290,6 +290,82 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(2, 2)),
         ),
+        // Counters put as abilities wait for them (CR 122.6, 603.2c):
+        // Pensive Professor's "one or more", Fathom Mage's "a +1/+1
+        // counter", Exemplar of Light's "you put" and Knight of
+        // Wundagore's "another creature", on creatures for nothing.
+        "Test Counter Sage" => (
+            "Creature — Human Wizard",
+            "{0}",
+            "Whenever one or more +1/+1 counters are put on this creature, draw a card.",
+            vec![Color::Blue],
+            Some(pt(2, 2)),
+        ),
+        "Test Counter Mage" => (
+            "Creature — Human Wizard",
+            "{0}",
+            "Whenever a +1/+1 counter is put on this creature, draw a card.",
+            vec![Color::Blue],
+            Some(pt(2, 2)),
+        ),
+        "Test Grown Sage" => (
+            "Creature — Human Wizard",
+            "{0}",
+            "This creature enters with two +1/+1 counters on it.\nWhenever one or more +1/+1 counters are put on this creature, draw a card.",
+            vec![Color::Blue],
+            Some(pt(0, 0)),
+        ),
+        "Test Counter Exemplar" => (
+            "Creature — Angel",
+            "{0}",
+            "Whenever you put one or more +1/+1 counters on this creature, draw a card.",
+            vec![Color::White],
+            Some(pt(2, 2)),
+        ),
+        "Test Counter Knight" => (
+            "Creature — Cat Knight",
+            "{0}",
+            "Whenever you put a +1/+1 counter on another creature, put a +1/+1 counter on this creature.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
+        "Test Counter Scout" => (
+            "Creature — Elf Scout",
+            "{0}",
+            "Whenever one or more +1/+1 counters are put on another creature you control, draw a card.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
+        // The Great Goblin's "one or more counters", of any kind, and
+        // counters of two kinds put by one instruction.
+        "Test Counter Sprite" => (
+            "Creature — Faerie",
+            "{0}",
+            "{0}: Put a +1/+1 counter and a flying counter on this creature.\nWhenever you put one or more counters on a creature you control, draw a card.",
+            vec![Color::Blue],
+            Some(pt(1, 1)),
+        ),
+        "Test Wrath" => (
+            "Sorcery",
+            "{0}",
+            "Destroy all creatures.",
+            vec![Color::White],
+            None,
+        ),
+        "Test Double Growth" => (
+            "Sorcery",
+            "{0}",
+            "Put two +1/+1 counters on target creature.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Wither" => (
+            "Sorcery",
+            "{0}",
+            "Put a -1/-1 counter on target creature.",
+            vec![Color::Black],
+            None,
+        ),
         "Test Blaze Host" => (
             "Creature — Human",
             "{0}",
@@ -51531,4 +51607,221 @@ fn increment_doesnt_trigger_on_an_opponents_spell() {
     assert_eq!(game.stack().len(), 1, "their Graffalon alone");
     resolve(&mut game);
     assert_eq!(game.counters_on(mine, &Counter::PlusOne), 0);
+}
+
+/// The triggers its controller is asked to order, put on the stack in
+/// that order, how many; none asked, none.
+fn ordered(game: &mut Game) -> usize {
+    match game.decision() {
+        Decision::Order { triggers, .. } => {
+            let n = triggers.len();
+            step(game, Answer::Order((0..n).collect()));
+            n
+        }
+        _ => 0,
+    }
+}
+
+/// `name` cast and resolved, then the creature it is on the battlefield.
+fn counter_watcher(game: &mut Game, name: &str) -> chancellor_of_the_spires::model::ObjectId {
+    cast(game, name, None);
+    resolve(game);
+    creature(game, name).expect("entered")
+}
+
+/// The game with `watcher` on my battlefield and Test Double Growth, Test
+/// Wither and Ornithopter in my hand.
+fn counters_dealt(watcher: &str) -> Game {
+    deal_both(
+        &[
+            ("Island", 30),
+            (watcher, 5),
+            ("Test Double Growth", 5),
+            ("Test Wither", 5),
+            ("Ornithopter", 5),
+        ],
+        &[("Island", 40), ("Test Double Growth", 20)],
+        &[
+            (watcher, 1),
+            ("Test Double Growth", 2),
+            ("Test Wither", 1),
+            ("Ornithopter", 1),
+        ],
+        &[("Test Double Growth", 2)],
+    )
+}
+
+/// CR 122.6, 603.2c: two +1/+1 counters put at once are one event, so
+/// "one or more" triggers once and draws a card.
+#[test]
+fn one_or_more_counters_put_at_once_trigger_once() {
+    let mut game = counters_dealt("Test Counter Sage");
+    let sage = counter_watcher(&mut game, "Test Counter Sage");
+    cast(
+        &mut game,
+        "Test Double Growth",
+        Some(vec![Target::Object(sage)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(sage, &Counter::PlusOne), 2);
+    assert_eq!(game.stack().len(), 1, "one trigger for the event");
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1);
+}
+
+/// CR 603.2c: Fathom Mage's "a +1/+1 counter" triggers once for each of
+/// the two put at once.
+#[test]
+fn a_counter_put_triggers_once_for_each_counter() {
+    let mut game = counters_dealt("Test Counter Mage");
+    let mage = counter_watcher(&mut game, "Test Counter Mage");
+    cast(
+        &mut game,
+        "Test Double Growth",
+        Some(vec![Target::Object(mage)]),
+    );
+    resolve(&mut game);
+    assert_eq!(ordered(&mut game), 2, "one trigger for each counter");
+}
+
+/// A -1/-1 counter is no +1/+1 counter: nothing triggers.
+#[test]
+fn a_trigger_on_plus_one_counters_ignores_another_kind() {
+    let mut game = counters_dealt("Test Counter Sage");
+    let sage = counter_watcher(&mut game, "Test Counter Sage");
+    cast(&mut game, "Test Wither", Some(vec![Target::Object(sage)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(sage, &Counter::MinusOne), 1);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+}
+
+/// CR 122.6: the counters a permanent enters with are put on it, so its
+/// own "one or more" triggers as it enters.
+#[test]
+fn counters_a_permanent_enters_with_are_put_on_it() {
+    let mut game = counters_dealt("Test Grown Sage");
+    let sage = counter_watcher(&mut game, "Test Grown Sage");
+    assert_eq!(game.counters_on(sage, &Counter::PlusOne), 2);
+    assert_eq!(game.stack().len(), 1, "its trigger on its counters");
+}
+
+/// CR 122.6: "Whenever you put": their Double Growth on my Exemplar
+/// triggers nothing; mine does.
+#[test]
+fn counters_you_put_are_not_an_opponents() {
+    let mut game = counters_dealt("Test Counter Exemplar");
+    let exemplar = counter_watcher(&mut game, "Test Counter Exemplar");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Test Double Growth",
+        Some(vec![Target::Object(exemplar)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(exemplar, &Counter::PlusOne), 2);
+    assert!(game.stack().is_empty(), "theirs: {:?}", game.stack());
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Test Double Growth",
+        Some(vec![Target::Object(exemplar)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.stack().len(), 1, "mine");
+}
+
+/// Knight of Wundagore's "on another creature": counters on Ornithopter
+/// trigger it once for each, and the counters it then puts on itself,
+/// on no other creature, trigger nothing.
+#[test]
+fn counters_put_on_another_creature_trigger_and_on_itself_dont() {
+    let mut game = counters_dealt("Test Counter Knight");
+    let knight = counter_watcher(&mut game, "Test Counter Knight");
+    let thopter = counter_watcher(&mut game, "Ornithopter");
+    cast(
+        &mut game,
+        "Test Double Growth",
+        Some(vec![Target::Object(thopter)]),
+    );
+    resolve(&mut game);
+    assert_eq!(ordered(&mut game), 2, "one for each counter");
+    resolve(&mut game);
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "{:?}", game.stack());
+    assert_eq!(game.counters_on(knight, &Counter::PlusOne), 2);
+    cast(
+        &mut game,
+        "Test Double Growth",
+        Some(vec![Target::Object(knight)]),
+    );
+    resolve(&mut game);
+    assert!(game.stack().is_empty(), "on itself: {:?}", game.stack());
+    assert_eq!(game.counters_on(knight, &Counter::PlusOne), 4);
+}
+
+/// CR 122.6, 603.2c: a +1/+1 counter and a flying counter put by one
+/// instruction are one event, so "one or more counters" triggers once.
+#[test]
+fn counters_of_two_kinds_put_at_once_are_one_event() {
+    let mut game = counters_dealt("Test Counter Sprite");
+    let sprite = counter_watcher(&mut game, "Test Counter Sprite");
+    let mut d = activate(&mut game, sprite);
+    while let Decision::Pay { actions, .. } = d {
+        d = step(&mut game, Answer::Pay(actions[0]));
+    }
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+    resolve(&mut game);
+    assert_eq!(game.counters_on(sprite, &Counter::PlusOne), 1);
+    assert_eq!(game.counters_on(sprite, &Counter::named("flying")), 1);
+    assert_eq!(ordered(&mut game), 0, "no two triggers to order");
+    assert_eq!(game.stack().len(), 1, "one trigger for the event");
+}
+
+/// CR 122.6, 603.6a: Test Grown Sage returned beside Test Counter Scout,
+/// first, enters with its counters as the Scout enters, so the Scout
+/// sees them: the Sage's own trigger and the Scout's.
+#[test]
+fn counters_entered_with_are_seen_by_what_enters_beside_it() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Test Grown Sage", 5),
+            ("Test Counter Scout", 5),
+            ("Test Wrath", 5),
+            ("Free Raise Two", 5),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Test Grown Sage", 1),
+            ("Test Counter Scout", 1),
+            ("Test Wrath", 1),
+            ("Free Raise Two", 1),
+        ],
+    );
+    counter_watcher(&mut game, "Test Counter Scout");
+    counter_watcher(&mut game, "Test Grown Sage");
+    while !game.stack().is_empty() || ordered(&mut game) > 0 {
+        resolve(&mut game);
+    }
+    cast(&mut game, "Test Wrath", None);
+    resolve(&mut game);
+    let in_yard = |game: &Game, name: &str| {
+        game.player(ME)
+            .graveyard()
+            .iter()
+            .copied()
+            .find(|c| game.card(*c).unwrap().name == name)
+            .expect("died")
+    };
+    let sage = in_yard(&game, "Test Grown Sage");
+    let scout = in_yard(&game, "Test Counter Scout");
+    cast(
+        &mut game,
+        "Free Raise Two",
+        Some(vec![Target::Card(sage), Target::Card(scout)]),
+    );
+    resolve(&mut game);
+    assert_eq!(ordered(&mut game), 2, "the Sage's trigger and the Scout's");
 }

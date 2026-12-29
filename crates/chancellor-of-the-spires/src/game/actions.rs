@@ -662,12 +662,70 @@ impl Game {
     /// the permanents there modify it (CR 614.1a): Hardened Scales's
     /// "that many plus one" for each that applies. Each adds to the
     /// number, so the order its controller would apply them in changes
-    /// nothing (CR 616.1).
-    pub(super) fn put_counters(&mut self, on: ObjectId, kind: Counter, n: u32) {
-        let n = n + self.more_counters(on, &kind, n, &[]);
-        let before = self.counters_on(on, &kind);
-        self.battlefield.put_counters(on, kind.clone(), n);
-        self.lore_put(on, &kind, before);
+    /// nothing (CR 616.1). Player `by` puts them, the one whose spell or
+    /// ability's instruction or cost it is, or whose turn-based action.
+    pub(super) fn put_counters(&mut self, by: PlayerId, on: ObjectId, kind: Counter, n: u32) {
+        self.put_counters_at_once(by, on, vec![(kind, n)]);
+    }
+
+    /// As `put_counters`, counters of several kinds put on `on` by one
+    /// instruction: one event (CR 603.2c).
+    pub(super) fn put_counters_at_once(
+        &mut self,
+        by: PlayerId,
+        on: ObjectId,
+        counters: Vec<(Counter, u32)>,
+    ) {
+        let mut put = Vec::new();
+        for (kind, n) in counters {
+            let n = n + self.more_counters(on, &kind, n, &[]);
+            let before = self.counters_on(on, &kind);
+            self.battlefield.put_counters(on, kind.clone(), n);
+            self.lore_put(on, &kind, before);
+            put.push((kind, before));
+        }
+        self.counters_put(by, on, put);
+    }
+
+    /// CR 122.6: the counters now on `on` beyond the number of each kind
+    /// it had `before`, put by `by`, are the event abilities that wait for
+    /// counters being put see. None put, no event.
+    fn counters_put(&mut self, by: PlayerId, on: ObjectId, before: Vec<(Counter, u32)>) {
+        self.counters_put_then(by, on, before, false);
+    }
+
+    /// As `counters_put`, held until every permanent the instruction puts
+    /// onto the battlefield has entered when `entering` and one does.
+    fn counters_put_then(
+        &mut self,
+        by: PlayerId,
+        on: ObjectId,
+        before: Vec<(Counter, u32)>,
+        entering: bool,
+    ) {
+        let counters: Vec<(Counter, u32)> = before
+            .into_iter()
+            .filter_map(|(kind, before)| {
+                let put = self.counters_on(on, &kind).checked_sub(before)?;
+                (put > 0).then_some((kind, put))
+            })
+            .collect();
+        if counters.is_empty() {
+            return;
+        }
+        if entering && self.entering.is_some() {
+            self.entering_counters.push_back(CountersEntered {
+                object: on,
+                by,
+                counters,
+            });
+        } else {
+            self.trigger_on(Event::CountersPut {
+                object: on,
+                by,
+                counters,
+            });
+        }
     }
 
     /// CR 715.2b: lore counters put onto a permanent are what its chapter
@@ -701,11 +759,31 @@ impl Game {
         // zero: then none entered with this one
         let mut not_yet = self.entering.clone().unwrap_or_default();
         not_yet.push(on);
+        let mut put = Vec::new();
         for (c, n) in by_kind {
             let n = n + self.more_counters(on, &c, n, &not_yet);
             let before = self.counters_on(on, &c);
             self.battlefield.put_counters(on, c.clone(), n);
             self.lore_put(on, &c, before);
+            put.push((c, before));
+        }
+        // CR 122.6a: no effect here names who puts them, so its
+        // controller does.
+        if put.is_empty() {
+            return;
+        }
+        match self.characteristics().get(&on).map(|c| c.controller) {
+            Some(by) => self.counters_put_then(by, on, put, true),
+            None => {
+                self.halted.get_or_insert(Rejected::Refused {
+                    card: "a permanent".to_string(),
+                    refusal: Unrunnable::new(
+                        "counters put on a permanent not on the battlefield",
+                        "a permanent entered with counters that the battlefield doesn't hold, \
+                         so who put them is unknown (CR 122.6a)",
+                    ),
+                });
+            }
         }
     }
 

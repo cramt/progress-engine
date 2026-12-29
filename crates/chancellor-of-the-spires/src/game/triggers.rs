@@ -1059,6 +1059,38 @@ impl Game {
                             .filter(|n| before < *n && after >= *n)
                             .map(|_| (None, None))
                             .collect(),
+                        // CR 122.6, 603.2c: "a counter" once for each
+                        // counter of the kind, "one or more" once.
+                        (
+                            TriggerEvent::CountersPut {
+                                by,
+                                counter,
+                                on,
+                                at_once,
+                            },
+                            Event::CountersPut {
+                                object,
+                                by: putter,
+                                counters,
+                            },
+                        ) => {
+                            let who = match by {
+                                lower::CastBy::Anyone => true,
+                                lower::CastBy::You => *putter == chars.controller,
+                                lower::CastBy::Opponents => *putter != chars.controller,
+                            };
+                            let n: u32 = counters
+                                .iter()
+                                .filter(|(k, _)| counter.as_ref().is_none_or(|c| c == k))
+                                .map(|(_, n)| n)
+                                .sum();
+                            let times = if *at_once { n.min(1) } else { n };
+                            if who && all.contains_key(object) && on.matches(&seen(*object)) {
+                                (0..times).map(|_| (Some(*object), None)).collect()
+                            } else {
+                                vec![]
+                            }
+                        }
                         (TriggerEvent::BecomesTapped(f), Event::BecameTapped(id))
                         | (TriggerEvent::TappedForMana(f), Event::TappedForMana(id)) => f
                             .matches(&seen(*id))

@@ -1694,6 +1694,15 @@ enum Paying {
     Companion,
 }
 
+/// The counters a permanent entered with, and the player who put them
+/// (CR 122.6a), held until the others entering with it have.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct CountersEntered {
+    object: ObjectId,
+    by: PlayerId,
+    counters: Vec<(Counter, u32)>,
+}
+
 /// What happened that a triggered ability may be waiting for (CR 603.2).
 enum Event {
     /// A permanent entered the battlefield (CR 603.6a).
@@ -1798,6 +1807,14 @@ enum Event {
         object: ObjectId,
         before: u32,
         after: u32,
+    },
+    /// This player put these counters on this permanent, so many of each
+    /// kind, on the battlefield or as it entered (CR 122.6, 122.6a): one
+    /// event, however many kinds.
+    CountersPut {
+        object: ObjectId,
+        by: PlayerId,
+        counters: Vec<(Counter, u32)>,
     },
 }
 
@@ -3718,6 +3735,9 @@ pub struct Game {
     /// The permanents one instruction has put onto the battlefield so far,
     /// while it puts more: each enters before any looks (CR 603.6a).
     entering: Option<Vec<ObjectId>>,
+    /// The counters those permanents entered with, by whom, announced as
+    /// they all have entered, so each sees the others' (CR 122.6, 603.6a).
+    entering_counters: Vector<CountersEntered>,
     /// The combat this turn, from the declaration of attackers to the end
     /// of combat (CR 506, 511.3).
     combat: Option<Combat>,
@@ -4190,6 +4210,7 @@ impl Game {
             unstunned: Vector::new(),
             exerted: Vector::new(),
             entering: None,
+            entering_counters: Vector::new(),
             combat: None,
             until_end_of_turn: Vec::new(),
             quoted_on: OrdMap::new(),

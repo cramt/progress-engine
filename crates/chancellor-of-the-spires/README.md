@@ -5136,6 +5136,22 @@ Textbook Tabulator. Berta, Fractal Tender, Pensive Professor, Tester of
 the Tangential and Topiary Lecturer now stop at their next ability. The
 milestone, the full replay and the Commander rooms are unchanged.
 
+Then counters put as a trigger event (CR 122.6): every way the engine
+puts counters on a permanent, an instruction, a cost, a turn-based
+action or entering with them, names the player who puts them (the
+object's controller for those it enters with, CR 122.6a) and is one
+event for that permanent however many kinds, announced after the others
+entering beside it have entered (CR 603.6a). "One or more" triggers once
+for the event, "a counter" once for each counter (CR 603.2c), the
+permanent read by the trigger's filter. **That ran 9 more cards, 2,316 of
+3,825 (60.5%), 2,088 of them whole (54.6%)**: Ant-Man, Colony Commander,
+Berta, Wise Extrapolator, Exemplar of Light, Inspired Tethermage, Knight
+of Wundagore, Mikey & Leo, Chaos & Order, Pensive Professor, The Great
+Goblin and Wildwood Scourge. Invisible Woman, Sue Storm's "on one or more
+other Heroes", one event across several permanents, is refused by name.
+The milestone and the Commander rooms are unchanged; the full replay
+follows 28 more lines, 187,672.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -2265,7 +2265,7 @@ impl Game {
                             return;
                         }
                     };
-                    self.put_counters(jace, Counter::loyalty(), n);
+                    self.put_counters(at.controller, jace, Counter::loyalty(), n);
                 }
                 // CR 701.14b: one gone, no longer a creature or an illegal
                 // target (no object then), and neither fights. Each power
@@ -2383,7 +2383,7 @@ impl Game {
                             return;
                         }
                     };
-                    self.put_counters(chosen, Counter::PlusOne, n);
+                    self.put_counters(at.controller, chosen, Counter::PlusOne, n);
                     // "If it isn't a [subtype], it becomes a [subtype] in
                     // addition to its other types", from now on.
                     if !self.characteristics()[&chosen].subtypes.contains(&of) {
@@ -3233,7 +3233,12 @@ impl Game {
                 Effect::PutCounters { on, counter, n } => {
                     let n = self.amount(&at, n);
                     for o in self.objects_on(&at, &on) {
-                        self.put_counters(o, counter.clone(), n);
+                        self.put_counters(at.controller, o, counter.clone(), n);
+                    }
+                }
+                Effect::PutCountersEach { on, counters } => {
+                    for o in self.objects_on(&at, &on) {
+                        self.put_counters_at_once(at.controller, o, counters.clone());
                     }
                 }
                 Effect::Endure { on, n, .. } => {

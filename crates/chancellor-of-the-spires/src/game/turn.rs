@@ -421,7 +421,6 @@ impl Game {
                 ),
             });
         }
-        self.put_counters_entering(id, counters);
         if let Some(to) = to {
             self.battlefield.attach(id, to);
         }
@@ -429,6 +428,10 @@ impl Game {
             o.chosen_type = chosen;
             o.chosen_color = color;
         }
+        // Once it is what it entered as, the type it was chosen to be
+        // and what it is attached to, which an ability waiting for
+        // counters put on it reads.
+        self.put_counters_entering(id, counters);
         if self
             .runs_of(card)
             .enters
@@ -605,6 +608,20 @@ impl Game {
     /// CR 603.6a: the permanents one instruction put onto the battlefield
     /// all entered at once, so each one's enters triggers see the others.
     pub(super) fn entered(&mut self) {
+        for CountersEntered {
+            object,
+            by,
+            counters,
+        } in std::mem::take(&mut self.entering_counters)
+        {
+            if self.permanents.contains_key(&object) {
+                self.trigger_on(Event::CountersPut {
+                    object,
+                    by,
+                    counters,
+                });
+            }
+        }
         for id in self.entering.take().unwrap_or_default() {
             if self.permanents.contains_key(&id) {
                 self.trigger_on(Event::Entered(id));
@@ -1056,7 +1073,7 @@ impl Game {
                         .map(|(id, _)| *id)
                         .collect();
                     for id in sagas {
-                        self.put_counters(id, Counter::lore(), 1);
+                        self.put_counters(self.active, id, Counter::lore(), 1);
                     }
                     self.trigger_on(Event::Begins(TurnStep::FirstMain));
                     return self.give_priority(self.active, 0);
