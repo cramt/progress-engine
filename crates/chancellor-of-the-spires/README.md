@@ -5304,6 +5304,18 @@ of the Elves; Starwinder; and Venus, Torn Between Worlds. The milestone
 and the Commander rooms are unchanged, and the full replay follows
 187,796 lines, up from 187,769.
 
+Then a permanent's own counters for the mana spent to cast it: the
+record of the spell it was (CR 601.2h) gives converge's "This creature
+enters with a +1/+1 counter on it for each color of mana spent to cast
+it" its colors and Dyadrine, Synthesis Amalgam's "equal to the amount of
+mana spent to cast it" its total, and none to a permanent that wasn't
+cast. Sunburst is the same count, of charge counters on a noncreature
+(CR 702.44a–b). **That ran 2 more cards, 2,362 of 3,825 (61.8%), 2,134
+of them whole (55.8%)**: Engineered Explosives and Rancorous Archaic.
+Dyadrine now stops at its attack trigger, and Wildgrowth Archaic at its
+cast trigger's X. The milestone, the full replay and the Commander rooms
+are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

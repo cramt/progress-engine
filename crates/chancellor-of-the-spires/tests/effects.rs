@@ -3829,6 +3829,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // Dyadrine, Synthesis Amalgam's enters line alone, without its
+        // attack trigger.
+        "Test Spent Amalgam" => (
+            "Artifact Creature — Construct",
+            "{X}{G}{W}",
+            "This creature enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.",
+            vec![Color::Green, Color::White],
+            Some(pt(0, 1)),
+        ),
+        // Sunburst on an artifact, and on a creature.
+        "Test Sunburst Relic" => (
+            "Artifact",
+            "{3}",
+            "Sunburst",
+            vec![],
+            None,
+        ),
+        "Test Sunburst Golem" => (
+            "Artifact Creature — Golem",
+            "{3}",
+            "Sunburst",
+            vec![],
+            Some(pt(0, 0)),
+        ),
         "Test Teamwork Screech" => (
             "Sorcery",
             "{0}",
@@ -53462,6 +53486,112 @@ fn converge_counts_the_colors_of_mana_spent_on_the_spell() {
         assert_eq!(game.player(ME).hand().len(), hand - 1 + x, "{colors}");
         assert_eq!(game.player(THEM).life(), 20 - colors, "{colors}");
         assert_eq!(game.player(ME).life(), 20 + colors, "{colors}");
+    }
+}
+
+/// CR 614.1c, 601.2h, 106.1a, 207.2c: Rancorous Archaic's "Converge —
+/// This creature enters with a +1/+1 counter on it for each color of mana
+/// spent to cast it." Five lands of one, two and three basic types pay its
+/// {5}: a 2/2 with a counter for each color among the mana spent.
+#[test]
+fn converge_counters_are_the_colors_of_mana_spent_on_the_permanent() {
+    for (lands, colors) in [
+        (&[("Forest", 5)][..], 1),
+        (&[("Forest", 4), ("Island", 1)][..], 2),
+        (&[("Forest", 3), ("Island", 1), ("Swamp", 1)][..], 3),
+    ] {
+        let mut wants = lands.to_vec();
+        let mut deck: Vec<_> = lands.iter().map(|(l, _)| (*l, 1)).collect();
+        deck[0].1 = 50;
+        deck.push(("Rancorous Archaic", 8));
+        wants.push(("Rancorous Archaic", 1));
+        let mut game = deal_both(&deck, &[("Mountain", 60)], &wants, &[]);
+        lands_to(&mut game, 5, &[]);
+        cast(&mut game, "Rancorous Archaic", None);
+        resolve(&mut game);
+        let archaic = creature(&game, "Rancorous Archaic").unwrap();
+        let n = 2 + colors;
+        assert_eq!(pt_of(&game, archaic), pt(n, n), "{colors}");
+    }
+}
+
+/// CR 614.1c, 601.2h, 107.3m: Dyadrine, Synthesis Amalgam's "Dyadrine
+/// enters with a number of +1/+1 counters on it equal to the amount of
+/// mana spent to cast it", on a test card without its attack trigger.
+/// Cast for X = 2, {2}{G}{W} is spent: the 0/1 enters a 4/5.
+#[test]
+fn dyadrine_enters_with_a_counter_for_each_mana_spent_on_it() {
+    let mut game = deal_both(
+        &[("Forest", 40), ("Plains", 10), ("Test Spent Amalgam", 4)],
+        &[("Mountain", 60)],
+        &[("Forest", 3), ("Plains", 1), ("Test Spent Amalgam", 1)],
+        &[],
+    );
+    lands_to(&mut game, 4, &["Plains", "Forest", "Forest", "Forest"]);
+    let dyadrine = in_hand(&game, ME, "Test Spent Amalgam").unwrap();
+    cast_x(&mut game, dyadrine, 2, vec![]);
+    resolve(&mut game);
+    let dyadrine = creature(&game, "Test Spent Amalgam").unwrap();
+    assert_eq!(pt_of(&game, dyadrine), pt(4, 5));
+}
+
+/// CR 614.1c, 601.2h: a Rancorous Archaic returned by Reanimate wasn't
+/// cast, so no mana of any color was spent to cast it: a 2/2 with no
+/// counter.
+#[test]
+fn a_converge_creature_not_cast_enters_with_no_counter() {
+    let mut game = deal_both(
+        &[("Swamp", 40), ("Reanimate", 10), ("Rancorous Archaic", 10)],
+        &[("Swamp", 40), ("Thoughtseize", 20)],
+        &[("Swamp", 3), ("Reanimate", 1), ("Rancorous Archaic", 1)],
+        &[("Swamp", 1), ("Thoughtseize", 1)],
+    );
+    play(&mut game, "Swamp");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Swamp");
+    cast_as(
+        &mut game,
+        THEM,
+        "Thoughtseize",
+        Some(vec![Target::Player(ME)]),
+    );
+    let Decision::ChooseFromHand { hand, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    let archaic = *hand
+        .iter()
+        .find(|c| game.card(**c).unwrap().name == "Rancorous Archaic")
+        .expect("dealt");
+    step(&mut game, Answer::Pick(Some(archaic)));
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, "Reanimate", Some(vec![Target::Card(archaic)]));
+    resolve(&mut game);
+    let archaic = creature(&game, "Rancorous Archaic").unwrap();
+    assert_eq!(pt_of(&game, archaic), pt(2, 2));
+}
+
+/// CR 702.44a: sunburst's counters are one for each color of mana spent
+/// to cast it, charge counters on an artifact and +1/+1 counters on a
+/// creature. A Forest, an Island and a Wastes pay {3}: two colors, the
+/// colorless no color (CR 106.1b).
+#[test]
+fn sunburst_counts_the_colors_spent_as_charge_or_plus_one_counters() {
+    use chancellor_of_the_spires::model::Counter;
+    for (name, counter) in [
+        ("Test Sunburst Relic", Counter::Named("charge".into())),
+        ("Test Sunburst Golem", Counter::PlusOne),
+    ] {
+        let mut game = deal_both(
+            &[("Forest", 40), ("Island", 5), ("Wastes", 5), (name, 4)],
+            &[("Mountain", 60)],
+            &[("Forest", 1), ("Island", 1), ("Wastes", 1), (name, 1)],
+            &[],
+        );
+        lands_to(&mut game, 3, &[]);
+        cast(&mut game, name, None);
+        resolve(&mut game);
+        let it = creature(&game, name).unwrap();
+        assert_eq!(game.counters_on(it, &counter), 2, "{name}");
     }
 }
 

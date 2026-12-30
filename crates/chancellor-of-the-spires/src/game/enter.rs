@@ -198,6 +198,7 @@ impl Game {
                 Enters::WithCounters(..)
                 | Enters::WithCountersX(_)
                 | Enters::WithCountersPerCard { .. }
+                | Enters::WithCountersSpent { .. }
                 | Enters::ChooseCreatureType
                 | Enters::ChooseName
                 | Enters::ChooseColor { tapped: false, .. }

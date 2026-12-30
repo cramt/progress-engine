@@ -913,6 +913,13 @@ enum Enters {
         named: Option<String>,
         filter: CardFilter,
     },
+    /// Dyadrine, Synthesis Amalgam's "Dyadrine enters with a number of
+    /// +1/+1 counters on it equal to the amount of mana spent to cast it",
+    /// and converge's "This creature enters with a +1/+1 counter on it for
+    /// each color of mana spent to cast it" when `colors`: of the spell
+    /// that became it, as its total cost was paid (CR 601.2h, 106.1a,
+    /// 614.1c), converge an ability word (CR 207.2c).
+    WithCountersSpent { counter: Counter, colors: bool },
     /// "As this enchantment enters, choose a creature type" (CR 614.12a).
     ChooseCreatureType,
     /// Heraldic Banner's "As this artifact enters, choose a color",
@@ -6766,6 +6773,26 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             Unrunnable::new(node.clone(), format!("the game can't run {node} yet"))
                         })?;
                         runs.gift = true;
+                    } else if k.name.eq_ignore_ascii_case("sunburst") && k.param.is_none() {
+                        // CR 702.44a: a +1/+1 counter if it enters as a
+                        // creature, ignoring type-changing effects, and a
+                        // charge counter otherwise, which its printed type
+                        // line says. CR 702.44b: none unless it enters as a
+                        // resolving spell, which alone leaves a record of
+                        // its mana (`Game::spell_mana`). CR 702.44d: each
+                        // instance applies, each its own line.
+                        let counter = if runs.lowered.chars.is(CardType::Creature) {
+                            Counter::PlusOne
+                        } else {
+                            Counter::named("charge")
+                        };
+                        runs.enters.insert(
+                            n,
+                            Enters::WithCountersSpent {
+                                counter,
+                                colors: true,
+                            },
+                        );
                     } else if k.name.eq_ignore_ascii_case("convoke") && k.param.is_none() {
                         // CR 702.51d: a second instance is redundant.
                         runs.convoke = true;
@@ -7786,6 +7813,16 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
             n: i::Amount::X,
             kind,
         }] if itself(what) => lower::put_counter(kind).map(Enters::WithCountersX),
+        [i::Static::EntersWithCounters {
+            what,
+            n: n @ (i::Amount::ManaSpentToCast(o) | i::Amount::ColorsOfManaSpentToCast(o)),
+            kind,
+        }] if itself(what) && itself(o) => {
+            lower::put_counter(kind).map(|counter| Enters::WithCountersSpent {
+                counter,
+                colors: matches!(n, i::Amount::ColorsOfManaSpentToCast(_)),
+            })
+        }
         [i::Static::EntersWithCounters {
             what,
             n: i::Amount::CountOf(o),

@@ -375,6 +375,15 @@ impl Game {
                     // zero: no spell became it, and its X off the stack is 0 (CR 107.3g).
                     None => Some((c.clone(), 0)),
                 },
+                Enters::WithCountersSpent { counter, colors } => {
+                    let n = match self.spell_mana.get(&card) {
+                        Some(was) if *colors => was.mana.colors(),
+                        Some(was) => was.mana.total(),
+                        // zero: no spell became it, so no mana was spent to cast it (CR 601.2h).
+                        None => 0,
+                    };
+                    Some((counter.clone(), n))
+                }
                 Enters::WithCountersPerCard {
                     counter,
                     named,
