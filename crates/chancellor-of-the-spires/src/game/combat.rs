@@ -740,7 +740,7 @@ impl Game {
         let chars = self.characteristics();
         let sources: BTreeSet<ObjectId> = assigned.iter().map(|(s, _, _)| *s).collect();
         let mut dealt: BTreeMap<ObjectId, u32> = BTreeMap::new();
-        let mut hit_players: Vec<(ObjectId, PlayerId, PlayerId)> = Vec::new();
+        let mut hit_players: Vec<(ObjectId, PlayerId, PlayerId, u32)> = Vec::new();
         let mut dealt_by: Vec<(ObjectId, u32)> = Vec::new();
         let mut damaged_by: Vec<(ObjectId, ObjectId, u32)> = Vec::new();
         self.lost_together = Some(BTreeMap::new());
@@ -806,7 +806,7 @@ impl Game {
                     *self.commander_damage.entry((q, c)).or_insert(0) += n;
                 }
                 self.players[q.0 as usize].poison += toxic;
-                hit_players.push((*s, controller, q));
+                hit_players.push((*s, controller, q, n));
             }
         }
         // One event for all of it: a creature dealt damage by two at once
@@ -837,15 +837,16 @@ impl Game {
         for (player, amount) in lost {
             self.trigger_on(Event::LostLife { player, amount });
         }
-        let mut struck_players: Vec<ObjectId> = hit_players.iter().map(|(s, _, _)| *s).collect();
+        let mut struck_players: Vec<ObjectId> = hit_players.iter().map(|(s, ..)| *s).collect();
         struck_players.dedup();
         if !struck_players.is_empty() {
             self.trigger_on(Event::CombatDamagedPlayers(struck_players));
         }
-        for (s, controller, player) in hit_players {
+        for (s, controller, player, amount) in hit_players {
             self.trigger_on(Event::DamagedPlayer {
                 source: s,
                 player,
+                amount,
                 combat: true,
             });
             self.trigger_on(Event::PlayerDamaged { player, controller });

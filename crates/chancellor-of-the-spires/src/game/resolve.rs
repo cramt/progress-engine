@@ -6054,11 +6054,12 @@ impl Game {
         if !hit.objects.is_empty() {
             self.trigger_on(Event::Damaged(hit.objects));
         }
-        for player in hit.players.into_keys() {
+        for (player, amount) in hit.players {
             if let Some(source) = by {
                 self.trigger_on(Event::DamagedPlayer {
                     source,
                     player,
+                    amount,
                     combat,
                 });
             }

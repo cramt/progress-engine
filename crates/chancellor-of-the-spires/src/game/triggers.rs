@@ -895,14 +895,17 @@ impl Game {
                             Event::DamagedPlayer {
                                 source,
                                 player,
+                                amount,
                                 combat: c,
                             },
                         ) if all.contains_key(source)
                             && (*c || !combat)
                             && (!opponent || *player != chars.controller) =>
                         {
+                            // CR 603.2c: an occurrence for each player the
+                            // source dealt damage, "that many" being how much.
                             what.matches(&seen(*source))
-                                .then_some((None, None))
+                                .then_some((None, Some(*amount)))
                                 .into_iter()
                                 .collect()
                         }

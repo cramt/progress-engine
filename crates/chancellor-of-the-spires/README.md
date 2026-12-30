@@ -5289,6 +5289,21 @@ refused by name. **That ran 3 more cards, 2,355 of 3,825
 as One. The milestone, the full replay and the Commander rooms are
 unchanged.
 
+Then the damage a "deals damage to a player" trigger names: each
+occurrence, one for each player a source dealt damage (CR 603.2c),
+records how much, so "that many" is the damage dealt. Lathril, Blade of
+the Elves's "create that many 1/1 green Elf Warrior creature tokens"
+makes 5 after Giant Growth, and a draw or counters of "that many" read
+the event's amount as other instructions already did. After another
+instruction, "that many" may count what that one did (Barbed Shocker's
+"discards all the cards in their hand, then draws that many cards"), so
+it is refused there by name, in every trigger whose event has an amount.
+**That ran 5 more cards, 2,360 of 3,825 (61.7%), 2,132 of them whole
+(55.7%)**: April, Reporter of the Weird; Drake Hatcher; Lathril, Blade
+of the Elves; Starwinder; and Venus, Torn Between Worlds. The milestone
+and the Commander rooms are unchanged, and the full replay follows
+187,796 lines, up from 187,769.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -267,6 +267,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             None,
         ),
+        // "That many" after another instruction whose count it could name.
+        "Test Milling Raider" => (
+            "Creature — Human Rogue",
+            "{0}",
+            "Whenever this creature deals combat damage to a player, you mill two cards, then draw that many cards.",
+            vec![Color::Blue],
+            Some(pt(2, 2)),
+        ),
         // Professional Wrestler's and Relentless X-ATM092's blocking
         // restrictions, on creatures for nothing.
         "Test Lone Wrestler" => (
@@ -53558,4 +53566,132 @@ fn the_mana_spent_on_a_spell_read_by_its_delayed_trigger_is_refused() {
     let c = in_hand(&game, ME, "Test Spent Doom").unwrap();
     let node = game.refusal(c).expect("refused").node;
     assert_eq!(node, "X as ManaSpentToCast");
+}
+
+/// CR 510.2, 603.2c: Lathril, Blade of the Elves's "Whenever Lathril
+/// deals combat damage to a player, create that many 1/1 green Elf
+/// Warrior creature tokens." That many is the damage it dealt: 2 as a
+/// 2/3, and 5 after Giant Growth's +3/+3.
+#[test]
+fn a_trigger_on_damage_to_a_player_reads_that_many_as_the_damage() {
+    for grow in [false, true] {
+        let mut game = deal_both(
+            &[
+                ("Swamp", 20),
+                ("Forest", 20),
+                ("Lathril, Blade of the Elves", 10),
+                ("Giant Growth", 10),
+            ],
+            &[("Island", 60)],
+            &[
+                ("Swamp", 2),
+                ("Forest", 2),
+                ("Lathril, Blade of the Elves", 1),
+                ("Giant Growth", 1),
+            ],
+            &[],
+        );
+        lands_to(&mut game, 4, &["Swamp", "Forest", "Swamp", "Forest"]);
+        cast(&mut game, "Lathril, Blade of the Elves", None);
+        resolve(&mut game);
+        let lathril = creature(&game, "Lathril, Blade of the Elves").unwrap();
+        my_next_main(&mut game);
+        if grow {
+            cast(
+                &mut game,
+                "Giant Growth",
+                Some(vec![Target::Object(lathril)]),
+            );
+            resolve(&mut game);
+        }
+        attack_with(&mut game, &[lathril]);
+        let damage = if grow { 5 } else { 2 };
+        assert_eq!(game.player(THEM).life(), 20 - damage as i32, "grow {grow}");
+        let elves = game
+            .permanents()
+            .values()
+            .filter(|p| {
+                game.card(p.card)
+                    .is_some_and(|t| t.name.contains("Elf Warrior"))
+            })
+            .count();
+        assert_eq!(elves, damage, "grow {grow}");
+    }
+}
+
+/// CR 510.2, 603.2c: April, Reporter of the Weird's "Whenever April
+/// deals combat damage to a player, draw that many cards, then discard a
+/// card." A 2/2, it draws two and discards one; Drake Hatcher's "put that
+/// many incubation counters on it", a 1/3, takes one.
+#[test]
+fn a_draw_and_counters_of_that_many_are_the_damage_dealt() {
+    let mut game = deal_both(
+        &[
+            ("Island", 40),
+            ("April, Reporter of the Weird", 5),
+            ("Drake Hatcher", 5),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 3),
+            ("April, Reporter of the Weird", 1),
+            ("Drake Hatcher", 1),
+        ],
+        &[],
+    );
+    lands_to(&mut game, 2, &[]);
+    cast(&mut game, "Drake Hatcher", None);
+    resolve(&mut game);
+    let hatcher = creature(&game, "Drake Hatcher").unwrap();
+    my_next_main(&mut game);
+    lands_to(&mut game, 3, &[]);
+    cast(&mut game, "April, Reporter of the Weird", None);
+    resolve(&mut game);
+    let april = creature(&game, "April, Reporter of the Weird").unwrap();
+    my_next_main(&mut game);
+    let hand = game.player(ME).hand().len();
+    to_attackers(&mut game);
+    step(
+        &mut game,
+        Answer::Attack(vec![(april, THEM), (hatcher, THEM)]),
+    );
+    let mut discarded = 0;
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            Decision::Order { triggers, .. } => {
+                step(&mut game, Answer::Order((0..triggers.len()).collect()))
+            }
+            Decision::Discard { count, hand, .. } => {
+                discarded += count;
+                step(&mut game, Answer::Discard(hand[..count].to_vec()))
+            }
+            Decision::Priority { .. } => step(&mut game, Answer::Act(Action::Pass)),
+            d => panic!("{d:?}"),
+        };
+    }
+    assert_eq!(game.player(THEM).life(), 17);
+    assert_eq!(discarded, 1);
+    assert_eq!(game.player(ME).hand().len(), hand + 2 - 1);
+    let incubation = chancellor_of_the_spires::model::Counter::Named("incubation".into());
+    assert_eq!(game.counters_on(hatcher, &incubation), 1);
+}
+
+/// "That many" after another instruction may count what that one did
+/// (Barbed Shocker's "that player discards all the cards in their hand,
+/// then draws that many cards" is the cards discarded, not the damage),
+/// so "you mill two cards, then draw that many cards" is refused by name.
+#[test]
+fn that_many_after_another_instruction_is_refused() {
+    let name = "Test Milling Raider";
+    let game = deal(
+        &[("Mountain", 30), (name, 30)],
+        &[("Island", 60)],
+        &[(name, 1)],
+    );
+    let c = in_hand(&game, ME, name).unwrap();
+    assert_eq!(
+        game.refusal(c).expect("refused").node,
+        "\"that many\" after another instruction"
+    );
 }

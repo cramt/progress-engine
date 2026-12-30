@@ -6178,6 +6178,7 @@ pub fn triggered(
             | TriggerEvent::GainsLife(_)
             | TriggerEvent::DealtDamage(_)
             | TriggerEvent::DealsDamage { .. }
+            | TriggerEvent::DealsDamageToPlayer { .. }
             | TriggerEvent::DamagedBySource(_)
     );
     // "At the beginning of each player's upkeep, that player …": the
@@ -7610,6 +7611,11 @@ struct Scope<'a> {
     withs: Vec<Option<Slot>>,
     /// Slots made so far.
     slots: usize,
+    /// Whether an instruction has been lowered before this one, whose
+    /// count "that many" could name instead of the event's amount (Book
+    /// Devourer's "discard all the cards in your hand. If you do, draw
+    /// that many cards").
+    after_instruction: bool,
     /// The slot a `Made` binder waits for its introducing instruction to
     /// fill.
     made: Option<Slot>,
@@ -7741,6 +7747,7 @@ impl<'a> Scope<'a> {
             program: Program::default(),
             withs: Vec::new(),
             slots: 0,
+            after_instruction: false,
             made: None,
             made_objects: BTreeSet::new(),
             mass: BTreeMap::new(),
@@ -8774,6 +8781,7 @@ impl<'a> Scope<'a> {
         let before = self.hand_puts;
         let out = self.effect_once(e)?;
         self.hand_puts = before + puts_into_hand(&out);
+        self.after_instruction = true;
         Ok(out)
     }
 
@@ -8893,6 +8901,10 @@ impl<'a> Scope<'a> {
             i::Effect::Draw { who, n: k } => Effect::Draw {
                 who: self.who(who)?,
                 n: match k {
+                    // April, Reporter of the Weird's "draw that many
+                    // cards": the event's amount, which `resolved_amount`
+                    // refuses for an event with none.
+                    i::Amount::ThatMany => self.resolved_amount(k)?,
                     i::Amount::CountOf(_) | i::Amount::X => self.resolved_amount(k)?,
                     _ => Amount::N(n(k)?),
                 },
@@ -9075,7 +9087,7 @@ impl<'a> Scope<'a> {
                     // "You gain that much life": the event's amount, or
                     // the energy paid, which `resolved_amount` tells apart.
                     i::Amount::ThatMany if self.energy_paid => self.resolved_amount(k)?,
-                    i::Amount::ThatMany if self.amount => Amount::ThatMuch,
+                    i::Amount::ThatMany if self.amount => self.resolved_amount(k)?,
                     // "… and you gain X life, where X is …" (Valley
                     // Rotcaller).
                     i::Amount::X if self.x.is_some() => self.resolved_amount(k)?,
@@ -10723,6 +10735,9 @@ impl<'a> Scope<'a> {
                 on: self.on(on)?,
                 counter: put_counter(kind)?,
                 n: match k {
+                    // Drake Hatcher's "put that many incubation counters
+                    // on it": the event's amount.
+                    i::Amount::ThatMany => self.resolved_amount(k)?,
                     i::Amount::X => self.resolved_amount(k)?,
                     // Station's "equal to the tapped creature's power":
                     // the one permanent its cost named, read as it is or
@@ -13481,7 +13496,7 @@ impl<'a> Scope<'a> {
                 let n = match k {
                     i::Amount::N(k) => Amount::N(*k),
                     i::Amount::ThatMany if self.energy_paid => self.resolved_amount(k)?,
-                    i::Amount::ThatMany if self.amount => Amount::ThatMuch,
+                    i::Amount::ThatMany if self.amount => self.resolved_amount(k)?,
                     other => return Err(format!("the top {} cards exiled", short(other))),
                 };
                 let into = self.new_slot();
@@ -14562,6 +14577,14 @@ impl<'a> Scope<'a> {
             i::Amount::ThatMany | i::Amount::EnergyPaidThisWay if self.energy_paid => {
                 Amount::EnergyPaid
             }
+            // After another instruction, "that many" may count what that
+            // one did (Barbed Shocker's "discards all the cards in their
+            // hand, then draws that many cards"), not the event.
+            i::Amount::ThatMany if self.amount && self.after_instruction => {
+                return Err("\"that many\" after another instruction".into())
+            }
+            // The trigger event's amount: Lathril, Blade of the Elves's
+            // "create that many 1/1 green Elf Warrior creature tokens".
             i::Amount::ThatMany if self.amount => Amount::ThatMuch,
             i::Amount::X if self.x.is_some() => self.x.clone().expect("an X"),
             // The X a cost set (CR 107.3a): a spell's, Blazing Shoal's by
