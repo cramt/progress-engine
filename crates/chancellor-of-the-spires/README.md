@@ -5332,6 +5332,22 @@ as the ability resolves, or as it last existed (CR 608.2h), as a mill or
 a life loss of its power already did. **That ran 1 more card, 2,364 of
 3,825 (61.8%), 2,136 of them whole (55.8%)**: Prime Speaker Zegana.
 
+Then two conditions an intervening "if" (CR 603.4) and an "as long as"
+read. "If you've drawn two or more cards this turn" counts its
+controller's draws this turn, each draw one card (CR 121.2) and a card
+put into a hand without "draw" none (CR 121.5). Threshold's "if there
+are seven or more cards in your graveyard" (CR 207.2c) counts every card
+there, a hidden one too, and "two or more creature cards" counts those
+its filter matches, refused by name where a hidden card or a type line
+the engine can't read could turn the answer. **That ran 7 more cards,
+2,371 of 3,825 (62.0%), 2,141 of them whole (56.0%)**: Crypt Feaster;
+Emet-Selch, Unsundered; Foggy Swamp Hunters; Kiora, the Rising Tide;
+Lake-town Toymaker; Lyra, Tolarian Archangel; and Messenger Hawk.
+Exdeath, Void Warlock's "six or more permanent cards" is still refused,
+as a count of permanent cards, and June, Bounty Hunter now stops at its
+"can't be blocked as long as". The milestone, the full replay and the
+Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

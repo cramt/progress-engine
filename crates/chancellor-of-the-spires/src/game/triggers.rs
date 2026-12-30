@@ -2095,6 +2095,9 @@ impl Game {
                     >= *at_least
             }
             lower::ThisTurn::GainedLife => self.player(you).gained_life > 0,
+            lower::ThisTurn::YouDrew { at_least } => {
+                self.player(you).drawn.len() as u32 >= *at_least
+            }
             lower::ThisTurn::OpponentLostLife => self.opponent_lost_life(you),
             // CR 508.1: only the active player declares attackers, and
             // the record of them is this turn's.
@@ -2278,6 +2281,17 @@ impl Game {
                     unreachable!("a spell cast names its caster")
                 };
                 return q == self.active();
+            }
+            lower::Intervening::CardsInYourGraveyard { count, filter } => {
+                let card = self
+                    .permanents
+                    .get(&source)
+                    .map(|p| p.card)
+                    .or_else(|| self.last_known.get(&source).map(|l| l.card))
+                    .and_then(|c| self.face_name(c))
+                    .unwrap_or("a triggered ability")
+                    .to_string();
+                return self.graveyard_holds(source_chars.controller, filter, *count, &card);
             }
             // Lowered only of a step's beginning, which names its player.
             lower::Intervening::HandOf(count) => {

@@ -3265,6 +3265,10 @@ pub enum ThisTurn {
         counter: Option<Counter>,
         on: CountersOn,
     },
+    /// "If you've drawn two or more cards this turn": the asking ability's
+    /// controller drew at least that many, each draw one card (CR 121.2),
+    /// and a card put into their hand without "draw" none (CR 121.5).
+    YouDrew { at_least: u32 },
 }
 
 /// The permanent a `ThisTurn::YouPutCounters` asks of.
@@ -5616,6 +5620,11 @@ pub enum Intervening {
     /// left the battlefield under your control this turn" (CR 603.4): of
     /// the ability's controller (CR 109.5).
     ThisTurn(ThisTurn),
+    /// Threshold's "if there are seven or more cards in your graveyard"
+    /// (an ability word, CR 207.2c): the cards the filter matches in the
+    /// graveyard of the ability's controller (CR 109.5), a hidden card a
+    /// card all the same when the filter asks nothing of it.
+    CardsInYourGraveyard { count: Count, filter: CardFilter },
     /// Lavaborn Muse's "if that player has two or fewer cards in hand":
     /// the cards in the hand of the player the event names, the one whose
     /// step began (CR 603.4, 102.1). Only of a step's beginning.
@@ -7147,6 +7156,32 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     } = cond
     {
         return Ok(Intervening::ManaSpent(count_of(*op, *v)?));
+    }
+    // Threshold's "if there are seven or more cards in your graveyard", and
+    // of a kind of card. Not Exdeath's "permanent cards", which
+    // `cards_in_graveyards` refuses.
+    if let i::Condition::AmountIs {
+        n: i::Amount::CountOf(o),
+        op,
+        value: i::Amount::N(v),
+    } = cond
+    {
+        if let Some(counted) = cards_in_graveyards(o) {
+            let Amount::CardsInGraveyards {
+                whose: Whose::Yours,
+                named: None,
+                filter,
+            } = counted?
+            else {
+                return Err(
+                    "an intervening if of cards by name or in other than your graveyard".into(),
+                );
+            };
+            return Ok(Intervening::CardsInYourGraveyard {
+                count: count_of(*op, *v)?,
+                filter,
+            });
+        }
     }
     let i::Condition::YouControl(o) = cond else {
         return Err(format!("an intervening if of {}", short(cond)));
@@ -18039,6 +18074,15 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
     match cond {
         i::Condition::DidThisTurn(e) => left(e),
         i::Condition::YouAttackedThisTurn => Some(Ok(ThisTurn::YouAttacked)),
+        i::Condition::AmountIs {
+            n: i::Amount::CardsDrawnThisTurn(i::Player::You),
+            op,
+            value: i::Amount::N(v),
+        } => Some(match count_of(*op, *v) {
+            Ok(Count::AtLeast(at_least)) => Ok(ThisTurn::YouDrew { at_least }),
+            Ok(Count::AtMost(_)) => Err("at most so many cards drawn this turn".into()),
+            Err(e) => Err(e),
+        }),
         i::Condition::Or(cs) => match cs.as_slice() {
             [i::Condition::DidThisTurn(a), i::Condition::DidThisTurn(b)] if warped(b) => left(a)
                 .map(|t| {

@@ -3424,6 +3424,37 @@ fn invented(name: &str) -> Option<CardText> {
             vec![],
             Some(pt(1, 1)),
         ),
+        // Lyra, Tolarian Archangel's and Messenger Hawk's conditions.
+        "Test Drawn Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if you've drawn two or more cards this turn, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        // Crypt Feaster's threshold, and the same of creature cards.
+        "Test Threshold Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if there are seven or more cards in your graveyard, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Creature Grave Watcher" => (
+            "Artifact Creature — Construct",
+            "{0}",
+            "At the beginning of your end step, if there are two or more creature cards in your graveyard, you gain 1 life.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
+        "Test Self Mill" => ("Sorcery", "{0}", "Mill three cards.", vec![], None),
+        "Test Drawn Bear" => (
+            "Creature — Bear",
+            "{0}",
+            "This creature gets +2/+0 as long as you've drawn two or more cards this turn.",
+            vec![],
+            Some(pt(1, 1)),
+        ),
         "Test Infused Bear" => (
             "Creature — Bear",
             "{0}",
@@ -8609,6 +8640,105 @@ fn as_long_as_two_spells_were_cast_this_turn() {
     assert_eq!(pt_of(&game, bear), pt(3, 1), "two of mine");
     my_next_main(&mut game);
     assert_eq!(pt_of(&game, bear), pt(1, 1), "last turn");
+}
+
+/// A game with `watcher` and three Test Offered Draws in my hand, a draw
+/// for whichever player each targets.
+fn watching_draws(watcher: &str) -> Game {
+    deal_both(
+        &[(watcher, 15), ("Test Offered Draw", 45)],
+        &[("Memnite", 60)],
+        &[(watcher, 1), ("Test Offered Draw", 3)],
+        &[("Memnite", 1)],
+    )
+}
+
+fn offer_draw(game: &mut Game, to: PlayerId) {
+    cast(game, "Test Offered Draw", Some(vec![Target::Player(to)]));
+    resolve(game);
+}
+
+/// "If you've drawn two or more cards this turn" (CR 121.2) counts its
+/// controller's draws of this turn: the draw step's and an Offered Draw's,
+/// not their draw on my turn.
+#[test]
+fn two_or_more_cards_drawn_are_mine_this_turn() {
+    let mut game = watching_draws("Test Drawn Watcher");
+    cast(&mut game, "Test Drawn Watcher", None);
+    resolve(&mut game);
+    offer_draw(&mut game, ME);
+    offer_draw(&mut game, THEM);
+    assert_eq!(
+        through_my_end_step(&mut game),
+        0,
+        "one of mine, one of theirs"
+    );
+    my_next_main(&mut game);
+    offer_draw(&mut game, ME);
+    assert_eq!(through_my_end_step(&mut game), 1, "two of mine");
+}
+
+/// Threshold as an intervening "if" (CR 207.2c, 603.4): three cards
+/// milled and the Mill itself are four, a second Mill makes eight.
+#[test]
+fn threshold_counts_the_cards_in_your_graveyard() {
+    let mut game = deal_both(
+        &[
+            ("Test Threshold Watcher", 15),
+            ("Test Self Mill", 15),
+            ("Island", 30),
+        ],
+        &[("Memnite", 60)],
+        &[("Test Threshold Watcher", 1), ("Test Self Mill", 2)],
+        &[("Memnite", 1)],
+    );
+    cast(&mut game, "Test Threshold Watcher", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Self Mill", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 0, "four cards");
+    my_next_main(&mut game);
+    cast(&mut game, "Test Self Mill", None);
+    resolve(&mut game);
+    assert_eq!(through_my_end_step(&mut game), 1, "eight cards");
+}
+
+/// "If there are two or more creature cards in your graveyard" counts
+/// only those: a Memnite and its Unmake are two cards, one of them a
+/// creature card.
+#[test]
+fn an_intervening_if_counts_creature_cards_in_your_graveyard() {
+    let mut game = watching("Test Creature Grave Watcher", &[]);
+    cast(&mut game, "Test Creature Grave Watcher", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 0, "one creature card");
+    my_next_main(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = creature(&game, "Memnite").unwrap();
+    unmake(&mut game, memnite);
+    assert_eq!(through_my_end_step(&mut game), 1, "two creature cards");
+}
+
+/// A static's "as long as you've drawn two or more cards this turn" (CR
+/// 611.3a, 121.2): their draw is none of mine, and the count is the turn's.
+#[test]
+fn as_long_as_two_cards_were_drawn_this_turn() {
+    let mut game = watching_draws("Test Drawn Bear");
+    cast(&mut game, "Test Drawn Bear", None);
+    resolve(&mut game);
+    let bear = creature(&game, "Test Drawn Bear").unwrap();
+    offer_draw(&mut game, ME);
+    offer_draw(&mut game, THEM);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "one of mine, one of theirs");
+    offer_draw(&mut game, ME);
+    assert_eq!(pt_of(&game, bear), pt(3, 1), "two of mine");
+    my_next_main(&mut game);
+    assert_eq!(pt_of(&game, bear), pt(1, 1), "the draw step's only");
 }
 
 /// "As long as another creature entered the battlefield under your
@@ -17016,6 +17146,40 @@ fn planned(known: &[(&'static str, usize)], presume: bool) -> Game {
     by_hidden.sort_by_key(|c| game.card(*c).is_none());
     step(&mut game, Answer::Choose(vec![by_hidden[0]]));
     game
+}
+
+/// "If there are two or more creature cards in your graveyard" over two
+/// hidden cards: they may or may not be creature cards, so the end step's
+/// trigger is refused by the node the replay names a hidden card for,
+/// never read as no creature cards.
+#[test]
+fn an_intervening_if_over_hidden_cards_in_a_graveyard_is_refused() {
+    let mut game = planned(
+        &[
+            ("Forest", 5),
+            ("Island", 5),
+            ("Strategic Planning", 5),
+            ("Test Creature Grave Watcher", 5),
+        ],
+        true,
+    );
+    let hidden = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .filter(|c| game.card(**c).is_none())
+        .count();
+    assert!(hidden >= 2, "two hidden cards in my graveyard");
+    cast(&mut game, "Test Creature Grave Watcher", None);
+    resolve(&mut game);
+    let refused = (0..20).find_map(|_| game.step(Answer::Act(Action::Pass)).err());
+    match refused {
+        Some(Rejected::Refused { card, refusal }) => {
+            assert_eq!(card, "Test Creature Grave Watcher");
+            assert_eq!(refusal.node, "Amount::CardsInGraveyards");
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 /// A caller may presume a card no one named in a graveyard has no ability

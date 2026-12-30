@@ -4790,6 +4790,66 @@ impl Game {
             });
         true
     }
+    /// Whether the cards in `p`'s graveyard the filter matches are as many
+    /// as `count` says, asked by `card`'s ability: every card, hidden or
+    /// not, when the filter asks nothing. A hidden card, or one whose type
+    /// line the engine can't read, may or may not match, so the answer is
+    /// read only when it is the same either way; otherwise the game is
+    /// refused, and the answer never acted on.
+    pub(crate) fn graveyard_holds(
+        &self,
+        p: PlayerId,
+        filter: &lower::CardFilter,
+        count: crate::model::Count,
+        card: &str,
+    ) -> bool {
+        let graveyard = &self.player(p).graveyard;
+        if *filter == lower::CardFilter(vec![Filter::default()]) {
+            return count.holds(graveyard.len() as u32);
+        }
+        let hidden = graveyard
+            .iter()
+            .filter(|c| self.known(**c).is_none())
+            .count() as u32;
+        let unread = graveyard
+            .iter()
+            .filter(|c| self.known(**c).is_some_and(|k| k.printed.is_none()))
+            .count() as u32;
+        let matching = graveyard
+            .iter()
+            .filter(|c| {
+                self.known(**c)
+                    .and_then(|k| k.printed.as_ref())
+                    .is_some_and(|ch| filter.matches(ch))
+            })
+            .count() as u32;
+        // A count's answer only turns once as the number grows, so if it is
+        // the same with none of the unknown cards matching and all of them,
+        // it is the same whatever they are.
+        let low = count.holds(matching);
+        if low == count.holds(matching + hidden + unread) {
+            return low;
+        }
+        // The replay names a hidden card by the node `Amount`'s count of
+        // them refuses with, and tries another way past it.
+        if hidden > 0 {
+            self.unread(graveyard.iter().copied(), card, "Amount::CardsInGraveyards");
+        } else {
+            self.unknowable
+                .borrow_mut()
+                .get_or_insert_with(|| Rejected::Refused {
+                    card: card.to_string(),
+                    refusal: Unrunnable::new(
+                        "cards in a graveyard of a type line the engine can't read",
+                        "counts the cards in a graveyard by what they are, and one of them \
+                         has a type line the engine can't read",
+                    ),
+                });
+        }
+        // zero: the game is refused, so this answer is never acted on.
+        false
+    }
+
     /// How many cards the game has, every `CardId` below it.
     pub fn card_count(&self) -> usize {
         self.cards.len()
