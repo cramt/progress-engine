@@ -954,8 +954,12 @@ impl Game {
                                     .iter()
                                     .find(|y| dead(**y))
                                     .is_none_or(|y| y == id);
+                            // One creature's dying names it, read as it
+                            // last existed (CR 608.2h); "one or more" names
+                            // none.
+                            let named = matches!(e, TriggerEvent::Dies(_)).then_some(*id);
                             (dead(*id) && once)
-                                .then_some((None, None))
+                                .then_some((named, None))
                                 .into_iter()
                                 .collect()
                         }
@@ -1687,7 +1691,8 @@ impl Game {
                                 object: Some(x),
                                 ability: TriggerOf::Printed(l.printed, *n),
                                 controller: l.chars.controller,
-                                triggering: None,
+                                // As the battlefield's sources record it.
+                                triggering: (!at_once).then_some(*id),
                                 amount: None,
                                 // As the battlefield's sources see it, of a
                                 // source that left first (CR 603.10a).

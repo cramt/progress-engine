@@ -292,6 +292,24 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // South Wind Avatar's and Vincent Valentine's dies triggers, on
+        // creatures for nothing.
+        "Test South Wind" => (
+            "Creature — Avatar",
+            "{0}",
+            "Whenever another creature you control dies, you gain life equal to its toughness.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        "Test Grow Two" => ("Sorcery", "{0}", "Put two +1/+1 counters on target creature.", vec![Color::Green], None),
+        "Test Slay" => ("Instant", "{0}", "Destroy target creature.", vec![Color::Black], None),
+        "Test Vincent" => (
+            "Creature — Human",
+            "{0}",
+            "Whenever another creature you control dies, put a number of +1/+1 counters on this creature equal to that creature's power.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         "Test Crowd Breaker" => (
             "Artifact Creature — Robot",
             "{0}",
@@ -52275,4 +52293,180 @@ fn x_as_a_power_read_twice_or_of_a_card_is_refused() {
         let refused = refused.expect(oracle);
         assert_eq!(refused.node, node, "{oracle}");
     }
+}
+
+/// CR 603.10a, 608.2h: South Wind Avatar's "its toughness" is the
+/// creature that died, as it last existed: a 2/3 bolted gains 3 life.
+/// Only mine: their creature dying triggers nothing.
+#[test]
+fn a_dies_trigger_reads_the_dead_creatures_toughness() {
+    let mut game = deal_both(
+        &[
+            ("Test South Wind", 10),
+            ("Test Ouroboroid", 10),
+            ("Lightning Bolt", 10),
+            ("Mountain", 30),
+        ],
+        &[("Mountain", 30), ("Test Lone Wrestler", 30)],
+        &[
+            ("Test South Wind", 1),
+            ("Test Ouroboroid", 1),
+            ("Lightning Bolt", 2),
+            ("Mountain", 2),
+        ],
+        &[("Test Lone Wrestler", 1)],
+    );
+    cast(&mut game, "Test South Wind", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Ouroboroid", None);
+    resolve(&mut game);
+    let wurm = creature(&game, "Test Ouroboroid").unwrap();
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(wurm)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 23);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Lone Wrestler", None);
+    resolve(&mut game);
+    let theirs = game
+        .characteristics()
+        .iter()
+        .find(|(_, c)| c.controller == THEM && c.pt.is_some())
+        .map(|(id, _)| *id)
+        .unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&theirs));
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).life(), 23);
+}
+
+/// Vincent Valentine's "equal to that creature's power": the 2/3 that
+/// died, as it last existed, so two counters.
+#[test]
+fn a_dies_trigger_puts_counters_by_the_dead_creatures_power() {
+    let mut game = deal(
+        &[
+            ("Test Vincent", 10),
+            ("Test Ouroboroid", 10),
+            ("Lightning Bolt", 10),
+            ("Mountain", 30),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Test Vincent", 1),
+            ("Test Ouroboroid", 1),
+            ("Lightning Bolt", 1),
+            ("Mountain", 1),
+        ],
+    );
+    cast(&mut game, "Test Vincent", None);
+    resolve(&mut game);
+    let vincent = creature(&game, "Test Vincent").unwrap();
+    cast(&mut game, "Test Ouroboroid", None);
+    resolve(&mut game);
+    let wurm = creature(&game, "Test Ouroboroid").unwrap();
+    play(&mut game, "Mountain");
+    cast(
+        &mut game,
+        "Lightning Bolt",
+        Some(vec![Target::Object(wurm)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(vincent, &Counter::PlusOne), 2);
+}
+
+/// The creature that died is read only for its characteristics: "return
+/// that card", the new object it became (CR 400.7), is refused by name.
+#[test]
+fn a_dies_trigger_acting_on_that_card_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace(
+            "Whenever another creature you control dies, return that card to its owner's hand."
+                .into(),
+        ),
+        ..card("Test South Wind")
+    };
+    let (refused, _) = Game::reads(&text);
+    assert_eq!(refused.expect("read").node, "Effect::Move");
+}
+
+/// CR 608.2h: the toughness read is the creature's as it last existed,
+/// with the counters it had, not its card's printed 2/2.
+#[test]
+fn a_dies_trigger_reads_the_creature_as_it_last_existed() {
+    let mut game = deal(
+        &[
+            ("Test South Wind", 10),
+            ("Test Lone Wrestler", 10),
+            ("Test Grow Two", 10),
+            ("Test Slay", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Test South Wind", 1),
+            ("Test Lone Wrestler", 1),
+            ("Test Grow Two", 1),
+            ("Test Slay", 1),
+        ],
+    );
+    cast(&mut game, "Test South Wind", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Lone Wrestler", None);
+    resolve(&mut game);
+    let wrestler = creature(&game, "Test Lone Wrestler").unwrap();
+    cast(
+        &mut game,
+        "Test Grow Two",
+        Some(vec![Target::Object(wrestler)]),
+    );
+    resolve(&mut game);
+    cast(&mut game, "Test Slay", Some(vec![Target::Object(wrestler)]));
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 24);
+}
+
+/// CR 603.10a: South Wind Avatar destroyed beside a 2/3 looks back and
+/// still sees it die, reading its toughness as it last existed.
+#[test]
+fn a_dies_trigger_of_a_source_dying_beside_it_reads_the_creature() {
+    let mut game = deal(
+        &[
+            ("Test South Wind", 10),
+            ("Test Ouroboroid", 10),
+            ("Test Wrath", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Test South Wind", 1),
+            ("Test Ouroboroid", 1),
+            ("Test Wrath", 1),
+        ],
+    );
+    cast(&mut game, "Test South Wind", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Ouroboroid", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Wrath", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert!(
+        creature(&game, "Test South Wind").is_none()
+            && creature(&game, "Test Ouroboroid").is_none()
+    );
+    assert_eq!(game.player(ME).life(), 23);
 }

@@ -6171,6 +6171,12 @@ pub fn triggered(
         if let Some(what) = what {
             scope.triggering = binder(what, bind);
         }
+        // One creature's dying, which the engine records as the trigger's
+        // object too, but as it last existed (CR 603.10a): not "one or
+        // more" (`DiesAtOnce`), nor an "or".
+        if let (TriggerEvent::Dies(_), i::Event::Dies(what)) = (&event, &**e) {
+            scope.died = binder(what, bind);
+        }
     }
     if let (TriggerEvent::Casts { .. }, i::Trigger::When(e)) = (&event, trigger) {
         if let i::Event::Casts { what, .. } = &**e {
@@ -6582,7 +6588,9 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 })?),
             ])
         }
-        i::Event::Dies(what) => TriggerEvent::Dies(dying(what)?),
+        // South Wind Avatar's "whenever another creature you control dies":
+        // the object a `Let` binds.
+        i::Event::Dies(what) => TriggerEvent::Dies(dying(&bound(what))?),
         i::Event::Leaves {
             what,
             from: i::Zone::Battlefield,
@@ -7470,6 +7478,14 @@ struct Scope<'a> {
     /// that creature (`Obj::Triggering`). Set only for an event whose
     /// triggering object the engine records.
     triggering: Option<usize>,
+    /// The `Let` binder of South Wind Avatar's "whenever another creature
+    /// you control dies, you gain life equal to its toughness": the
+    /// creature that died, which the engine records as the trigger's
+    /// object. Unlike `triggering`, only its characteristics are read of
+    /// it, as it last existed (CR 608.2h). An instruction on the card it
+    /// became, which the ability finds in the graveyard it went to (CR
+    /// 603.6c), is refused, as any other reference to this binder is.
+    died: Option<usize>,
     /// The binder of the spell whose casting is the trigger event.
     cast_spell: Option<usize>,
     /// Whether the instructions read the mana spent to cast that spell,
@@ -7601,6 +7617,7 @@ impl<'a> Scope<'a> {
             caster: false,
             event_object: None,
             triggering: None,
+            died: None,
             cast_spell: None,
             reads_spent: std::cell::Cell::new(false),
             reads_mana_value: std::cell::Cell::new(false),
@@ -7987,6 +8004,29 @@ impl<'a> Scope<'a> {
     fn slot(&mut self, spec: TargetSpec) -> usize {
         self.program.targets.push(spec);
         self.program.targets.len() - 1
+    }
+
+    /// The object whose power or toughness an amount reads: as `obj`
+    /// lowers it, or the creature whose dying triggered the ability
+    /// (`died`), said again as "it" or "that creature".
+    fn read_of(&mut self, o: &Objects) -> Result<Obj, String> {
+        let restated = o.filter == i::Filter::default()
+            || matches!(&o.filter, i::Filter { alts, kind: None, posts, or: None }
+                if posts.is_empty()
+                    && matches!(alts.as_slice(), [a] if matches!(a.as_slice(), [i::Adj::Type(_)])));
+        match o.quant {
+            Quant::Introduced(i) | Quant::Bound(i)
+                if self.died.is_some()
+                    && restated
+                    && (i as usize)
+                        .checked_sub(self.withs.len())
+                        .and_then(|i| self.bind.len().checked_sub(1 + i))
+                        == self.died =>
+            {
+                Ok(Obj::Triggering)
+            }
+            _ => self.obj(o),
+        }
     }
 
     /// A target binder's slot, made the first time it is named. The
@@ -8766,7 +8806,7 @@ impl<'a> Scope<'a> {
                     }
                     // Altar of Dementia's "equal to the sacrificed
                     // creature's power", as it last existed (CR 608.2h).
-                    i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
+                    i::Amount::PowerOf(o) => Amount::PowerOf(self.read_of(o)?),
                     _ => Amount::N(n(k)?),
                 },
                 // "From among them": the cards milled, bound for what
@@ -8876,8 +8916,8 @@ impl<'a> Scope<'a> {
                     // Vendetta's "You lose life equal to that creature's
                     // toughness": the creature it destroyed, as it last
                     // existed on the battlefield (CR 608.2h).
-                    i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
-                    i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
+                    i::Amount::PowerOf(o) => Amount::PowerOf(self.read_of(o)?),
+                    i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.read_of(o)?),
                     k => Amount::N(n(k)?),
                 },
             },
@@ -8909,8 +8949,8 @@ impl<'a> Scope<'a> {
                     i::Amount::CountOf(_) | i::Amount::Twice(_) | i::Amount::Thrice(_) => {
                         self.per_count(k)?
                     }
-                    i::Amount::PowerOf(o) => Amount::PowerOf(self.obj(o)?),
-                    i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.obj(o)?),
+                    i::Amount::PowerOf(o) => Amount::PowerOf(self.read_of(o)?),
+                    i::Amount::ToughnessOf(o) => Amount::ToughnessOf(self.read_of(o)?),
                     // "You gain that much life": the event's amount, or
                     // the energy paid, which `resolved_amount` tells apart.
                     i::Amount::ThatMany if self.energy_paid => self.resolved_amount(k)?,
@@ -10515,11 +10555,14 @@ impl<'a> Scope<'a> {
                     // the one permanent its cost named, read as it is or
                     // as it last existed (CR 608.2h); Rhovanion Rampager's
                     // "the sacrificed creature's power", the one an
-                    // instruction before sacrificed.
-                    i::Amount::PowerOf(o) => match self.obj(o)? {
-                        obj @ (Obj::Tapped | Obj::Sacrificed | Obj::SacrificedBy(_)) => {
-                            Amount::PowerOf(obj)
-                        }
+                    // instruction before sacrificed; Vincent Valentine's
+                    // "equal to that creature's power", the creature whose
+                    // dying triggered it, as it last existed.
+                    i::Amount::PowerOf(o) => match self.read_of(o)? {
+                        obj @ (Obj::Tapped
+                        | Obj::Sacrificed
+                        | Obj::SacrificedBy(_)
+                        | Obj::Triggering) => Amount::PowerOf(obj),
                         _ => {
                             return Err(
                                 "counters as many as the power of other than a cost's".into()
@@ -11148,7 +11191,7 @@ impl<'a> Scope<'a> {
                                 "X as a power or toughness read by several instructions".into()
                             );
                         }
-                        let obj = match self.obj(o)? {
+                        let obj = match self.read_of(o)? {
                             obj @ (Obj::Itself
                             | Obj::Triggering
                             | Obj::Attached

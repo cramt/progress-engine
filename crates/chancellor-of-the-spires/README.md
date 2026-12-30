@@ -5188,6 +5188,17 @@ of Iron; Heroes' Bane and Picard, Leading by Example, which carried
 their activated ability, now run whole. Self-Destruct now stops at its
 two instructions.
 
+Then the creature that died, as a dies trigger's object: one creature's
+dying ("whenever another creature you control dies", not "one or
+more") is recorded as the trigger's object, as a battlefield source
+sees it or one that died beside it (CR 603.10a), and its power or
+toughness is read as it last existed, counters included (CR 608.2h).
+Only those are read of it: any other instruction on it, as "return that
+card", which would find the card in the graveyard it went to (CR
+603.6c), is still refused. **That ran 3 more cards, 2,332 of 3,825
+(61.0%), 2,105 of them whole (55.0%)**: Beifong's Bounty Hunters, South
+Wind Avatar and Vincent Valentine // Galian Beast.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
