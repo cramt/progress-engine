@@ -3846,6 +3846,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(1, 1)),
         ),
+        // Prime Speaker Zegana's draw alone, on a 2/2.
+        "Test Power Sage" => (
+            "Creature — Merfolk Wizard",
+            "{1}{G}",
+            "When this creature enters, draw cards equal to its power.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
         // Sunburst on an artifact, and on a creature.
         "Test Sunburst Relic" => (
             "Artifact",
@@ -53682,6 +53690,38 @@ fn zegana_alone_enters_with_no_counter() {
     resolve(&mut game);
     let speaker = creature(&game, "Test Greatest Speaker").unwrap();
     assert_eq!(pt_of(&game, speaker), pt(1, 1));
+}
+
+/// CR 608.2h: Prime Speaker Zegana's "When Prime Speaker Zegana enters,
+/// draw cards equal to its power", on a 2/2 test card: its power as the
+/// trigger resolves, so a Giant Growth cast in response makes it five.
+#[test]
+fn a_draw_equal_to_its_power_reads_it_as_it_resolves() {
+    for grow in [false, true] {
+        let mut game = deal_both(
+            &[("Forest", 50), ("Test Power Sage", 4), ("Giant Growth", 4)],
+            &[("Swamp", 60)],
+            &[("Forest", 3), ("Test Power Sage", 1), ("Giant Growth", 1)],
+            &[],
+        );
+        lands_to(&mut game, 3, &[]);
+        cast(&mut game, "Test Power Sage", None);
+        resolve(&mut game);
+        assert_eq!(game.stack().len(), 1, "its trigger");
+        let sage = creature(&game, "Test Power Sage").unwrap();
+        let hand = game.player(ME).hand().len();
+        if grow {
+            cast(&mut game, "Giant Growth", Some(vec![Target::Object(sage)]));
+            resolve(&mut game);
+        }
+        resolve(&mut game);
+        let (drew, cast) = if grow { (5, 1) } else { (2, 0) };
+        assert_eq!(
+            game.player(ME).hand().len(),
+            hand + drew - cast,
+            "grow {grow}"
+        );
+    }
 }
 
 /// CR 702.44a: sunburst's counters are one for each color of mana spent

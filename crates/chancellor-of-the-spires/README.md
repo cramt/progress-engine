@@ -5327,6 +5327,11 @@ entering with it, and the others are seen without its own statics (CR
 whole (55.8%)**: Luxknight Breacher. Zegana now stops at its "draw cards
 equal to its power".
 
+Then that draw: "draw cards equal to its power" reads the object's power
+as the ability resolves, or as it last existed (CR 608.2h), as a mill or
+a life loss of its power already did. **That ran 1 more card, 2,364 of
+3,825 (61.8%), 2,136 of them whole (55.8%)**: Prime Speaker Zegana.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

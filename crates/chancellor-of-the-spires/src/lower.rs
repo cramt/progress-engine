@@ -8906,6 +8906,10 @@ impl<'a> Scope<'a> {
                     // refuses for an event with none.
                     i::Amount::ThatMany => self.resolved_amount(k)?,
                     i::Amount::CountOf(_) | i::Amount::X => self.resolved_amount(k)?,
+                    // Prime Speaker Zegana's "draw cards equal to its
+                    // power": as it is as the ability resolves, or as it
+                    // last existed (CR 608.2h).
+                    i::Amount::PowerOf(o) => Amount::PowerOf(self.read_of(o)?),
                     _ => Amount::N(n(k)?),
                 },
             },
