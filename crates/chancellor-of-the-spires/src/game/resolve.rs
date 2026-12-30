@@ -963,10 +963,37 @@ impl Game {
                     self.entered();
                 }
                 // CR 400.7j: the card an exile before put there, if it
-                // still is, one at a time as `ToBattlefield`, under its
-                // owner's control as the instruction says (CR 110.2a). A
-                // token stays in exile (CR 111.8).
-                Effect::ExiledToBattlefield { cards, tapped } => {
+                // still is, one at a time as `ToBattlefield`, under the
+                // control the instruction says (CR 110.2a). A token stays
+                // in exile (CR 111.8).
+                Effect::ExiledToBattlefield {
+                    cards,
+                    tapped,
+                    transformed,
+                    under,
+                } => {
+                    // CR 712.11a: put onto the battlefield transformed, a
+                    // card that isn't double-faced stays where it is, as
+                    // one does whose back is an instant or sorcery (CR
+                    // 712.11b). A modal double-faced card or a hidden one
+                    // may be neither, and is refused below.
+                    let turns_up = |c: &CardId| {
+                        !transformed
+                            || match &self.cards[c.0 as usize].face {
+                                Face::Hidden => true,
+                                Face::One(_) => false,
+                                Face::Two(t, _) => match t.layout {
+                                    TwoFaced::Transforming => {
+                                        !type_words(&t.face(Side::Back).text.type_line)
+                                            .any(|w| w == "Instant" || w == "Sorcery")
+                                    }
+                                    TwoFaced::Modal => true,
+                                    TwoFaced::Adventure | TwoFaced::Prepare | TwoFaced::Split => {
+                                        false
+                                    }
+                                },
+                            }
+                    };
                     let back = at
                         .found
                         .get(&cards)
@@ -974,25 +1001,61 @@ impl Game {
                         .flatten()
                         .copied()
                         .find(|c| {
-                            self.exile.contains(c) && self.cards[c.0 as usize].made == Made::Card
+                            self.exile.contains(c)
+                                && self.cards[c.0 as usize].made == Made::Card
+                                && turns_up(c)
                         });
                     if let Some(c) = back {
-                        // A face-down permanent's card, which no one may
-                        // have seen.
-                        if self.known(c).filter(|k| k.runs.is_ok()).is_none() {
-                            self.halted = Some(Rejected::Refused {
-                                card: "a hidden card".into(),
-                                refusal: Unrunnable::new(
-                                    "ExiledToBattlefield of a card that doesn't run",
-                                    "returns a card from exile that the game can't run",
-                                ),
-                            });
-                            return;
-                        }
+                        // The face that enters: a back the engine can't
+                        // run is refused before it would.
+                        let face = match self.two_faces(c) {
+                            Some(two) if transformed && two.layout == TwoFaced::Transforming => {
+                                Some(Arc::clone(two.face(Side::Back)))
+                            }
+                            Some(two) if transformed => {
+                                self.halted = Some(Rejected::Refused {
+                                    card: two.front.text.name.clone(),
+                                    refusal: Unrunnable::new(
+                                        "a modal double-faced card put onto the battlefield transformed",
+                                        "puts a modal double-faced card onto the battlefield \
+                                         transformed, which the game can't turn up yet",
+                                    ),
+                                });
+                                return;
+                            }
+                            _ => self.known_arc(c).cloned(),
+                        };
+                        let enters = match face.as_deref().map(|k| &k.runs) {
+                            Some(Ok(runs)) => runs,
+                            Some(Err(why)) if transformed => {
+                                self.halted = Some(Rejected::Refused {
+                                    card: self.face_name(c).unwrap_or("a card").to_string(),
+                                    refusal: Unrunnable::new(
+                                        format!("its back face: {}", why.node),
+                                        format!(
+                                            "it enters transformed, its back face up, which \
+                                             the engine can't run: {why}"
+                                        ),
+                                    ),
+                                });
+                                return;
+                            }
+                            // A face-down permanent's card, which no one
+                            // may have seen.
+                            _ => {
+                                self.halted = Some(Rejected::Refused {
+                                    card: "a hidden card".into(),
+                                    refusal: Unrunnable::new(
+                                        "ExiledToBattlefield of a card that doesn't run",
+                                        "returns a card from exile that the game can't run",
+                                    ),
+                                });
+                                return;
+                            }
+                        };
                         // CR 303.4f: an Aura is attached as it enters, to
                         // what its owner chooses, which isn't asked here.
-                        if self
-                            .runs_of(c)
+                        if enters
                             .lowered
                             .chars
                             .subtypes
@@ -1008,11 +1071,17 @@ impl Game {
                             });
                             return;
                         }
-                        let owner = self.owner(c);
+                        let controller = match under {
+                            lower::Under::Owner => self.owner(c),
+                            lower::Under::You => at.controller,
+                        };
                         self.exile.keep(|x| *x != c);
                         self.exiled_with.remove(&c);
+                        if transformed {
+                            self.turn_up(c, Side::Back);
+                        }
                         self.entering.get_or_insert_with(Vec::new);
-                        self.enter(c, owner, tapped, Then::Resume(Box::new(here)));
+                        self.enter(c, controller, tapped, Then::Resume(Box::new(here)));
                         return;
                     }
                     self.entered();

@@ -3876,13 +3876,16 @@ pub enum Effect {
         tapped: bool,
     },
     /// Personify's "then return that card to the battlefield under its
-    /// owner's control": the card a target permanent became as an
-    /// instruction before exiled it, bound to `cards`, if it is still
-    /// that card in exile (CR 400.7j), entering under its owner's
-    /// control. A token exiled stays there (CR 111.8).
+    /// owner's control": the card a target permanent (or the source
+    /// itself) became as an instruction before exiled it, bound to
+    /// `cards`, if it is still that card in exile (CR 400.7j), entering
+    /// under `under`'s control, back face up if `transformed` (CR
+    /// 712.11a). A token exiled stays there (CR 111.8).
     ExiledToBattlefield {
         cards: Slot,
         tapped: bool,
+        transformed: bool,
+        under: Under,
     },
     /// Misdirection's "Change the target of target spell with a single
     /// target": the spell in the slot has its target changed, as this
@@ -4786,6 +4789,15 @@ pub enum Who {
     /// controller still in the game (CR 102.2, 800.4a). Among several, a
     /// choice the engine doesn't ask, refused by name as it resolves.
     AnOpponent,
+}
+
+/// Whose control a card put onto the battlefield enters under: its
+/// owner's, or the instruction's controller's ("under your control", and
+/// by default, CR 110.2a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Under {
+    Owner,
+    You,
 }
 
 /// Where an instruction after a search puts the card it finds, as far as
@@ -7569,6 +7581,10 @@ struct Scope<'a> {
     /// created it whose target an exile there bound the card of, by
     /// binder, which its "return that card" names (CR 603.7c).
     flickered_binders: BTreeMap<usize, Slot>,
+    /// The slot the card this ability's own source became in exile is
+    /// bound to, as an instruction before exiled it, which "return it"
+    /// reads (CR 400.7j).
+    exiled_itself: Option<Slot>,
     /// How many instructions before exiled anything: past one, "exiled
     /// this way" could mean any of them, and only one is bound.
     exiles: u32,
@@ -7649,6 +7665,7 @@ impl<'a> Scope<'a> {
             exiled: None,
             flickered: Vec::new(),
             flickered_binders: BTreeMap::new(),
+            exiled_itself: None,
             exiles: 0,
             piles: None,
             cost_x: false,
@@ -9616,6 +9633,14 @@ impl<'a> Scope<'a> {
                         self.flickered.push((s, into));
                         Some(into)
                     }
+                    // So is the card its own source on the battlefield
+                    // became, for "then return it". A source in exile is no
+                    // permanent there to exile.
+                    On::One(Obj::Itself) if !self.in_exile => {
+                        let into = self.new_slot();
+                        self.exiled_itself = Some(into);
+                        Some(into)
+                    }
                     _ => None,
                 };
                 Effect::Exile { on, into }
@@ -9651,6 +9676,41 @@ impl<'a> Scope<'a> {
                 Effect::ExiledToBattlefield {
                     cards: self.flickered_card(what).expect("matched"),
                     tapped: *tapped,
+                    transformed: false,
+                    under: Under::Owner,
+                }
+            }
+            // The Legend of Kuruk's "Exile this Saga, then return it to the
+            // battlefield transformed under your control", Jecht's "under
+            // its owner's control", Shiva's "return it to the battlefield
+            // (front face up)": the card the source became in exile (CR
+            // 400.7j), under the control the instruction says, or else
+            // the player who puts it there, the ability's controller (CR
+            // 110.2a).
+            i::Effect::Move {
+                what,
+                from: None,
+                to: i::Zone::Battlefield,
+                tapped,
+                transformed,
+                under,
+                order: None,
+            } if itself(what)
+                && self.exiled_itself.is_some()
+                && match under {
+                    None | Some(i::Player::You) => true,
+                    Some(i::Player::OwnerOf(o)) => itself(o),
+                    _ => false,
+                } =>
+            {
+                Effect::ExiledToBattlefield {
+                    cards: self.exiled_itself.expect("matched"),
+                    tapped: *tapped,
+                    transformed: *transformed,
+                    under: match under {
+                        Some(i::Player::OwnerOf(_)) => Under::Owner,
+                        _ => Under::You,
+                    },
                 }
             }
             i::Effect::BecomesPrepared(what) if itself(what) => Effect::BecomesPrepared,

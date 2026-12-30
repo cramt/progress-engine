@@ -1037,6 +1037,23 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             Some(pt(1, 1)),
         ),
+        // A card with one face told to return transformed (CR 712.11a).
+        "Test Flat Blinker" => (
+            "Creature — Human",
+            "{0}",
+            "{0}: Exile this creature, then return it to the battlefield transformed under its owner's control.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // "Exile ~, then return it to the battlefield tapped", under no
+        // one's control said.
+        "Test Plain Blinker" => (
+            "Creature — Human",
+            "{0}",
+            "{0}: Exile this creature, then return it to the battlefield tapped.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
         // Personify, for {0}.
         "Test Personify" => (
             "Instant",
@@ -3965,6 +3982,120 @@ fn two_faced(name: &str) -> Option<CardText> {
                     None,
                 )
             },
+        ),
+        // Jecht, Reluctant Guardian's "exile it, then return it to the
+        // battlefield transformed under its owner's control", as an
+        // activated ability for {0}.
+        "Test Blinker // Test Blinked" => (
+            TwoFaced::Transforming,
+            face(
+                "Test Blinker",
+                "Creature — Human",
+                "{W}",
+                "{0}: Exile this creature, then return it to the battlefield transformed under its owner's control.",
+                1,
+                Some(Color::White),
+                Some(pt(1, 1)),
+            ),
+            // Shiva, Warden of Ice's "Exile ~, then return it to the
+            // battlefield (front face up)".
+            face(
+                "Test Blinked",
+                "Creature — Horror",
+                "",
+                "{0}: Exile this creature, then return it to the battlefield.",
+                1,
+                Some(Color::White),
+                Some(pt(3, 3)),
+            ),
+        ),
+        // The Legend of Kuruk's "under your control".
+        "Test Taker // Test Taken" => (
+            TwoFaced::Transforming,
+            face(
+                "Test Taker",
+                "Creature — Human",
+                "{W}",
+                "{0}: Exile this creature, then return it to the battlefield transformed under your control.",
+                1,
+                Some(Color::White),
+                Some(pt(1, 1)),
+            ),
+            face(
+                "Test Taken",
+                "Creature — Horror",
+                "",
+                "",
+                1,
+                Some(Color::White),
+                Some(pt(3, 3)),
+            ),
+        ),
+        // A modal double-faced card told to return transformed.
+        "Test Modal Blinker // Test Modal Land" => (
+            TwoFaced::Modal,
+            face(
+                "Test Modal Blinker",
+                "Creature — Human",
+                "{W}",
+                "{0}: Exile this creature, then return it to the battlefield transformed under its owner's control.",
+                1,
+                Some(Color::White),
+                Some(pt(1, 1)),
+            ),
+            face(
+                "Test Modal Land",
+                "Land",
+                "",
+                "{T}: Add {W}.",
+                0,
+                None,
+                None,
+            ),
+        ),
+        // A back face that is a sorcery (CR 712.11b).
+        "Test Caster // Test Cast" => (
+            TwoFaced::Transforming,
+            face(
+                "Test Caster",
+                "Creature — Human",
+                "{W}",
+                "{0}: Exile this creature, then return it to the battlefield transformed under its owner's control.",
+                1,
+                Some(Color::White),
+                Some(pt(1, 1)),
+            ),
+            face(
+                "Test Cast",
+                "Sorcery",
+                "",
+                "Draw a card.",
+                1,
+                Some(Color::White),
+                None,
+            ),
+        ),
+        // A back face the engine can't run.
+        "Test Peeker // Test Peeked" => (
+            TwoFaced::Transforming,
+            face(
+                "Test Peeker",
+                "Creature — Human",
+                "{W}",
+                "{0}: Exile this creature, then return it to the battlefield transformed under its owner's control.",
+                1,
+                Some(Color::White),
+                Some(pt(1, 1)),
+            ),
+            face(
+                "Test Peeked",
+                "Creature — Eye Horror",
+                "",
+                "When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player shuffles that card into their library.",
+                1,
+                Some(Color::White),
+                Some(pt(3, 3)),
+            ),
         ),
         // Concealing Curtains with a back face the engine can't run: the
         // card chosen shuffled into a library, not discarded.
@@ -41957,6 +42088,215 @@ fn personify_returns_a_card_under_its_owner_s_control() {
     let back = creature(&game, "Ornithopter").expect("returned");
     assert_ne!(back, thopter);
     assert_eq!(game.characteristics()[&back].controller, THEM);
+}
+
+/// Their creature `name`, cast by them and taken by me with Instant
+/// Threat: mine to activate, theirs to own.
+fn taken(name: &str) -> (Game, chancellor_of_the_spires::model::ObjectId) {
+    let mut game = deal_both(
+        &[("Mountain", 30), ("Instant Threat", 30)],
+        &[("Plains", 30), (name, 30)],
+        &[("Mountain", 1), ("Instant Threat", 1)],
+        &[("Plains", 1), (name, 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Plains");
+    cast_as(&mut game, THEM, name, None);
+    resolve(&mut game);
+    let theirs = creature(&game, name).expect("theirs");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(ME), Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&theirs].controller, ME);
+    (game, theirs)
+}
+
+/// The permanent `card` is, back on the battlefield as a new object.
+fn returned(game: &Game, card: CardId) -> chancellor_of_the_spires::model::ObjectId {
+    game.permanents()
+        .iter()
+        .find(|(_, p)| p.card == card)
+        .map(|(o, _)| *o)
+        .expect("returned")
+}
+
+/// CR 400.7j, 712.11a: Jecht's "exile it, then return it to the
+/// battlefield transformed under its owner's control": the card its
+/// source became in exile enters back face up, a new object, under its
+/// owner's control, whoever took it (CR 110.2a).
+#[test]
+fn a_permanent_exiles_itself_and_returns_transformed_under_its_owner_s_control() {
+    let (mut game, id) = taken("Test Blinker // Test Blinked");
+    let card = game.permanents()[&id].card;
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&id), "a new object");
+    let back = returned(&game, card);
+    assert_eq!(game.side_up(card), Side::Back);
+    assert_eq!(game.characteristics()[&back].pt, Some(pt(3, 3)));
+    assert_eq!(game.characteristics()[&back].controller, THEM);
+}
+
+/// The Legend of Kuruk's "under your control": the ability's
+/// controller's, not its owner's.
+#[test]
+fn a_permanent_returned_under_your_control_is_the_activator_s() {
+    let (mut game, id) = taken("Test Taker // Test Taken");
+    let card = game.permanents()[&id].card;
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let back = returned(&game, card);
+    assert_ne!(back, id);
+    assert_eq!(game.side_up(card), Side::Back);
+    assert_eq!(game.characteristics()[&back].controller, ME);
+}
+
+/// CR 110.2a, 608.2c: "return it to the battlefield", under no one's
+/// control said, is under the control of the player who puts it there:
+/// the ability's controller follows its instructions.
+#[test]
+fn a_permanent_returned_with_no_control_said_is_the_activator_s() {
+    let (mut game, id) = taken("Test Plain Blinker");
+    let card = game.permanents()[&id].card;
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let back = returned(&game, card);
+    assert_ne!(back, id);
+    assert_eq!(game.characteristics()[&back].controller, ME);
+    assert_eq!(game.characteristics()[&back].pt, Some(pt(1, 1)));
+    assert!(game.permanents()[&back].tapped);
+}
+
+/// CR 712.11: Shiva's "return it to the battlefield (front face up)": a
+/// double-faced card put onto the battlefield untransformed has its
+/// front face up, its back's turned down as it left (CR 712.6a).
+#[test]
+fn a_back_face_returned_untransformed_enters_front_face_up() {
+    const BLINKER: &str = "Test Blinker // Test Blinked";
+    let mut game = deal(
+        &[("Plains", 30), (BLINKER, 30)],
+        &[("Island", 60)],
+        &[("Plains", 1), (BLINKER, 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, BLINKER, None);
+    resolve(&mut game);
+    let id = creature(&game, BLINKER).expect("mine");
+    let card = game.permanents()[&id].card;
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let back = returned(&game, card);
+    assert_eq!(game.side_up(card), Side::Back);
+    let d = activate(&mut game, back);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    let front = returned(&game, card);
+    assert_ne!(front, back);
+    assert_eq!(game.side_up(card), Side::Front);
+    assert_eq!(game.characteristics()[&front].pt, Some(pt(1, 1)));
+}
+
+/// A modal double-faced card told to enter transformed is one the game
+/// can't turn up yet: refused by name, never left in exile.
+#[test]
+fn a_modal_card_returned_transformed_is_refused() {
+    const MODAL: &str = "Test Modal Blinker // Test Modal Land";
+    let mut game = deal(
+        &[("Plains", 30), (MODAL, 30)],
+        &[("Island", 60)],
+        &[("Plains", 1), (MODAL, 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, MODAL, None);
+    resolve(&mut game);
+    let id = creature(&game, MODAL).expect("mine");
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    let refusal = match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => refusal,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        refusal.node,
+        "a modal double-faced card put onto the battlefield transformed"
+    );
+}
+
+/// CR 712.11a: a card with no back face told to enter transformed stays
+/// in exile.
+#[test]
+fn a_card_with_one_face_returned_transformed_stays_in_exile() {
+    let mut game = deal(
+        &[("Plains", 30), ("Test Flat Blinker", 30)],
+        &[("Island", 60)],
+        &[("Test Flat Blinker", 1)],
+    );
+    cast(&mut game, "Test Flat Blinker", None);
+    resolve(&mut game);
+    let id = creature(&game, "Test Flat Blinker").expect("mine");
+    let card = game.permanents()[&id].card;
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(game.permanents().values().all(|p| p.card != card));
+    assert!(game.exile().contains(&card), "{:?}", game.decision());
+}
+
+/// CR 712.11b: a card told to enter with its sorcery face up stays in
+/// exile.
+#[test]
+fn a_card_returned_transformed_to_a_sorcery_face_stays_in_exile() {
+    const CASTER: &str = "Test Caster // Test Cast";
+    let mut game = deal(
+        &[("Plains", 30), (CASTER, 30)],
+        &[("Island", 60)],
+        &[("Plains", 1), (CASTER, 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, CASTER, None);
+    resolve(&mut game);
+    let id = creature(&game, CASTER).expect("mine");
+    let card = game.permanents()[&id].card;
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert!(game.permanents().values().all(|p| p.card != card));
+    assert!(game.exile().contains(&card), "{:?}", game.decision());
+}
+
+/// A back face the engine can't run stops the game by name as the card
+/// would enter with it up, never entering with nothing of it run.
+#[test]
+fn a_card_returned_transformed_to_a_back_it_cant_run_is_refused() {
+    const PEEKER: &str = "Test Peeker // Test Peeked";
+    let mut game = deal(
+        &[("Plains", 30), (PEEKER, 30)],
+        &[("Island", 60)],
+        &[("Plains", 1), (PEEKER, 1)],
+    );
+    play(&mut game, "Plains");
+    cast(&mut game, PEEKER, None);
+    resolve(&mut game);
+    let id = creature(&game, PEEKER).expect("mine");
+    let d = activate(&mut game, id);
+    pay_all(&mut game, d);
+    step(&mut game, Answer::Act(Action::Pass));
+    let (name, refusal) = match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { card, refusal }) => (card, refusal),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(name, "Test Peeker");
+    assert!(refusal.node.starts_with("its back face: "), "{refusal:?}");
 }
 
 /// CR 303.4f: an Aura returned is attached as it enters, which isn't

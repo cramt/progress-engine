@@ -5199,6 +5199,21 @@ card", which would find the card in the graveyard it went to (CR
 (61.0%), 2,105 of them whole (55.0%)**: Beifong's Bounty Hunters, South
 Wind Avatar and Vincent Valentine // Galian Beast.
 
+Then a permanent that exiles itself and returns: "Exile this Saga, then
+return it to the battlefield transformed under your control" finds the
+card it became in exile (CR 400.7j) and puts it onto the battlefield as
+a new object, under its owner's control, or the ability's controller's
+when it says "your" or says nothing (CR 110.2a). Transformed, it enters
+back face up (CR 712.11a); untransformed, front face up (CR 712.11). A
+card with no back face, or one whose back is an instant or sorcery,
+stays in exile (CR 712.11a, 712.11b), and a back face the engine can't
+run, or a modal double-faced card, is refused by name as it would
+enter. **That ran 3 more cards, 2,335 of 3,825 (61.0%), 2,108 of them
+whole (55.1%)**: Jecht, Reluctant Guardian // Braska's Final Aeon, The
+Legend of Kuruk // Avatar Kuruk and The Legend of Roku // Avatar Roku;
+Jill, Shiva's Dominant // Shiva, Warden of Ice, which carried its
+activated ability, now runs whole.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

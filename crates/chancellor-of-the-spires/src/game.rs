@@ -163,13 +163,13 @@ impl Face {
                     // A transforming card has only its front face's
                     // characteristics until its back is up (CR 712.6a,
                     // 712.6c). The engine turns the back up only by
-                    // transforming it: it never casts one transformed
-                    // (CR 712.8a: disturb is dormant, a Siege's "cast
-                    // transformed" refused) nor puts one onto the
-                    // battlefield transformed (CR 712.11a: no lowering of
-                    // `Effect::Move` reads it). So a back the engine can't
-                    // run is refused as it would transform (`transform`),
-                    // not before.
+                    // transforming it or by putting it onto the
+                    // battlefield transformed (CR 712.11a, only as a
+                    // permanent exiled returns, `ExiledToBattlefield`): it
+                    // never casts one transformed (CR 712.8a: disturb is
+                    // dormant, a Siege's "cast transformed" refused). So a
+                    // back the engine can't run is refused as it would
+                    // transform or enter, not before.
                     // The loyalty a planeswalker face turned up has is
                     // read only from the face that enters (CR 306.5b),
                     // which no transforming card's path is tested for.
