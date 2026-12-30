@@ -5214,6 +5214,18 @@ Legend of Kuruk // Avatar Kuruk and The Legend of Roku // Avatar Roku;
 Jill, Shiva's Dominant // Shiva, Warden of Ice, which carried its
 activated ability, now runs whole.
 
+Then a blocker as a block trigger's object, and "with power or toughness
+1 or less" as a filter: "Whenever a creature an opponent controls with
+power or toughness 1 or less blocks" records the blocking creature as
+the trigger's object (CR 509.3a, 509.3f), so "that creature's
+controller" is dealt damage as the creature is or last existed (CR
+608.2h). Either half within the bound matches; a static or a count over
+it is refused, as for power alone, since layer 7 changes both. **That ran
+2 more cards, 2,337 of 3,825 (61.1%), 2,110 of them whole (55.2%)**:
+Arnyn, Deathbloom Botanist and Tetsuko Umezawa, Pursuer. Hawkeye's Bow
+(equipped creature becoming tapped) is still refused, since "it deals 1
+damage to each opponent" from another object isn't read.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

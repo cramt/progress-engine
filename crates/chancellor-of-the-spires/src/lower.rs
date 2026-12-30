@@ -2157,7 +2157,7 @@ fn static_ability(
     let filter = filter.ok_or("an empty static ability")?;
     // Layer 7 changes power and toughness, so a static reading one would depend on
     // layer 7's effects, which `Layer::has_dependencies` says none does.
-    if filter.0.iter().any(|p| matches!(p, Pred::Pt(..))) {
+    if filter.0.iter().any(reads_pt) {
         return Err("a static over power".into());
     }
     Ok(StaticAbility {
@@ -2198,11 +2198,7 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
     Ok(match cond {
         i::Condition::YouControl(o) => {
             let c = you_control(o)?;
-            if c.any_of
-                .iter()
-                .flat_map(|f| &f.0)
-                .any(|p| matches!(p, Pred::Pt(..)))
-            {
+            if c.any_of.iter().flat_map(|f| &f.0).any(reads_pt) {
                 return Err("a static's condition over power".into());
             }
             Condition::YouControl(c)
@@ -2211,11 +2207,7 @@ fn as_long_as(cond: &i::Condition) -> Result<Condition, String> {
         // "As long as an opponent controls a planeswalker".
         i::Condition::PlayerControls(i::Player::AnOpponent, o) if o.quant == Quant::One => {
             let c = you_control(o)?;
-            if c.any_of
-                .iter()
-                .flat_map(|f| &f.0)
-                .any(|p| matches!(p, Pred::Pt(..)))
-            {
+            if c.any_of.iter().flat_map(|f| &f.0).any(reads_pt) {
                 return Err("a static's condition over power".into());
             }
             Condition::OpponentControlsOne(c.any_of)
@@ -2390,7 +2382,7 @@ fn static_part<'a>(
             // Counted inside layer 7c, a count of permanents by their power
             // or toughness would read it half applied.
             if let DefinedCount::Permanents(f) = &count {
-                if f.0.iter().any(|p| matches!(p, Pred::Pt(..))) {
+                if f.0.iter().any(reads_pt) {
                     return Err("a bonus for each permanent with a power".into());
                 }
             }
@@ -2426,7 +2418,7 @@ fn static_part<'a>(
             }
             let count = defined(x)?;
             if let DefinedCount::Permanents(f) = &count {
-                if f.0.iter().any(|p| matches!(p, Pred::Pt(..))) {
+                if f.0.iter().any(reads_pt) {
                     return Err("a bonus for each permanent with a power".into());
                 }
             }
@@ -3000,6 +2992,15 @@ fn objects(o: &Objects) -> Result<Filter, String> {
                     _ => Pred::ManaValue(cmp, *v),
                 }
             }
+            // Tetsuko Umezawa, Pursuer's "with power or toughness 1 or
+            // less": either one within the bound.
+            Post::PowerOrToughness {
+                op,
+                value: i::Amount::N(v),
+            } => Pred::AnyOf(vec![
+                Filter(vec![Pred::Pt(PtStat::Power, cmp(*op), *v)]),
+                Filter(vec![Pred::Pt(PtStat::Toughness, cmp(*op), *v)]),
+            ]),
             // "each Locus on the battlefield": a filter over permanents
             // reads the battlefield already.
             Post::In(i::Zone::Battlefield) => continue,
@@ -6167,17 +6168,18 @@ pub fn triggered(
             scope.event_object = binder(what, bind);
         }
     }
-    // The one permanent that entered, attacked (alone, CR 506.5) or became
-    // blocked: the engine records it as the trigger's object as it
-    // triggers, so a `Let`'s "it" is that object, read as it is or last
-    // existed (CR 608.2h). Not an "or" (whose parts may bind apart) nor a
-    // dying, which records none.
+    // The one permanent that entered, attacked (alone, CR 506.5), blocked
+    // or became blocked: the engine records it as the trigger's object as
+    // it triggers, so a `Let`'s "it" is that object, read as it is or last
+    // existed (CR 608.2h). Not an "or" (whose parts may bind apart); a
+    // dying is below.
     if let i::Trigger::When(e) = trigger {
         let what = match (&event, &**e) {
             (TriggerEvent::AttacksAlone(_), i::Event::AttacksAlone { what, .. })
             | (TriggerEvent::Enters(_), i::Event::Enters { what, .. })
             | (TriggerEvent::Attacks(_), i::Event::Attacks(what))
-            | (TriggerEvent::BecomesBlocked(_), i::Event::BecomesBlocked(what)) => Some(what),
+            | (TriggerEvent::BecomesBlocked(_), i::Event::BecomesBlocked(what))
+            | (TriggerEvent::Blocks(_), i::Event::Blocks(what)) => Some(what),
             _ => None,
         };
         if let Some(what) = what {
@@ -6647,7 +6649,10 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             to: i::Zone::Graveyard(i::Player::You),
             from: i::Zone::Library(i::Player::You),
         } if itself(what) => TriggerEvent::PutIntoGraveyardItself(GoneFrom::Library),
-        i::Event::Blocks(what) => TriggerEvent::Blocks(entering(what)?),
+        // Tetsuko Umezawa, Pursuer's "Whenever a creature an opponent
+        // controls with power or toughness 1 or less blocks": the object a
+        // `Let` binds.
+        i::Event::Blocks(what) => TriggerEvent::Blocks(entering(&bound(what))?),
         i::Event::BecomesBlocked(what) => TriggerEvent::BecomesBlocked(entering(&bound(what))?),
         // CR 506.5: "attacks alone" is the only creature declared as an
         // attacker, as exalted reads it. "Attacks a player alone" (`at`)
@@ -7430,6 +7435,17 @@ fn attacker(o: &Objects) -> Result<Filter, String> {
     match o.quant {
         Quant::Enchanted | Quant::Equipped => objects(o),
         _ => entering(o),
+    }
+}
+
+/// Whether a predicate reads power or toughness, alone or among
+/// alternatives ("with power or toughness 1 or less"), which layer 7
+/// changes.
+fn reads_pt(p: &Pred) -> bool {
+    match p {
+        Pred::Pt(..) => true,
+        Pred::AnyOf(fs) => fs.iter().any(|f| f.0.iter().any(reads_pt)),
+        _ => false,
     }
 }
 
@@ -8592,15 +8608,18 @@ impl<'a> Scope<'a> {
                 Who::Target(s) => Ok(DamageTo::Target(s)),
                 Who::You => Ok(DamageTo::You),
                 Who::EventPlayer => Ok(DamageTo::EventPlayer),
-                // A target permanent's, as it is or last existed. A
-                // spell's (Ionize's "that spell's controller") isn't read
-                // so once it leaves the stack, nor a found card's.
+                // A target permanent's, or the trigger's object's (Tetsuko
+                // Umezawa, Pursuer's "that creature's controller"), as it
+                // is or last existed (CR 608.2h). A spell's (Ionize's "that
+                // spell's controller") isn't read so once it leaves the
+                // stack, nor a found card's.
                 Who::ControllerOf(o) => match o {
                     Obj::Target(s)
                         if matches!(self.program.targets[s], TargetSpec::Permanent(_)) =>
                     {
                         Ok(DamageTo::ControllerOf(o))
                     }
+                    Obj::Triggering => Ok(DamageTo::ControllerOf(o)),
                     _ => Err("damage to the controller of other than a target permanent".into()),
                 },
                 Who::Defending

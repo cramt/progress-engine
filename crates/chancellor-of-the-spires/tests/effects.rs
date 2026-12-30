@@ -1054,6 +1054,30 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(1, 1)),
         ),
+        // Tetsuko Umezawa, Pursuer's block trigger, for {0}.
+        "Test Pursuer" => (
+            "Creature — Human Rogue",
+            "{0}",
+            "Whenever a creature an opponent controls with power or toughness 1 or less blocks, this creature deals 1 damage to that creature's controller.",
+            vec![Color::Blue],
+            Some(pt(1, 3)),
+        ),
+        // An anthem over "power or toughness 1 or less".
+        "Test Small Anthem" => (
+            "Enchantment",
+            "{0}",
+            "Creatures you control with power or toughness 1 or less get +1/+1.",
+            vec![Color::White],
+            None,
+        ),
+        // A vanilla 2/1 for {0}.
+        "Test Two One" => (
+            "Creature — Goblin",
+            "{0}",
+            "",
+            vec![Color::Red],
+            Some(pt(2, 1)),
+        ),
         // Personify, for {0}.
         "Test Personify" => (
             "Instant",
@@ -28770,6 +28794,82 @@ fn two_bears_one_with(
         .unwrap();
     my_next_main(&mut game);
     (game, worn, bare)
+}
+
+/// Layer 7 changes power and toughness, so a static reading either one,
+/// even as one of two alternatives, would read them half applied:
+/// refused.
+#[test]
+fn a_static_over_power_or_toughness_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Small Anthem"));
+    assert_eq!(refused.expect("refused").node, "a static over power");
+}
+
+/// Tetsuko Umezawa, Pursuer's "Whenever a creature an opponent controls
+/// with power or toughness 1 or less blocks, ~ deals 1 damage to that
+/// creature's controller.": the blocker the trigger names, its
+/// controller dealt the damage, either its power or its toughness in the
+/// bound, and a blocker the filter refuses triggers nothing.
+#[test]
+fn a_block_trigger_reads_the_blocker_it_names() {
+    let mut game = deal_both(
+        &[("Forest", 30), ("Test Pursuer", 30)],
+        &[
+            ("Forest", 30),
+            ("Ornithopter", 10),
+            ("Grizzly Bears", 10),
+            ("Test Two One", 10),
+        ],
+        &[("Test Pursuer", 1)],
+        &[
+            ("Forest", 2),
+            ("Ornithopter", 1),
+            ("Grizzly Bears", 1),
+            ("Test Two One", 1),
+        ],
+    );
+    cast(&mut game, "Test Pursuer", None);
+    resolve(&mut game);
+    let pursuer = creature(&game, "Test Pursuer").expect("mine");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    cast_as(&mut game, THEM, "Test Two One", None);
+    resolve(&mut game);
+    let thopter = creature(&game, "Ornithopter").expect("theirs");
+    let two_one = creature(&game, "Test Two One").expect("theirs");
+    let block = |game: &mut Game, blocker| {
+        to_attackers(game);
+        step(game, Answer::Attack(vec![(pursuer, THEM)]));
+        loop {
+            if let Decision::Blockers { .. } = game.decision() {
+                break;
+            }
+            step(game, Answer::Act(Action::Pass));
+        }
+        step(game, Answer::Block(vec![(blocker, pursuer)]));
+        through_combat(game);
+    };
+    my_next_main(&mut game);
+    block(&mut game, thopter);
+    assert_eq!(game.player(THEM).life(), 19, "the Ornithopter's 0 power");
+    assert_eq!(game.player(ME).life(), 20);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    let bears = creature(&game, "Grizzly Bears").expect("theirs");
+    my_next_main(&mut game);
+    block(&mut game, bears);
+    assert_eq!(
+        game.player(THEM).life(),
+        19,
+        "a 2/2 blocker triggers nothing"
+    );
+    my_next_main(&mut game);
+    block(&mut game, two_one);
+    assert_eq!(game.player(THEM).life(), 18, "the 2/1's toughness of 1");
 }
 
 /// CR 510.2, 603.10: Sword of Fire and Ice's "Whenever equipped creature
