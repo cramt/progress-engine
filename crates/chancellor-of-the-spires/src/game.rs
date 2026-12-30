@@ -920,6 +920,18 @@ enum Enters {
     /// that became it, as its total cost was paid (CR 601.2h, 106.1a,
     /// 614.1c), converge an ability word (CR 207.2c).
     WithCountersSpent { counter: Counter, colors: bool },
+    /// Luxknight Breacher's "This creature enters with a +1/+1 counter on
+    /// it for each other creature and/or artifact you control", and Prime
+    /// Speaker Zegana's "enters with X +1/+1 counters on it, where X is
+    /// the greatest power among other creatures you control" when
+    /// `greatest_power`: over the permanents `over` matches as it enters,
+    /// never itself or one entering with it, which aren't on the
+    /// battlefield yet (CR 603.6d, 614.12).
+    WithCountersOver {
+        counter: Counter,
+        over: Filter,
+        greatest_power: bool,
+    },
     /// "As this enchantment enters, choose a creature type" (CR 614.12a).
     ChooseCreatureType,
     /// Heraldic Banner's "As this artifact enters, choose a color",
@@ -7821,6 +7833,37 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
             lower::put_counter(kind).map(|counter| Enters::WithCountersSpent {
                 counter,
                 colors: matches!(n, i::Amount::ColorsOfManaSpentToCast(_)),
+            })
+        }
+        // Not a count of cards in a graveyard, which the arm after this
+        // reads, nor of anything else that isn't permanents.
+        [i::Static::EntersWithCounters {
+            what,
+            n: i::Amount::CountOf(o),
+            kind,
+        }] if itself(what)
+            && lower::cards_in_graveyards(o).is_none()
+            && o.filter.kind.is_none() =>
+        {
+            Ok(Enters::WithCountersOver {
+                counter: lower::put_counter(kind)?,
+                over: lower::counted(o)?,
+                greatest_power: false,
+            })
+        }
+        [i::Static::EntersWithCounters {
+            what,
+            n:
+                i::Amount::Greatest {
+                    stat: i::Stat::Power,
+                    among,
+                },
+            kind,
+        }] if itself(what) && among.quant == i::Quant::Plural && among.filter.kind.is_none() => {
+            Ok(Enters::WithCountersOver {
+                counter: lower::put_counter(kind)?,
+                over: lower::counted(among)?,
+                greatest_power: true,
             })
         }
         [i::Static::EntersWithCounters {

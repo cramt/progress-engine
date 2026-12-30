@@ -3838,6 +3838,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green, Color::White],
             Some(pt(0, 1)),
         ),
+        // Prime Speaker Zegana's enters line alone, without its draw.
+        "Test Greatest Speaker" => (
+            "Creature — Merfolk Wizard",
+            "{G}",
+            "This creature enters with X +1/+1 counters on it, where X is the greatest power among other creatures you control.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
         // Sunburst on an artifact, and on a creature.
         "Test Sunburst Relic" => (
             "Artifact",
@@ -53568,6 +53576,112 @@ fn a_converge_creature_not_cast_enters_with_no_counter() {
     resolve(&mut game);
     let archaic = creature(&game, "Rancorous Archaic").unwrap();
     assert_eq!(pt_of(&game, archaic), pt(2, 2));
+}
+
+/// CR 603.6d, 614.12: Luxknight Breacher's "This creature enters with a
+/// +1/+1 counter on it for each other creature and/or artifact you
+/// control." Two Ornithopters, each an artifact and a creature, count
+/// once each, and a Sol Ring once; the opponent's Ornithopter and the
+/// Breacher itself not at all: a 2/2 with three counters.
+#[test]
+fn luxknight_breacher_counts_the_other_creatures_and_artifacts_you_control() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 40),
+            ("Plains", 10),
+            ("Ornithopter", 4),
+            ("Sol Ring", 2),
+            ("Luxknight Breacher", 4),
+        ],
+        &[("Swamp", 40), ("Ornithopter", 20)],
+        &[
+            ("Plains", 1),
+            ("Swamp", 2),
+            ("Ornithopter", 2),
+            ("Sol Ring", 1),
+            ("Luxknight Breacher", 1),
+        ],
+        &[("Ornithopter", 1)],
+    );
+    play(&mut game, "Swamp");
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    cast(&mut game, "Sol Ring", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    lands_to(&mut game, 2, &["Plains"]);
+    cast(&mut game, "Luxknight Breacher", None);
+    resolve(&mut game);
+    let breacher = creature(&game, "Luxknight Breacher").unwrap();
+    assert_eq!(pt_of(&game, breacher), pt(5, 5));
+}
+
+/// CR 603.6d, 614.12: Prime Speaker Zegana's "Prime Speaker Zegana enters
+/// with X +1/+1 counters on it, where X is the greatest power among other
+/// creatures you control", on a test card without its draw. Beside a
+/// Memnite and a Grizzly Bears, X is the Bears's 2, not the 3 they sum
+/// to: a 3/3. The opponent's Leatherback Baloth isn't theirs to count.
+#[test]
+fn zegana_counts_the_greatest_power_among_your_other_creatures() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 50),
+            ("Memnite", 4),
+            ("Grizzly Bears", 4),
+            ("Test Greatest Speaker", 4),
+        ],
+        &[("Forest", 40), ("Leatherback Baloth", 20)],
+        &[
+            ("Forest", 2),
+            ("Memnite", 1),
+            ("Grizzly Bears", 1),
+            ("Test Greatest Speaker", 1),
+        ],
+        &[("Forest", 3), ("Leatherback Baloth", 1)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Leatherback Baloth", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, "Test Greatest Speaker", None);
+    resolve(&mut game);
+    let speaker = creature(&game, "Test Greatest Speaker").unwrap();
+    assert_eq!(pt_of(&game, speaker), pt(3, 3));
+}
+
+/// CR 107.2: with no other creature, the greatest power among them can't
+/// be determined, and 0 is used: the 1/1 enters with no counter.
+#[test]
+fn zegana_alone_enters_with_no_counter() {
+    let mut game = deal_both(
+        &[("Forest", 50), ("Test Greatest Speaker", 4)],
+        &[("Swamp", 60)],
+        &[("Forest", 1), ("Test Greatest Speaker", 1)],
+        &[],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Greatest Speaker", None);
+    resolve(&mut game);
+    let speaker = creature(&game, "Test Greatest Speaker").unwrap();
+    assert_eq!(pt_of(&game, speaker), pt(1, 1));
 }
 
 /// CR 702.44a: sunburst's counters are one for each color of mana spent

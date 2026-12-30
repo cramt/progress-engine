@@ -199,6 +199,7 @@ impl Game {
                 | Enters::WithCountersX(_)
                 | Enters::WithCountersPerCard { .. }
                 | Enters::WithCountersSpent { .. }
+                | Enters::WithCountersOver { .. }
                 | Enters::ChooseCreatureType
                 | Enters::ChooseName
                 | Enters::ChooseColor { tapped: false, .. }
@@ -271,6 +272,64 @@ impl Game {
                     source_defending: self.defending(src),
                 })
         })
+    }
+
+    /// What Luxknight Breacher's or Prime Speaker Zegana's count comes to
+    /// as the permanent enters (`Enters::WithCountersOver`): over the
+    /// permanents on the battlefield `over` matches, read against the
+    /// entering one as it would exist there (CR 614.12), never itself or
+    /// one entering with it (CR 603.6d). `chosen` is the creature type it
+    /// chose as it enters, if it did (CR 614.12a), which "of the chosen
+    /// type" reads.
+    pub(super) fn count_entering(
+        &self,
+        chars: &Chars,
+        statics: &[crate::model::StaticAbility],
+        token: bool,
+        chosen: Option<&Subtype>,
+        over: &Filter,
+        greatest_power: bool,
+    ) -> u32 {
+        // No instruction putting several onto the battlefield at once:
+        // zero: then none entered with this one
+        let batch = self.entering.as_deref().unwrap_or_default();
+        // The others as they are, before its own statics could apply to
+        // them: those apply once it is on the battlefield (CR 614.12).
+        let before = self.characteristics();
+        let mut would = self.layer_state();
+        let id = if token {
+            would.create_token(chars.clone(), statics.to_vec())
+        } else {
+            would.enter(chars.clone(), statics.to_vec())
+        };
+        self.read_this_turn(&mut would);
+        let me = &characteristics(&would)[&id];
+        let matching = before.iter().filter(|(o, c)| {
+            !batch.contains(*o)
+                && over.matches(&Seen {
+                    id: **o,
+                    chars: c,
+                    source: id,
+                    source_chars: me,
+                    source_attached_to: None,
+                    source_chosen: chosen,
+                    token: self.battlefield.objects[*o].token,
+                    counters: &self.battlefield.objects[*o].counters,
+                    tapped: self.permanents.get(*o).map(|p| p.tapped),
+                    attacking: self.battlefield.attacking.contains(*o),
+                    blocking: self.battlefield.blocking.contains(*o),
+                    source_defending: None,
+                })
+        });
+        if greatest_power {
+            // CR 107.1b: a negative greatest power gives no counters.
+            matching
+                .filter_map(|(_, c)| c.pt.map(|pt| pt.power))
+                .max()
+                .map_or(0, |p| p.max(0) as u32) // zero: the greatest power among none can't be determined, and CR 107.2 uses 0
+        } else {
+            matching.count() as u32
+        }
     }
 
     /// Whether the card's own "as this enters, choose a creature type" or

@@ -284,6 +284,31 @@ impl Game {
             _ => None,
         };
         let tapped = tapped || sneaked.is_some() || self.tapped_by_others(&chars, &statics, token);
+        // CR 603.6d, 614.12: counted as part of its entering, before it
+        // is on the battlefield.
+        let over: Vec<(Counter, u32)> = self
+            .runs_of(card)
+            .enters
+            .values()
+            .filter_map(|e| match e {
+                Enters::WithCountersOver {
+                    counter,
+                    over,
+                    greatest_power,
+                } => Some((
+                    counter.clone(),
+                    self.count_entering(
+                        &chars,
+                        &statics,
+                        token,
+                        chosen.as_ref(),
+                        over,
+                        *greatest_power,
+                    ),
+                )),
+                _ => None,
+            })
+            .collect();
         let controlled_by = chars.controller;
         let id = if token {
             self.battlefield.create_token(chars, statics)
@@ -422,6 +447,7 @@ impl Game {
                 }
                 _ => None,
             })
+            .chain(over)
             .chain(extra)
             // CR 715.3a: "This Saga enters with a lore counter on it."
             .chain(saga.then(|| (Counter::lore(), 1)))

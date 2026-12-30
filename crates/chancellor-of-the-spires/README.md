@@ -5316,6 +5316,17 @@ Dyadrine now stops at its attack trigger, and Wildgrowth Archaic at its
 cast trigger's X. The milestone, the full replay and the Commander rooms
 are unchanged.
 
+Then a permanent's own counters counted over the battlefield as it
+enters: Luxknight Breacher's "for each other creature and/or artifact
+you control" counts the permanents its filter matches, and Prime Speaker
+Zegana's "where X is the greatest power among other creatures you
+control" takes their greatest power, 0 among none (CR 107.2). The count
+is part of its entering (CR 603.6d), so it is never of itself or of one
+entering with it, and the others are seen without its own statics (CR
+614.12). **That ran 1 more card, 2,363 of 3,825 (61.8%), 2,135 of them
+whole (55.8%)**: Luxknight Breacher. Zegana now stops at its "draw cards
+equal to its power".
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
