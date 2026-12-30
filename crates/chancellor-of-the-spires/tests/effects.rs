@@ -53305,3 +53305,111 @@ fn a_creature_cast_face_down_was_cast() {
     assert!(game.player(ME).graveyard().contains(&c), "destroyed");
     assert_eq!(tokens(&game), 1, "a Zombie for it");
 }
+
+/// CR 601.2h, 603.2: Shantotto, Tactician Magician's "Whenever you cast
+/// a noncreature spell, Shantotto gets +X/+0 until end of turn, where X is
+/// the amount of mana spent to cast that spell. If X is 4 or more, draw a
+/// card." Divination's three mana make it 3/4 and draw nothing more;
+/// Concentrate's four make it 4/4 and draw one beside Concentrate's three.
+#[test]
+fn a_cast_trigger_reads_the_mana_spent_to_cast_the_spell() {
+    for (spell, mana, draws) in [("Divination", 3, 2), ("Concentrate", 4, 3 + 1)] {
+        let mut game = deal_both(
+            &[
+                ("Island", 25),
+                ("Mountain", 15),
+                ("Shantotto, Tactician Magician", 10),
+                (spell, 10),
+            ],
+            &[("Forest", 60)],
+            &[
+                ("Mountain", 1),
+                ("Shantotto, Tactician Magician", 1),
+                (spell, 1),
+            ],
+            &[],
+        );
+        lands_to(&mut game, 3, &["Mountain"]);
+        cast(&mut game, "Shantotto, Tactician Magician", None);
+        settle(&mut game);
+        let shantotto = creature(&game, "Shantotto, Tactician Magician").unwrap();
+        my_next_main(&mut game);
+        lands_to(&mut game, 4, &["Island"]);
+        let hand = game.player(ME).hand().len();
+        cast(&mut game, spell, None);
+        resolve(&mut game);
+        assert_eq!(pt_of(&game, shantotto), pt(mana, 4), "{spell}");
+        settle(&mut game);
+        assert_eq!(game.player(ME).hand().len(), hand - 1 + draws, "{spell}");
+    }
+}
+
+/// CR 601.2h, 702.33a: the mana spent to cast a spell, not its mana value.
+/// Burst Lightning's mana value is 1; kicked, its {4}{R} is spent, and
+/// Shantotto, Tactician Magician's "+X/+0 … where X is the amount of mana
+/// spent to cast that spell. If X is 4 or more, draw a card." makes it
+/// 5/4 and draws one. Not kicked, {R}: 1/4, and no card.
+#[test]
+fn the_mana_spent_on_a_kicked_spell_is_its_whole_cost() {
+    for kicked in [true, false] {
+        let mut game = deal_both(
+            &[
+                ("Island", 10),
+                ("Mountain", 30),
+                ("Shantotto, Tactician Magician", 10),
+                ("Burst Lightning", 10),
+            ],
+            &[("Forest", 60)],
+            &[
+                ("Island", 1),
+                ("Mountain", 2),
+                ("Shantotto, Tactician Magician", 1),
+                ("Burst Lightning", 1),
+            ],
+            &[],
+        );
+        lands_to(&mut game, 3, &["Island", "Mountain", "Mountain"]);
+        cast(&mut game, "Shantotto, Tactician Magician", None);
+        settle(&mut game);
+        let shantotto = creature(&game, "Shantotto, Tactician Magician").unwrap();
+        my_next_main(&mut game);
+        lands_to(&mut game, 5, &[]);
+        let hand = game.player(ME).hand().len();
+        let bolt = in_hand(&game, ME, "Burst Lightning").unwrap();
+        let d = step(&mut game, Answer::Act(Action::Cast(bolt)));
+        assert!(matches!(d, Decision::Kicker { .. }), "{d:?}");
+        step(&mut game, Answer::Kick(kicked));
+        let mut d = step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+        while let Decision::Pay { actions, .. } = d {
+            let pay = actions
+                .iter()
+                .find(|a| matches!(a, Payment::Spend(_)))
+                .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                .copied()
+                .unwrap();
+            d = step(&mut game, Answer::Pay(pay));
+        }
+        resolve(&mut game);
+        let (power, drew) = if kicked { (5, 1) } else { (1, 0) };
+        assert_eq!(pt_of(&game, shantotto), pt(power, 4), "kicked {kicked}");
+        settle(&mut game);
+        assert_eq!(
+            game.player(ME).hand().len(),
+            hand - 1 + drew,
+            "kicked {kicked}"
+        );
+    }
+}
+
+/// Uncover the Moon-Letters's "you may draw X cards, where X is the
+/// amount of mana spent to cast that spell. If you do, discard two
+/// cards.": with X 0 the may draws nothing, and whether it was done the
+/// engine can't say, so it refuses by name.
+#[test]
+fn a_may_draw_of_an_x_maybe_0_then_if_you_do_is_refused() {
+    let node = Game::reads(&card("Uncover the Moon-Letters"))
+        .0
+        .expect("refused")
+        .node;
+    assert_eq!(node, "a may draw of X then if you do, X maybe 0");
+}

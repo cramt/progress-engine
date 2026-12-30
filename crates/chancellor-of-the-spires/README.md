@@ -5265,6 +5265,18 @@ it" of the creature that entered, as it is or last existed (CR 608.2h);
 Crystalline Entity, Iridescent Tiger and The Sibsig Ceremony. North Wind
 Avatar and Yathan Roadwatcher now stop at their effects instead.
 
+Then "where X is the amount of mana spent to cast that spell" in a cast
+trigger: the trigger records the mana spent on the spell cast once its
+total cost was paid (CR 601.2h), as Opus's "if five or more mana was
+spent" already did, so a kicked Burst Lightning gives Shantotto,
+Tactician Magician +5/+0, not its mana value's +1/+0. Uncover the
+Moon-Letters's "you may draw X cards … If you do, discard two cards." is
+refused by name, since with X 0 whether the may was done is a ruling the
+engine doesn't have. **That ran 2 more cards, 2,352 of 3,825 (61.5%),
+2,125 of them whole (55.6%)**: Aberrant Manawurm and Shantotto,
+Tactician Magician. With the rule before it, the milestone, the full
+replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

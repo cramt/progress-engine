@@ -5358,6 +5358,14 @@ impl Game {
                     0
                 }
             },
+            lower::Amount::CastSpellManaSpent => match at.amount {
+                Some(n) => n,
+                None => {
+                    self.refuse_reading(at, "the mana spent to cast the spell cast");
+                    // zero: refused above; the game stops at the refusal
+                    0
+                }
+            },
             lower::Amount::CastSpellManaValue => match at.amount {
                 Some(n) => n,
                 None => {

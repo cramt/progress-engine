@@ -4900,6 +4900,10 @@ pub enum Amount {
     /// Shark Typhoon's "where X is that spell's mana value": of the spell
     /// whose casting triggered the ability, as it was cast.
     CastSpellManaValue,
+    /// Aberrant Manawurm's "where X is the amount of mana spent to cast
+    /// that spell": of the spell whose casting triggered the ability, the
+    /// trigger's amount (CR 601.2h).
+    CastSpellManaSpent,
     /// Shark Typhoon's "When you cycle this card, create an X/X …": the X
     /// announced for the {X} in the cycling cost it triggered from (CR
     /// 107.3e).
@@ -11379,6 +11383,14 @@ impl<'a> Scope<'a> {
                         self.reads_mana_value.set(true);
                         Amount::CastSpellManaValue
                     }
+                    // Aberrant Manawurm's "where X is the amount of mana
+                    // spent to cast that spell": the trigger's record of
+                    // the spell cast, fixed once its total cost was paid
+                    // (CR 601.2h).
+                    i::Amount::ManaSpentToCast(o) if self.is_cast_spell(o) => {
+                        self.reads_spent.set(true);
+                        Amount::CastSpellManaSpent
+                    }
                     i::Amount::Greatest {
                         stat: i::Stat::ManaValue,
                         among,
@@ -14199,6 +14211,21 @@ impl<'a> Scope<'a> {
                     _ => None,
                 };
                 if let Some(more) = more {
+                    // Uncover the Moon-Letters's "you may draw X cards,
+                    // where X is …. If you do, discard two cards": with
+                    // X 0 the may draws nothing, and whether it was done
+                    // is a ruling the engine doesn't have.
+                    if let [i::Effect::Where { then: w, .. }] = then.as_slice() {
+                        if matches!(
+                            w.as_slice(),
+                            [i::Effect::Draw {
+                                n: i::Amount::X,
+                                ..
+                            }]
+                        ) {
+                            return Err("a may draw of X then if you do, X maybe 0".into());
+                        }
+                    }
                     // "You may tap up to one target creature. If you do":
                     // with none chosen the may does nothing, so isn't
                     // done (CR 115.6, 609.3), and what follows "if you
