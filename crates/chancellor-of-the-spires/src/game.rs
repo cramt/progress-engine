@@ -1083,6 +1083,10 @@ pub struct Player {
     /// The life they have gained this turn, each gain as much as it was
     /// after what replaced it (CR 119.3, 614.1a).
     gained_life: u32,
+    /// Whether a card has left their graveyard this turn, by any way out
+    /// `Game::announce_left` sees: a token or a copy ceasing to exist
+    /// there is no card (CR 108.2b, 109.1).
+    card_left_graveyard: bool,
     /// The city's blessing (CR 702.131c), kept for the rest of the game.
     citys_blessing: bool,
     /// Their speed (CR 702.179b): none until a rule or effect sets it.
@@ -4223,6 +4227,7 @@ impl Game {
                 energy: 0,
                 energy_gotten: 0,
                 gained_life: 0,
+                card_left_graveyard: false,
                 citys_blessing: false,
                 speed: None,
                 speed_triggered: None,
@@ -5640,6 +5645,7 @@ impl Game {
             .filter(|c| self.cards[c.0 as usize].made == Made::Card)
             .collect();
         if !cards.is_empty() {
+            self.players[player.0 as usize].card_left_graveyard = true;
             self.trigger_on(Event::LeftGraveyard { player, cards });
         }
     }

@@ -5364,6 +5364,16 @@ Detective; Prudent Fateseer; Ruric Thar, Biomagus; Saheeli, Consul of
 Oversight; and Tenured Concocter. The milestone and the Commander
 rooms are unchanged; the full replay follows 24 more lines, 187,820.
 
+Then "if a card left your graveyard this turn" (CR 603.4), an
+intervening "if" over a record each player keeps, of their own
+graveyard, set on every way out of it that the game announces and
+cleared as each turn begins; a token or a copy ceasing to exist there
+is no card (CR 108.2b). A filtered card ("a creature card"), a count and
+another player's graveyard are refused. **That ran 2 more cards, 2,383
+of 3,825 (62.3%), 2,153 of them whole (56.3%)**: Living History and
+Primary Research. The milestone, the full replay and the Commander rooms
+are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

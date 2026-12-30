@@ -1609,6 +1609,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(0, 1)),
         ),
+        // Primary Research's second ability alone, for nothing; the test
+        // index carries neither it nor Living History.
+        "Test Research" => (
+            "Enchantment",
+            "{0}",
+            "At the beginning of your end step, if a card left your graveyard this turn, draw a card.",
+            vec![Color::White],
+            None,
+        ),
         // MACO Strike Team, which the test index doesn't carry.
         "Test Strike Team" => (
             "Creature — Human Soldier",
@@ -54449,4 +54458,89 @@ fn a_surveil_trigger_ignores_a_scry() {
     assert_eq!(game.stack().len(), 1, "the Spybug's trigger");
     resolve(&mut game);
     assert_eq!(pt_of(&game, spybug), pt(2, 2));
+}
+
+/// Test Research (Primary Research's "At the beginning of your end step,
+/// if a card left your graveyard this turn, draw a card.") and Tormod's
+/// Crypt on the battlefield in my first main phase, my Mogg Fanatic in my
+/// graveyard; their Mogg Fanatic in theirs if `theirs_too`.
+fn research_with_a_crypt(theirs_too: bool) -> (Game, ObjectId) {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 15),
+            ("Mogg Fanatic", 15),
+            ("Tormod's Crypt", 15),
+            ("Test Research", 15),
+        ],
+        &[("Mountain", 30), ("Mogg Fanatic", 30)],
+        &[
+            ("Mountain", 2),
+            ("Mogg Fanatic", 1),
+            ("Tormod's Crypt", 1),
+            ("Test Research", 1),
+        ],
+        &[("Mountain", 1), ("Mogg Fanatic", 1)],
+    );
+    play(&mut game, "Mountain");
+    if theirs_too {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        cast_as(&mut game, THEM, "Mogg Fanatic", None);
+        resolve(&mut game);
+        let theirs = creature(&game, "Mogg Fanatic").unwrap();
+        activate_targeting(&mut game, theirs, vec![Target::Player(ME)]);
+        resolve(&mut game);
+        assert_eq!(game.player(THEM).graveyard().len(), 1);
+        pass_until(&mut game, ME, Step::PrecombatMain);
+        play(&mut game, "Mountain");
+    }
+    cast(&mut game, "Mogg Fanatic", None);
+    resolve(&mut game);
+    let fanatic = creature(&game, "Mogg Fanatic").unwrap();
+    activate_targeting(&mut game, fanatic, vec![Target::Player(THEM)]);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).graveyard().len(), 1);
+    cast(&mut game, "Test Research", None);
+    resolve(&mut game);
+    cast(&mut game, "Tormod's Crypt", None);
+    resolve(&mut game);
+    let crypt = creature(&game, "Tormod's Crypt").unwrap();
+    (game, crypt)
+}
+
+/// Whether Test Research's end step trigger is on the stack as my end
+/// step begins.
+fn research_triggers_at_my_end_step(game: &mut Game) -> bool {
+    pass_until(game, ME, Step::End);
+    game.stack().iter().any(|o| {
+        matches!(o, StackObject::Trigger { source, .. }
+            if game.card(*source).is_some_and(|t| t.name == "Test Research"))
+    })
+}
+
+/// CR 603.4: Primary Research's "if a card left your graveyard this turn"
+/// holds at my end step after Tormod's Crypt exiles my graveyard, and no
+/// longer at the next one, nothing having left it that turn.
+#[test]
+fn a_card_left_your_graveyard_this_turn_is_this_turns() {
+    let (mut game, crypt) = research_with_a_crypt(false);
+    activate_targeting(&mut game, crypt, vec![Target::Player(ME)]);
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().is_empty());
+    assert!(research_triggers_at_my_end_step(&mut game));
+    my_next_main(&mut game);
+    assert!(!research_triggers_at_my_end_step(&mut game));
+}
+
+/// CR 603.4: their graveyard exiled isn't mine: Tormod's Crypt aimed at
+/// them, a card leaves their graveyard and none leaves mine, and
+/// Primary Research's condition doesn't hold.
+#[test]
+fn a_card_left_their_graveyard_isnt_one_that_left_yours() {
+    let (mut game, crypt) = research_with_a_crypt(true);
+    activate_targeting(&mut game, crypt, vec![Target::Player(THEM)]);
+    resolve(&mut game);
+    assert!(game.player(THEM).graveyard().is_empty());
+    assert!(!game.player(ME).graveyard().is_empty());
+    assert!(!research_triggers_at_my_end_step(&mut game));
 }

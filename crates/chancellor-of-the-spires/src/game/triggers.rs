@@ -2110,6 +2110,7 @@ impl Game {
                     >= *at_least
             }
             lower::ThisTurn::GainedLife => self.player(you).gained_life > 0,
+            lower::ThisTurn::CardLeftYourGraveyard => self.player(you).card_left_graveyard,
             lower::ThisTurn::YouDrew { at_least } => {
                 self.player(you).drawn.len() as u32 >= *at_least
             }

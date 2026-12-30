@@ -899,6 +899,7 @@ impl Game {
             player.lands_played = 0;
             player.lost_life = false;
             player.gained_life = 0;
+            player.card_left_graveyard = false;
             player.drawn = Vector::new();
         }
         self.turns.begin_turn();

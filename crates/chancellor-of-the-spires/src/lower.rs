@@ -3269,6 +3269,10 @@ pub enum ThisTurn {
     /// controller drew at least that many, each draw one card (CR 121.2),
     /// and a card put into their hand without "draw" none (CR 121.5).
     YouDrew { at_least: u32 },
+    /// "If a card left your graveyard this turn" (Primary Research): one
+    /// or more cards left the asking ability's controller's graveyard,
+    /// for any zone, however it left.
+    CardLeftYourGraveyard,
 }
 
 /// The permanent a `ThisTurn::YouPutCounters` asks of.
@@ -18066,6 +18070,18 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
             }))
         }
         i::Event::GainsLife(i::Player::You) => Some(Ok(ThisTurn::GainedLife)),
+        i::Event::Leaves {
+            what,
+            from: i::Zone::Graveyard(i::Player::You),
+        } if what.quant == Quant::One
+            && what.filter
+                == (i::Filter {
+                    kind: Some(i::Noun::Card),
+                    ..Default::default()
+                }) =>
+        {
+            Some(Ok(ThisTurn::CardLeftYourGraveyard))
+        }
         i::Event::LosesLife(i::Player::AnOpponent) => Some(Ok(ThisTurn::OpponentLostLife)),
         i::Event::CountersPut { by, counters, on } => Some((|| {
             if *by != Some(i::Actor::Player(i::Player::You)) {
