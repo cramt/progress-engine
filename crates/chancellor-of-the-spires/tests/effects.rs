@@ -52993,3 +52993,81 @@ fn a_dies_trigger_of_a_source_dying_beside_it_reads_the_creature() {
     );
     assert_eq!(game.player(ME).life(), 23);
 }
+
+/// CR 601.2h, 603.4, 702.74a: Wistfulness's "When this creature enters,
+/// if {U}{U} was spent to cast it, draw two cards, then discard a card."
+/// Evoked with two Islands, {U}{U} was spent: it draws two and discards
+/// one, in either order of its triggers, so also once evoke's has
+/// sacrificed it (CR 608.2h). Two Forests spend {G}{G}, whose "exile
+/// target artifact or enchantment an opponent controls" triggers beside
+/// evoke's and has no target (CR 603.3d), and it draws nothing. An Island
+/// and a Forest spend neither, and only evoke's triggers.
+#[test]
+fn an_elemental_reads_the_mana_spent_to_cast_it() {
+    let cases = [
+        (["Island", "Island"], Some(vec![0, 1])),
+        (["Island", "Island"], Some(vec![1, 0])),
+        (["Island", "Forest"], None),
+        (["Forest", "Forest"], Some(vec![0, 1])),
+    ];
+    let mut present_as_it_drew = Vec::new();
+    for (lands, order) in cases {
+        let mut game = deal_both(
+            &[("Island", 20), ("Forest", 20), ("Wistfulness", 20)],
+            &[("Mountain", 60)],
+            &[("Island", 2), ("Forest", 2), ("Wistfulness", 1)],
+            &[],
+        );
+        play(&mut game, lands[0]);
+        my_next_main(&mut game);
+        play(&mut game, lands[1]);
+        let wist = in_hand(&game, ME, "Wistfulness").unwrap();
+        let Decision::Priority { actions, .. } = game.decision() else {
+            panic!("{:?}", game.decision())
+        };
+        let evoke = actions
+            .into_iter()
+            .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == wist))
+            .expect("its evoke cost is offered");
+        let hand = game.player(ME).hand().len();
+        let mut d = step(&mut game, Answer::Act(evoke));
+        while let Decision::Pay { actions, .. } = d {
+            let pay = actions
+                .iter()
+                .find(|a| matches!(a, Payment::Spend(_)))
+                .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                .copied()
+                .expect("a way to pay");
+            d = step(&mut game, Answer::Pay(pay));
+        }
+        let mut d = settle(&mut game);
+        if let Decision::Order { triggers, .. } = &d {
+            assert_eq!(triggers.len(), 2, "evoke's and the colour's");
+            let order = order
+                .clone()
+                .unwrap_or_else(|| panic!("{lands:?} spent neither colour twice: {d:?}"));
+            d = step(&mut game, Answer::Order(order));
+            d = match d {
+                Decision::Priority { .. } => settle(&mut game),
+                d => d,
+            };
+        } else {
+            assert!(order.is_none(), "{lands:?} triggers a colour's: {d:?}");
+        }
+        let uu = lands == ["Island", "Island"];
+        if let Decision::Discard { count, .. } = d {
+            assert!(uu, "{lands:?} spent no {{U}}{{U}}, and draws nothing");
+            assert_eq!(count, 1);
+            present_as_it_drew.push(creature(&game, "Wistfulness").is_some());
+            let card = game.player(ME).hand()[0];
+            step(&mut game, Answer::Discard(vec![card]));
+            settle(&mut game);
+        }
+        assert!(creature(&game, "Wistfulness").is_none(), "evoked away");
+        assert!(game.player(ME).graveyard().contains(&wist));
+        let drew = if uu { 2 - 1 } else { 0 };
+        assert_eq!(game.player(ME).hand().len(), hand - 1 + drew, "{lands:?}");
+    }
+    present_as_it_drew.sort();
+    assert_eq!(present_as_it_drew, [false, true], "each order drew");
+}

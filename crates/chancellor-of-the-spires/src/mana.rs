@@ -83,6 +83,20 @@ impl Mana {
 pub struct ManaPool([u32; 6]);
 
 impl ManaPool {
+    /// Insight's symbols of an amount of mana spent, "{W}{W}": each one
+    /// mana of one type (CR 107.4a, 107.4c). A generic, hybrid or X symbol
+    /// says no one type, and is refused.
+    pub fn from_symbols(mana: &i::Mana) -> Result<ManaPool, String> {
+        let mut pool = ManaPool::default();
+        for s in &mana.0 {
+            match Mana::symbol(s) {
+                Some(m) => pool.add(m),
+                None => return Err(format!("mana spent of the symbol {{{s}}}")),
+            }
+        }
+        Ok(pool)
+    }
+
     pub fn get(&self, m: Mana) -> u32 {
         self.0[m as usize]
     }

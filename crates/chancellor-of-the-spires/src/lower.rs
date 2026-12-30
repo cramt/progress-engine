@@ -5614,6 +5614,11 @@ pub enum Intervening {
     /// amount (CR 601.2h, 603.4). Only of a `TriggerEvent::Casts` whose
     /// `spent` is set.
     ManaSpent(Count),
+    /// The Elementals' "if {W}{W} was spent to cast it", of its own
+    /// entering: at least this much of each type was spent on the spell
+    /// the permanent was (CR 601.2h, 603.4), and none on one that was no
+    /// spell.
+    SpentToCast(crate::mana::ManaPool),
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
@@ -6084,13 +6089,22 @@ pub fn triggered(
     // Only its own entering is sure to see the permanent as the spell it
     // was: its dying or leaving would read it as it last existed, which
     // keeps no kicker.
-    if condition == Some(Intervening::Kicked)
-        && event
-            .parts()
-            .iter()
-            .any(|e| **e != TriggerEvent::Enters(Filter(vec![Pred::Itself])))
+    if matches!(
+        condition,
+        Some(Intervening::Kicked | Intervening::SpentToCast(_))
+    ) && event
+        .parts()
+        .iter()
+        .any(|e| **e != TriggerEvent::Enters(Filter(vec![Pred::Itself])))
     {
-        return Err("an intervening if of WasKicked of other than its own entering".into());
+        return Err(format!(
+            "an intervening if of {} of other than its own entering",
+            if condition == Some(Intervening::Kicked) {
+                "WasKicked"
+            } else {
+                "ManaSpent"
+            }
+        ));
     }
     // "That player" is the event's: a step's beginning names the player
     // whose turn it is, and the engine reads no other's here.
@@ -6971,6 +6985,14 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
     }
     if *cond == i::Condition::WasKicked {
         return Ok(Intervening::Kicked);
+    }
+    if let i::Condition::ManaSpent { mana, what } = cond {
+        if !itself(what) {
+            return Err("an intervening if of the mana spent to cast other than itself".into());
+        }
+        return Ok(Intervening::SpentToCast(
+            crate::mana::ManaPool::from_symbols(mana)?,
+        ));
     }
     if let i::Condition::In {
         what,

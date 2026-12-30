@@ -349,6 +349,15 @@ impl Game {
         // Leaving the battlefield takes it out again (`leave_battlefield`).
         if let Some((_, x)) = entering_x {
             self.spell_x.insert(card, x);
+            // CR 601.2h: what was spent on the spell it was, entering as
+            // a copy too, since that is no copiable value (CR 707.2). A
+            // permanent spell is on the stack until it enters, and was
+            // put there by `push_spell`, which recorded it.
+            let spent = *self
+                .mana_spent
+                .get(&card)
+                .expect("a permanent spell was put on the stack, which records its mana");
+            self.spell_mana.insert(card, spent);
         }
         let mut no_x = false;
         let counters: Vec<(Counter, u32)> = self
@@ -1786,6 +1795,8 @@ impl Game {
         self.evoked.remove(&perm.card);
         let kicked = self.kicked.remove(&perm.card).is_some();
         let spell_x = self.spell_x.remove(&perm.card);
+        // zero: a permanent that was no spell was cast with no mana (CR 601.2h).
+        let spell_mana = self.spell_mana.remove(&perm.card).unwrap_or_default();
         let object = self.battlefield.objects.get(&id).cloned();
         let token = object.as_ref().is_some_and(|o| o.token);
         let attached_to = object.as_ref().and_then(|o| o.attached_to);
@@ -1799,6 +1810,7 @@ impl Game {
                 token,
                 kicked,
                 spell_x,
+                spell_mana,
                 attached_to,
             },
         );

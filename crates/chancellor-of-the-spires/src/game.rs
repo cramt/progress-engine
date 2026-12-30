@@ -3897,10 +3897,11 @@ pub struct Game {
     /// uncounterable (CR 106.6, Cavern of Souls). A card put on the stack
     /// is a new object (CR 400.7) and leaves it.
     spent_uncounterable: OrdSet<CardId>,
-    /// The mana spent to cast each spell, at its card's last cast (CR 601.2h),
-    /// which a trigger on its casting records. Convoke and delve pay "rather
-    /// than pay that mana" (CR 702.51a, 702.66a), spending none.
-    mana_spent: OrdMap<CardId, u32>,
+    /// The mana spent to cast each spell, of each type, at its card's last
+    /// cast (CR 601.2h), which a trigger on its casting records. Convoke
+    /// and delve pay "rather than pay that mana" (CR 702.51a, 702.66a),
+    /// spending none.
+    mana_spent: OrdMap<CardId, ManaPool>,
     /// The permanents a loyalty ability of was activated this turn (CR
     /// 606.3), each of its object (CR 400.7).
     loyal: OrdSet<ObjectId>,
@@ -3979,6 +3980,11 @@ pub struct Game {
     /// with, which its own enters trigger reads (CR 107.3m); `None`
     /// inside for one cast with no X recorded.
     spell_x: OrdMap<CardId, Option<u32>>,
+    /// Permanents that were permanent spells, and the mana of each type
+    /// spent to cast each (CR 601.2h), which "if {W}{W} was spent to cast
+    /// it" reads of it. A permanent that wasn't a spell was cast with
+    /// none, and isn't here.
+    spell_mana: OrdMap<CardId, ManaPool>,
     /// Spells on the stack whose buyback was paid (CR 702.27a), which go
     /// to their owner's hand as they resolve.
     bought_back: OrdSet<CardId>,
@@ -4296,6 +4302,7 @@ impl Game {
             kicked: OrdSet::new(),
             entering_x: None,
             spell_x: OrdMap::new(),
+            spell_mana: OrdMap::new(),
             madness: OrdSet::new(),
             cast_resolving: None,
             cast_then: None,
@@ -7936,6 +7943,10 @@ struct LastKnown {
     /// The X of the spell it was (`Game::spell_x`), which its enters
     /// trigger still reads once it has left (CR 608.2h).
     spell_x: Option<Option<u32>>,
+    /// The mana spent to cast the spell it was (`Game::spell_mana`), none
+    /// if it was none, which its enters trigger still reads once it has
+    /// left (CR 608.2h).
+    spell_mana: ManaPool,
     /// What it was attached to (CR 301.5, 303.4b), which "enchanted
     /// creature" still reads of it once it has left (CR 608.2h).
     attached_to: Option<ObjectId>,

@@ -5241,6 +5241,18 @@ Midnight and Zuko's Exile. Loam's Beast Within now plays. With the rule
 before it, the milestone and the Commander rooms are unchanged, and the
 full replay follows 187,769 lines, up from 187,765.
 
+Then the mana spent to cast a permanent: a spell's mana is recorded by
+type as its total cost is paid (CR 601.2h), and the permanent it becomes
+keeps it, entering as a copy too, since mana spent is no copiable value
+(CR 707.2). Wistfulness's "When this creature enters, if {U}{U} was
+spent to cast it, draw two cards, then discard a card." holds when at
+least that much of each type was, as it triggers and as it resolves,
+then as it last existed once evoke's trigger sacrificed it (CR 603.4,
+608.2h). Of its own entering only. **That ran 5 more cards, 2,347 of
+3,825 (61.4%), 2,120 of them whole (55.4%)**: Catharsis, Deceit,
+Emptiness, Vibrance and Wistfulness. The milestone, the full replay and
+the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

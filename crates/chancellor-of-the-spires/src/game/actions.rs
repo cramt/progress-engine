@@ -2356,7 +2356,7 @@ impl Game {
         };
         self.spent_uncounterable.remove(card);
         // zero: its total cost is paid after it is on the stack (CR 601.2a, 601.2h).
-        self.mana_spent.insert(*card, 0);
+        self.mana_spent.insert(*card, ManaPool::default());
         self.stack.push_back(spell);
     }
 

@@ -1332,7 +1332,7 @@ impl Game {
                             // before it became cast, so what was spent on
                             // it is fixed as the ability triggers.
                             let spent_on = || match self.mana_spent.get(card) {
-                                Some(n) => Some(*n),
+                                Some(n) => Some(n.total()),
                                 None => {
                                     self.unknowable.borrow_mut().get_or_insert_with(|| {
                                         Rejected::Refused {
@@ -2179,6 +2179,23 @@ impl Game {
                     Some(p) => self.kicked.contains(&p.card),
                     None => self.last_known.get(&source).is_some_and(|l| l.kicked),
                 }
+            }
+            // Lowered only of its own entering, so the source is a
+            // permanent or has left with a last known state; as it last
+            // existed then (CR 608.2h). Each type at least as much as
+            // the condition names (CR 601.2h).
+            lower::Intervening::SpentToCast(needs) => {
+                let spent = match self.permanents.get(&source) {
+                    // zero: a permanent that was no spell was cast with no mana (CR 601.2h).
+                    Some(p) => self.spell_mana.get(&p.card).copied().unwrap_or_default(),
+                    None => match self.last_known.get(&source) {
+                        Some(l) => l.spell_mana,
+                        None => unreachable!(
+                            "its own enters trigger's source is on the battlefield or left it"
+                        ),
+                    },
+                };
+                return spent.contains(needs);
             }
             // Only a "dies" trigger of its own has it (`lower::keyword_trigger`),
             // so the source has left and has a last known state.
