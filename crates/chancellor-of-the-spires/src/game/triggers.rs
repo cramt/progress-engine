@@ -785,6 +785,31 @@ impl Game {
                 self.arrived_this_turn.push_back((*id, c.clone()));
             }
         }
+        if let Event::CountersPut {
+            object,
+            by,
+            counters,
+        } = &event
+        {
+            match all.get(object) {
+                Some(c) => self.counters_this_turn.push_back((
+                    *by,
+                    *object,
+                    c.clone(),
+                    counters.iter().map(|(k, _)| k.clone()).collect(),
+                )),
+                None => {
+                    self.halted.get_or_insert(Rejected::Refused {
+                        card: "a permanent".to_string(),
+                        refusal: Unrunnable::new(
+                            "counters put on a permanent gone from the battlefield",
+                            "counters were put on a permanent that left before the event \
+                             was seen, so what they were put on this turn is unknown",
+                        ),
+                    });
+                }
+            }
+        }
         let mut triggered = Vec::new();
         for (src, chars) in &all {
             let card = self.permanents[src].card;
@@ -2067,6 +2092,33 @@ impl Game {
             // the record of them is this turn's.
             lower::ThisTurn::YouAttacked => {
                 self.active() == you && !self.attacked_this_turn.is_empty()
+            }
+            lower::ThisTurn::YouPutCounters { counter, on } => {
+                let on_it = |id: ObjectId, c: &Chars| match on {
+                    lower::CountersOn::Itself => match source {
+                        Some(s) => id == s,
+                        None => {
+                            self.unknowable
+                                .borrow_mut()
+                                .get_or_insert_with(|| Rejected::Refused {
+                                    card: "a spell".to_string(),
+                                    refusal: Unrunnable::new(
+                                        "counters put on itself this turn, asked of no object",
+                                        "asks whether counters were put on its own object, \
+                                         and the asking has none",
+                                    ),
+                                });
+                            // zero: the game is refused, so this answer is never acted on.
+                            false
+                        }
+                    },
+                    lower::CountersOn::Matching(f) => f.matches_card(c),
+                };
+                self.counters_this_turn.iter().any(|(by, id, c, kinds)| {
+                    *by == you
+                        && counter.as_ref().is_none_or(|k| kinds.contains(k))
+                        && on_it(*id, c)
+                })
             }
         }
     }

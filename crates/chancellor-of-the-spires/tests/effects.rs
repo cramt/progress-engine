@@ -51895,3 +51895,287 @@ fn counters_entered_with_are_seen_by_what_enters_beside_it() {
     resolve(&mut game);
     assert_eq!(ordered(&mut game), 2, "the Sage's trigger and the Scout's");
 }
+
+/// CR 603.4, 122.6: Lasting Tarfire's "At the beginning of each end step,
+/// if you put a counter on a creature this turn, this enchantment deals 2
+/// damage to each opponent." doesn't trigger at the end of the turn Grizzly
+/// Bears came down with none, and does at the end of the turn Battlegrowth
+/// put a +1/+1 counter on it; the record is gone by their end step.
+#[test]
+fn lasting_tarfire_asks_whether_you_put_a_counter_on_a_creature_this_turn() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Mountain", 10),
+            ("Lasting Tarfire", 6),
+            ("Grizzly Bears", 7),
+            ("Battlegrowth", 7),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 2),
+            ("Mountain", 1),
+            ("Lasting Tarfire", 1),
+            ("Grizzly Bears", 1),
+            ("Battlegrowth", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Lasting Tarfire", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "no counter put this turn");
+    my_next_main(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    cast(&mut game, "Battlegrowth", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 1);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "Tarfire's trigger");
+    let life = game.player(THEM).life();
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), life - 2);
+    pass_until(&mut game, THEM, Step::End);
+    assert!(game.stack().is_empty(), "this turn's record is theirs");
+}
+
+/// CR 122.6a: the +1/+1 counter their Battlegrowth puts on their Grizzly
+/// Bears was put by them, so my Lasting Tarfire asks of none at the end
+/// of their turn.
+#[test]
+fn lasting_tarfire_doesnt_count_an_opponents_counters() {
+    let mut game = deal_both(
+        &[("Mountain", 45), ("Lasting Tarfire", 15)],
+        &[("Forest", 40), ("Grizzly Bears", 10), ("Battlegrowth", 10)],
+        &[("Mountain", 2), ("Lasting Tarfire", 1)],
+        &[("Forest", 3), ("Grizzly Bears", 1), ("Battlegrowth", 1)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Lasting Tarfire", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    cast_as(
+        &mut game,
+        THEM,
+        "Battlegrowth",
+        Some(vec![Target::Object(bears)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 1);
+    pass_until(&mut game, THEM, Step::End);
+    assert!(game.stack().is_empty(), "they put it, not I");
+}
+
+/// CR 122.6, 715.3a: History of Benalia enters with a lore counter I put,
+/// but on an enchantment, not a creature, so Lasting Tarfire doesn't
+/// trigger.
+#[test]
+fn lasting_tarfire_doesnt_count_a_counter_on_a_noncreature() {
+    let mut game = deal(
+        &[
+            ("Plains", 30),
+            ("Mountain", 15),
+            ("Lasting Tarfire", 7),
+            ("History of Benalia", 8),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Mountain", 1),
+            ("Plains", 2),
+            ("Lasting Tarfire", 1),
+            ("History of Benalia", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Lasting Tarfire", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "History of Benalia", None);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(tokens_made(&game).len(), 1, "chapter I's Knight");
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "a lore counter on an enchantment");
+}
+
+/// CR 603.4: Fractal Tender's "if you put a counter on this creature this
+/// turn" isn't met the turn it comes down with none, and is the turn
+/// Battlegrowth puts one on it, whose trigger creates a Fractal with
+/// three.
+#[test]
+fn fractal_tender_asks_of_counters_on_itself() {
+    let mut game = deal(
+        &[
+            ("Forest", 25),
+            ("Island", 10),
+            ("Fractal Tender", 13),
+            ("Battlegrowth", 12),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 4),
+            ("Island", 1),
+            ("Fractal Tender", 1),
+            ("Battlegrowth", 1),
+        ],
+    );
+    play(&mut game, "Island");
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Fractal Tender", None);
+    resolve(&mut game);
+    let tender = creature(&game, "Fractal Tender").unwrap();
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "no counter yet");
+    my_next_main(&mut game);
+    cast(
+        &mut game,
+        "Battlegrowth",
+        Some(vec![Target::Object(tender)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.counters_on(tender, &Counter::PlusOne), 1);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "the Tender's trigger");
+    resolve(&mut game);
+    let fractal = tokens_made(&game);
+    assert_eq!(fractal.len(), 1);
+    assert_eq!(game.counters_on(fractal[0], &Counter::PlusOne), 3);
+}
+
+/// CR 611.3a: Beast, Erudite Aerialist's "As long as you've put one or
+/// more +1/+1 counters on Beast this turn, he has flying." doesn't hold
+/// after Battlegrowth on Grizzly Bears, does after one on Beast, and
+/// doesn't the next turn.
+#[test]
+fn beast_flies_the_turn_you_put_a_counter_on_him() {
+    let mut game = deal(
+        &[
+            ("Forest", 36),
+            ("Beast, Erudite Aerialist", 8),
+            ("Grizzly Bears", 8),
+            ("Battlegrowth", 8),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 3),
+            ("Beast, Erudite Aerialist", 1),
+            ("Grizzly Bears", 1),
+            ("Battlegrowth", 2),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Beast, Erudite Aerialist", None);
+    resolve(&mut game);
+    let beast = creature(&game, "Beast, Erudite Aerialist").unwrap();
+    let flies = |game: &Game| {
+        game.characteristics()[&beast].has(chancellor_of_the_spires::model::Keyword::Flying)
+    };
+    assert!(!flies(&game));
+    my_next_main(&mut game);
+    let bears = creature(&game, "Grizzly Bears").unwrap();
+    cast(&mut game, "Battlegrowth", Some(vec![Target::Object(bears)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(bears, &Counter::PlusOne), 1);
+    assert!(!flies(&game), "the counter is on the Bears");
+    cast(&mut game, "Battlegrowth", Some(vec![Target::Object(beast)]));
+    resolve(&mut game);
+    assert!(flies(&game));
+    my_next_main(&mut game);
+    assert!(!flies(&game), "a new turn");
+}
+
+/// CR 122.6: Countered Bear entering with a +1/+1 counter is a counter I
+/// put on a creature, so Lasting Tarfire triggers at the end of the turn.
+#[test]
+fn lasting_tarfire_counts_a_creature_entering_with_a_counter() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Mountain", 15),
+            ("Lasting Tarfire", 7),
+            ("Countered Bear", 8),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 2),
+            ("Mountain", 1),
+            ("Lasting Tarfire", 1),
+            ("Countered Bear", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Lasting Tarfire", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::End);
+    assert!(game.stack().is_empty(), "no counter put this turn");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Countered Bear", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::End);
+    assert_eq!(game.stack().len(), 1, "Tarfire's trigger");
+}
+
+/// Beast's "one or more +1/+1 counters": a -1/-1 counter from Test
+/// Wither, put on him by me, doesn't give him flying.
+#[test]
+fn beast_doesnt_fly_for_a_counter_of_another_kind() {
+    let mut game = deal(
+        &[
+            ("Forest", 40),
+            ("Beast, Erudite Aerialist", 10),
+            ("Test Wither", 10),
+        ],
+        &[("Swamp", 60)],
+        &[
+            ("Forest", 4),
+            ("Beast, Erudite Aerialist", 1),
+            ("Test Wither", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    for _ in 0..3 {
+        my_next_main(&mut game);
+        play(&mut game, "Forest");
+    }
+    cast(&mut game, "Beast, Erudite Aerialist", None);
+    resolve(&mut game);
+    let beast = creature(&game, "Beast, Erudite Aerialist").unwrap();
+    cast(&mut game, "Test Wither", Some(vec![Target::Object(beast)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(beast, &Counter::MinusOne), 1);
+    assert!(!game.characteristics()[&beast].has(chancellor_of_the_spires::model::Keyword::Flying));
+}

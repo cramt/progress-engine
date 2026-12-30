@@ -3256,6 +3256,25 @@ pub enum ThisTurn {
     /// the asking ability's controller declared one or more attackers this
     /// turn, which only the active player does (CR 508.1).
     YouAttacked,
+    /// "If you put a counter on a creature this turn": the asking
+    /// ability's controller put one or more counters of `counter`'s kind,
+    /// of any kind if none, on a permanent `on` names, on the battlefield
+    /// or as it entered (CR 122.6, 122.6a).
+    YouPutCounters {
+        counter: Option<Counter>,
+        on: CountersOn,
+    },
+}
+
+/// The permanent a `ThisTurn::YouPutCounters` asks of.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum CountersOn {
+    /// "On this creature": the asking ability's own object, and no
+    /// earlier one of its card (CR 400.7).
+    Itself,
+    /// "On a creature": one the filter matches, by its characteristics as
+    /// the counters were put.
+    Matching(Filter),
 }
 
 /// What an "instead", or an "if" said of the instructions after it, asks
@@ -17660,6 +17679,40 @@ fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
         }
         i::Event::GainsLife(i::Player::You) => Some(Ok(ThisTurn::GainedLife)),
         i::Event::LosesLife(i::Player::AnOpponent) => Some(Ok(ThisTurn::OpponentLostLife)),
+        i::Event::CountersPut { by, counters, on } => Some((|| {
+            if *by != Some(i::Actor::Player(i::Player::You)) {
+                return Err(match by {
+                    Some(a) => format!("counters put this turn by {}", short(a)),
+                    None => "counters put this turn by anyone".into(),
+                });
+            }
+            // "A counter" and "one or more counters" both ask whether any
+            // were put.
+            if !matches!(counters.quant, Quant::One | Quant::AtLeast(i::Amount::N(1))) {
+                return Err(format!("{} counters put this turn", short(&counters.quant)));
+            }
+            let counter = match &counters.filter {
+                i::Filter {
+                    kind: Some(i::Noun::Counter(kind)),
+                    alts,
+                    posts,
+                    or: None,
+                } if alts.is_empty() && posts.is_empty() => match kind {
+                    None => None,
+                    Some(k) => Some(
+                        counter(k)
+                            .ok_or_else(|| format!("counters put this turn of {}", short(k)))?,
+                    ),
+                },
+                _ => return Err("counters put this turn of other than a kind of counter".into()),
+            };
+            let on = match on.quant {
+                Quant::SelfRef if on.filter == i::Filter::default() => CountersOn::Itself,
+                Quant::One => CountersOn::Matching(last_existed(on, false)?),
+                ref q => return Err(format!("counters put this turn on {}", short(q))),
+            };
+            Ok(ThisTurn::YouPutCounters { counter, on })
+        })()),
         _ => None,
     };
     let warped = |e: &i::Event| {

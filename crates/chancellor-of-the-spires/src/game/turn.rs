@@ -826,6 +826,7 @@ impl Game {
         self.left_this_turn.clear();
         self.died_this_turn.clear();
         self.arrived_this_turn.clear();
+        self.counters_this_turn.clear();
         self.attacked_this_turn = OrdSet::new();
         self.cast_this_turn.clear();
         self.warped_this_turn = false;

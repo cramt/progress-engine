@@ -3809,6 +3809,12 @@ pub struct Game {
     /// The permanents that entered the battlefield this turn, each as it
     /// entered (CR 603.10), wherever it is now.
     arrived_this_turn: Vector<(ObjectId, Chars)>,
+    /// Each permanent counters were put on this turn, on the battlefield
+    /// or as it entered (CR 122.6), by the player who put them, its
+    /// controller for those it entered with (CR 122.6a), with its
+    /// characteristics then and the kinds put, for "if you put a counter
+    /// on a creature this turn".
+    counters_this_turn: Vector<(PlayerId, ObjectId, Chars, Vec<Counter>)>,
     /// The permanents declared as attackers this turn, in any of its
     /// combats (CR 508.1a), and no creature put onto the battlefield
     /// attacking, which never attacked (CR 508.4): "creatures that
@@ -4238,6 +4244,7 @@ impl Game {
             left_this_turn: Vector::new(),
             died_this_turn: Vector::new(),
             arrived_this_turn: Vector::new(),
+            counters_this_turn: Vector::new(),
             attacked_this_turn: OrdSet::new(),
             together: None,
             died_together: Vec::new(),

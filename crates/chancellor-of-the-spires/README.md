@@ -5164,6 +5164,16 @@ Shieldmate and Starfleet Spanner Jockey now stop at attacking as though
 they didn't have defender. The milestone, the full replay and the
 Commander rooms are unchanged.
 
+Then counters you put this turn, in the turn's record: every counters
+event (CR 122.6), on the battlefield or entering, is kept with who put
+them, the permanent's characteristics then and the kinds, so an
+intervening "if" and an "as long as" ask whether the asking ability's
+controller put a counter of a kind, or of any kind, on this object (and
+no earlier one of its card, CR 400.7) or on one a filter matches.
+**That ran 3 more cards, 2,321 of 3,825 (60.7%), 2,093 of them whole
+(54.7%)**: Beast, Erudite Aerialist, Fractal Tender and Lasting Tarfire.
+The milestone, the full replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
