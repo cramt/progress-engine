@@ -1066,6 +1066,8 @@ impl Game {
                     library.push_front(*c);
                 }
                 library.extend(bottom.iter().copied());
+                // CR 701.22d: once the cards are where they go.
+                self.trigger_on(Event::Looked(player, lower::Looked::Scried));
                 self.follow(resume);
             }
             (
@@ -1094,6 +1096,8 @@ impl Game {
                     let owner = self.owner(*c);
                     self.put_into_graveyard(owner, *c, Left::Library);
                 }
+                // CR 701.25d: once the cards are where they go.
+                self.trigger_on(Event::Looked(player, lower::Looked::Surveilled));
                 self.follow(resume);
             }
             (

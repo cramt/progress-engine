@@ -5348,6 +5348,22 @@ as a count of permanent cards, and June, Bounty Hunter now stops at its
 "can't be blocked as long as". The milestone, the full replay and the
 Commander rooms are unchanged.
 
+Then two trigger events. "Whenever this creature becomes the target of
+a spell or ability an opponent controls" sees a spell or ability whose
+controller isn't the trigger's (CR 102.2–102.3), once however many of
+its slots name the permanent (CR 603.2c), as ward's and heroic's
+targeting already did. "Whenever you scry or surveil" triggers after
+the cards looked at are where they go, and on a scry or surveil of one
+or more from an empty library, which is one all the same; scry 0 and
+surveil 0 are no event (CR 701.22b, 701.22d, 701.25c, 701.25d). Other
+keyword actions in that place (investigate, proliferate) are still
+refused. **That ran 10 more cards, 2,381 of 3,825 (62.2%), 2,151 of
+them whole (56.2%)**: Denzilore Fatehold; Diviner of Victory; MACO
+Strike Team; Matoya, Archon Elder; Old Fat Spider; Proft, Consulting
+Detective; Prudent Fateseer; Ruric Thar, Biomagus; Saheeli, Consul of
+Oversight; and Tenured Concocter. The milestone and the Commander
+rooms are unchanged; the full replay follows 24 more lines, 187,820.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

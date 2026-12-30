@@ -1787,6 +1787,10 @@ enum Event {
     Sacrificed(ObjectId),
     /// This player drew a card (CR 121.2).
     Drew(PlayerId),
+    /// This player scried or surveilled some number above zero, after
+    /// the cards were moved, or after there were none to look at (CR
+    /// 701.22b, 701.22d, 701.25c, 701.25d).
+    Looked(PlayerId, lower::Looked),
     /// This player discarded this card, to pay a cycling cost if `cycled`
     /// (CR 701.9a, 702.29a).
     Discarded {

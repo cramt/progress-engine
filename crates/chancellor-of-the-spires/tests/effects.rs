@@ -1609,6 +1609,14 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             Some(pt(0, 1)),
         ),
+        // MACO Strike Team, which the test index doesn't carry.
+        "Test Strike Team" => (
+            "Creature — Human Soldier",
+            "{G}",
+            "Whenever a creature you control becomes the target of a spell or ability an opponent controls, create a tapped 1/1 red Officer creature token.",
+            vec![Color::Green],
+            Some(pt(2, 1)),
+        ),
         // Embalm for a cost with an {X}, which no printed card has.
         "Embalmed Hound" => (
             "Creature — Dog",
@@ -54142,4 +54150,303 @@ fn that_many_after_another_instruction_is_refused() {
         game.refusal(c).expect("refused").node,
         "\"that many\" after another instruction"
     );
+}
+
+/// Test Strike Team (MACO Strike Team's text), my Forest and theirs dealt, each side's Mogg Fanatic
+/// on the battlefield on my second turn.
+fn strike_team_against_fanatics() -> (Game, ObjectId, ObjectId, ObjectId) {
+    let mut game = deal_both(
+        &[
+            ("Forest", 20),
+            ("Mountain", 20),
+            ("Test Strike Team", 10),
+            ("Mogg Fanatic", 10),
+        ],
+        &[("Mountain", 30), ("Mogg Fanatic", 30)],
+        &[
+            ("Forest", 1),
+            ("Mountain", 1),
+            ("Test Strike Team", 1),
+            ("Mogg Fanatic", 1),
+        ],
+        &[("Mountain", 2), ("Mogg Fanatic", 2)],
+    );
+    play(&mut game, "Forest");
+    cast(&mut game, "Test Strike Team", None);
+    resolve(&mut game);
+    let team = creature(&game, "Test Strike Team").unwrap();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Mogg Fanatic", None);
+    resolve(&mut game);
+    let theirs = creature(&game, "Mogg Fanatic").unwrap();
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Mogg Fanatic", None);
+    resolve(&mut game);
+    let mine = game
+        .permanents()
+        .iter()
+        .find(|(o, p)| **o != theirs && game.card(p.card).is_some_and(|t| t.name == "Mogg Fanatic"))
+        .map(|(o, _)| *o)
+        .unwrap();
+    (game, team, mine, theirs)
+}
+
+/// CR 603.2, 102.2: Test Strike Team's (MACO Strike Team's) "Whenever a creature you control
+/// becomes the target of a spell or ability an opponent controls, create a
+/// tapped 1/1 red Officer creature token." triggers on their Mogg
+/// Fanatic's ability aimed at it, and the Officer enters tapped.
+#[test]
+fn a_target_trigger_of_an_opponents_spell_or_ability_sees_theirs() {
+    let (mut game, team, _, theirs) = strike_team_against_fanatics();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    activate_targeting(&mut game, theirs, vec![Target::Object(team)]);
+    assert_eq!(
+        game.stack().len(),
+        2,
+        "the Fanatic's ability and the trigger"
+    );
+    resolve(&mut game);
+    let made = tokens_made(&game);
+    assert_eq!(made.len(), 1);
+    assert!(tapped(&game, made[0]));
+    let officer = game.permanents()[&made[0]].card;
+    assert_eq!(game.card(officer).unwrap().name, "Officer Token");
+}
+
+/// CR 102.2: the same trigger doesn't see their Mogg Fanatic aimed at
+/// their second Fanatic, which isn't a creature I control, nor my own
+/// Fanatic aimed at Test Strike Team, mine and not an opponent's.
+#[test]
+fn a_target_trigger_of_an_opponents_spell_or_ability_ignores_mine_and_theirs_on_theirs() {
+    let (mut game, team, mine, theirs) = strike_team_against_fanatics();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    cast_as(&mut game, THEM, "Mogg Fanatic", None);
+    resolve(&mut game);
+    let second = game
+        .permanents()
+        .iter()
+        .find(|(o, p)| {
+            **o != theirs
+                && **o != mine
+                && game.card(p.card).is_some_and(|t| t.name == "Mogg Fanatic")
+        })
+        .map(|(o, _)| *o)
+        .unwrap();
+    activate_targeting(&mut game, theirs, vec![Target::Object(second)]);
+    assert_eq!(game.stack().len(), 1, "only the Fanatic's ability");
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    activate_targeting(&mut game, mine, vec![Target::Object(team)]);
+    assert_eq!(game.stack().len(), 1, "only the Fanatic's ability");
+    resolve(&mut game);
+    assert!(tokens_made(&game).is_empty());
+}
+
+/// Matoya, Archon Elder on the battlefield on my third turn, three
+/// Islands under it, a fourth in hand with Opt and Consider.
+fn matoya_with_opt_and_consider() -> Game {
+    let mut game = deal_both(
+        &[
+            ("Island", 30),
+            ("Matoya, Archon Elder", 10),
+            ("Opt", 10),
+            ("Consider", 10),
+        ],
+        &[("Island", 30), ("Opt", 30)],
+        &[
+            ("Island", 4),
+            ("Matoya, Archon Elder", 1),
+            ("Opt", 1),
+            ("Consider", 1),
+        ],
+        &[("Island", 1), ("Opt", 1)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Island");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Island");
+    cast(&mut game, "Matoya, Archon Elder", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Matoya, Archon Elder").is_some());
+    game
+}
+
+/// CR 701.22d, 701.25d, 603.3: Matoya, Archon Elder's "Whenever you
+/// scry or surveil, draw a card." triggers once Opt's scry has put the
+/// card where it goes, and goes on the stack after Opt has resolved, so
+/// Opt's draw comes first; Consider's surveil triggers it the same way.
+#[test]
+fn matoya_draws_after_a_scry_and_after_a_surveil() {
+    let mut game = matoya_with_opt_and_consider();
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    for (spell, surveil) in [("Opt", false), ("Consider", true)] {
+        let hand = game.player(ME).hand().len();
+        cast(&mut game, spell, None);
+        let cards = match resolve(&mut game) {
+            Decision::Scry { cards, .. } if !surveil => cards,
+            Decision::Surveil { cards, .. } if surveil => cards,
+            d => panic!("{spell}: {d:?}"),
+        };
+        let top = cards[0];
+        let d = if surveil {
+            step(
+                &mut game,
+                Answer::Surveil {
+                    top: cards,
+                    graveyard: vec![],
+                },
+            )
+        } else {
+            step(
+                &mut game,
+                Answer::Scry {
+                    top: cards,
+                    bottom: vec![],
+                },
+            )
+        };
+        assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+        assert!(game.player(ME).hand().contains(&top), "{spell} drew first");
+        assert!(matches!(
+            game.stack().back(),
+            Some(StackObject::Trigger { controller: ME, .. })
+        ));
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        assert_eq!(game.player(ME).hand().len(), hand + 1, "{spell}, Matoya");
+    }
+}
+
+/// CR 701.22a: "Whenever you scry" is my scry: their Opt's scry doesn't
+/// trigger my Matoya, Archon Elder.
+#[test]
+fn matoya_doesnt_draw_for_an_opponents_scry() {
+    let mut game = matoya_with_opt_and_consider();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    cast_as(&mut game, THEM, "Opt", None);
+    let Decision::Scry {
+        player: THEM,
+        cards,
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    step(
+        &mut game,
+        Answer::Scry {
+            top: cards,
+            bottom: vec![],
+        },
+    );
+    assert!(game.stack().is_empty(), "no trigger");
+}
+
+/// CR 701.22b, 701.22d: a temple's scry 1 from an empty library is a scry
+/// all the same, nothing to look at or move, and Matoya, Archon Elder
+/// triggers on it. My ten cards are all seen by my fourth turn.
+#[test]
+fn a_scry_from_an_empty_library_still_triggers() {
+    let mut game = (0..500)
+        .map(|seed| {
+            Game::start(Setup {
+                format: Format::Constructed,
+                decks: vec![
+                    deck(&[
+                        ("Island", 8),
+                        ("Matoya, Archon Elder", 1),
+                        ("Temple of Deceit", 1),
+                    ]),
+                    deck(&[("Forest", 60)]),
+                ],
+                mulligans: false,
+                seed,
+            })
+            .unwrap()
+        })
+        .find(|g| {
+            named(g, g.player(ME).hand(), "Island") >= 3
+                && named(g, g.player(ME).hand(), "Matoya, Archon Elder") == 1
+        })
+        .expect("a seed deals three Islands and Matoya");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    for _ in 0..2 {
+        play(&mut game, "Island");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Island");
+    cast(&mut game, "Matoya, Archon Elder", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    assert!(game.player(ME).library().is_empty());
+    play(&mut game, "Temple of Deceit");
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::Scry { .. }), "nothing to look at");
+    let Some(StackObject::Trigger { source, .. }) = game.stack().back() else {
+        panic!("Matoya: {:?}", game.stack())
+    };
+    assert_eq!(game.card(*source).unwrap().name, "Matoya, Archon Elder");
+}
+
+/// CR 701.22a, 701.25a: Dimir Spybug's "Whenever you surveil, put a +1/+1
+/// counter on this creature." doesn't trigger on Opt's scry, and does on
+/// Consider's surveil.
+#[test]
+fn a_surveil_trigger_ignores_a_scry() {
+    let mut game = deal(
+        &[
+            ("Island", 20),
+            ("Swamp", 20),
+            ("Dimir Spybug", 6),
+            ("Opt", 7),
+            ("Consider", 7),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 2),
+            ("Swamp", 1),
+            ("Dimir Spybug", 1),
+            ("Opt", 1),
+            ("Consider", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Dimir Spybug", None);
+    resolve(&mut game);
+    let spybug = creature(&game, "Dimir Spybug").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Opt", None);
+    let Decision::Scry { cards, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(
+        &mut game,
+        Answer::Scry {
+            top: cards,
+            bottom: vec![],
+        },
+    );
+    assert!(game.stack().is_empty(), "a scry isn't a surveil");
+    cast(&mut game, "Consider", None);
+    let Decision::Surveil { cards, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    step(
+        &mut game,
+        Answer::Surveil {
+            top: cards,
+            graveyard: vec![],
+        },
+    );
+    assert_eq!(game.stack().len(), 1, "the Spybug's trigger");
+    resolve(&mut game);
+    assert_eq!(pt_of(&game, spybug), pt(2, 2));
 }

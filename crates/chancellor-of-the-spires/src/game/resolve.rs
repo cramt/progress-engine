@@ -3276,6 +3276,11 @@ impl Game {
                         };
                         return;
                     }
+                    // CR 701.22b, 701.22d: scry 0 is no event; scry 1
+                    // from an empty library is one, nothing moved.
+                    if n > 0 {
+                        self.trigger_on(Event::Looked(p, lower::Looked::Scried));
+                    }
                 }
                 // An empty library has nothing to look at, and nothing to
                 // ask.
@@ -3294,6 +3299,10 @@ impl Game {
                             resume,
                         };
                         return;
+                    }
+                    // CR 701.25c, 701.25d, as scry's.
+                    if n > 0 {
+                        self.trigger_on(Event::Looked(p, lower::Looked::Surveilled));
                     }
                 }
                 Effect::RemoveAllCounters { on, counter } => {

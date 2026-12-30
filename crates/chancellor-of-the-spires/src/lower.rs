@@ -5286,6 +5286,10 @@ pub enum TriggerEvent {
     /// second card each turn": only the draw that is that player's `nth`
     /// this turn (CR 121.1, 500.1).
     Draws { by: CastBy, nth: Option<u32> },
+    /// "Whenever you scry or surveil" (Matoya, Archon Elder), an "or" of
+    /// one each: a player `by` names, relative to its controller, scries
+    /// or surveils some number above zero (CR 701.22b, 701.25c).
+    Looks { by: CastBy, how: Looked },
     /// "Whenever an opponent loses life": a player `by` names, relative to
     /// its controller, loses life, the amount the event's, "that much"
     /// (CR 119.3, 120.3a); once for combat damage dealt at once, its total
@@ -5333,8 +5337,14 @@ pub enum TriggerEvent {
     /// permanent the filter matches becomes a target of a spell or
     /// ability anyone controls, once however many of its slots name it
     /// (CR 603.2c); `spell`, of a spell only (Bonecrusher Giant), whose
-    /// controller the event names.
-    BecomesTarget { filter: Filter, spell: bool },
+    /// controller the event names; `by_opponent`, "of a spell or ability
+    /// an opponent controls" (Old Fat Spider), one whose controller isn't
+    /// the trigger's (CR 102.2–102.3).
+    BecomesTarget {
+        filter: Filter,
+        spell: bool,
+        by_opponent: bool,
+    },
     /// "When this creature transforms into ~": a permanent the filter
     /// matches transforms, the ability on the face it transformed into
     /// (CR 701.27f).
@@ -6441,6 +6451,14 @@ fn any_spell() -> Objects {
     }
 }
 
+/// Which of the two ways of looking at the top of a library and moving
+/// those cards a player did (CR 701.22a, 701.25a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Looked {
+    Scried,
+    Surveilled,
+}
+
 /// What a "when" trigger's event lowers to, an "or" to each of its
 /// events (CR 603.2).
 fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEvent, String> {
@@ -6576,15 +6594,20 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                     quant: Quant::One,
                     filter,
                 }),
-        } if *filter
-            == (i::Filter {
-                kind: Some(i::Noun::SpellOrAbility),
-                ..Default::default()
-            }) =>
+        } if filter.kind == Some(i::Noun::SpellOrAbility)
+            && filter.alts.is_empty()
+            && filter.or.is_none()
+            && matches!(
+                filter.posts.as_slice(),
+                [] | [Post::Controller(
+                    i::Player::AnOpponent | i::Player::EachOpponent
+                )]
+            ) =>
         {
             TriggerEvent::BecomesTarget {
                 filter: entering(what)?,
                 spell: false,
+                by_opponent: !filter.posts.is_empty(),
             }
         }
         // "Whenever this creature becomes the target of a spell": the
@@ -6593,6 +6616,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             TriggerEvent::BecomesTarget {
                 filter: entering(what)?,
                 spell: true,
+                by_opponent: false,
             }
         }
         i::Event::Cycles {
@@ -6637,6 +6661,19 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             nth: match e {
                 i::Event::DrawsNth { n, .. } => Some(*n),
                 _ => None,
+            },
+        },
+        i::Event::Performs { who, action } => TriggerEvent::Looks {
+            by: match who {
+                i::Player::You => CastBy::You,
+                i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+                i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+                _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+            },
+            how: match action.as_str() {
+                "scry" => Looked::Scried,
+                "surveil" => Looked::Surveilled,
+                _ => return Err(format!("Trigger::When(Event::{})", short(e))),
             },
         },
         i::Event::GainsLife(who) => TriggerEvent::GainsLife(match who {

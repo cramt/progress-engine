@@ -1065,18 +1065,23 @@ impl Game {
                             .into_iter()
                             .collect(),
                         (
-                            TriggerEvent::BecomesTarget { filter: f, spell },
+                            TriggerEvent::BecomesTarget {
+                                filter: f,
+                                spell,
+                                by_opponent,
+                            },
                             Event::BecameTarget {
                                 object: id,
                                 spell: by_spell,
-                                ..
+                                controller,
                             },
-                        ) => {
-                            ((!spell || *by_spell) && all.contains_key(id) && f.matches(&seen(*id)))
-                                .then_some((Some(*id), None))
-                                .into_iter()
-                                .collect()
-                        }
+                        ) => ((!spell || *by_spell)
+                            && (!by_opponent || *controller != chars.controller)
+                            && all.contains_key(id)
+                            && f.matches(&seen(*id)))
+                        .then_some((Some(*id), None))
+                        .into_iter()
+                        .collect(),
                         // CR 715.2b, 715.2c: once for each chapter whose
                         // number the counters on it reached.
                         (
@@ -1228,6 +1233,15 @@ impl Game {
                                 .then_some((None, Some(*amount)))
                                 .into_iter()
                                 .collect()
+                        }
+                        (TriggerEvent::Looks { by, how }, Event::Looked(q, did)) => {
+                            let looked = how == did
+                                && match by {
+                                    lower::CastBy::Anyone => true,
+                                    lower::CastBy::You => *q == chars.controller,
+                                    lower::CastBy::Opponents => *q != chars.controller,
+                                };
+                            looked.then_some((None, None)).into_iter().collect()
                         }
                         (TriggerEvent::Draws { by, nth }, Event::Drew(q)) => {
                             let drew = match by {
@@ -1401,6 +1415,7 @@ impl Game {
                     Event::Begins(_) => Some(EventPlayer::Is(self.active)),
                     Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::Drew(q) => Some(EventPlayer::Is(*q)),
+                    Event::Looked(q, _) => Some(EventPlayer::Is(*q)),
                     Event::LostLife { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::GainedLife { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),
