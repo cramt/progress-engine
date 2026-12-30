@@ -482,7 +482,7 @@ non-mana activated ability
 the engine can't run (a limit, another cost, another effect) is
 carried and never offered, so the card plays and the ability doesn't.
 
-**58 of Loam's 90 distinct cards are played or cast and resolved, 49 of
+**59 of Loam's 90 distinct cards are played or cast and resolved, 50 of
 them with every ability running** (the basics, Birds of Paradise, Elvish
 Mystic, Command Tower, Karplusan Forest, Yavimaya, Cradle of Growth, the
 fetchlands Misty Rainforest, Prismatic Vista, Scalding Tarn and Wooded
@@ -533,7 +533,9 @@ and Midnight Tilling, since "Mill four cards, then you may return a
 permanent card from among them to your hand." chooses among the cards
 milled, 57 and 48 whole, 2026-12-26, and Noxious Revival, since "Put
 target card from a graveyard on top of its owner's library." runs, 58
-and 49 whole, 2026-12-28:
+and 49 whole, 2026-12-28, and Beast Within, since "Its controller
+creates a 3/3 green Beast creature token." is the target permanent's
+controller, 59 and 50 whole, 2026-12-30:
 `cargo test -p chancellor-of-the-spires --test game loam_coverage --
 --nocapture` plays each in a game of its own and prints the rest by the
 node refused. The most refused: discarding more than a card and playing
@@ -5225,6 +5227,19 @@ it is refused, as for power alone, since layer 7 changes both. **That ran
 Arnyn, Deathbloom Botanist and Tetsuko Umezawa, Pursuer. Hawkeye's Bow
 (equipped creature becoming tapped) is still refused, since "it deals 1
 damage to each opponent" from another object isn't read.
+
+Then a token created by "its controller": Stroke of Midnight's "Destroy
+target nonland permanent. Its controller creates a 1/1 white Human
+creature token." is created by the player who controls the target
+permanent as it is, or as it last existed once the spell destroyed or
+exiled it (CR 608.2h), and that player owns and controls the token (CR
+111.2). A target spell's controller isn't read so once the spell has
+left the stack, so An Offer You Can't Refuse is still refused. **That
+ran 5 more cards, 2,342 of 3,825 (61.2%), 2,115 of them whole
+(55.3%)**: Crib Swap, Emergency Eject, Harsh Annotation, Stroke of
+Midnight and Zuko's Exile. Loam's Beast Within now plays. With the rule
+before it, the milestone and the Commander rooms are unchanged, and the
+full replay follows 187,769 lines, up from 187,765.
 
 ## Speed
 

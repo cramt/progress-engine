@@ -9005,7 +9005,11 @@ impl<'a> Scope<'a> {
             },
             // Forbidden Orchard's "target opponent creates a 1/1 colorless
             // Spirit creature token": the player who creates it owns and
-            // controls it (CR 111.2).
+            // controls it (CR 111.2). Stroke of Midnight's "Its controller
+            // creates a 1/1 white Human creature token": the controller of
+            // the target permanent as it is, or as it last existed once
+            // the spell destroyed or exiled it (CR 608.2h). A spell's
+            // controller isn't read so once it has left the stack.
             i::Effect::Create { who, n: k, token }
             | i::Effect::CreateNamed {
                 who, n: k, token, ..
@@ -9016,6 +9020,11 @@ impl<'a> Scope<'a> {
                 };
                 let who = match self.who(who)? {
                     w @ (Who::You | Who::Target(_)) => w,
+                    Who::ControllerOf(o @ Obj::Target(s))
+                        if matches!(self.program.targets[s], TargetSpec::Permanent(_)) =>
+                    {
+                        Who::ControllerOf(o)
+                    }
                     _ => return Err(format!("a token created by Player::{}", short(who))),
                 };
                 let x_by_x = token

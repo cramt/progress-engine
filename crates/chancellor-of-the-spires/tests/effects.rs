@@ -1078,6 +1078,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             Some(pt(2, 1)),
         ),
+        // Stroke of Midnight, for {0}.
+        "Test Stroke" => (
+            "Instant",
+            "{0}",
+            "Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token.",
+            vec![Color::White],
+            None,
+        ),
+        // An Offer You Can't Refuse, for {0}.
+        "Test Offer" => (
+            "Instant",
+            "{0}",
+            "Counter target noncreature spell. Its controller creates two Treasure tokens.",
+            vec![Color::Blue],
+            None,
+        ),
         // Personify, for {0}.
         "Test Personify" => (
             "Instant",
@@ -11815,16 +11831,12 @@ fn mana_another_ability_adds_is_not_the_lands_own() {
     );
 }
 
-/// A token is made by you or a target player; Beast Within's "Its
-/// controller creates a 3/3 green Beast creature token." names a player
-/// the lowering doesn't follow yet, and refuses by name.
+/// Beast Within's "Its controller creates a 3/3 green Beast creature
+/// token.": the target permanent's controller, which the lowering reads.
 #[test]
-fn a_token_created_by_another_player_is_refused() {
+fn a_token_created_by_a_target_permanent_s_controller_runs() {
     let (refused, _) = Game::reads(&card("Beast Within"));
-    assert_eq!(
-        refused.expect("refused").node,
-        "a token created by Player::ControllerOf"
-    );
+    assert!(refused.is_none(), "{refused:?}");
 }
 
 /// "Whenever you tap a land for mana": a land its controller taps, not one
@@ -42397,6 +42409,77 @@ fn a_card_returned_transformed_to_a_back_it_cant_run_is_refused() {
     };
     assert_eq!(name, "Test Peeker");
     assert!(refusal.node.starts_with("its back face: "), "{refusal:?}");
+}
+
+/// CR 608.2h, 111.2: Stroke of Midnight's "Destroy target nonland
+/// permanent. Its controller creates a 1/1 white Human creature token.":
+/// the player who controlled it as it last existed creates the token, not
+/// its owner, and controls it.
+#[test]
+fn a_token_is_created_by_the_controller_of_the_permanent_destroyed() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 30),
+            ("Instant Threat", 15),
+            ("Test Stroke", 15),
+        ],
+        &[("Plains", 30), ("Ornithopter", 30)],
+        &[("Mountain", 1), ("Instant Threat", 1), ("Test Stroke", 2)],
+        &[("Plains", 1), ("Ornithopter", 2)],
+    );
+    play(&mut game, "Mountain");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    cast_as(&mut game, THEM, "Ornithopter", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let thopters: Vec<_> = game
+        .permanents()
+        .keys()
+        .copied()
+        .filter(|o| {
+            game.card(game.permanents()[o].card)
+                .is_some_and(|t| t.name == "Ornithopter")
+        })
+        .collect();
+    let [taken, theirs] = thopters[..] else {
+        panic!("{thopters:?}")
+    };
+    cast(
+        &mut game,
+        "Instant Threat",
+        Some(vec![Target::Player(ME), Target::Object(taken)]),
+    );
+    resolve(&mut game);
+    let human = |game: &Game| -> Vec<PlayerId> {
+        game.permanents()
+            .keys()
+            .filter(|o| game.is_token(**o))
+            .map(|o| game.characteristics()[o].controller)
+            .collect()
+    };
+    cast(&mut game, "Test Stroke", Some(vec![Target::Object(taken)]));
+    resolve(&mut game);
+    assert!(!game.permanents().contains_key(&taken));
+    assert_eq!(human(&game), vec![ME], "mine as it last existed");
+    cast(&mut game, "Test Stroke", Some(vec![Target::Object(theirs)]));
+    resolve(&mut game);
+    let mut made = human(&game);
+    made.sort_by_key(|p| p.0);
+    assert_eq!(made, vec![ME, THEM]);
+}
+
+/// A countered spell's controller isn't read once it has left the stack:
+/// An Offer You Can't Refuse's "Its controller creates two Treasure
+/// tokens" is refused by name, never made by no one.
+#[test]
+fn a_token_created_by_a_countered_spell_s_controller_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Offer"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "a token created by Player::ControllerOf"
+    );
 }
 
 /// CR 303.4f: an Aura returned is attached as it enters, which isn't

@@ -578,9 +578,9 @@ fn a_creature_cast_at_sorcery_speed_resolves_onto_the_battlefield() {
 }
 
 /// CR 117.1a, 304.1: an instant can be cast whenever I have priority, a
-/// creature only in my main phase with the stack empty. Beast Within is
-/// offered in the other player's upkeep, and refused by name since its
-/// effect doesn't run yet; Birds isn't offered, and casting it is illegal.
+/// creature only in my main phase with the stack empty. Birds isn't
+/// offered in the other player's upkeep, and casting it is illegal;
+/// Beast Within, once my Forest gives it a target, is offered there.
 #[test]
 fn a_creature_cant_be_cast_at_instant_speed() {
     let library = [
@@ -607,21 +607,11 @@ fn a_creature_cant_be_cast_at_instant_speed() {
     act(&mut game, Action::Pass);
     let d = game.decision();
     assert_eq!(priority(&d).0, ME);
-    assert!(priority(&d).1.contains(&Action::Cast(beast)));
     assert!(!priority(&d).1.contains(&Action::Cast(bird)));
     assert!(matches!(
         game.step(Answer::Act(Action::Cast(bird))),
         Err(Rejected::Illegal(_))
     ));
-    match game.step(Answer::Act(Action::Cast(beast))) {
-        Err(Rejected::Refused { card, refusal }) => {
-            assert_eq!(
-                (card.as_str(), refusal.node.as_str()),
-                ("Beast Within", "a token created by Player::ControllerOf")
-            )
-        }
-        other => panic!("{other:?}"),
-    }
     // In my own main phase, with a spell on the stack, still not.
     my_next_main(&mut game);
     let forest = in_hand(&game, ME, "Forest").expect("a Forest");
@@ -629,6 +619,11 @@ fn a_creature_cant_be_cast_at_instant_speed() {
     cast(&mut game, bird);
     let other = in_hand(&game, ME, "Birds of Paradise").expect("another Birds");
     assert!(!actions(&game).contains(&Action::Cast(other)));
+    pass_until(&mut game, THEM, Step::Upkeep);
+    act(&mut game, Action::Pass);
+    let d = game.decision();
+    assert_eq!(priority(&d).0, ME);
+    assert!(priority(&d).1.contains(&Action::Cast(beast)));
 }
 
 /// CR 614.1d, 614.12, 502.3: Lonely Sandbar enters tapped, so its mana
@@ -1093,7 +1088,7 @@ fn loam_coverage() {
     }
     assert_eq!(cards.len(), 90);
     // The README's number: a change that moves it updates it there.
-    assert_eq!((runs.len(), whole.len()), (58, 49));
+    assert_eq!((runs.len(), whole.len()), (59, 50));
 }
 
 fn hidden(n: usize) -> DeckCards {
