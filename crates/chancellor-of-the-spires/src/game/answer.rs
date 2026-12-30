@@ -215,6 +215,7 @@ impl Game {
                         self.mana_spent
                             .get_mut(&spell)
                             .expect("a spell is on the stack as it is paid for (CR 601.2a)")
+                            .mana
                             .add_all(&spent);
                         self.spend_toward(player, spell, paying, spent);
                         if from_command {

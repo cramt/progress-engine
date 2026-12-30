@@ -53071,3 +53071,237 @@ fn an_elemental_reads_the_mana_spent_to_cast_it() {
     present_as_it_drew.sort();
     assert_eq!(present_as_it_drew, [false, true], "each order drew");
 }
+
+/// My next main phases, each with a land played from my hand, until I
+/// control `n` lands, the names in `first` played before the rest.
+fn lands_to(game: &mut Game, n: usize, first: &[&str]) {
+    let lands = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| {
+                game.card(p.card)
+                    .is_some_and(|t| ["Island", "Mountain", "Swamp", "Forest"].contains(&&*t.name))
+            })
+            .count()
+    };
+    let mut first = first.iter();
+    let mut next = first.next();
+    for _ in 0..40 {
+        if lands(game) >= n {
+            return;
+        }
+        let name = match next {
+            Some(name) if in_hand(game, ME, name).is_some() => {
+                next = first.next();
+                Some(*name)
+            }
+            Some(_) => None,
+            None => ["Island", "Mountain", "Swamp", "Forest"]
+                .into_iter()
+                .find(|l| in_hand(game, ME, l).is_some()),
+        };
+        if let Some(name) = name {
+            play(game, name);
+            if lands(game) >= n {
+                return;
+            }
+        }
+        my_next_main(game);
+    }
+    panic!("never {n} lands");
+}
+
+/// CR 601.2, 603.4: Iridescent Tiger's "When this creature enters, if
+/// you cast it, add {W}{U}{B}{R}{G}." Cast, it adds the five; put onto
+/// the battlefield by Show and Tell, it was no spell, and adds nothing.
+#[test]
+fn a_creature_that_was_cast_is_one_its_enters_trigger_asks_of() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 25),
+            ("Island", 15),
+            ("Iridescent Tiger", 10),
+            ("Show and Tell", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 1),
+            ("Iridescent Tiger", 2),
+            ("Show and Tell", 1),
+        ],
+        &[],
+    );
+    lands_to(&mut game, 5, &["Mountain"]);
+    cast(&mut game, "Iridescent Tiger", None);
+    resolve(&mut game);
+    assert!(creature(&game, "Iridescent Tiger").is_some());
+    settle(&mut game);
+    assert_eq!(game.player(ME).pool().to_string(), "{W}{U}{B}{R}{G}");
+
+    my_next_main(&mut game);
+    if in_hand(&game, ME, "Island").is_none() {
+        lands_to(&mut game, 6, &[]);
+    }
+    let island = game
+        .permanents()
+        .values()
+        .any(|p| game.card(p.card).is_some_and(|t| t.name == "Island"));
+    if !island {
+        play(&mut game, "Island");
+    }
+    cast(&mut game, "Show and Tell", None);
+    let d = resolve(&mut game);
+    assert!(
+        matches!(d, Decision::ChooseMatching { player: ME, .. }),
+        "{d:?}"
+    );
+    let tiger = in_hand(&game, ME, "Iridescent Tiger").unwrap();
+    step(&mut game, Answer::Finds(vec![Found::Card(tiger)]));
+    step(&mut game, Answer::Finds(vec![]));
+    settle(&mut game);
+    assert!(
+        game.permanents().values().any(|p| p.card == tiger),
+        "it entered"
+    );
+    assert!(
+        game.player(ME).pool().is_empty(),
+        "{}",
+        game.player(ME).pool()
+    );
+}
+
+/// CR 601.2, 603.4: The Sibsig Ceremony's "Whenever a creature you
+/// control enters, if you cast it, destroy that creature, then create a
+/// 2/2 black Zombie Druid creature token." Grizzly Bears cast is
+/// destroyed and leaves a Zombie; one Show and Tell puts stays.
+#[test]
+fn if_you_cast_it_asks_of_the_creature_that_entered() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 20),
+            ("Island", 10),
+            ("Forest", 10),
+            ("The Sibsig Ceremony", 5),
+            ("Grizzly Bears", 10),
+            ("Show and Tell", 5),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Swamp", 1),
+            ("The Sibsig Ceremony", 1),
+            ("Grizzly Bears", 2),
+            ("Show and Tell", 1),
+        ],
+        &[],
+    );
+    lands_to(&mut game, 3, &["Swamp", "Swamp", "Swamp"]);
+    cast(&mut game, "The Sibsig Ceremony", None);
+    settle(&mut game);
+    my_next_main(&mut game);
+    lands_to(&mut game, 4, &["Forest"]);
+    let bears = |game: &Game| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == "Grizzly Bears"))
+            .count()
+    };
+    cast(&mut game, "Grizzly Bears", None);
+    settle(&mut game);
+    assert_eq!(bears(&game), 0, "cast, it is destroyed");
+    assert_eq!(tokens(&game), 1, "a Zombie for it");
+
+    my_next_main(&mut game);
+    lands_to(&mut game, 5, &["Island"]);
+    cast(&mut game, "Show and Tell", None);
+    resolve(&mut game);
+    let b = in_hand(&game, ME, "Grizzly Bears").unwrap();
+    step(&mut game, Answer::Finds(vec![Found::Card(b)]));
+    step(&mut game, Answer::Finds(vec![]));
+    settle(&mut game);
+    assert_eq!(bears(&game), 1, "put, it stays");
+    assert_eq!(tokens(&game), 1, "and makes no Zombie");
+}
+
+/// CR 601.2a, 112.2, 109.5: Iridescent Tiger cast by them and taken by
+/// my Invert Polarity's won flip enters under my control, but I didn't
+/// cast it: its "When this creature enters, if you cast it, add
+/// {W}{U}{B}{R}{G}" doesn't trigger, and no one adds the five.
+#[test]
+fn a_spell_taken_on_the_stack_was_cast_by_its_caster() {
+    let mut game = deal_both(
+        &[("Island", 20), ("Mountain", 20), ("Invert Polarity", 20)],
+        &[("Mountain", 40), ("Iridescent Tiger", 20)],
+        &[("Island", 2), ("Mountain", 1), ("Invert Polarity", 1)],
+        &[("Mountain", 5), ("Iridescent Tiger", 1)],
+    );
+    play(&mut game, "Island");
+    for n in 0..4 {
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        play_as(&mut game, THEM, "Mountain");
+        my_next_main(&mut game);
+        if n < 2 {
+            play(&mut game, ["Island", "Mountain"][n]);
+        }
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Mountain");
+    let tiger = in_hand(&game, THEM, "Iridescent Tiger").unwrap();
+    cast_as(&mut game, THEM, "Iridescent Tiger", None);
+    step(&mut game, Answer::Act(Action::Pass));
+    cast(
+        &mut game,
+        "Invert Polarity",
+        Some(vec![Target::Spell(tiger)]),
+    );
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::FlipCoin { player: ME, .. }), "{d:?}");
+    step(&mut game, Answer::Flip(true));
+    settle(&mut game);
+    let id = creature(&game, "Iridescent Tiger").expect("it entered");
+    assert_eq!(game.characteristics()[&id].controller, ME);
+    assert!(
+        game.player(ME).pool().is_empty(),
+        "{}",
+        game.player(ME).pool()
+    );
+    assert!(game.player(THEM).pool().is_empty());
+}
+
+/// CR 708.4, 702.37c: under The Sibsig Ceremony, Exalted Angel cast face
+/// down by its morph ability was cast all the same: the 2/2 is destroyed
+/// and a Zombie is made.
+#[test]
+fn a_creature_cast_face_down_was_cast() {
+    let mut game = deal_both(
+        &[
+            ("Swamp", 30),
+            ("The Sibsig Ceremony", 10),
+            ("Exalted Angel", 20),
+        ],
+        &[("Mountain", 60)],
+        &[
+            ("Swamp", 1),
+            ("The Sibsig Ceremony", 1),
+            ("Exalted Angel", 1),
+        ],
+        &[],
+    );
+    lands_to(&mut game, 3, &[]);
+    cast(&mut game, "The Sibsig Ceremony", None);
+    settle(&mut game);
+    my_next_main(&mut game);
+    let c = in_hand(&game, ME, "Exalted Angel").expect("in hand");
+    let mut d = step(&mut game, Answer::Act(Action::CastFaceDown(c)));
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(&mut game, Answer::Pay(pay));
+    }
+    settle(&mut game);
+    assert!(game.player(ME).graveyard().contains(&c), "destroyed");
+    assert_eq!(tokens(&game), 1, "a Zombie for it");
+}

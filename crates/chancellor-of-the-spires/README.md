@@ -5253,6 +5253,18 @@ then as it last existed once evoke's trigger sacrificed it (CR 603.4,
 Emptiness, Vibrance and Wistfulness. The milestone, the full replay and
 the Commander rooms are unchanged.
 
+Then "if you cast it": the player who puts a spell on the stack casts it
+(CR 601.2a), and stays its caster whoever controls it later, so an
+Iridescent Tiger taken by Invert Polarity enters under the taker's control
+uncast by them. A creature cast face down was cast too (CR 708.4). "When
+this creature enters, if you cast it" asks it of the permanent itself, and
+The Sibsig Ceremony's "Whenever a creature you control enters, if you cast
+it" of the creature that entered, as it is or last existed (CR 608.2h);
+"you" is the ability's controller as it triggered (CR 109.5). **That ran
+3 more cards, 2,350 of 3,825 (61.4%), 2,123 of them whole (55.5%)**:
+Crystalline Entity, Iridescent Tiger and The Sibsig Ceremony. North Wind
+Avatar and Yathan Roadwatcher now stop at their effects instead.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

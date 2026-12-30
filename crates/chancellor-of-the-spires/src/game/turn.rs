@@ -648,6 +648,12 @@ impl Game {
         let id = self
             .battlefield
             .enter(face_down_chars(controller), Vec::new());
+        // CR 708.4, 702.37c: cast face down, it was a spell all the same.
+        let spent = *self
+            .mana_spent
+            .get(&card)
+            .expect("a face-down spell was put on the stack by `push_spell`");
+        self.spell_mana.insert(card, spent);
         self.permanents.insert(
             id,
             Permanent {
@@ -1795,8 +1801,7 @@ impl Game {
         self.evoked.remove(&perm.card);
         let kicked = self.kicked.remove(&perm.card).is_some();
         let spell_x = self.spell_x.remove(&perm.card);
-        // zero: a permanent that was no spell was cast with no mana (CR 601.2h).
-        let spell_mana = self.spell_mana.remove(&perm.card).unwrap_or_default();
+        let spell_mana = self.spell_mana.remove(&perm.card);
         let object = self.battlefield.objects.get(&id).cloned();
         let token = object.as_ref().is_some_and(|o| o.token);
         let attached_to = object.as_ref().and_then(|o| o.attached_to);

@@ -1332,7 +1332,7 @@ impl Game {
                             // before it became cast, so what was spent on
                             // it is fixed as the ability triggers.
                             let spent_on = || match self.mana_spent.get(card) {
-                                Some(n) => Some(n.total()),
+                                Some(n) => Some(n.mana.total()),
                                 None => {
                                     self.unknowable.borrow_mut().get_or_insert_with(|| {
                                         Rejected::Refused {
@@ -2128,6 +2128,53 @@ impl Game {
         }
     }
 
+    /// The spell a permanent was, as it is or last existed (CR 608.2h):
+    /// `Some(None)` if it was no spell. `None`, refused by name, for an
+    /// object the game no longer knows (a player who left took it, CR
+    /// 800.4a) or none at all.
+    fn spell_was(&self, id: Option<ObjectId>) -> Option<Option<SpellWas>> {
+        let known = id.and_then(|id| match self.permanents.get(&id) {
+            Some(p) => Some(self.spell_mana.get(&p.card).copied()),
+            None => self.last_known.get(&id).map(|l| l.spell_mana),
+        });
+        if known.is_none() {
+            self.unknowable
+                .borrow_mut()
+                .get_or_insert_with(|| Rejected::Refused {
+                    card: "a permanent".to_string(),
+                    refusal: Unrunnable::new(
+                        "how a permanent gone unseen was cast",
+                        "an intervening if asks how a permanent was cast, and the game no \
+                         longer knows it",
+                    ),
+                });
+        }
+        known
+    }
+
+    /// "If you cast it": of its source or of the object its event names,
+    /// as it is or last existed (CR 608.2h), it was a spell `you` cast
+    /// (CR 601.2a).
+    pub(super) fn you_cast(
+        &self,
+        of: lower::CastOf,
+        source: ObjectId,
+        triggering: Option<ObjectId>,
+        you: PlayerId,
+    ) -> bool {
+        let id = match of {
+            lower::CastOf::Itself => Some(source),
+            lower::CastOf::Triggering => triggering,
+        };
+        match self.spell_was(id) {
+            Some(Some(was)) => was.caster == you,
+            // No spell, so no one cast it.
+            Some(None) => false,
+            // Refused by `spell_was`; the game stops there.
+            None => false,
+        }
+    }
+
     /// Whether an intervening "if" holds (CR 603.4): the permanents the
     /// source's controller controls that it counts, read from the source,
     /// less the object the event names when it says "other"; or the source
@@ -2185,17 +2232,22 @@ impl Game {
             // existed then (CR 608.2h). Each type at least as much as
             // the condition names (CR 601.2h).
             lower::Intervening::SpentToCast(needs) => {
-                let spent = match self.permanents.get(&source) {
-                    // zero: a permanent that was no spell was cast with no mana (CR 601.2h).
-                    Some(p) => self.spell_mana.get(&p.card).copied().unwrap_or_default(),
-                    None => match self.last_known.get(&source) {
-                        Some(l) => l.spell_mana,
-                        None => unreachable!(
-                            "its own enters trigger's source is on the battlefield or left it"
-                        ),
-                    },
+                return match self.spell_was(Some(source)) {
+                    Some(Some(was)) => was.mana.contains(needs),
+                    // CR 601.2h: no spell, so no mana was spent to cast it.
+                    Some(None) => false,
+                    // Refused by `spell_was`; the game stops there.
+                    None => false,
                 };
-                return spent.contains(needs);
+            }
+            // Of its own entering, or of the creature whose entering
+            // triggered it (The Sibsig Ceremony's "if you cast it"), as
+            // it is or last existed (CR 608.2h): it was a spell its
+            // ability's controller cast (CR 601.2, 109.5).
+            // As it triggers, the source's controller is the ability's
+            // (CR 109.5); `resolve` asks it of the ability's own.
+            lower::Intervening::YouCast(of) => {
+                return self.you_cast(*of, source, triggering, source_chars.controller)
             }
             // Only a "dies" trigger of its own has it (`lower::keyword_trigger`),
             // so the source has left and has a last known state.

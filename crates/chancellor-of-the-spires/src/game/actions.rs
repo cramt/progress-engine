@@ -2351,12 +2351,22 @@ impl Game {
     /// on it yet makes it uncounterable, whatever was spent on its card
     /// before.
     pub(super) fn push_spell(&mut self, spell: StackObject) {
-        let StackObject::Spell { card, .. } = &spell else {
+        let StackObject::Spell {
+            card, controller, ..
+        } = &spell
+        else {
             unreachable!("only spells are pushed so")
         };
         self.spent_uncounterable.remove(card);
-        // zero: its total cost is paid after it is on the stack (CR 601.2a, 601.2h).
-        self.mana_spent.insert(*card, ManaPool::default());
+        // CR 601.2a: the player who puts it on the stack casts it, and its
+        // total cost is paid after (CR 601.2h).
+        self.mana_spent.insert(
+            *card,
+            SpellWas {
+                caster: *controller,
+                mana: ManaPool::default(),
+            },
+        );
         self.stack.push_back(spell);
     }
 

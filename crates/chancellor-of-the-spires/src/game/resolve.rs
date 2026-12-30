@@ -299,6 +299,15 @@ impl Game {
                     self.players[self.owner(card).0 as usize]
                         .graveyard
                         .contains(&card)
+                } else if let lower::Intervening::YouCast(of) = c {
+                    // CR 109.5: the ability's controller, who controlled
+                    // its source as it triggered.
+                    self.you_cast(
+                        of,
+                        object.unwrap_or(ObjectId(u32::MAX)),
+                        at.triggering,
+                        controller,
+                    )
                 } else if let lower::Intervening::LifeGained(cmp, n) = c {
                     // CR 109.5: "you" is the ability's controller, whoever
                     // controls its source now.

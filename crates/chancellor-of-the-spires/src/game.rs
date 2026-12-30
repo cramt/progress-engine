@@ -3897,11 +3897,12 @@ pub struct Game {
     /// uncounterable (CR 106.6, Cavern of Souls). A card put on the stack
     /// is a new object (CR 400.7) and leaves it.
     spent_uncounterable: OrdSet<CardId>,
-    /// The mana spent to cast each spell, of each type, at its card's last
-    /// cast (CR 601.2h), which a trigger on its casting records. Convoke
-    /// and delve pay "rather than pay that mana" (CR 702.51a, 702.66a),
-    /// spending none.
-    mana_spent: OrdMap<CardId, ManaPool>,
+    /// Who cast each spell and the mana of each type spent to, at its
+    /// card's last cast (CR 601.2a, 601.2h), which a trigger on its casting
+    /// records. Convoke and delve pay "rather than pay that mana" (CR
+    /// 702.51a, 702.66a), spending none. Its caster stays its caster,
+    /// whoever controls it later (CR 601.2a).
+    mana_spent: OrdMap<CardId, SpellWas>,
     /// The permanents a loyalty ability of was activated this turn (CR
     /// 606.3), each of its object (CR 400.7).
     loyal: OrdSet<ObjectId>,
@@ -3980,11 +3981,11 @@ pub struct Game {
     /// with, which its own enters trigger reads (CR 107.3m); `None`
     /// inside for one cast with no X recorded.
     spell_x: OrdMap<CardId, Option<u32>>,
-    /// Permanents that were permanent spells, and the mana of each type
-    /// spent to cast each (CR 601.2h), which "if {W}{W} was spent to cast
-    /// it" reads of it. A permanent that wasn't a spell was cast with
-    /// none, and isn't here.
-    spell_mana: OrdMap<CardId, ManaPool>,
+    /// Permanents that were permanent spells, who cast each and the mana
+    /// of each type spent to (CR 601.2h), which "if you cast it" and "if
+    /// {W}{W} was spent to cast it" read of it. A permanent that wasn't a
+    /// spell no one cast, and isn't here.
+    spell_mana: OrdMap<CardId, SpellWas>,
     /// Spells on the stack whose buyback was paid (CR 702.27a), which go
     /// to their owner's hand as they resolve.
     bought_back: OrdSet<CardId>,
@@ -7927,6 +7928,14 @@ enum Zone {
     Library(End),
 }
 
+/// The permanent spell a permanent was: who cast it (CR 601.2) and the
+/// mana of each type spent to (CR 601.2h).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct SpellWas {
+    caster: PlayerId,
+    mana: ManaPool,
+}
+
 /// A permanent as it last existed on the battlefield (CR 608.2h, 113.7a).
 #[derive(Clone, Debug)]
 struct LastKnown {
@@ -7943,10 +7952,9 @@ struct LastKnown {
     /// The X of the spell it was (`Game::spell_x`), which its enters
     /// trigger still reads once it has left (CR 608.2h).
     spell_x: Option<Option<u32>>,
-    /// The mana spent to cast the spell it was (`Game::spell_mana`), none
-    /// if it was none, which its enters trigger still reads once it has
-    /// left (CR 608.2h).
-    spell_mana: ManaPool,
+    /// The spell it was (`Game::spell_mana`), if it was one, which its
+    /// enters trigger still reads once it has left (CR 608.2h).
+    spell_mana: Option<SpellWas>,
     /// What it was attached to (CR 301.5, 303.4b), which "enchanted
     /// creature" still reads of it once it has left (CR 608.2h).
     attached_to: Option<ObjectId>,

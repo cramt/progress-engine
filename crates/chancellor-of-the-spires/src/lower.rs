@@ -5619,10 +5619,25 @@ pub enum Intervening {
     /// the permanent was (CR 601.2h, 603.4), and none on one that was no
     /// spell.
     SpentToCast(crate::mana::ManaPool),
+    /// "If you cast it": the permanent was a spell the ability's
+    /// controller cast (CR 601.2, 603.4), as it is or last existed (CR
+    /// 608.2h). Of its own entering, or of the creature whose entering
+    /// triggered it.
+    YouCast(CastOf),
     /// Undying's "if it had no +1/+1 counters on it": its source, which
     /// has died, had none of that counter as it last existed on the
     /// battlefield (CR 702.93a, 603.10a).
     HadNo(Counter),
+}
+
+/// Which permanent "if you cast it" asks of.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CastOf {
+    /// Crystalline Entity's "When this creature enters, if you cast it".
+    Itself,
+    /// The Sibsig Ceremony's "Whenever a creature you control enters, if
+    /// you cast it": the one that entered.
+    Triggering,
 }
 
 /// A spell's instructions, its paragraphs in order (CR 608.2c), with the
@@ -6091,7 +6106,11 @@ pub fn triggered(
     // keeps no kicker.
     if matches!(
         condition,
-        Some(Intervening::Kicked | Intervening::SpentToCast(_))
+        Some(
+            Intervening::Kicked
+                | Intervening::SpentToCast(_)
+                | Intervening::YouCast(CastOf::Itself)
+        )
     ) && event
         .parts()
         .iter()
@@ -6099,15 +6118,25 @@ pub fn triggered(
     {
         return Err(format!(
             "an intervening if of {} of other than its own entering",
-            if condition == Some(Intervening::Kicked) {
-                "WasKicked"
-            } else {
-                "ManaSpent"
+            match condition {
+                Some(Intervening::Kicked) => "WasKicked",
+                Some(Intervening::SpentToCast(_)) => "SpentToCast",
+                _ => "YouCastIt",
             }
         ));
     }
     // "That player" is the event's: a step's beginning names the player
     // whose turn it is, and the engine reads no other's here.
+    // "If you cast it" of the creature that entered: only an entering
+    // names the one object the condition asks of as the trigger's.
+    if condition == Some(Intervening::YouCast(CastOf::Triggering))
+        && event
+            .parts()
+            .iter()
+            .any(|e| !matches!(e, TriggerEvent::Enters(_)))
+    {
+        return Err("an intervening if of YouCastIt of other than an entering".into());
+    }
     if matches!(condition, Some(Intervening::HandOf(_)))
         && !matches!(event, TriggerEvent::Begins { .. })
     {
@@ -6198,6 +6227,16 @@ pub fn triggered(
         };
         if let Some(what) = what {
             scope.triggering = binder(what, bind);
+        }
+        // The Sibsig Ceremony's "if you cast it" names the creature that
+        // entered, the trigger's object, and no other bound one.
+        if condition == Some(Intervening::YouCast(CastOf::Triggering)) {
+            let Some(i::Condition::YouCastIt(o)) = intervening_if else {
+                unreachable!("lowered only of YouCastIt")
+            };
+            if scope.triggering.is_none() || binder(o, bind) != scope.triggering {
+                return Err("an intervening if of YouCastIt of other than what entered".into());
+            }
         }
         // One creature's dying, which the engine records as the trigger's
         // object too, but as it last existed (CR 603.10a): not "one or
@@ -6993,6 +7032,15 @@ fn intervening(cond: &i::Condition, bind: &[Objects]) -> Result<Intervening, Str
         return Ok(Intervening::SpentToCast(
             crate::mana::ManaPool::from_symbols(mana)?,
         ));
+    }
+    if let i::Condition::YouCastIt(o) = cond {
+        if itself(o) {
+            return Ok(Intervening::YouCast(CastOf::Itself));
+        }
+        if o.quant == Quant::Bound(0) && o.filter == i::Filter::default() && !bind.is_empty() {
+            return Ok(Intervening::YouCast(CastOf::Triggering));
+        }
+        return Err(format!("an intervening if of YouCastIt({})", short(o)));
     }
     if let i::Condition::In {
         what,
