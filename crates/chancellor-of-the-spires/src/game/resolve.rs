@@ -5282,6 +5282,21 @@ impl Game {
                     0
                 }
             },
+            lower::Amount::SpentOnThisSpell { colors } => {
+                let Instructions::Spell { card, .. } = at.what else {
+                    unreachable!("lowered only of a spell's instructions")
+                };
+                let spent = self
+                    .mana_spent
+                    .get(&card)
+                    .expect("a spell was put on the stack by `push_spell`, which records it")
+                    .mana;
+                if colors {
+                    spent.colors()
+                } else {
+                    spent.total()
+                }
+            }
             lower::Amount::SpellX => {
                 let x = match at.object {
                     Some(source) => match self.permanents.get(&source) {

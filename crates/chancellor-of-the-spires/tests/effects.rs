@@ -3812,6 +3812,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             None,
         ),
+        // "The amount of mana spent to cast this spell" in a spell's
+        // delayed trigger.
+        "Test Spent Doom" => (
+            "Instant",
+            "{1}",
+            "Destroy target creature. When that creature dies this turn, you gain X life, where X is the amount of mana spent to cast this spell.",
+            vec![Color::Black],
+            None,
+        ),
         "Test Teamwork Screech" => (
             "Sorcery",
             "{0}",
@@ -53412,4 +53421,141 @@ fn a_may_draw_of_an_x_maybe_0_then_if_you_do_is_refused() {
         .expect("refused")
         .node;
     assert_eq!(node, "a may draw of X then if you do, X maybe 0");
+}
+
+/// CR 207.2c, 601.2h, 106.1a: Together as One's "Converge — Target player
+/// draws X cards, Together as One deals X damage to any target, and you
+/// gain X life, where X is the number of colors of mana spent to cast this
+/// spell." Six lands of one, two and three basic types pay its {6}: X is
+/// the colors among the mana spent, not the mana spent.
+#[test]
+fn converge_counts_the_colors_of_mana_spent_on_the_spell() {
+    for (lands, colors) in [
+        (&[("Forest", 6)][..], 1),
+        (&[("Forest", 5), ("Island", 1)][..], 2),
+        (&[("Forest", 4), ("Island", 1), ("Swamp", 1)][..], 3),
+    ] {
+        let mut wants = lands.to_vec();
+        // One of each other basic, so it is the one played.
+        let mut deck: Vec<_> = lands.iter().map(|(l, _)| (*l, 1)).collect();
+        deck[0].1 = 50;
+        deck.push(("Together as One", 8));
+        wants.push(("Together as One", 1));
+        let mut game = deal_both(&deck, &[("Mountain", 60)], &wants, &[]);
+        lands_to(&mut game, 6, &[]);
+        let hand = game.player(ME).hand().len();
+        cast(
+            &mut game,
+            "Together as One",
+            Some(vec![Target::Player(ME), Target::Player(THEM)]),
+        );
+        resolve(&mut game);
+        let x = colors as usize;
+        assert_eq!(game.player(ME).hand().len(), hand - 1 + x, "{colors}");
+        assert_eq!(game.player(THEM).life(), 20 - colors, "{colors}");
+        assert_eq!(game.player(ME).life(), 20 + colors, "{colors}");
+    }
+}
+
+/// CR 601.2h, 702.34a, 107.3a: Molten Note's "Molten Note deals damage to
+/// target creature equal to the amount of mana spent to cast this spell."
+/// Cast for X = 1, {1}{R}{W} is spent, and a 3/3 Hill Giant dies. Flashed
+/// back, its X is 0 (CR 107.3b) and its mana value 2, but {6}{R}{W} is spent: eight,
+/// and a second Hill Giant dies too.
+#[test]
+fn molten_note_deals_the_mana_spent_on_it_flashed_back_too() {
+    let mut game = deal_both(
+        &[("Mountain", 40), ("Plains", 10), ("Molten Note", 4)],
+        &[("Mountain", 40), ("Hill Giant", 20)],
+        &[("Plains", 1), ("Mountain", 2), ("Molten Note", 1)],
+        &[("Mountain", 3), ("Hill Giant", 2)],
+    );
+    let giants = |game: &Game| {
+        game.permanents()
+            .iter()
+            .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Hill Giant"))
+            .map(|(id, _)| *id)
+            .collect::<Vec<_>>()
+    };
+    let mut lands = 0;
+    for turn in 1..=8 {
+        let land = ["Plains", "Mountain"]
+            .into_iter()
+            .find(|l| in_hand(&game, ME, l).is_some())
+            .unwrap_or_else(|| panic!("no land on turn {turn}"));
+        play(&mut game, land);
+        lands += 1;
+        if turn == 6 {
+            assert_eq!(giants(&game).len(), 2, "both giants out");
+            let note = in_hand(&game, ME, "Molten Note").unwrap();
+            let first = giants(&game)[0];
+            cast_x(&mut game, note, 1, vec![Target::Object(first)]);
+            resolve(&mut game);
+            assert!(!game.permanents().contains_key(&first), "3 spent kills it");
+            assert_eq!(giants(&game).len(), 1);
+        }
+        if turn == 8 {
+            assert_eq!(lands, 8);
+            let note = game
+                .player(ME)
+                .graveyard()
+                .iter()
+                .copied()
+                .find(|c| game.card(*c).is_some_and(|t| t.name == "Molten Note"))
+                .expect("Molten Note in my graveyard");
+            let Decision::Priority { actions, .. } = game.decision() else {
+                panic!("{:?}", game.decision())
+            };
+            let fb = actions
+                .into_iter()
+                .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == note))
+                .expect("flashback offered");
+            let second = giants(&game)[0];
+            let mut d = step(&mut game, Answer::Act(fb));
+            if matches!(d, Decision::AnnounceX { .. }) {
+                d = step(&mut game, Answer::X(0));
+            }
+            assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+            d = step(&mut game, Answer::Targets(vec![Target::Object(second)]));
+            while let Decision::Pay { actions, .. } = d {
+                let pay = actions
+                    .iter()
+                    .find(|a| matches!(a, Payment::Spend(_)))
+                    .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                    .copied()
+                    .unwrap();
+                d = step(&mut game, Answer::Pay(pay));
+            }
+            resolve(&mut game);
+            assert!(
+                !game.permanents().contains_key(&second),
+                "8 spent kills the second"
+            );
+            return;
+        }
+        pass_until(&mut game, THEM, Step::PrecombatMain);
+        if let Some(m) = in_hand(&game, THEM, "Mountain") {
+            step(&mut game, Answer::Act(Action::PlayLand(m)));
+        }
+        if turn >= 4 && giants(&game).len() < 2 && in_hand(&game, THEM, "Hill Giant").is_some() {
+            cast_as(&mut game, THEM, "Hill Giant", None);
+            resolve(&mut game);
+        }
+        my_next_main(&mut game);
+    }
+}
+
+/// A spell's delayed trigger resolves as a trigger, not as the spell, so
+/// its "the amount of mana spent to cast this spell" has no record to
+/// read and is refused by name, never read as none.
+#[test]
+fn the_mana_spent_on_a_spell_read_by_its_delayed_trigger_is_refused() {
+    let game = deal(
+        &[("Swamp", 30), ("Test Spent Doom", 30)],
+        &[("Island", 60)],
+        &[("Test Spent Doom", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Spent Doom").unwrap();
+    let node = game.refusal(c).expect("refused").node;
+    assert_eq!(node, "X as ManaSpentToCast");
 }

@@ -5277,6 +5277,18 @@ engine doesn't have. **That ran 2 more cards, 2,352 of 3,825 (61.5%),
 Tactician Magician. With the rule before it, the milestone, the full
 replay and the Commander rooms are unchanged.
 
+Then the mana spent on the resolving spell itself: Molten Note's "deals
+damage to target creature equal to the amount of mana spent to cast this
+spell" reads the spell's record of its total cost paid (CR 601.2h), so
+flashed back for {6}{R}{W} it deals 8 though its X is 0 (CR 107.3b), and
+converge's "the number of colors of mana spent to cast this spell" counts
+the colors among it, colorless none (CR 106.1b, 207.2c). A spell's
+delayed trigger resolves as a trigger, with no such record, and is
+refused by name. **That ran 3 more cards, 2,355 of 3,825
+(61.6%), 2,128 of them whole (55.6%)**: Molten Note, Snarl Song and Together
+as One. The milestone, the full replay and the Commander rooms are
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

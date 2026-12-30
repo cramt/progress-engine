@@ -4915,6 +4915,13 @@ pub enum Amount {
     /// damage": in its own enters trigger, the X of the spell that became
     /// the permanent (CR 107.3m), 0 if no spell did (CR 107.3g).
     SpellX,
+    /// Molten Note's "the amount of mana spent to cast this spell", and
+    /// converge's "the number of colors of mana spent to cast this spell"
+    /// when `colors`: of the resolving spell, as its total cost was paid
+    /// (CR 601.2h, 106.1a), converge an ability word (CR 207.2c).
+    SpentOnThisSpell {
+        colors: bool,
+    },
     /// "Its mana value": of the card bound there.
     ManaValueOf(Slot),
     /// "The greatest mana value among cards discarded this way": of the
@@ -7562,6 +7569,9 @@ struct Scope<'a> {
     /// as it is cast (CR 601.2d), and whether one divides it already.
     spell: bool,
     divides: bool,
+    /// Whether they are a spell's delayed trigger's, which resolves as a
+    /// trigger with no record of the mana spent to cast the spell.
+    delayed: bool,
     /// Whether the instructions are a triggered ability's that functions
     /// only while its card is exiled (`Triggered::from_exile`), so "this
     /// card" is the card in exile.
@@ -7719,6 +7729,7 @@ impl<'a> Scope<'a> {
             in_may: false,
             spell: false,
             divides: false,
+            delayed: false,
             in_exile: false,
             caster: false,
             event_object: None,
@@ -11303,6 +11314,7 @@ impl<'a> Scope<'a> {
                 let mut inner = Scope::new(&[]);
                 // A spell's delayed trigger is attached to nothing either.
                 inner.spell = self.spell;
+                inner.delayed = true;
                 let effects = inner.effects(then)?;
                 if !inner.program.targets.is_empty() {
                     return Err("a delayed trigger on a death with a target".into());
@@ -11338,6 +11350,13 @@ impl<'a> Scope<'a> {
                     // "The number of counters on ~", a count of cards in
                     // graveyards or of permanents: read as any amount is.
                     i::Amount::CountOf(_) => self.resolved_amount(x)?,
+                    // Converge's "where X is the number of colors of mana
+                    // spent to cast this spell".
+                    i::Amount::ManaSpentToCast(o) | i::Amount::ColorsOfManaSpentToCast(o)
+                        if self.spell && !self.delayed && itself(o) =>
+                    {
+                        self.resolved_amount(x)?
+                    }
                     // Ajani, Caller of the Pride's "where X is your life
                     // total".
                     i::Amount::LifeTotal(i::Player::You) => self.resolved_amount(x)?,
@@ -14553,6 +14572,12 @@ impl<'a> Scope<'a> {
             i::Amount::X if self.cycled_x => Amount::CycledX,
             i::Amount::X if self.spell_x => Amount::SpellX,
             i::Amount::N(n) => Amount::N(*n),
+            i::Amount::ManaSpentToCast(o) if self.spell && !self.delayed && itself(o) => {
+                Amount::SpentOnThisSpell { colors: false }
+            }
+            i::Amount::ColorsOfManaSpentToCast(o) if self.spell && !self.delayed && itself(o) => {
+                Amount::SpentOnThisSpell { colors: true }
+            }
             i::Amount::LifeTotal(i::Player::You) => Amount::YourLife,
             // "X plus 2".
             i::Amount::Plus(a, k) => Amount::Plus(Box::new(self.resolved_amount(a)?), *k),

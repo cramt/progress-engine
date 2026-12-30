@@ -101,6 +101,15 @@ impl ManaPool {
         self.0[m as usize]
     }
 
+    /// How many colors it has mana of: white, blue, black, red and green,
+    /// colorless mana a type and no color (CR 106.1a, 106.1b).
+    pub fn colors(&self) -> u32 {
+        Mana::ALL
+            .iter()
+            .filter(|m| **m != Mana::Colorless && self.get(**m) > 0)
+            .count() as u32
+    }
+
     pub fn total(&self) -> u32 {
         self.0.iter().sum()
     }
@@ -1326,6 +1335,16 @@ mod tests {
 
     fn cost(s: &str) -> ManaCost {
         ManaCost::parse(s).unwrap().unwrap()
+    }
+
+    /// CR 106.1b: colorless is a type of mana and no color, so converge
+    /// counts none for it; two green are one color.
+    #[test]
+    fn colorless_mana_is_no_color() {
+        let pool = ManaPool::of([Mana::Colorless, Mana::Colorless]);
+        assert_eq!(pool.colors(), 0);
+        let pool = ManaPool::of([Mana::Colorless, Mana::Green, Mana::Green, Mana::Blue]);
+        assert_eq!(pool.colors(), 2);
     }
 
     /// CR 106.1a: "five mana in any combination of colors" is each way of
