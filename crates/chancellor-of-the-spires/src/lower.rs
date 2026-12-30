@@ -11136,6 +11136,42 @@ impl<'a> Scope<'a> {
                     // Ajani, Caller of the Pride's "where X is your life
                     // total".
                     i::Amount::LifeTotal(i::Player::You) => self.resolved_amount(x)?,
+                    // Ouroboroid's "where X is this creature's power": one
+                    // object's, read as each instruction using X is applied
+                    // (CR 107.3c, 608.2h), as it is or last existed. Of
+                    // one permanent, the only characteristics the game
+                    // reads, and by one instruction: each reads X anew,
+                    // after what the ones before it changed.
+                    i::Amount::PowerOf(o) | i::Amount::ToughnessOf(o) => {
+                        if then.len() > 1 {
+                            return Err(
+                                "X as a power or toughness read by several instructions".into()
+                            );
+                        }
+                        let obj = match self.obj(o)? {
+                            obj @ (Obj::Itself
+                            | Obj::Triggering
+                            | Obj::Attached
+                            | Obj::Tapped
+                            | Obj::Sacrificed
+                            | Obj::SacrificedBy(_)) => obj,
+                            obj @ Obj::Target(s)
+                                if matches!(self.program.targets[s], TargetSpec::Permanent(_)) =>
+                            {
+                                obj
+                            }
+                            _ => {
+                                return Err(
+                                    "X as the power or toughness of other than one permanent"
+                                        .into(),
+                                )
+                            }
+                        };
+                        match x {
+                            i::Amount::PowerOf(_) => Amount::PowerOf(obj),
+                            _ => Amount::ToughnessOf(obj),
+                        }
+                    }
                     i::Amount::ManaValueOf(o)
                         if self.cast_spell.is_some() && self.let_binder(o) == self.cast_spell =>
                     {

@@ -276,6 +276,22 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Red],
             Some(pt(2, 2)),
         ),
+        // Ouroboroid's trigger, on a creature for nothing; and an X of a
+        // target's toughness.
+        "Test Ouroboroid" => (
+            "Creature — Plant Wurm",
+            "{0}",
+            "At the beginning of combat on your turn, put X +1/+1 counters on each creature you control, where X is this creature's power.",
+            vec![Color::Green],
+            Some(pt(2, 3)),
+        ),
+        "Test Toughness Gain" => (
+            "Sorcery",
+            "{0}",
+            "You gain X life, where X is target creature's toughness.",
+            vec![Color::White],
+            None,
+        ),
         "Test Crowd Breaker" => (
             "Artifact Creature — Robot",
             "{0}",
@@ -52178,4 +52194,85 @@ fn beast_doesnt_fly_for_a_counter_of_another_kind() {
     resolve(&mut game);
     assert_eq!(game.counters_on(beast, &Counter::MinusOne), 1);
     assert!(!game.characteristics()[&beast].has(chancellor_of_the_spires::model::Keyword::Flying));
+}
+
+/// CR 107.3c, 608.2h: Ouroboroid's "where X is this creature's power" is
+/// read once as the instruction is applied, so the creature beside it
+/// takes as many counters as it does, not more for its own new ones.
+#[test]
+fn x_as_a_creatures_power_is_read_once_for_each_creature() {
+    let mut game = deal(
+        &[("Test Ouroboroid", 30), ("Test Lone Wrestler", 30)],
+        &[("Forest", 60)],
+        &[("Test Ouroboroid", 1), ("Test Lone Wrestler", 1)],
+    );
+    cast(&mut game, "Test Ouroboroid", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Lone Wrestler", None);
+    resolve(&mut game);
+    let wurm = creature(&game, "Test Ouroboroid").unwrap();
+    let wrestler = creature(&game, "Test Lone Wrestler").unwrap();
+    pass_until(&mut game, ME, Step::BeginningOfCombat);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(wurm, &Counter::PlusOne), 2);
+    assert_eq!(game.counters_on(wrestler, &Counter::PlusOne), 2);
+}
+
+/// CR 608.2h: "where X is target creature's toughness" is the target's,
+/// as it resolves.
+#[test]
+fn x_as_a_targets_toughness_gains_that_much_life() {
+    let mut game = deal(
+        &[("Test Ouroboroid", 30), ("Test Toughness Gain", 30)],
+        &[("Forest", 60)],
+        &[("Test Ouroboroid", 1), ("Test Toughness Gain", 1)],
+    );
+    cast(&mut game, "Test Ouroboroid", None);
+    resolve(&mut game);
+    let wurm = creature(&game, "Test Ouroboroid").unwrap();
+    cast(
+        &mut game,
+        "Test Toughness Gain",
+        Some(vec![Target::Object(wurm)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 23);
+}
+
+/// An X of the power of what a spell names no one object of, "enchanted
+/// creature" of a sorcery, is refused by name, not read as 0.
+#[test]
+fn x_as_the_power_of_what_a_spell_cant_name_is_refused() {
+    let text = CardText {
+        oracle: Oracle::OneFace("You gain X life, where X is enchanted creature's power.".into()),
+        ..card("Test Toughness Gain")
+    };
+    let (refused, _) = Game::reads(&text);
+    let refused = refused.expect("refused");
+    assert_eq!(refused.node, "what a spell is attached to", "{refused:?}");
+}
+
+/// X of a power read by two instructions, the second after the first
+/// changed it, and X of a card in a graveyard, which the game reads no
+/// characteristics of, are refused by name.
+#[test]
+fn x_as_a_power_read_twice_or_of_a_card_is_refused() {
+    for (oracle, node) in [
+        (
+            "Put X +1/+1 counters on target creature, then you gain X life, where X is that creature's power.",
+            "X as a power or toughness read by several instructions",
+        ),
+        (
+            "You gain X life, where X is the power of target creature card in your graveyard.",
+            "X as the power or toughness of other than one permanent",
+        ),
+    ] {
+        let text = CardText {
+            oracle: Oracle::OneFace(oracle.into()),
+            ..card("Test Toughness Gain")
+        };
+        let (refused, _) = Game::reads(&text);
+        let refused = refused.expect(oracle);
+        assert_eq!(refused.node, node, "{oracle}");
+    }
 }

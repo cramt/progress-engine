@@ -5174,6 +5174,20 @@ no earlier one of its card, CR 400.7) or on one a filter matches.
 (54.7%)**: Beast, Erudite Aerialist, Fractal Tender and Lasting Tarfire.
 The milestone, the full replay and the Commander rooms are unchanged.
 
+Then "where X is this creature's power": X as the power or toughness of
+one permanent (the ability's own, a target permanent, the trigger's
+object, what it is attached to, or what a cost tapped or sacrificed),
+read as each instruction using it is applied, as it is or last existed
+(CR 107.3c, 608.2h), and floored at 0 (CR 107.1b). X of a card or a
+spell, or read by several instructions, each after the one before
+changed it, is refused by name. **That ran 8 more cards, 2,329 of 3,825
+(60.9%), 2,103 of them whole (55.0%)**: Arni, Renowned Champion, Ashroot
+Animist, Captain America, Wings of Freedom, Halana and Alena, Partners,
+Hemosymbic Mite, Ouroboroid, Rhovanion Rampager and War Machine, Legacy
+of Iron; Heroes' Bane and Picard, Leading by Example, which carried
+their activated ability, now run whole. Self-Destruct now stops at its
+two instructions.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
