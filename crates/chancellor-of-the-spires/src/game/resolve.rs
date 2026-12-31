@@ -4991,6 +4991,19 @@ impl Game {
                         at.next.push(0);
                     }
                 }
+                // CR 118.12: "if you don't" of the "may" right before.
+                Effect::IfDeclined { .. } => {
+                    let mut may = here.next.clone();
+                    *may.last_mut().expect("a cursor") -= 1;
+                    // Answered no, or never asked: one who can't choose
+                    // it doesn't do it (CR 608.2d, 701.68b). Lowering
+                    // makes its player the controller or the ability's
+                    // only target, so one is there to be asked.
+                    if at.held.get(&may_answer(&may)) != Some(&true) {
+                        at = here;
+                        at.next.push(0);
+                    }
+                }
                 // CR 608.2c: "if you do" of a choice, followed only if a
                 // card was chosen.
                 Effect::IfChosen { card, .. } => {
@@ -6145,4 +6158,10 @@ fn resolution_key(what: Instructions) -> Option<Resolved> {
         }
         Instructions::Spell { .. } => None,
     }
+}
+
+/// Where `Resuming::held` keeps a "may"'s answer, apart from the "if"s at
+/// the same places, whose keys are a cursor's length.
+pub(super) fn may_answer(place: &[usize]) -> Vec<usize> {
+    place.iter().copied().chain([usize::MAX]).collect()
 }

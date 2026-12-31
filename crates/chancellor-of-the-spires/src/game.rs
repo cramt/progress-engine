@@ -5042,6 +5042,7 @@ impl Game {
                 | Effect::MayPayLife { then: effects, .. }
                 | Effect::IfCard { then: effects, .. }
                 | Effect::IfChosen { then: effects, .. }
+                | Effect::IfDeclined { then: effects }
                 | Effect::IfTarget { then: effects, .. }
                 | Effect::IfTriggering { then: effects, .. }
                 | Effect::IfThisTurn { then: effects, .. }

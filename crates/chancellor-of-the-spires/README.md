@@ -5427,8 +5427,23 @@ before "if you do", an exile from a graveyard among them, is refused by
 name. **That ran 4 more cards, 2,407 of 3,825 (62.9%), 2,175 of them
 whole (56.9%)**: Mirkwood Nurturer, Roll-Roll-Roll-Roll, Stormshriek
 Feral // Flush Out and The Misty Mountains Cold, after Insight's reading
-of Sandman, Shifting Scoundrel ran one more (2,403). The milestone and the Commander rooms are
-unchanged; the full replay follows 20 more lines, 188,089.
+of Sandman, Shifting Scoundrel ran one more (2,403). The milestone and
+the Commander rooms are unchanged; the full replay follows 20 more
+lines, 188,089.
+
+Then "you may blight 2. If you don't, …", "target opponent may have you
+create two Lander tokens. If they don't, …": what follows "if you don't"
+is followed where the player answered no to the "may", or couldn't
+choose it (CR 118.12, 608.2d). Only a "may" of one action the engine
+offers only where it can be done (a blight, a discard, a sacrifice) or
+that always can (creating tokens, drawing): a yes to anything else
+could be a yes to nothing, which skips what follows. A target player's
+"may" beside another target is refused, since the ability could resolve
+with that player gone and asked nothing. **That ran 2 more cards,
+2,409 of 3,825 (63.0%), 2,177 of them whole (56.9%)**: Gutsplitter Gang
+and Terrapact Intimidator. The milestone and the Commander rooms are
+unchanged; with Insight's batches since, the full replay follows 188,348
+lines.
 
 ## Speed
 

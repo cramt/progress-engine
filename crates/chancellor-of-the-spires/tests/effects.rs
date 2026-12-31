@@ -1694,6 +1694,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // Gutsplitter Gang's trigger as a sorcery for nothing.
+        "Test Gang Pact" => (
+            "Sorcery",
+            "{0}",
+            "You may blight 2. If you don't, you lose 3 life.",
+            vec![Color::Black],
+            None,
+        ),
+        // Terrapact Intimidator's enters trigger on a creature for
+        // nothing.
+        "Test Intimidator" => (
+            "Creature — Elephant Mercenary",
+            "{0}",
+            "When this creature enters, target opponent may have you create two Lander tokens. If they don't, put two +1/+1 counters on this creature.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
+        // The same choice beside a second target, so the ability could
+        // resolve with the opponent an illegal target.
+        "Test Two-Target Intimidator" => (
+            "Creature — Elephant Mercenary",
+            "{0}",
+            "When this creature enters, target opponent may have you draw a card. If they don't, this creature deals 2 damage to any target.",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
         // Mirkwood Nurturer's enters trigger on a creature for nothing.
         "Test Nurturer" => (
             "Creature — Elf Druid",
@@ -13281,6 +13307,112 @@ fn an_exile_of_up_to_one_target_then_if_you_do_draws_only_for_an_exile() {
         assert_eq!(creature(&game, "Test Dear Flux").is_none(), exiles);
         assert_eq!(game.player(ME).hand().len(), hand + usize::from(exiles));
     }
+}
+
+/// CR 118.12, 701.68b: Test Gang Pact's (Gutsplitter Gang's) "You may
+/// blight 2. If you don't, you lose 3 life.": blighting, no life is lost;
+/// declining, 3 is; with no creature to blight, it isn't asked and 3 is
+/// lost.
+#[test]
+fn a_may_then_if_you_dont_follows_only_a_no_or_a_may_that_cant_be_chosen() {
+    for (creature_there, blights) in [(false, false), (true, false), (true, true)] {
+        let mut game = deal(
+            &[("Test Dear Flux", 30), ("Test Gang Pact", 30)],
+            &[("Island", 60)],
+            &[("Test Dear Flux", 1), ("Test Gang Pact", 1)],
+        );
+        if creature_there {
+            cast(&mut game, "Test Dear Flux", None);
+            resolve(&mut game);
+        }
+        cast(&mut game, "Test Gang Pact", None);
+        let d = resolve(&mut game);
+        if creature_there {
+            let Decision::May { player, .. } = d else {
+                panic!("{d:?}")
+            };
+            assert_eq!(player, ME);
+            let d = step(&mut game, Answer::May(blights));
+            if blights {
+                let Decision::Blight { n, .. } = d else {
+                    panic!("{d:?}")
+                };
+                assert_eq!(n, 2);
+                let flux = creature(&game, "Test Dear Flux").unwrap();
+                step(&mut game, Answer::Blight(flux));
+            }
+        } else {
+            assert!(!matches!(d, Decision::May { .. }), "{d:?}");
+        }
+        assert!(game.stack().is_empty());
+        let lost = if blights { 0 } else { 3 };
+        assert_eq!(game.player(ME).life(), 20 - lost);
+    }
+}
+
+/// CR 118.12: Test Intimidator's (Terrapact Intimidator's) "target
+/// opponent may have you create two Lander tokens. If they don't, put two
+/// +1/+1 counters on this creature.": the opponent answers; yes makes the
+/// Landers and no counters, no the counters and no Landers.
+#[test]
+fn a_target_opponents_may_then_if_they_dont_follows_their_answer() {
+    for yes in [false, true] {
+        let mut game = deal(
+            &[("Swamp", 30), ("Test Intimidator", 30)],
+            &[("Island", 60)],
+            &[("Test Intimidator", 1)],
+        );
+        cast(&mut game, "Test Intimidator", None);
+        let Decision::Targets { .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        let intimidator = creature(&game, "Test Intimidator").unwrap();
+        step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+        let Decision::May { player, .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!(player, THEM);
+        step(&mut game, Answer::May(yes));
+        assert!(game.stack().is_empty());
+        let landers = game
+            .permanents()
+            .iter()
+            .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name.contains("Lander")))
+            .count();
+        assert_eq!(landers, if yes { 2 } else { 0 });
+        assert_eq!(
+            game.counters_on(intimidator, &Counter::PlusOne),
+            if yes { 0 } else { 2 }
+        );
+    }
+}
+
+/// CR 118.12, 118.3: an "if you don't" after a "may" whose yes the engine
+/// can't tell is a doing is refused by name, not read as done.
+#[test]
+fn an_if_you_dont_after_a_may_the_engine_cant_tell_can_be_done_is_refused() {
+    let oracle = "You may gain 3 life. If you don't, draw a card.";
+    let text = CardText {
+        oracle: Oracle::OneFace(oracle.into()),
+        ..card("Test Gang Pact")
+    };
+    let (refused, _) = Game::reads(&text);
+    assert_eq!(
+        refused.expect(oracle).node,
+        "an \"if you don't\" after a \"may\" the engine can't tell can be done"
+    );
+}
+
+/// CR 608.2b: a target opponent's "may" beside another target, which
+/// could resolve with the opponent gone and so asked nothing, is refused
+/// by name, not read as a no.
+#[test]
+fn an_if_they_dont_of_a_may_beside_another_target_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Two-Target Intimidator"));
+    assert_eq!(
+        refused.expect("refused").node,
+        "an \"if they don't\" of a \"may\" beside another target"
+    );
 }
 
 /// CR 118.12, 608.2c: Test Cold Pact's (The Misty Mountains Cold's) "Then

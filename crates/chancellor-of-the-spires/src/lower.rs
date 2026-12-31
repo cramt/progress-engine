@@ -4467,6 +4467,12 @@ pub enum Effect {
         otherwise: bool,
         then: Vec<Effect>,
     },
+    /// "If you don't, …" right after an `Effect::May`: these instructions
+    /// only if its player answered no, or couldn't choose to (CR 118.12,
+    /// 608.2d).
+    IfDeclined {
+        then: Vec<Effect>,
+    },
     /// "You may choose a nonland card from it. If you do, …": these
     /// instructions only if a card was chosen and bound to `card` (CR
     /// 608.2c).
@@ -4699,6 +4705,7 @@ impl Effect {
             | Effect::MayPayLife { then, .. }
             | Effect::IfCard { then, .. }
             | Effect::IfChosen { then, .. }
+            | Effect::IfDeclined { then }
             | Effect::IfTarget { then, .. }
             | Effect::IfTriggering { then, .. }
             | Effect::IfControl { then, .. }
@@ -14113,6 +14120,60 @@ impl<'a> Scope<'a> {
                     k += 2;
                     continue;
                 }
+            }
+            // CR 118.12: "[A player] may [do something]. If [that player]
+            // doesn't, [effect]": Gutsplitter Gang's "you may blight 2. If
+            // you don't, you lose 3 life.", Terrapact Intimidator's
+            // "target opponent may have you create two Lander tokens. If
+            // they don't, …". What follows is followed where the player
+            // answered no, or couldn't choose to (CR 608.2d, 701.68b).
+            if let (may @ i::Effect::May { .. }, Some(i::Effect::IfYouDont(otherwise))) =
+                (&effects[k], effects.get(k + 1))
+            {
+                let lowered = self.effect(may)?;
+                let [Effect::May(_, inside)] = lowered.as_slice() else {
+                    return Err("an \"if you don't\" after a \"may\" lowered otherwise".into());
+                };
+                // A yes skips what follows, so it must be a doing: one
+                // action the "may" is offered only where it can be done
+                // (a blight, a discard, a sacrifice), or one that always
+                // can (creating tokens, drawing). Charismatic Conqueror's
+                // "they may tap that permanent" is asked of a permanent
+                // already tapped, which can't be tapped (CR 118.3).
+                if !matches!(
+                    inside.as_slice(),
+                    [Effect::Blight(_)]
+                        | [Effect::Discard { .. }]
+                        | [Effect::SacrificeChosen { .. }]
+                        | [Effect::Create { .. }]
+                        | [Effect::Draw { .. }]
+                ) {
+                    return Err(
+                        "an \"if you don't\" after a \"may\" the engine can't tell can be done"
+                            .into(),
+                    );
+                }
+                let asked = match lowered.as_slice() {
+                    [Effect::May(who, _)] => *who,
+                    _ => unreachable!("matched above"),
+                };
+                out.extend(lowered);
+                out.push(Effect::IfDeclined {
+                    then: self.effects(otherwise)?,
+                });
+                // A target player gone, asked nothing, can't be said to
+                // have declined. As the ability's only target, its going
+                // stops the ability resolving at all (CR 608.2b); beside
+                // another, it is refused.
+                match asked {
+                    Who::You => {}
+                    Who::Target(_) if self.program.targets.len() == 1 => {}
+                    _ => {
+                        return Err("an \"if they don't\" of a \"may\" beside another target".into())
+                    }
+                }
+                k += 2;
+                continue;
             }
             // Pillar of Flame's "~ deals 2 damage to any target. If a
             // creature dealt damage this way would die this turn, exile it

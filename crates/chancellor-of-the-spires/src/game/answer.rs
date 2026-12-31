@@ -885,10 +885,13 @@ impl Game {
                         }
                         None => at.next.push(0),
                     }
-                } else if *yes {
-                    at.next.push(0);
                 } else {
-                    *at.next.last_mut().expect("a cursor") += 1;
+                    at.held.insert(super::resolve::may_answer(&at.next), *yes);
+                    if *yes {
+                        at.next.push(0);
+                    } else {
+                        *at.next.last_mut().expect("a cursor") += 1;
+                    }
                 }
                 self.follow(at);
             }
