@@ -767,6 +767,44 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             }
             Some(v)
         },
+        // "That creature can't be blocked this turn and has base power and
+        // toughness 1/1 until end of turn" (Atomic Microsizer): a rule with
+        // its own duration, then a base size, one subject, the reverse of
+        // Riverfall Mimic's order ([restrict-then-base-pt]).
+        |p| {
+            let what = objects(p)?;
+            let (rule, rule_dur) = super::effects::restriction_lasting(p)?;
+            p.word("and")?;
+            p.verb("have")?;
+            p.words("base power and toughness")?;
+            let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
+            p.bump();
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            Some(vec![
+                Effect::Restrict { what: what.clone(), rule, dur: rule_dur },
+                Effect::Becomes { what, pt: Some(pt), types: vec![], gains: vec![], keeps: Keeps::implied_by(&[]), dur },
+            ])
+        },
+        // "Until end of turn, this creature has base power 4 and gains
+        // trample" (Turtle-Duck): the base power alone, then keywords for
+        // the same subject, as Moon Girl's base size and "they gain"
+        // ([has-base-power]).
+        |p| {
+            let what = objects(p)?;
+            p.verb("have")?;
+            p.words("base power")?;
+            let Tok::Num(n) = p.peek()? else { return None };
+            let n = *n;
+            p.bump();
+            p.word("and")?;
+            p.verb("gain")?;
+            let gains = super::keyword_list(p)?;
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            Some(vec![
+                Effect::BaseBecomes { what: what.clone(), power: Some(Amount::N(n)), toughness: None, dur: dur.clone() },
+                Effect::Modify { what, pt: None, gains, dur },
+            ])
+        },
         // "another target creature gets +2/+2 and loses all abilities until
         // end of turn" (Invasion of Muraganda), "get -2/-2 and lose flying
         // until end of turn": one subject, one trailing duration for both.

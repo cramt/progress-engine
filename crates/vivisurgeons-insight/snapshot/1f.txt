@@ -1186,7 +1186,7 @@ face: Turtle-Duck
 type: Creature — Turtle Bird
 cost: {G}
 > {3}: Until end of turn, this creature has base power 4 and gains trample.
-= BROKE at "trample" after: {3} : until end of turn , this creature has base power 4 and gains
+= Activated { cost: [Mana(Mana(["3"]))], effect: [During { dur: UntilEndOfTurn, then: [BaseBecomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, power: Some(N(4)), toughness: None, dur: Permanent }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: Permanent }] }], limits: [] }
 
 ## Tuvasa the Sunlit
 face: Tuvasa the Sunlit

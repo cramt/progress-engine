@@ -7923,6 +7923,35 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 };
                 syn::gapped(o, full, without);
             }
+            // "That creature can't be blocked this turn and has base power
+            // and toughness 1/1 until end of turn" (Atomic Microsizer): the
+            // size said after the rule, with its subject once
+            // ([restrict-then-base-pt]). The size's own rendering is a choice
+            // of forms, so it can't be cut after its subject.
+            (
+                Some(Effect::Restrict { what: w1, .. }),
+                Effect::Becomes {
+                    what,
+                    pt: Some(pt),
+                    types,
+                    gains,
+                    keeps: k,
+                    dur: d,
+                },
+            ) if same_subject(w1, what)
+                && types.is_empty()
+                && gains.is_empty()
+                && *k == Keeps::implied_by(&[]) =>
+            {
+                let subject = out(|o| objects(o, what));
+                let pred = out(|o| {
+                    o.verb("have", obj_num(what));
+                    o.w("base power and toughness");
+                    o.tok(Tok::Pt(*pt));
+                    dur(o, d);
+                });
+                syn::subject(o, subject, pred.clone(), pred);
+            }
             // "This creature gets +1/+0 until end of turn and deals 1 damage
             // to you": one object subject for both clauses.
             (Some(p), e)
@@ -8127,6 +8156,16 @@ fn obj_subject(e: &Effect) -> Option<&Objects> {
         | Effect::Restrict { what, .. }
         | Effect::Becomes { what, .. }
         | Effect::AlsoIs { what, .. } => Some(what),
+        // "this creature has base power 4 and gains trample" (Turtle-Duck):
+        // only the "has base power N" form names its subject first; "~'s base
+        // power and toughness become 6/6 and they gain trample" (Moon Girl)
+        // says the subject again.
+        Effect::BaseBecomes {
+            what,
+            power: Some(Amount::N(_)),
+            toughness: None,
+            ..
+        } => Some(what),
         Effect::Damage { source, .. } => source.as_ref(),
         _ => None,
     }
