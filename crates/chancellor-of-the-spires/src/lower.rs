@@ -2736,6 +2736,31 @@ fn until_end_of_turn_said_before(then: &[i::Effect]) -> Option<Vec<i::Effect>> {
         .collect()
 }
 
+/// The actions before an "if you do" that the engine can tell were started
+/// as a cost (CR 118.12): discarding a card, sacrificing the ability's own
+/// permanent, or exiling a target or returning it to its owner's hand,
+/// which lowering checks once it has read the action.
+fn done_as_a_cost(e: &i::Effect) -> bool {
+    match e {
+        i::Effect::Discard { what, .. } => what.quant == Quant::One,
+        i::Effect::Sacrifice {
+            who: i::Player::You,
+            what,
+        } => what.quant == Quant::SelfRef,
+        i::Effect::Exile(_) => true,
+        i::Effect::Move {
+            from: None,
+            to: i::Zone::OwnersHand,
+            tapped: false,
+            transformed: false,
+            under: None,
+            order: None,
+            ..
+        } => true,
+        _ => false,
+    }
+}
+
 /// Pillar of Flame's "If a creature dealt damage this way would die this
 /// turn, exile it instead.", exactly.
 fn exiles_dealt_damage_this_way(e: &i::Effect) -> bool {
@@ -3309,6 +3334,19 @@ pub enum Check {
     /// mana spent on the spell whose casting triggered the ability, the
     /// trigger's amount, fixed once its total cost was paid (CR 601.2h).
     ManaSpent(Count),
+    /// Shadow of the Goblin's "discard a card. If you do": the player has
+    /// a card in hand to start discarding (CR 118.12); a target player
+    /// gone discards none (CR 608.2b).
+    HasACardInHand(Who),
+    /// The Misty Mountains Cold's "sacrifice this Saga. If you do": a
+    /// permanent `on` names is still there under the controller's control,
+    /// the only one they can sacrifice (CR 701.21a, 118.12).
+    Controls(On),
+    /// Mirkwood Nurturer's "return up to one other target permanent you
+    /// control to its owner's hand. If you do": the target is still there
+    /// to move, none for an empty "up to" slot (CR 115.6) or an illegal
+    /// target (CR 608.2b).
+    OnTheBattlefield(On),
 }
 
 /// An end of a library a card is put on.
@@ -14417,6 +14455,82 @@ impl<'a> Scope<'a> {
                 out.extend(lowered);
                 k += 2;
                 continue;
+            }
+            // Last Light of Durin's Day's "If it has six or more quest
+            // counters on it, sacrifice it. If you do, …": the "if you do"
+            // is of the sacrifice, done only where the "if" holds, so it
+            // is read inside that "if".
+            if let (
+                i::Effect::If {
+                    order,
+                    cond,
+                    then: inside,
+                },
+                Some(i::Effect::IfYouDo(_)),
+            ) = (&effects[k], effects.get(k + 1))
+            {
+                if inside.last().is_some_and(done_as_a_cost) {
+                    out.extend(
+                        self.effect(&i::Effect::If {
+                            order: *order,
+                            cond: cond.clone(),
+                            then: inside
+                                .iter()
+                                .chain(&effects[k + 1..k + 2])
+                                .cloned()
+                                .collect(),
+                        })?,
+                    );
+                    k += 2;
+                    continue;
+                }
+            }
+            // CR 118.12: "[Do something]. If you do, [effect]": the action
+            // is a cost paid as the ability resolves, and "if you do" asks
+            // whether its player started to pay it, whatever then
+            // happened. Shadow of the Goblin's "discard a card", Mirkwood
+            // Nurturer's "return up to one other target permanent you
+            // control to its owner's hand", The Misty Mountains Cold's
+            // "sacrifice this Saga": each is started exactly when it can
+            // be, so what follows is followed only then, and an action
+            // that can't be does nothing to skip (CR 608.2b, 609.3).
+            if let (first, Some(i::Effect::IfYouDo(more))) = (&effects[k], effects.get(k + 1)) {
+                if done_as_a_cost(first) {
+                    let action = self.effect(first)?;
+                    let check =
+                        match action.as_slice() {
+                            [Effect::Discard { who, n: 1, .. }] => Check::HasACardInHand(*who),
+                            [Effect::Sacrifice(on)] => Check::Controls(on.clone()),
+                            [Effect::ToOwnersHand(on @ On::One(Obj::Target(_)))]
+                            | [Effect::Exile {
+                                on: on @ On::One(Obj::Target(_)),
+                                ..
+                            }] => Check::OnTheBattlefield(on.clone()),
+                            _ => return Err(
+                                "an \"if you do\" after an action whose start the engine can't see"
+                                    .into(),
+                            ),
+                        };
+                    if let [Effect::Exile {
+                        on: On::One(Obj::Target(s)),
+                        ..
+                    }] = action.as_slice()
+                    {
+                        if self.program.targets[*s].of_graveyard() {
+                            return Err(
+                                "an \"if you do\" after exiling a card from a graveyard".into()
+                            );
+                        }
+                    }
+                    let then = action.into_iter().chain(self.effects(more)?).collect();
+                    out.push(Effect::IfCheck {
+                        check,
+                        holds: true,
+                        then,
+                    });
+                    k += 2;
+                    continue;
+                }
             }
             // "You may draw two additional cards. If you do, choose two
             // cards …": what follows "if you do" is the may's, followed

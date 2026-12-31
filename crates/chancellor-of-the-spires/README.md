@@ -5414,6 +5414,22 @@ refused. **That ran 2 more cards, 2,402 of 3,825 (62.8%), 2,171 of them
 whole (56.8%)**: Chaos Spewer and Koya, Death from Above. The milestone,
 the full replay and the Commander rooms are unchanged.
 
+Then "discard a card. If you do, …" and its kin: the action before "if
+you do" is a cost paid as the ability resolves, and what follows is
+followed only if its player started to pay it (CR 118.12). The engine
+reads four such actions: discarding a card (a card in hand), sacrificing
+the ability's own permanent (still there under its controller's
+control), and exiling a target or returning it to its owner's hand (the
+target still there, none for an empty "up to" slot). Where the action is
+under an "if" ("If it has six or more quest counters on it, sacrifice
+it. If you do, …"), the "if you do" is read inside it. Any other action
+before "if you do", an exile from a graveyard among them, is refused by
+name. **That ran 4 more cards, 2,407 of 3,825 (62.9%), 2,175 of them
+whole (56.9%)**: Mirkwood Nurturer, Roll-Roll-Roll-Roll, Stormshriek
+Feral // Flush Out and The Misty Mountains Cold, after Insight's reading
+of Sandman, Shifting Scoundrel ran one more (2,403). The milestone and the Commander rooms are
+unchanged; the full replay follows 20 more lines, 188,089.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

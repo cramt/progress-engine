@@ -1676,6 +1676,49 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Flush Out, Stormshriek Feral's adventure, as a sorcery for
+        // nothing.
+        "Test Flush Out" => (
+            "Sorcery",
+            "{0}",
+            "Discard a card. If you do, draw two cards.",
+            vec![Color::Red],
+            None,
+        ),
+        // Roll-Roll-Roll-Roll's chapter as a sorcery for nothing, a
+        // draw for its return.
+        "Test Roll" => (
+            "Sorcery",
+            "{0}",
+            "Exile up to one target creature you control. If you do, draw a card.",
+            vec![Color::Blue],
+            None,
+        ),
+        // Mirkwood Nurturer's enters trigger on a creature for nothing.
+        "Test Nurturer" => (
+            "Creature — Elf Druid",
+            "{0}",
+            "When this creature enters, return up to one other target permanent you control to its owner's hand. If you do, put a +1/+1 counter on this creature.",
+            vec![Color::Green],
+            Some(pt(1, 1)),
+        ),
+        // The Misty Mountains Cold's chapter on a creature's enters
+        // trigger, for two Treasures, not four.
+        "Test Cold Pact" => (
+            "Creature — Dragon",
+            "{0}",
+            "When this creature enters, create a Treasure token. Then if you control two or more Treasures, sacrifice this creature. If you do, draw two cards.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
+        // A sacrifice of its own creature as the price of the draw.
+        "Test Doomed Pact" => (
+            "Creature — Goblin",
+            "{0}",
+            "When this creature enters, sacrifice this creature. If you do, draw two cards.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
         // Open Communications, which the test index doesn't carry, its
         // spell for nothing and its beam me up for {U}.
         "Test Communications" => (
@@ -13129,6 +13172,223 @@ fn a_may_pay_life_is_not_offered_with_too_little_life() {
     assert!(game.stack().is_empty());
     assert_eq!(game.player(ME).life(), 20);
     assert_eq!(game.player(ME).hand().len(), hand);
+}
+
+/// CR 118.12: Test Flush Out's (Flush Out's) "Discard a card. If you do,
+/// draw two cards.": with a card in hand, it is discarded and two are
+/// drawn.
+#[test]
+fn a_discard_then_if_you_do_discards_and_draws() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Test Flush Out", 30)],
+        &[("Forest", 60)],
+        &[("Swamp", 1), ("Test Flush Out", 1)],
+    );
+    let hand = game.player(ME).hand().len();
+    cast(&mut game, "Test Flush Out", None);
+    let Decision::Discard { count, .. } = resolve(&mut game) else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(count, 1);
+    let swamp = in_hand(&game, ME, "Swamp").unwrap();
+    step(&mut game, Answer::Discard(vec![swamp]));
+    assert!(game.stack().is_empty());
+    assert!(game.player(ME).graveyard().contains(&swamp));
+    assert_eq!(game.player(ME).hand().len(), hand - 2 + 2);
+}
+
+/// CR 118.12: with no card in hand to start discarding, Test Flush Out's
+/// "if you do" isn't done, and nothing is drawn.
+#[test]
+fn a_discard_then_if_you_do_draws_nothing_from_an_empty_hand() {
+    let mut game = deal(
+        &[("Test Dear Flux", 59), ("Test Flush Out", 1)],
+        &[("Forest", 60)],
+        &[("Test Flush Out", 1)],
+    );
+    while in_hand(&game, ME, "Test Dear Flux").is_some() {
+        cast(&mut game, "Test Dear Flux", None);
+        resolve(&mut game);
+    }
+    assert_eq!(game.player(ME).hand().len(), 1);
+    cast(&mut game, "Test Flush Out", None);
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::Discard { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert!(game.player(ME).hand().is_empty());
+}
+
+/// CR 118.12, 115.6: Test Nurturer's (Mirkwood Nurturer's) "return up to
+/// one other target permanent you control to its owner's hand. If you do,
+/// put a +1/+1 counter on this creature.": a Forest returned, the counter
+/// is put; the slot left empty, nothing is returned and no counter put.
+#[test]
+fn a_return_of_up_to_one_target_then_if_you_do_counts_only_a_return() {
+    for returns in [false, true] {
+        let mut game = deal(
+            &[("Forest", 30), ("Test Nurturer", 30)],
+            &[("Island", 60)],
+            &[("Forest", 1), ("Test Nurturer", 1)],
+        );
+        play(&mut game, "Forest");
+        let forest = creature(&game, "Forest").unwrap();
+        cast(&mut game, "Test Nurturer", None);
+        let Decision::Targets { slots, .. } = resolve(&mut game) else {
+            panic!("{:?}", game.decision())
+        };
+        assert!(slots[0].contains(&Target::Object(forest)), "{slots:?}");
+        let nurturer = creature(&game, "Test Nurturer").unwrap();
+        let target = if returns {
+            Target::Object(forest)
+        } else {
+            Target::Nothing
+        };
+        step(&mut game, Answer::Targets(vec![target]));
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        assert_eq!(creature(&game, "Forest").is_none(), returns);
+        assert_eq!(
+            game.counters_on(nurturer, &Counter::PlusOne),
+            u32::from(returns)
+        );
+    }
+}
+
+/// CR 118.12, 115.6: Test Roll's (Roll-Roll-Roll-Roll's chapter, its
+/// return a draw) "Exile up to one target creature you control. If you
+/// do, draw a card.": Test Dear Flux exiled, a card is drawn; the slot
+/// left empty, nothing is exiled and nothing drawn.
+#[test]
+fn an_exile_of_up_to_one_target_then_if_you_do_draws_only_for_an_exile() {
+    for exiles in [false, true] {
+        let mut game = deal(
+            &[("Test Dear Flux", 30), ("Test Roll", 30)],
+            &[("Island", 60)],
+            &[("Test Dear Flux", 1), ("Test Roll", 1)],
+        );
+        cast(&mut game, "Test Dear Flux", None);
+        resolve(&mut game);
+        let flux = creature(&game, "Test Dear Flux").unwrap();
+        let target = if exiles {
+            Target::Object(flux)
+        } else {
+            Target::Nothing
+        };
+        cast(&mut game, "Test Roll", Some(vec![target]));
+        let hand = game.player(ME).hand().len();
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        assert_eq!(creature(&game, "Test Dear Flux").is_none(), exiles);
+        assert_eq!(game.player(ME).hand().len(), hand + usize::from(exiles));
+    }
+}
+
+/// CR 118.12, 608.2c: Test Cold Pact's (The Misty Mountains Cold's) "Then
+/// if you control two or more Treasures, sacrifice this creature. If you
+/// do, draw two cards.": with one Treasure, the "if" doesn't hold, so
+/// nothing is sacrificed and nothing drawn; with two, the second Pact is
+/// sacrificed and two cards are drawn.
+#[test]
+fn a_sacrifice_under_an_if_then_if_you_do_draws_only_where_the_if_holds() {
+    let mut game = deal(
+        &[("Swamp", 30), ("Test Cold Pact", 30)],
+        &[("Island", 60)],
+        &[("Test Cold Pact", 2)],
+    );
+    cast(&mut game, "Test Cold Pact", None);
+    resolve(&mut game);
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).hand().len(), hand);
+    assert!(creature(&game, "Test Cold Pact").is_some());
+    cast(&mut game, "Test Cold Pact", None);
+    resolve(&mut game);
+    let hand = game.player(ME).hand().len();
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).hand().len(), hand + 2);
+    assert_eq!(
+        named(&game, game.player(ME).graveyard(), "Test Cold Pact"),
+        1
+    );
+}
+
+/// CR 118.12, 701.21a: Test Doomed Pact's "When this creature enters,
+/// sacrifice this creature. If you do, draw two cards.": sacrificed, two
+/// cards are drawn; already dead to my Lightning Bolt when it resolves,
+/// there is nothing to sacrifice, and nothing is drawn.
+#[test]
+fn a_sacrifice_of_itself_then_if_you_do_draws_only_if_it_is_there() {
+    for bolted in [false, true] {
+        let mut game = deal(
+            &[
+                ("Mountain", 30),
+                ("Lightning Bolt", 15),
+                ("Test Doomed Pact", 15),
+            ],
+            &[("Island", 60)],
+            &[
+                ("Mountain", 1),
+                ("Lightning Bolt", 1),
+                ("Test Doomed Pact", 1),
+            ],
+        );
+        play(&mut game, "Mountain");
+        cast(&mut game, "Test Doomed Pact", None);
+        resolve(&mut game);
+        let pact = creature(&game, "Test Doomed Pact").unwrap();
+        assert_eq!(game.stack().len(), 1, "its enters trigger");
+        if bolted {
+            cast(
+                &mut game,
+                "Lightning Bolt",
+                Some(vec![Target::Object(pact)]),
+            );
+            resolve(&mut game);
+            assert!(creature(&game, "Test Doomed Pact").is_none());
+            assert_eq!(game.stack().len(), 1, "its enters trigger");
+        }
+        let hand = game.player(ME).hand().len();
+        resolve(&mut game);
+        assert!(game.stack().is_empty());
+        let drawn = if bolted { 0 } else { 2 };
+        assert_eq!(game.player(ME).hand().len(), hand + drawn);
+        assert_eq!(
+            named(&game, game.player(ME).graveyard(), "Test Doomed Pact"),
+            1
+        );
+    }
+}
+
+/// CR 118.12: an "if you do" after an action the engine can't tell was
+/// started is refused by name: exiling a card from a graveyard, or
+/// exiling the source itself.
+#[test]
+fn an_if_you_do_after_an_action_whose_start_the_engine_cant_see_is_refused() {
+    for (oracle, node) in [
+        (
+            "Exile target card from a graveyard. If you do, draw a card.",
+            "an \"if you do\" after exiling a card from a graveyard",
+        ),
+        (
+            "When this creature enters, exile it. If you do, draw a card.",
+            "an \"if you do\" after an action whose start the engine can't see",
+        ),
+    ] {
+        let fixture = if oracle.starts_with("When") {
+            "Test Doomed Pact"
+        } else {
+            "Test Flush Out"
+        };
+        let text = CardText {
+            oracle: Oracle::OneFace(oracle.into()),
+            ..card(fixture)
+        };
+        let (refused, _) = Game::reads(&text);
+        let refused = refused.expect(oracle);
+        assert_eq!(refused.node, node, "{oracle}");
+    }
 }
 
 /// The activations of `source` offered to me now.

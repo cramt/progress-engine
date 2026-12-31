@@ -4806,6 +4806,19 @@ impl Game {
                             count.holds(self.player(p).graveyard.len() as u32)
                         }
                         lower::Check::YourTurn => self.active == p,
+                        lower::Check::HasACardInHand(w) => {
+                            who(w).is_some_and(|q| !self.player(q).hand.is_empty())
+                        }
+                        // As `Effect::Sacrifice` reads it.
+                        lower::Check::Controls(ref on) => {
+                            let chars = self.characteristics();
+                            self.objects_on(&at, on)
+                                .iter()
+                                .any(|o| chars[o].controller == p)
+                        }
+                        lower::Check::OnTheBattlefield(ref on) => {
+                            !self.objects_on(&at, on).is_empty()
+                        }
                         lower::Check::ManaSpent(count) => match at.amount {
                             Some(n) => count.holds(n),
                             None => {
