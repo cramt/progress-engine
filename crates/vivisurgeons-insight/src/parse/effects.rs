@@ -4179,10 +4179,18 @@ pub(super) fn recipient(p: &mut P) -> Option<Recipient> {
         // The damage's own source ([damage-to-itself]).
         |p| p.word("itself").map(|_| Recipient::Itself),
         // "deals noncombat damage to one or more of your opponents" (Molten
-        // Lavamancer) ([players-dealt-damage]).
+        // Lavamancer) ([players-dealt-damage]). "would deal combat damage to
+        // one or more players" (Ria Ivor) is the trigger's "one or more
+        // players", `OneOrMore`, not `objects`' `AtLeast(N(1))`.
         |p| {
-            p.one_of(&["one or more of your opponents", "one or more opponents"])?;
-            Some(Recipient::Objects(Objects { quant: Quant::OneOrMore, filter: Filter { kind: Some(Noun::Opponent), ..Filter::default() } }))
+            let kind = match p.one_of(&["one or more of your opponents", "one or more opponents", "one or more players"])? {
+                "one or more players" => Noun::Player,
+                _ => Noun::Opponent,
+            };
+            // "one or more players and/or permanents" (The Red Terror's
+            // shape) is a mixed set, `objects`' to read.
+            if p.peek_word() == Some("and") || p.peek_word() == Some("or") { return None; }
+            Some(Recipient::Objects(Objects { quant: Quant::OneOrMore, filter: Filter { kind: Some(kind), ..Filter::default() } }))
         },
         |p| objects(p).map(Recipient::Objects),
     )

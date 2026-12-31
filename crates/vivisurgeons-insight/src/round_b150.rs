@@ -68,3 +68,29 @@ fn possessive_activated_abilities_cant_be_activated() {
     assert!(!d.contains("rule: NoActivatedAbilities"), "{d}");
     round_trips(&ls);
 }
+
+#[test]
+fn one_or_more_players_as_a_recipient_is_one_or_more() {
+    // Ria Ivor ([players-dealt-damage]): "one or more players" in a
+    // replacement's damage is the trigger's `OneOrMore`, one encoding.
+    let (a, ls) = trees(
+        "Legendary Creature — Phyrexian Knight",
+        "At the beginning of combat on your turn, the next time target creature would deal combat damage to one or more players this combat, prevent that damage.",
+    );
+    assert!(
+        a.contains(
+            "to: Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Player)"
+        ),
+        "{a}"
+    );
+    assert!(!a.contains("AtLeast"), "{a}");
+    round_trips(&ls);
+    // Near miss: a mixed set after "one or more players" is not players
+    // alone, so the arm leaves it to `objects`.
+    let (b, _) = trees(
+        "Creature",
+        "Whenever a source you control deals noncombat damage to one or more players or planeswalkers, draw a card.",
+    );
+    assert_ne!(b, "[None]");
+    assert!(!b.contains("quant: OneOrMore, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } }), draw"), "{b}");
+}
