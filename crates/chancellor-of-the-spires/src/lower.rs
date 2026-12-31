@@ -18342,7 +18342,7 @@ fn check(cond: &i::Condition) -> Option<Check> {
 /// A condition on what happened this turn, if it is one: void's "if a
 /// nonland permanent left the battlefield this turn or a spell was warped
 /// this turn" (CR 702.185c: cast for its warp cost).
-fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
+pub(crate) fn this_turn(cond: &i::Condition) -> Option<Result<ThisTurn, String>> {
     // What was on the battlefield was a permanent, so the kind says
     // nothing more; whose it was is `yours`, read from the controller as
     // it last existed, so the filter keeps only its characteristics.

@@ -900,6 +900,15 @@ enum Enters {
     /// "This land enters with three mining counters on it" (CR 614.1c,
     /// 122.6).
     WithCounters(Counter, u32),
+    /// Raid's "This creature enters with a +1/+1 counter on it if you
+    /// attacked this turn", Gnarlid Colony's "If this creature was
+    /// kicked, it enters with two +1/+1 counters on it": that many, only
+    /// if `cond` holds as it enters (CR 614.1c, 614.12).
+    WithCountersIf {
+        counter: Counter,
+        n: u32,
+        cond: EntersIf,
+    },
     /// Guiding Hydra's "This creature enters with X +1/+1 counters on
     /// it": the X of the spell that became it (CR 107.3m), 0 for a card
     /// that wasn't one, whose X off the stack is 0 (CR 107.3g).
@@ -947,6 +956,16 @@ enum Enters {
     AsCopy(AsCopy),
     /// "This creature enters prepared." (CR 723.3a).
     Prepared,
+}
+
+/// What an `Enters::WithCountersIf` asks as its permanent enters.
+#[derive(PartialEq)]
+enum EntersIf {
+    /// What its controller did this turn, or what happened under their
+    /// control (CR 207.2c: raid, disappear).
+    ThisTurn(lower::ThisTurn),
+    /// The spell that became it was kicked (CR 702.33d).
+    Kicked,
 }
 
 /// "You may have this land enter tapped as a copy of any land on the
@@ -7912,6 +7931,46 @@ fn enters(parts: &[i::Static], line: Option<&str>) -> Result<Enters, String> {
             n: i::Amount::N(n),
             kind,
         }] if itself(what) => lower::put_counter(kind).map(|c| Enters::WithCounters(c, *n)),
+        [i::Static::If { cond, then, .. }]
+            if matches!(then.as_slice(), [i::Static::EntersWithCounters {
+                what,
+                n: i::Amount::N(_),
+                ..
+            }] if itself(what)) =>
+        {
+            let [i::Static::EntersWithCounters {
+                n: i::Amount::N(n),
+                kind,
+                ..
+            }] = then.as_slice()
+            else {
+                unreachable!("matched in the guard")
+            };
+            let cond = match cond {
+                i::Condition::WasKicked => EntersIf::Kicked,
+                c => match lower::this_turn(c) {
+                    // What entered this turn, and counters put this turn,
+                    // are asked as the permanent itself is entering with
+                    // counters (CR 122.6), which the record may or may not
+                    // hold yet.
+                    Some(t) => match t? {
+                        lower::ThisTurn::Entered { .. }
+                        | lower::ThisTurn::YouPutCounters { .. } => {
+                            return Err(
+                                "EntersWithCounters if what is entering may be what it asks".into(),
+                            )
+                        }
+                        t => EntersIf::ThisTurn(t),
+                    },
+                    None => return Err("EntersWithCounters if other than this turn's".into()),
+                },
+            };
+            Ok(Enters::WithCountersIf {
+                counter: lower::put_counter(kind)?,
+                n: *n,
+                cond,
+            })
+        }
         [i::Static::EntersWithCounters {
             what,
             n: i::Amount::X,

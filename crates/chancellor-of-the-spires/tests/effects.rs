@@ -205,6 +205,9 @@ fn invented(name: &str) -> Option<CardText> {
         "Test Elf Raising" => ("Sorcery", "{0}", "Mill four cards, then put all Elf cards from among them onto the battlefield.", vec![Color::Green], None),
         // A card type the engine can't read, so no characteristics.
         "Test Unread Elf" => ("Wibble Creature — Elf", "{0}", "", vec![Color::Green], Some(pt(1, 1))),
+        // Enters with a counter if something other than what happened
+        // this turn holds.
+        "Test Armed Recruit" => ("Creature — Human", "{0}", "This creature enters with a +1/+1 counter on it if you control an artifact.", vec![Color::White], Some(pt(1, 1))),
         // The same choice of cards looked at, not milled.
         "Test Looked Bind" => ("Sorcery", "{0}", "Look at the top three cards of your library. Put a creature card from among them onto the battlefield.", vec![Color::Green], None),
         "Test Zombie Muster" => ("Sorcery", "{0}", "Amass Zombies 2.", vec![Color::Black], None),
@@ -33063,6 +33066,91 @@ fn support_mission_puts_two_counters_from_its_fifth_quest_counter() {
         my_next_main(&mut game);
     }
     assert_eq!(seen, vec![(1, 1), (2, 1), (3, 1), (4, 1), (5, 2), (6, 2)]);
+}
+
+/// Goblin Boarders' "Raid — This creature enters with a +1/+1 counter on
+/// it if you attacked this turn." (CR 614.1c, 207.2c): cast before combat,
+/// none; cast after Raging Goblin attacked, one.
+#[test]
+fn goblin_boarders_enters_with_a_counter_only_after_i_attacked() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Goblin Boarders", 10),
+            ("Raging Goblin", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Goblin Boarders", 1),
+            ("Raging Goblin", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Raging Goblin", None);
+    resolve(&mut game);
+    let goblin = creature(&game, "Raging Goblin").unwrap();
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let plus = chancellor_of_the_spires::model::Counter::PlusOne;
+    let mut before = game.clone();
+    cast(&mut before, "Goblin Boarders", None);
+    resolve(&mut before);
+    let boarders = creature(&before, "Goblin Boarders").unwrap();
+    assert_eq!(before.counters_on(boarders, &plus), 0, "no attack yet");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(goblin, THEM)]));
+    through_combat(&mut game);
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    cast(&mut game, "Goblin Boarders", None);
+    resolve(&mut game);
+    let boarders = creature(&game, "Goblin Boarders").unwrap();
+    assert_eq!(game.counters_on(boarders, &plus), 1, "raid");
+}
+
+/// Gnarlid Colony's "If this creature was kicked, it enters with two
+/// +1/+1 counters on it." (CR 702.33d, 614.1c): two kicked, none not.
+#[test]
+fn gnarlid_colony_enters_with_two_counters_only_kicked() {
+    let mut game = deal(
+        &[("Forest", 30), ("Gnarlid Colony", 30)],
+        &[("Island", 60)],
+        &[("Forest", 5), ("Gnarlid Colony", 1)],
+    );
+    for _ in 0..4 {
+        play(&mut game, "Forest");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Forest");
+    let colony = in_hand(&game, ME, "Gnarlid Colony").expect("dealt");
+    let plus = chancellor_of_the_spires::model::Counter::PlusOne;
+    for kicked in [false, true] {
+        let mut game = game.clone();
+        let d = step(&mut game, Answer::Act(Action::Cast(colony)));
+        assert!(matches!(d, Decision::Kicker { .. }), "{d:?}");
+        let d = step(&mut game, Answer::Kick(kicked));
+        pay_all(&mut game, d);
+        resolve(&mut game);
+        let on = creature(&game, "Gnarlid Colony").expect("entered");
+        assert_eq!(game.counters_on(on, &plus), if kicked { 2 } else { 0 });
+    }
+}
+
+/// "Enters with a +1/+1 counter on it if you control an artifact" asks
+/// what isn't this turn's record or a kicker, which the engine doesn't
+/// ask of an entering permanent: refused by name.
+#[test]
+fn enters_with_counters_if_other_than_this_turns_is_refused() {
+    let game = deal(
+        &[("Plains", 30), ("Test Armed Recruit", 30)],
+        &[("Forest", 60)],
+        &[("Test Armed Recruit", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Armed Recruit").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert_eq!(refusal.node, "EntersWithCounters if other than this turn's");
 }
 
 /// The count of an "instead" on its own counters is asked once before

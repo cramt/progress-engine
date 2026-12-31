@@ -196,6 +196,7 @@ impl Game {
                 Enters::TappedUnlessReveals(f) => how.reveals = Some(f.clone()),
                 Enters::DiscardOrGraveyard(f) => how.discard = Some(f.clone()),
                 Enters::WithCounters(..)
+                | Enters::WithCountersIf { .. }
                 | Enters::WithCountersX(_)
                 | Enters::WithCountersPerCard { .. }
                 | Enters::WithCountersSpent { .. }

@@ -5457,6 +5457,22 @@ name. **That ran 3 more cards, 2,412 of 3,825 (63.1%), 2,180 of them
 whole (57.0%)**: Conquest Mission, Support Mission and Vengeance Mission.
 The milestone, the full replay and the Commander rooms are unchanged.
 
+Then raid's "This creature enters with a +1/+1 counter on it if you
+attacked this turn", disappear's "… if a permanent left the battlefield
+under your control this turn", "… if you've cast two or more spells this
+turn" and "If this creature was kicked, it enters with two +1/+1 counters
+on it": an "enters with counters" asked as the permanent enters (CR
+614.1c, 614.12), of what its controller did this turn, as an "if" of
+this turn reads it, or of the kicker paid for the spell that became it
+(CR 702.33d). One put onto the battlefield some other way wasn't kicked.
+A condition on what entered or what had counters put on it this turn is
+refused, since the permanent asking is itself entering with counters
+(CR 122.6), and so is any other condition. **That ran 5 more cards,
+2,417 of 3,825 (63.2%), 2,185 of them whole (57.1%)**: Cruel
+Administrator, Effortless Master, Gnarlid Colony, Goblin Boarders and
+Putrid Pals. The milestone, the full replay and the Commander rooms are
+unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

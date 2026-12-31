@@ -391,6 +391,13 @@ impl Game {
             .values()
             .filter_map(|e| match e {
                 Enters::WithCounters(c, n) => Some((c.clone(), *n)),
+                Enters::WithCountersIf { counter, n, cond } => {
+                    let holds = match cond {
+                        EntersIf::Kicked => self.kicked.contains(&card),
+                        EntersIf::ThisTurn(t) => self.happened_this_turn(t, controller, Some(id)),
+                    };
+                    holds.then(|| (counter.clone(), *n))
+                }
                 Enters::WithCountersX(c) => match entering_x {
                     Some((_, Some(x))) => Some((c.clone(), x)),
                     Some((_, None)) => {
