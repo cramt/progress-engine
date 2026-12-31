@@ -1927,6 +1927,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // An instead on its own counters after an instruction that puts
+        // more of them.
+        "Test Quest Ladder" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control enters, put a quest counter on this enchantment. If this enchantment has two or more quest counters on it, put two quest counters on this enchantment instead.",
+            vec![Color::White],
+            None,
+        ),
         // A stun counter for one mana, on anything.
         "Stun Dart" => (
             "Instant",
@@ -33004,6 +33013,74 @@ fn a_threshold_instead_after_a_draw_is_refused() {
     assert_eq!(
         refusal.node,
         "an instead, for your graveyard, after what may change it"
+    );
+}
+
+/// Support Mission's "Whenever a creature you control enters, put a quest
+/// counter on this enchantment. Put a +1/+1 counter on that creature. If
+/// this enchantment has five or more quest counters on it, instead put two
+/// +1/+1 counters on that creature." (CR 614.1a, 608.2h): one counter on
+/// each of the first four Ornithopters, two on the fifth and after.
+#[test]
+fn support_mission_puts_two_counters_from_its_fifth_quest_counter() {
+    let mut game = deal(
+        &[("Forest", 20), ("Support Mission", 10), ("Ornithopter", 30)],
+        &[("Forest", 60)],
+        &[("Forest", 3), ("Support Mission", 1)],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    cast(&mut game, "Support Mission", None);
+    resolve(&mut game);
+    let mission = creature(&game, "Support Mission").unwrap();
+    let quest = chancellor_of_the_spires::model::Counter::Named("quest".into());
+    let plus = chancellor_of_the_spires::model::Counter::PlusOne;
+    let mut seen = Vec::new();
+    for _ in 0..12 {
+        while in_hand(&game, ME, "Ornithopter").is_some() && game.counters_on(mission, &quest) < 6 {
+            let before: Vec<_> = game.permanents().keys().copied().collect();
+            cast(&mut game, "Ornithopter", None);
+            resolve(&mut game);
+            resolve(&mut game);
+            assert!(game.stack().is_empty());
+            let new = game
+                .permanents()
+                .keys()
+                .copied()
+                .find(|id| !before.contains(id))
+                .expect("the Ornithopter entered");
+            seen.push((
+                game.counters_on(mission, &quest),
+                game.counters_on(new, &plus),
+            ));
+        }
+        if game.counters_on(mission, &quest) >= 6 {
+            break;
+        }
+        my_next_main(&mut game);
+    }
+    assert_eq!(seen, vec![(1, 1), (2, 1), (3, 1), (4, 1), (5, 2), (6, 2)]);
+}
+
+/// The count of an "instead" on its own counters is asked once before
+/// the instruction it replaces and once after: after one that puts more
+/// of those counters on it, the two could both hold, so it is refused by
+/// name.
+#[test]
+fn an_instead_on_its_own_counters_after_putting_them_is_refused() {
+    let game = deal(
+        &[("Plains", 30), ("Test Quest Ladder", 30)],
+        &[("Forest", 60)],
+        &[("Test Quest Ladder", 1)],
+    );
+    let c = in_hand(&game, ME, "Test Quest Ladder").unwrap();
+    let refusal = game.refusal(c).expect("refused");
+    assert_eq!(
+        refusal.node,
+        "an instead, for counters on itself, after what may change them"
     );
 }
 

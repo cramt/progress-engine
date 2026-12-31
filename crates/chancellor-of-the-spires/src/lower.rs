@@ -14764,6 +14764,72 @@ impl<'a> Scope<'a> {
             // the state-based actions after the spell resolves (CR 704.3),
             // so only damage is lowered so.
             if let Some(i::Effect::Instead { cond, then }) = effects.get(k + 1) {
+                // Conquest Mission's "If this enchantment has six or more
+                // quest counters on it, create two of those tokens
+                // instead": the counters on the ability's own source, as
+                // it is or last existed (CR 608.2h), the first only if the
+                // count doesn't hold and the second only if it does (CR
+                // 614.1a). Asked twice, which is one answer only while the
+                // first puts no counter of that kind and moves nothing.
+                if let i::Condition::AmountIs {
+                    n: i::Amount::CountOf(o),
+                    op,
+                    value: i::Amount::N(v),
+                } = cond
+                {
+                    if let Some(kind) = counters_on_itself(o) {
+                        let kind = kind?;
+                        let not = match op {
+                            i::Op::Ge => Cmp::Below,
+                            i::Op::Gt => Cmp::AtMost,
+                            i::Op::Le => Cmp::Above,
+                            i::Op::Lt => Cmp::AtLeast,
+                            i::Op::Eq => {
+                                return Err("an instead for exactly so many counters".into())
+                            }
+                        };
+                        let replaced = self.effect(&effects[k])?;
+                        let keeps = |e: &[Effect]| {
+                            e.iter().all(|e| match e {
+                                Effect::Create { .. }
+                                | Effect::Draw { .. }
+                                | Effect::LoseLife { .. } => true,
+                                Effect::PutCounters { counter, .. } => *counter != kind,
+                                _ => false,
+                            })
+                        };
+                        if !keeps(&replaced) {
+                            return Err(
+                                "an instead, for counters on itself, after what may change them"
+                                    .into(),
+                            );
+                        }
+                        // A target only the "instead" names would be
+                        // chosen whichever way the count goes (CR 601.2c, 603.3d).
+                        let slots = self.program.targets.len();
+                        let instead = self.instead(&effects[k], &replaced, then)?;
+                        if self.program.targets.len() != slots {
+                            return Err(
+                                "an instead, for counters on itself, naming a target".into()
+                            );
+                        }
+                        let n = Amount::CountersOnItself(kind);
+                        out.push(Effect::IfAmount {
+                            n: n.clone(),
+                            cmp: not,
+                            than: Amount::N(*v),
+                            then: replaced,
+                        });
+                        out.push(Effect::IfAmount {
+                            n,
+                            cmp: cmp(*op),
+                            than: Amount::N(*v),
+                            then: instead,
+                        });
+                        k += 2;
+                        continue;
+                    }
+                }
                 if let Some(check) = self.check(cond) {
                     let replaced = self.effect(&effects[k])?;
                     // Asked twice, once for each, which is one answer only

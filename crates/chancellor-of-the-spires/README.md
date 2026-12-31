@@ -5445,6 +5445,18 @@ and Terrapact Intimidator. The milestone and the Commander rooms are
 unchanged; with Insight's batches since, the full replay follows 188,348
 lines.
 
+Then "If this enchantment has six or more quest counters on it, create
+two of those tokens instead": an "instead" that counts counters of one
+kind on its own ability's source, as it is or last existed (CR 614.1a,
+608.2h), lowered as the instruction it replaces where the count doesn't
+hold and the "instead" where it does. That asks the count twice, which
+is one answer only while the replaced instruction creates tokens, draws,
+makes a player lose life or puts counters of another kind; anything else
+before it, or an "instead" naming a target of its own, is refused by
+name. **That ran 3 more cards, 2,412 of 3,825 (63.1%), 2,180 of them
+whole (57.0%)**: Conquest Mission, Support Mission and Vengeance Mission.
+The milestone, the full replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
