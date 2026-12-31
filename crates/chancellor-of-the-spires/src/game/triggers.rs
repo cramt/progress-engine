@@ -1243,6 +1243,15 @@ impl Game {
                                 };
                             looked.then_some((None, None)).into_iter().collect()
                         }
+                        (TriggerEvent::Activates { by, kind }, Event::Activated(q, did)) => {
+                            let activated = kind == did
+                                && match by {
+                                    lower::CastBy::Anyone => true,
+                                    lower::CastBy::You => *q == chars.controller,
+                                    lower::CastBy::Opponents => *q != chars.controller,
+                                };
+                            activated.then_some((None, None)).into_iter().collect()
+                        }
                         (TriggerEvent::Draws { by, nth }, Event::Drew(q)) => {
                             let drew = match by {
                                 lower::CastBy::Anyone => true,
@@ -1416,6 +1425,7 @@ impl Game {
                     Event::Cast { controller, .. } => Some(EventPlayer::Is(*controller)),
                     Event::Drew(q) => Some(EventPlayer::Is(*q)),
                     Event::Looked(q, _) => Some(EventPlayer::Is(*q)),
+                    Event::Activated(q, _) => Some(EventPlayer::Is(*q)),
                     Event::LostLife { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::GainedLife { player, .. } => Some(EventPlayer::Is(*player)),
                     Event::Discarded { player, .. } => Some(EventPlayer::Is(*player)),

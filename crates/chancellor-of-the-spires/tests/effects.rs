@@ -1618,6 +1618,46 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Rangers' Refueler's trigger and Way of the Paradox's first,
+        // which the test index doesn't carry, as enchantments for nothing.
+        "Test Refueler" => (
+            "Enchantment",
+            "{0}",
+            "Whenever you activate an exhaust ability, draw a card.",
+            vec![Color::Blue],
+            None,
+        ),
+        "Test Paradox" => (
+            "Enchantment",
+            "{0}",
+            "Whenever you activate a loyalty ability, you gain 1 life.",
+            vec![Color::Green],
+            None,
+        ),
+        // Way of the Paradox's trigger by another player: Gideon the
+        // Oathless's "an opponent activates", and any player.
+        "Test Rival Paradox" => (
+            "Enchantment",
+            "{0}",
+            "Whenever an opponent activates a loyalty ability, you gain 1 life.",
+            vec![Color::Green],
+            None,
+        ),
+        "Test Any Paradox" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a player activates a loyalty ability, you gain 1 life.",
+            vec![Color::Green],
+            None,
+        ),
+        // Keral Keep Disciples' filter, which the engine refuses.
+        "Test Chandra Fan" => (
+            "Enchantment",
+            "{0}",
+            "Whenever you activate a loyalty ability of a Chandra planeswalker, draw a card.",
+            vec![Color::Red],
+            None,
+        ),
         // MACO Strike Team, which the test index doesn't carry.
         "Test Strike Team" => (
             "Creature — Human Soldier",
@@ -54543,4 +54583,254 @@ fn a_card_left_their_graveyard_isnt_one_that_left_yours() {
     assert!(game.player(THEM).graveyard().is_empty());
     assert!(!game.player(ME).graveyard().is_empty());
     assert!(!research_triggers_at_my_end_step(&mut game));
+}
+
+/// Pay the activated ability being activated with the first payment that
+/// taps what pays it, until its activator has priority again.
+fn pay_through(game: &mut Game, mut d: Decision) {
+    while let Decision::Pay { actions, .. } = d {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        d = step(game, Answer::Pay(pay));
+    }
+    assert!(matches!(d, Decision::Priority { .. }), "{d:?}");
+}
+
+/// CR 602.2b, 601.2i, 702.177a: Test Refueler's (Rangers' Refueler's)
+/// "Whenever you activate an exhaust ability, draw a card." triggers once
+/// Prowcatcher Specialist's exhaust ability is activated, and resolves
+/// first, above it. Their own Test Refueler doesn't: it was my ability.
+#[test]
+fn an_exhaust_ability_activated_triggers_its_controllers_refueler_alone() {
+    use chancellor_of_the_spires::model::Counter;
+    let mut game = deal_both(
+        &[
+            ("Mountain", 40),
+            ("Prowcatcher Specialist", 10),
+            ("Test Refueler", 10),
+        ],
+        &[("Forest", 50), ("Test Refueler", 10)],
+        &[
+            ("Mountain", 4),
+            ("Prowcatcher Specialist", 1),
+            ("Test Refueler", 1),
+        ],
+        &[("Test Refueler", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Refueler", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Refueler", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Prowcatcher Specialist", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    let pro = creature(&game, "Prowcatcher Specialist").unwrap();
+    let (mine, theirs) = (game.player(ME).hand().len(), game.player(THEM).hand().len());
+    let d = activate(&mut game, pro);
+    pay_through(&mut game, d);
+    assert_eq!(game.stack().len(), 2, "the exhaust ability and one trigger");
+    assert!(matches!(
+        game.stack().back(),
+        Some(StackObject::Trigger { controller: ME, .. })
+    ));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), mine + 1);
+    assert_eq!(game.counters_on(pro, &Counter::PlusOne), 0, "not yet");
+    resolve(&mut game);
+    assert_eq!(game.counters_on(pro, &Counter::PlusOne), 2);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(THEM).hand().len(), theirs);
+}
+
+/// CR 702.193a: power-up's "Activate this ability only once" is no
+/// exhaust ability, so Quicksilver, Brash Blur's power-up doesn't trigger
+/// Test Refueler (Rangers' Refueler).
+#[test]
+fn a_power_up_ability_isnt_an_exhaust_ability() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Quicksilver, Brash Blur", 10),
+            ("Test Refueler", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 5),
+            ("Quicksilver, Brash Blur", 1),
+            ("Test Refueler", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Refueler", None);
+    resolve(&mut game);
+    for _ in 0..4 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    cast(&mut game, "Quicksilver, Brash Blur", None);
+    resolve(&mut game);
+    let qs = creature(&game, "Quicksilver, Brash Blur").unwrap();
+    let hand = game.player(ME).hand().len();
+    let d = activate(&mut game, qs);
+    pay_through(&mut game, d);
+    assert_eq!(game.stack().len(), 1, "the power-up ability alone");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand);
+}
+
+/// CR 606.2, 602.2b, 601.2i: Test Paradox's (Way of the Paradox's)
+/// "Whenever you activate a loyalty ability, you gain 1 life." triggers
+/// on Test Walker's +1, as its cost's counter is put on (CR 606.4), and
+/// not Test Refueler's (Rangers' Refueler's) exhaust trigger.
+#[test]
+fn a_loyalty_ability_activated_triggers_a_loyalty_trigger_and_no_exhaust_one() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            (WALKER, 10),
+            ("Test Paradox", 10),
+            ("Test Refueler", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            (WALKER, 1),
+            ("Test Paradox", 1),
+            ("Test Refueler", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Paradox", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Refueler", None);
+    resolve(&mut game);
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    let walker = creature(&game, WALKER).expect("entered");
+    let (life, hand) = (game.player(ME).life(), game.player(ME).hand().len());
+    let plus = loyalty_ability(&game, walker, "+1");
+    step(&mut game, Answer::Act(plus));
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 4);
+    assert_eq!(game.stack().len(), 2, "the +1 and one trigger");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life + 1);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert_eq!(game.player(ME).hand().len(), hand, "no exhaust ability");
+}
+
+/// CR 702.177a: Prowcatcher Specialist's exhaust ability is no loyalty
+/// ability (CR 606.2): Test Paradox (Way of the Paradox) doesn't trigger.
+#[test]
+fn an_exhaust_ability_isnt_a_loyalty_ability() {
+    let mut game = deal(
+        &[
+            ("Mountain", 40),
+            ("Prowcatcher Specialist", 10),
+            ("Test Paradox", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 4),
+            ("Prowcatcher Specialist", 1),
+            ("Test Paradox", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Paradox", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Prowcatcher Specialist", None);
+    resolve(&mut game);
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Mountain");
+    }
+    let pro = creature(&game, "Prowcatcher Specialist").unwrap();
+    let life = game.player(ME).life();
+    let d = activate(&mut game, pro);
+    pay_through(&mut game, d);
+    assert_eq!(game.stack().len(), 1, "the exhaust ability alone");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), life);
+}
+
+/// A trigger on activating a kind of ability whose filter says more than
+/// its kind is refused by name: Keral Keep Disciples' "a loyalty ability
+/// of a Chandra planeswalker".
+#[test]
+fn a_trigger_on_activating_a_loyalty_ability_of_a_kind_of_planeswalker_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Chandra Fan"));
+    assert_eq!(
+        refused.map(|r| r.node).as_deref(),
+        Some("Trigger::When(Event::Activates)")
+    );
+}
+
+/// CR 102.2, 602.2b, 601.2i: my +1 triggers "an opponent activates a
+/// loyalty ability" of theirs and not of mine, and "a player activates"
+/// of mine (Test Rival Paradox, Test Any Paradox: Way of the Paradox's
+/// trigger by another player).
+#[test]
+fn a_loyalty_ability_triggers_an_opponents_rival_trigger_and_any_players() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 30),
+            (WALKER, 10),
+            ("Test Any Paradox", 10),
+            ("Test Rival Paradox", 10),
+        ],
+        &[("Island", 50), ("Test Rival Paradox", 10)],
+        &[
+            ("Mountain", 1),
+            (WALKER, 1),
+            ("Test Any Paradox", 1),
+            ("Test Rival Paradox", 1),
+        ],
+        &[("Test Rival Paradox", 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Any Paradox", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Rival Paradox", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Rival Paradox", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    let walker = creature(&game, WALKER).expect("entered");
+    let (mine, theirs) = (game.player(ME).life(), game.player(THEM).life());
+    let plus = loyalty_ability(&game, walker, "+1");
+    step(&mut game, Answer::Act(plus));
+    step(&mut game, Answer::Targets(vec![Target::Player(THEM)]));
+    assert_eq!(game.stack().len(), 3, "the +1, mine and theirs");
+    resolve(&mut game);
+    resolve(&mut game);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(
+        game.player(ME).life(),
+        mine + 1,
+        "a player, not an opponent"
+    );
+    assert_eq!(
+        game.player(THEM).life(),
+        theirs + 1 - 1,
+        "an opponent, and the +1"
+    );
 }

@@ -5374,6 +5374,17 @@ of 3,825 (62.3%), 2,153 of them whole (56.3%)**: Living History and
 Primary Research. The milestone, the full replay and the Commander rooms
 are unchanged.
 
+Then "whenever you activate an exhaust ability" and "a loyalty ability",
+which trigger once the ability is activated (CR 602.2b, 601.2i), for
+its activator, an opponent or any player. Power-up's "only once" is no
+exhaust (CR 702.193a). A filter beyond the kind ("of a Chandra
+planeswalker", "an ability of a creature") is refused, and so is
+Afterburner Expert's trigger, which works from a graveyard. **That ran
+5 more cards, 2,388 of 3,825 (62.4%), 2,157 of them whole (56.4%)**:
+Adrenaline Jockey, Ajani Unrelenting, Rangers' Aetherhive, Rangers'
+Refueler and Way of the Paradox. The milestone and the Commander rooms
+are unchanged; the full replay follows 99 more lines, 187,919.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

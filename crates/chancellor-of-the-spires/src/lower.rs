@@ -5294,6 +5294,11 @@ pub enum TriggerEvent {
     /// one each: a player `by` names, relative to its controller, scries
     /// or surveils some number above zero (CR 701.22b, 701.25c).
     Looks { by: CastBy, how: Looked },
+    /// "Whenever you activate an exhaust ability" (Rangers' Refueler),
+    /// "a loyalty ability" (Ajani Unrelenting): a player `by` names,
+    /// relative to its controller, activates an ability of that kind,
+    /// triggering once it is activated (CR 602.2b, 601.2i).
+    Activates { by: CastBy, kind: ActivatedKind },
     /// "Whenever an opponent loses life": a player `by` names, relative to
     /// its controller, loses life, the amount the event's, "that much"
     /// (CR 119.3, 120.3a); once for combat damage dealt at once, its total
@@ -6463,6 +6468,17 @@ pub enum Looked {
     Surveilled,
 }
 
+/// The kinds of activated ability a trigger on activating one names:
+/// one with exhaust (CR 702.177a), one with a loyalty symbol in its cost
+/// (CR 606.2). Neither is a mana ability: an exhaust mana ability is
+/// refused (`Game::reads`), and a loyalty ability never is one (CR
+/// 605.1a).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ActivatedKind {
+    Exhaust,
+    Loyalty,
+}
+
 /// What a "when" trigger's event lowers to, an "or" to each of its
 /// events (CR 603.2).
 fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEvent, String> {
@@ -6680,6 +6696,38 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 _ => return Err(format!("Trigger::When(Event::{})", short(e))),
             },
         },
+        // "Whenever you activate an exhaust ability": one ability of the
+        // kind, its filter saying nothing else (Elrond's "an ability of a
+        // creature" and Keral Keep Disciples' "of a Chandra planeswalker"
+        // are refused).
+        i::Event::Activates {
+            who,
+            what: Objects {
+                quant: Quant::One,
+                filter,
+            },
+        } if filter.kind == Some(i::Noun::Ability)
+            && filter.posts.is_empty()
+            && filter.or.is_none() =>
+        {
+            TriggerEvent::Activates {
+                by: match who {
+                    i::Player::You => CastBy::You,
+                    i::Player::APlayer | i::Player::Each => CastBy::Anyone,
+                    i::Player::AnOpponent | i::Player::EachOpponent => CastBy::Opponents,
+                    _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+                },
+                kind: match filter.alts.as_slice() {
+                    [a] if a.as_slice() == [i::Adj::Ability(i::AbilityKind::Exhaust)] => {
+                        ActivatedKind::Exhaust
+                    }
+                    [a] if a.as_slice() == [i::Adj::Ability(i::AbilityKind::Loyalty)] => {
+                        ActivatedKind::Loyalty
+                    }
+                    _ => return Err(format!("Trigger::When(Event::{})", short(e))),
+                },
+            }
+        }
         i::Event::GainsLife(who) => TriggerEvent::GainsLife(match who {
             i::Player::You => CastBy::You,
             i::Player::APlayer | i::Player::Each => CastBy::Anyone,

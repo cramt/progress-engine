@@ -735,6 +735,26 @@ impl Game {
     pub(super) fn ability_activated(&mut self, p: PlayerId) {
         self.before_cast = None;
         self.became_targets();
+        // CR 601.2i: abilities that trigger on its activation trigger now.
+        // An ability `activated_def` has no def of (cycling, embalm, one
+        // from a graveyard) is neither kind: exhaust from a graveyard is
+        // refused (`Game::reads`).
+        let def = match self.stack.back() {
+            Some(StackObject::Ability {
+                source, ability, ..
+            }) => self.activated_def(*source, *ability),
+            _ => None,
+        };
+        let kind = def.and_then(|def| match (&def.cost.loyalty, &def.limits) {
+            (Some(_), _) => Some(lower::ActivatedKind::Loyalty),
+            // CR 702.177a: exhaust's "Activate only once", which
+            // power-up's shares (CR 702.193a).
+            (None, l) if l.only_once && !l.power_up => Some(lower::ActivatedKind::Exhaust),
+            (None, _) => None,
+        });
+        if let Some(kind) = kind {
+            self.trigger_on(Event::Activated(p, kind));
+        }
         self.give_priority(p, 0);
     }
 

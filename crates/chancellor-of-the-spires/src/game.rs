@@ -1795,6 +1795,10 @@ enum Event {
     /// the cards were moved, or after there were none to look at (CR
     /// 701.22b, 701.22d, 701.25c, 701.25d).
     Looked(PlayerId, lower::Looked),
+    /// This player activated an exhaust or loyalty ability, once it
+    /// became activated (CR 602.2b, 601.2i). Other activations raise no
+    /// event: no trigger the engine runs looks for one.
+    Activated(PlayerId, lower::ActivatedKind),
     /// This player discarded this card, to pay a cycling cost if `cycled`
     /// (CR 701.9a, 702.29a).
     Discarded {
