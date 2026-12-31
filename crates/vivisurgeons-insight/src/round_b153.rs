@@ -1,0 +1,53 @@
+//! Batch 153's readings, each with the near miss its guard refuses.
+
+use super::*;
+
+fn trees(type_line: &str, text: &str) -> (String, Vec<Line>) {
+    let face = Face {
+        name: "Some Card",
+        type_line,
+        text,
+    };
+    let ls = read_face(&face, "Some Card");
+    let t = format!(
+        "{:?}",
+        ls.iter()
+            .map(|l| l.parsed.as_ref().ok())
+            .collect::<Vec<_>>()
+    );
+    (t, ls)
+}
+
+fn round_trips(ls: &[Line]) {
+    for l in ls {
+        assert!(matches!(l.round_trip(), Some(Ok(()))), "{}", l.text);
+    }
+}
+
+#[test]
+fn cant_cast_this_spell_unless_is_cast_only_if() {
+    // [cant-cast-unless]: Proft's "You can't cast this spell unless …" is
+    // the spell's own cast restriction, "cast this spell only if …".
+    let (a, ls) = trees(
+        "Legendary Creature — Human Detective",
+        "Threshold — You can't cast this spell unless there are seven or more cards in your graveyard.",
+    );
+    assert!(a.contains("Static([CastOnly([OnlyIf(AmountIs {"), "{a}");
+    round_trips(&ls);
+    let (b, ls) = trees(
+        "Legendary Creature — Avatar",
+        "You can't cast Some Card unless an opponent lost life this turn.",
+    );
+    assert_eq!(
+        b,
+        "[Some(Static([CastOnly([OnlyIf(DidThisTurn(LosesLife(AnOpponent)))])]))]"
+    );
+    round_trips(&ls);
+    // Near miss: other spells than this one are a rule on a player, which
+    // this arm never reads.
+    let (c, _) = trees(
+        "Enchantment",
+        "You can't cast creature spells unless an opponent lost life this turn.",
+    );
+    assert_eq!(c, "[None]");
+}

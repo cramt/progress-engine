@@ -19937,6 +19937,16 @@ fn static_other(o: &mut Out, s: &Static) {
             objects(o, what);
             o.w("only any time they could cast a sorcery");
         }
+        Static::CastOnly(ls) if matches!(ls.as_slice(), [Limit::OnlyIf(_)]) => {
+            let [Limit::OnlyIf(c)] = ls.as_slice() else {
+                unreachable!()
+            };
+            let only = out(|o| {
+                o.w("cast this spell only");
+                o.add(activate_only(&ls[0], false).unwrap_or_default());
+            });
+            syn::cant_cast_unless(o, only, out(|o| condition(o, c)));
+        }
         Static::CastOnly(ls) => {
             o.w("cast this spell only");
             for (i, l) in ls.iter().enumerate() {

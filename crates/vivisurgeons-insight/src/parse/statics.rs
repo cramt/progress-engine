@@ -2064,6 +2064,19 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
 /// copy before ". When you do, …".
 fn static_body_first(p: &mut P) -> Option<Vec<Static>> {
     alt!(p;
+        // "You can't cast this spell unless there are seven or more cards
+        // in your graveyard" (Proft), "You can't cast ~ unless an opponent
+        // lost life this turn" (Rakdos, Lord of Riots): "cast this spell
+        // only if" said the other way round ([cant-cast-unless]). The spell
+        // itself only: "you can't cast creature spells unless" is a rule on
+        // other spells, and never this.
+        |p| {
+            p.words("you can't cast")?;
+            alt!(p; |p| p.words("this spell"), |p| p.words("~"))?;
+            p.word("unless")?;
+            let c = condition(p)?;
+            Some(vec![Static::CastOnly(vec![Limit::OnlyIf(c)])])
+        },
         // "this creature has the full text of that card and has the text
         // "{2}: Discard a card."" (Volrath's Shapeshifter) ([full-text]).
         |p| {

@@ -1263,6 +1263,18 @@ pub fn unless(o: &mut Out, if_not: Out, unless: Out) {
     alt(o, vec![if_not, unless]);
 }
 
+/// Named rewrite [cant-cast-unless]: "You can't cast this spell unless
+/// there are seven or more cards in your graveyard" (Proft, Sinister
+/// Mastermind) is "cast this spell only if …": a spell can be cast only
+/// if no rule or effect prohibits it (CR 601.3), and "unless" is "if not".
+pub fn cant_cast_unless(o: &mut Out, only: Out, cond: Out) {
+    let mut unless = of("you can't cast");
+    this_card(&mut unless, of("this spell"));
+    unless.w("unless");
+    unless.add(cond);
+    alt(o, vec![only, unless]);
+}
+
 pub fn control_no(o: &mut Out, no: Out, dont: Out) {
     alt(o, vec![no, dont]);
 }

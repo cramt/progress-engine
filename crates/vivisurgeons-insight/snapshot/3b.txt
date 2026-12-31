@@ -592,7 +592,7 @@ cost: {2}{B}
 > Threshold — You can't cast this spell unless there are seven or more cards in your graveyard.
 > Menace
 > {B}, Discard this card: Target creature gets -3/-1 until end of turn.
-= BROKE at "are" after: threshold — you can't cast this spell unless there
+= Labelled { label: "threshold", ability: Static([CastOnly([OnlyIf(AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(7) })])]) }
 = Keywords([Keyword { name: "menace", param: None }])
 = Activated { cost: [Mana(Mana(["B"])), Discard(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(-3), toughness: N(-1), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
