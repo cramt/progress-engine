@@ -14179,7 +14179,7 @@ mod round_b116 {
         // Freya Crescent, Adarkar Unicorn, Overgrown Zealot, Karfell
         // Harbinger ([spend-special-uses]).
         let freya = trees("Legendary Creature — Rat Dragoon", "{T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.");
-        assert!(freya.contains("ActivateKeyword(\"equip\")"), "{freya}");
+        assert!(freya.contains("ActivateKeyword(Equip)"), "{freya}");
         let unicorn = trees(
             "Creature — Unicorn",
             "{T}: Add {U} or {C}{U}. Spend this mana only to pay cumulative upkeep costs.",

@@ -582,8 +582,9 @@ pub enum SpendUse {
     GenericCosts,
     /// "to activate an equip ability", "activate equip abilities" (Freya
     /// Crescent): the keyword's activated ability, of any object (CR 702.6a)
-    /// ([spend-special-uses]).
-    ActivateKeyword(String),
+    /// ([spend-special-uses]). The keyword's kind is the `AbilityKind` an
+    /// object filter's "equip abilities" reads, so the two can't disagree.
+    ActivateKeyword(AbilityKind),
     /// "to pay cumulative upkeep costs" (Adarkar Unicorn): the cost a
     /// cumulative upkeep trigger asks for (CR 702.24a).
     CumulativeUpkeep,

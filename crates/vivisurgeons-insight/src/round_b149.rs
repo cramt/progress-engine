@@ -61,7 +61,7 @@ fn power_up_mana_is_spent_on_the_keyword_s_abilities() {
         "{T}: Add {R}. Spend this mana only to activate a power-up ability.",
     ] {
         let (a, ls) = trees("Artifact Creature — Robot", text);
-        assert!(a.contains("uses: [ActivateKeyword(\"power-up\")]"), "{a}");
+        assert!(a.contains("uses: [ActivateKeyword(PowerUp)]"), "{a}");
         round_trips(&ls);
     }
     // Near miss: "activate abilities" with no keyword is any ability.

@@ -447,7 +447,7 @@ cost: {R}
 > Jump — During your turn, Freya Crescent has flying.
 > {T}: Add {R}. Spend this mana only to cast an Equipment spell or activate an equip ability.
 = Labelled { label: "jump", ability: Static([AsLongAs { order: Leading, cond: ItsYourTurn, then: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: "flying", param: None }], per: None }] }]) }
-= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } }), ActivateKeyword("equip")], then: None }], limits: [] }
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["R"]))), SpendOnly { uses: [Cast(Objects { quant: One, filter: Filter { alts: [[Subtype("equipment")]], kind: Some(Spell), posts: [], or: None } }), ActivateKeyword(Equip)], then: None }], limits: [] }
 
 ## Goblins of the Flarg
 face: Goblins of the Flarg

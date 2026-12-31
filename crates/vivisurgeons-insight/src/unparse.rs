@@ -1228,7 +1228,7 @@ fn spend_uses(o: &mut Out, uses: &[SpendUse]) {
         let special = |o: &mut Out| match u {
             SpendUse::ActivateKeyword(k) => {
                 o.w("activate");
-                syn::an_ability_named(o, k);
+                syn::an_ability_named(o, ability_kind_word(*k));
             }
             SpendUse::CumulativeUpkeep => o.w("pay cumulative upkeep costs"),
             SpendUse::TurnFaceUp(x) => {
@@ -4248,21 +4248,27 @@ fn adj(o: &mut Out, a: &Adj, noun: Option<Num>) {
         Adj::NonColor(c) => format!("non{}", color_name(*c)),
         Adj::Type(s) | Adj::Supertype(s) | Adj::Subtype(s) => s.clone(),
         Adj::State(s) => state_word(*s).to_string(),
-        Adj::Ability(AbilityKind::Activated) => "activated".into(),
-        Adj::Ability(AbilityKind::Triggered) => "triggered".into(),
-        Adj::Ability(AbilityKind::Loyalty) => "loyalty".into(),
-        Adj::Ability(AbilityKind::Exhaust) => "exhaust".into(),
-        Adj::Ability(AbilityKind::Cycling) => "cycling".into(),
-        Adj::Ability(AbilityKind::Mana) => "mana".into(),
-        Adj::Ability(AbilityKind::Equip) => "equip".into(),
-        Adj::Ability(AbilityKind::Ninjutsu) => "ninjutsu".into(),
-        Adj::Ability(AbilityKind::PowerUp) => "power-up".into(),
+        Adj::Ability(k) => ability_kind_word(*k).into(),
         Adj::OtherThan(_) | Adj::OtherThanPlayer(_) => "other".into(),
         Adj::ChosenType(_) => unreachable!("said above"),
     };
     match noun {
         Some(n) => o.noun(&word, n),
         None => o.w(&word),
+    }
+}
+
+fn ability_kind_word(k: AbilityKind) -> &'static str {
+    match k {
+        AbilityKind::Activated => "activated",
+        AbilityKind::Triggered => "triggered",
+        AbilityKind::Loyalty => "loyalty",
+        AbilityKind::Exhaust => "exhaust",
+        AbilityKind::Cycling => "cycling",
+        AbilityKind::Mana => "mana",
+        AbilityKind::Equip => "equip",
+        AbilityKind::Ninjutsu => "ninjutsu",
+        AbilityKind::PowerUp => "power-up",
     }
 }
 
