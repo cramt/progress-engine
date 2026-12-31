@@ -17757,9 +17757,7 @@ fn amount_is(o: &mut Out, n: &Amount, op: Op, value: &Amount) {
                 && matches!(value, Amount::Plus(b, _) if **b == Amount::StartingLifeTotal(Player::You)) =>
         {
             let Amount::Plus(_, k) = value else { return };
-            o.w("you have at least");
-            syn::number(o, *k);
-            o.w("life more than your starting life total");
+            syn::life_more_than_starting(o, *k);
         }
         // "your starting deck contains at least twenty cards more than the
         // minimum deck size" (Yorion).

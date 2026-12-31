@@ -1275,6 +1275,20 @@ pub fn cant_cast_unless(o: &mut Out, only: Out, cond: Out) {
     alt(o, vec![only, unless]);
 }
 
+/// "you have at least 10 life more than your starting life total" and
+/// "your life total is at least 10 greater than your starting life
+/// total" (Elenda, Saint of Dusk): one comparison of a life total with
+/// the starting one (CR 119.1), said of the player or of the total.
+pub fn life_more_than_starting(o: &mut Out, k: u32) {
+    let mut have = of("you have at least");
+    number(&mut have, k);
+    have.w("life more than your starting life total");
+    let mut total = of("your life total is at least");
+    number(&mut total, k);
+    total.w("greater than your starting life total");
+    alt(o, vec![have, total]);
+}
+
 pub fn control_no(o: &mut Out, no: Out, dont: Out) {
     alt(o, vec![no, dont]);
 }

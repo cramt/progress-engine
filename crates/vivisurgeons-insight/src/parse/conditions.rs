@@ -1023,6 +1023,16 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             let value = Amount::Plus(Box::new(Amount::StartingLifeTotal(Player::You)), n);
             Some(Condition::AmountIs { n: Amount::LifeTotal(Player::You), op: Op::Ge, value })
         },
+        // "your life total is at least 10 greater than your starting life
+        // total" (Elenda, Saint of Dusk): the same comparison
+        // ([starting-life]).
+        |p| {
+            p.words("your life total is at least")?;
+            let n = number(p)?;
+            p.words("greater than your starting life total")?;
+            let value = Amount::Plus(Box::new(Amount::StartingLifeTotal(Player::You)), n);
+            Some(Condition::AmountIs { n: Amount::LifeTotal(Player::You), op: Op::Ge, value })
+        },
         // "Companion — Your starting deck contains at least twenty cards more
         // than the minimum deck size" (Yorion, Sky Nomad).
         |p| {

@@ -85,3 +85,24 @@ fn additional_trigger_damage_causes() {
         assert_eq!(c, "[None]", "{cause}");
     }
 }
+
+#[test]
+fn life_total_at_least_greater_than_starting() {
+    // [starting-life]: Elenda's "your life total is at least 10 greater
+    // than your starting life total" is "you have at least 10 life more".
+    let (a, ls) = trees(
+        "Legendary Creature — Vampire Knight",
+        "As long as your life total is greater than your starting life total, Some Card gets +1/+1 and has menace. Some Card gets an additional +5/+5 as long as your life total is at least 10 greater than your starting life total.",
+    );
+    assert!(
+        a.contains("AsLongAs { order: Trailing, cond: AmountIs { n: LifeTotal(You), op: Ge, value: Plus(StartingLifeTotal(You), 10) }"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: another player's starting life total is not this.
+    let (b, _) = trees(
+        "Creature — Angel",
+        "As long as your life total is at least 7 greater than an opponent's starting life total, creatures you control get +2/+2.",
+    );
+    assert_eq!(b, "[None]");
+}
