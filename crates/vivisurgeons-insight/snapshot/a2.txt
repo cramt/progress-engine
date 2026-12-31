@@ -610,7 +610,7 @@ face: Nissa's Encouragement
 type: Sorcery
 cost: {4}{G}
 > Search your library and graveyard for a card named Forest, a card named Brambleweft Behemoth, and a card named Nissa, Genesis Mage. Reveal those cards, put them into your hand, then shuffle.
-= BROKE at "a" after: search your library and graveyard for a card named forest , a card named brambleweft behemoth , and
+= BROKE at "mage" after: search your library and graveyard for a card named forest , a card named brambleweft behemoth , and a card named nissa , genesis
 
 ## Nissa, Leyline Tamer
 face: Nissa, Leyline Tamer

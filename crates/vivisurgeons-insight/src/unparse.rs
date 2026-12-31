@@ -9855,8 +9855,15 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 x
             };
             objects(o, &said(what));
-            for x in and {
-                o.w(if either { "and/or" } else { "and" });
+            // [search-list]: three or more are "A, B, and C".
+            let list = and.len() > 1;
+            for (k, x) in and.iter().enumerate() {
+                if list {
+                    o.w(",");
+                }
+                if !list || k + 1 == and.len() {
+                    o.w(if either { "and/or" } else { "and" });
+                }
                 objects(o, &said(x));
             }
         }

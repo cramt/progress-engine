@@ -4251,9 +4251,23 @@ fn searched_both(before: &[Effect], after: &mut [Effect]) -> bool {
     let Some(first) = after.first_mut() else {
         return false;
     };
-    let before = format!("{first:?}");
+    let said = format!("{first:?}");
     first.walk(&mut Them { done: false });
-    format!("{first:?}") != before
+    let marked = format!("{first:?}") != said;
+    // "… for an Island card, a Swamp card, and a Mountain card. Reveal those
+    // cards, put them into your hand" (Gem of Becoming): the sentence after
+    // the search is joined before this pass marks its first clause, so a
+    // "them" that follows clauses all of the listed cards is those cards
+    // too ([search-list]).
+    if marked {
+        for k in 1..after.len() {
+            if !after[..k].iter().all(of_them) {
+                break;
+            }
+            after[k].walk(&mut Them { done: false });
+        }
+    }
+    marked
 }
 
 struct Them {

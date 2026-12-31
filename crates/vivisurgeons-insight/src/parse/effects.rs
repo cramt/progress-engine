@@ -2461,9 +2461,33 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             )?;
             p.word("for")?;
             let mut what = objects(p)?;
-            let mut and = vec![];
             let mut either = false;
-            while let Some((j, more)) = p.attempt(|p| { let j = p.one_of(&["and/or", "and"])?; Some((j, objects(p)?)) }) {
+            // "for a white card, a blue card, …, and a green card" (Conflux):
+            // each is found in the one search, as "A and B" is
+            // ([search-list]). Only a whole list joined by ", and" counts, so
+            // "for a creature card, reveal it" stays one object.
+            let listed = p.attempt(|p| {
+                let mut v = vec![];
+                while let Some(o) = p.attempt(|p| {
+                    p.tok(&Tok::Comma)?;
+                    if matches!(p.peek_word(), Some("and" | "or" | "and/or")) { return None; }
+                    objects(p)
+                }) {
+                    v.push(o);
+                }
+                if v.is_empty() { return None; }
+                p.tok(&Tok::Comma)?;
+                p.word("and")?;
+                v.push(objects(p)?);
+                Some(v)
+            });
+            let was_list = listed.is_some();
+            let mut and = listed.unwrap_or_default();
+            while let Some((j, more)) = p.attempt(|p| {
+                if was_list { return None; }
+                let j = p.one_of(&["and/or", "and"])?;
+                Some((j, objects(p)?))
+            }) {
                 either |= j == "and/or";
                 and.push(more);
             }

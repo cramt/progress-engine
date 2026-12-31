@@ -61,3 +61,45 @@ fn with_no_abilities_is_not_with_abilities() {
     assert!(c.starts_with("[Some(Static([Modify"), "{c}");
     assert_eq!(c.matches("WithAbilities").count(), 1, "{c}");
 }
+
+#[test]
+fn a_search_for_a_list_finds_every_card_and_them_is_all_of_them() {
+    // [search-list]: "for A, B, and C" is one search for each (Gem of
+    // Becoming) …
+    let (a, ls) = trees(
+        "Artifact",
+        "{3}, {T}, Sacrifice this artifact: Search your library for an Island card, a Swamp card, and a Mountain card. Reveal those cards, put them into your hand, then shuffle.",
+    );
+    assert!(
+        a.contains("and: [Objects { quant: Introduced(1), filter: Filter { alts: [], kind: None, posts: [], or: None } }, Objects { quant: Introduced(0)"),
+        "{a}"
+    );
+    // … and "put them" after "Reveal those cards" is all three, not the
+    // last found.
+    assert!(
+        a.contains("Move { what: Objects { quant: Bounds([Bound(2), Bound(1), Bound(0)])"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // The same "them" after a search of two, a sentence back.
+    let (b, ls) = trees(
+        "Sorcery",
+        "Search your library for a Zombie card and a Swamp card. Reveal those cards, put them into your hand, then shuffle.",
+    );
+    assert!(
+        b.contains("Move { what: Objects { quant: Bounds([Bound(1), Bound(0)])"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: a comma after the one object, not a list ending ", and",
+    // leaves one object, and "reveal it" is that card.
+    let (c, _) = trees(
+        "Sorcery",
+        "Search your library for a creature card, reveal it, put it into your hand, then shuffle.",
+    );
+    assert!(c.contains("and: [] }"), "{c}");
+    assert!(
+        c.contains("Reveal { who: You, what: Objects { quant: Bound(0)"),
+        "{c}"
+    );
+}
