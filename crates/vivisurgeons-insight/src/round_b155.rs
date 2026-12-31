@@ -111,3 +111,29 @@ fn has_no_abilities_after_what_it_is() {
     );
     assert_eq!(b, "[None]");
 }
+
+#[test]
+fn size_said_last_after_loses_and_becomes() {
+    // [loses-and-becomes]: Curious Colossus's size said last is the one
+    // sized becomes, and the target opponent is chosen once.
+    let (a, ls) = trees(
+        "Creature — Giant Warrior",
+        "When this creature enters, each creature target opponent controls loses all abilities, becomes a Coward in addition to its other types, and has base power and toughness 1/1.",
+    );
+    assert!(
+        a.contains("Loses { what: Objects { quant: Each, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(TargetOpponent)]"),
+        "{a}"
+    );
+    assert!(
+        a.contains("Becomes { what: Objects { quant: Each, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(That)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), types: [Subtype(\"coward\")], gains: [], keeps: OtherTypes, dur: Permanent }"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: a becomes that already says its size leaves nothing for
+    // "and has base power and toughness" to set, and is refused.
+    let (b, _) = trees(
+        "Creature — Giant Warrior",
+        "When this creature enters, each creature target opponent controls loses all abilities, becomes a 2/2 Coward in addition to its other types, and has base power and toughness 1/1.",
+    );
+    assert_eq!(b, "[None]");
+}

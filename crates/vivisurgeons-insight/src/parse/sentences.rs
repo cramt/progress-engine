@@ -984,6 +984,29 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let dur = dur.clone();
             Some(vec![Effect::Loses { what, lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur }, becomes])
         },
+        // "each creature target opponent controls loses all abilities,
+        // becomes a Coward in addition to its other types, and has base
+        // power and toughness 1/1" (Curious Colossus): Turn to Frog's
+        // effect with the size said last ([loses-and-becomes]).
+        |p| {
+            let what = objects(p)?;
+            p.verb("lose")?;
+            p.words("all abilities ,")?;
+            let mut becomes = effects::becomes(p, what.clone())?;
+            let Effect::Becomes { pt: None, types, gains, dur, .. } = &becomes else { return None };
+            if types.is_empty() || !gains.is_empty() || *dur != Duration::Permanent { return None; }
+            p.words(", and")?;
+            p.verb("have")?;
+            p.words("base power and toughness")?;
+            let size = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
+            p.bump();
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            if let Effect::Becomes { pt, dur: d, .. } = &mut becomes {
+                *pt = Some(size);
+                *d = dur.clone();
+            }
+            Some(vec![Effect::Loses { what, lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur }, becomes])
+        },
         // "It's a Skeleton in addition to its other types and has no
         // abilities" (Xu-Ifit): what it is, then every ability lost, as
         // Bronzehide Lion's "It's an Aura … and it loses all other
@@ -2022,17 +2045,20 @@ pub(super) fn continue_target(es: &mut [Effect]) {
     // "each creature target player controls loses all abilities and
     // becomes a blue Frog" (Polymorphist's Jest): the group is said once,
     // so the target player its posts name is chosen once too.
+    // "each creature target opponent controls loses all abilities, becomes
+    // …" (Curious Colossus): a target opponent is chosen once the same way.
     if o.filter.posts.iter().any(|p| {
         matches!(
             p,
-            Post::Controller(Player::Target) | Post::Owner(Player::Target)
+            Post::Controller(Player::Target | Player::TargetOpponent)
+                | Post::Owner(Player::Target | Player::TargetOpponent)
         )
     }) {
         for e in rest.iter_mut() {
             if let Some(w) = object_subject_mut(e).filter(|w| **w == o) {
                 for p in &mut w.filter.posts {
                     if let Post::Controller(who) | Post::Owner(who) = p {
-                        if *who == Player::Target {
+                        if matches!(who, Player::Target | Player::TargetOpponent) {
                             *who = Player::That;
                         }
                     }

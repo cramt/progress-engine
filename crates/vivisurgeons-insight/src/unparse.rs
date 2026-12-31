@@ -7590,11 +7590,37 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                     }]
                 )
             {
-                obj_subj(o, what, "lose");
-                lost_words(o, lost);
-                o.w("and");
-                o.verb("become", obj_num(what));
-                becomes_rest(o, obj_num(what), pt, types, gains, k, d);
+                let n = obj_num(what);
+                let inline = out(|o| {
+                    obj_subj(o, what, "lose");
+                    lost_words(o, lost);
+                    o.w("and");
+                    o.verb("become", n);
+                    becomes_rest(o, n, pt, types, gains, k, d);
+                });
+                // "loses all abilities, becomes a Coward in addition to its
+                // other types, and has base power and toughness 1/1"
+                // (Curious Colossus).
+                let last_said = out(|o| {
+                    obj_subj(o, what, "lose");
+                    lost_words(o, lost);
+                    o.w(",");
+                    o.verb("become", n);
+                    becomes_rest(o, n, &None, types, gains, k, &Duration::Permanent);
+                    o.w(",");
+                    o.w("and");
+                    o.verb("have", n);
+                    o.w("base power and toughness");
+                    if let Some(pt) = pt {
+                        o.tok(Tok::Pt(*pt));
+                    }
+                    dur(o, d);
+                });
+                if gains.is_empty() {
+                    syn::size_said_last(o, inline, last_said);
+                } else {
+                    o.add(inline);
+                }
                 last = Out(o.0[start..].to_vec());
                 i += 2;
                 continue;
@@ -8123,17 +8149,19 @@ fn same_subject(a: &Objects, b: &Objects) -> bool {
 }
 
 /// "each creature target player controls loses all abilities and becomes
-/// …": the group said again with its target player as `That`.
+/// …": the group said again with its target player (or target opponent,
+/// Curious Colossus) as `That`.
 fn player_continued_in(a: &Filter, b: &Filter) -> bool {
     let continued = |p: &Post| match p {
-        Post::Controller(Player::Target) => Post::Controller(Player::That),
-        Post::Owner(Player::Target) => Post::Owner(Player::That),
+        Post::Controller(Player::Target | Player::TargetOpponent) => Post::Controller(Player::That),
+        Post::Owner(Player::Target | Player::TargetOpponent) => Post::Owner(Player::That),
         p => p.clone(),
     };
     a.posts.iter().any(|p| {
         matches!(
             p,
-            Post::Controller(Player::Target) | Post::Owner(Player::Target)
+            Post::Controller(Player::Target | Player::TargetOpponent)
+                | Post::Owner(Player::Target | Player::TargetOpponent)
         )
     }) && a.alts == b.alts
         && a.kind == b.kind

@@ -3027,6 +3027,15 @@ pub fn has_base_power(o: &mut Out, becomes: Out, has: Out) {
     alt(o, vec![becomes, has]);
 }
 
+/// Named rewrite [loses-and-becomes]: "loses all abilities, becomes a
+/// Coward in addition to its other types, and has base power and toughness
+/// 1/1" (Curious Colossus) is "loses all abilities and becomes a 1/1 Coward
+/// in addition to its other types": one effect, its size said last (CR
+/// 613.4b).
+pub fn size_said_last(o: &mut Out, inline: Out, last: Out) {
+    alt(o, vec![inline, last]);
+}
+
 /// Named rewrite [has-no-abilities]: "it has no abilities" (Xu-Ifit) is
 /// "it loses all abilities": both remove every ability in layer 6 (CR
 /// 613.1f).

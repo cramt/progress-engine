@@ -153,7 +153,7 @@ face: Curious Colossus
 type: Creature — Giant Warrior
 cost: {5}{W}{W}
 > When this creature enters, each creature target opponent controls loses all abilities, becomes a Coward in addition to its other types, and has base power and toughness 1/1.
-= BROKE at "a" after: when this creature enters , each creature target opponent controls loses all abilities , becomes
+= Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Loses { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(TargetOpponent)], or: None } }, lost: [All { other: false, of: Abilities }], dur: Permanent }, Becomes { what: Objects { quant: Each, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(That)], or: None } }, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), types: [Subtype("coward")], gains: [], keeps: OtherTypes, dur: Permanent }], limits: [] }
 
 ## Dark Impostor
 face: Dark Impostor
