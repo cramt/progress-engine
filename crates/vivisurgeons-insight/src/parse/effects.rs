@@ -1724,7 +1724,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             };
             let keeps = p.attempt(keeps).unwrap_or_else(|| Keeps::implied_by(&types));
             types.splice(0..0, colored);
-            Some(Effect::IsNow { what, types, keeps, pt, gains, abilities })
+            Some(Effect::IsNow { what, types, keeps, pt, gains, abilities, loses: vec![] })
         },
         // "It has flying and is an Angel in addition to its other types"
         // (Valkyrie's Call): the keywords it has, said before what it is
@@ -1736,7 +1736,7 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.one_of(&["a", "an"])?;
             let types = group(p)?;
             let keeps = keeps(p)?;
-            Some(Effect::IsNow { what: antecedent(), types, keeps, pt: None, gains, abilities: vec![] })
+            Some(Effect::IsNow { what: antecedent(), types, keeps, pt: None, gains, abilities: vec![], loses: vec![] })
         },
         // "it deals that much damage plus 2 instead".
         |p| {

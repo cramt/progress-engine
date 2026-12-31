@@ -6600,6 +6600,61 @@ fn grant_then_loop<'a>(
 }
 
 fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
+    // [as-it-enters]: what a returned permanent lacks as it enters is said
+    // as the loss after what it is, and its size alone as "it has base
+    // power and toughness", the clauses Oracle prints.
+    if let Some(at) = es.iter().position(|e| match e {
+        Effect::IsNow { loses, .. } if !loses.is_empty() => true,
+        Effect::IsNow {
+            types,
+            pt: Some(_),
+            gains,
+            abilities,
+            ..
+        } => types.is_empty() && gains.is_empty() && abilities.is_empty(),
+        _ => false,
+    }) {
+        let Effect::IsNow {
+            what,
+            types,
+            keeps,
+            pt,
+            gains,
+            abilities,
+            loses,
+        } = es[at].clone()
+        else {
+            unreachable!("matched above");
+        };
+        let mut v = es[..at].to_vec();
+        if types.is_empty() && gains.is_empty() && abilities.is_empty() && loses.is_empty() {
+            v.push(Effect::Becomes {
+                what,
+                pt,
+                types,
+                gains,
+                keeps,
+                dur: Duration::Permanent,
+            });
+        } else {
+            v.push(Effect::IsNow {
+                what: what.clone(),
+                types,
+                keeps,
+                pt,
+                gains,
+                abilities,
+                loses: vec![],
+            });
+            v.push(Effect::Loses {
+                what,
+                lost: loses,
+                dur: Duration::Permanent,
+            });
+        }
+        v.extend_from_slice(&es[at + 1..]);
+        return clauses_in(o, &v, cx, top);
+    }
     // [instead-base-pt]: the types and the base size of one `Becomes`,
     // split so an `Instead` replaces the size alone (Behind the Mask), are
     // said as the one clause Oracle prints.
@@ -12443,6 +12498,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             pt,
             gains,
             abilities,
+            ..
         } if pt.is_none() && abilities.is_empty() && !gains.is_empty() => {
             // [has-and-is]: "it has flying and is an Angel in addition to its
             // other types".
@@ -12468,6 +12524,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             pt,
             gains,
             abilities,
+            ..
         } => {
             // [they-are-in-addition]: one object is "it's a black Zombie",
             // several "they're black Zombies"; the tree holds no number.

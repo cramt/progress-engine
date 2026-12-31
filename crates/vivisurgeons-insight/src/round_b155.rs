@@ -92,14 +92,14 @@ fn base_power_and_keywords_share_their_subject() {
 #[test]
 fn has_no_abilities_after_what_it_is() {
     // [has-no-abilities]: Xu-Ifit's returned creature is a Skeleton too and
-    // loses every ability, both on the one target.
+    // lacks every ability as it enters ([as-it-enters]).
     let (a, ls) = trees(
         "Legendary Creature — Skeleton Wizard",
         "{T}: Return target creature card from your graveyard to the battlefield. It's a Skeleton in addition to its other types and has no abilities. Activate only as a sorcery.",
     );
     assert!(a.contains("IsNow { what: Objects { quant: Bound(0)"), "{a}");
     assert!(
-        a.contains("Loses { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, lost: [All { other: false, of: Abilities }], dur: Permanent }"),
+        a.contains("loses: [All { other: false, of: Abilities }] }"),
         "{a}"
     );
     round_trips(&ls);

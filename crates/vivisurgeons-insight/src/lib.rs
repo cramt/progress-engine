@@ -37,6 +37,8 @@ mod round_b153;
 mod round_b154;
 #[cfg(test)]
 mod round_b155;
+#[cfg(test)]
+mod round_b156;
 pub mod unparse;
 pub mod vocab;
 pub mod walk;
@@ -77,7 +79,122 @@ pub struct Broke {
 pub fn read_face(face: &Face, card_name: &str) -> Vec<Line> {
     let mut read = read_face_bound(face, card_name);
     exiled_by_a_repeatable_link(&mut read);
+    for l in &mut read {
+        if let Ok(a) = &mut l.parsed {
+            as_it_enters(a);
+        }
+        if let Some(a) = &mut l.said {
+            as_it_enters(a);
+        }
+    }
     read
+}
+
+/// Xu-Ifit: "Return target creature card from your graveyard to the
+/// battlefield. It's a Skeleton in addition to its other types and has no
+/// abilities." and Admiral Brass's "… to the battlefield with a finality
+/// counter on it. It has base power and toughness 4/4.": what the returned
+/// permanent "is", "has" or lacks applies as it enters (CR 611.2e), so its
+/// own enters triggers and replacements never see the abilities it lost or
+/// the size it had ([as-it-enters]). A loss of the same object said right
+/// after what it is folds into that `IsNow`; a size said of the moved object
+/// right after the move is one. A typeless sized `Becomes` is only ever the
+/// "has base power and toughness" spelling (the corpus's one "becomes …
+/// with base power and toughness" says a type), and "becomes" would apply
+/// after it enters. After binding, so "It's an Aura …. ~ loses all other
+/// abilities" (Harold and Bob) is one object whichever way it was said.
+fn as_it_enters(a: &mut Ability) {
+    use ast::{Duration, Effect, Quant, Zone};
+    fn enters(e: &Effect) -> Option<&Quant> {
+        match e {
+            Effect::Move {
+                what,
+                to: Zone::Battlefield,
+                ..
+            } => Some(&what.quant),
+            Effect::EntersWith { effect, .. }
+            | Effect::EntersAttacking { effect, .. }
+            | Effect::EntersAttached { effect, .. } => enters(effect),
+            _ => None,
+        }
+    }
+    fn same_moved(moved: &Quant, what: &ast::Objects) -> bool {
+        what.filter == ast::Filter::default()
+            && match (moved, &what.quant) {
+                (Quant::SelfRef, Quant::SelfRef) => true,
+                (Quant::Introduced(i) | Quant::Bound(i), Quant::Bound(j)) => i == j,
+                _ => false,
+            }
+    }
+    fn list(v: &mut Vec<Effect>) {
+        let mut i = 1;
+        while i < v.len() {
+            let (before, after) = v.split_at_mut(i);
+            match (&mut before[i - 1], &after[0]) {
+                (
+                    Effect::IsNow { what, loses, .. },
+                    Effect::Loses {
+                        what: w,
+                        lost,
+                        dur: Duration::Permanent,
+                    },
+                ) if what == w => {
+                    loses.extend(lost.iter().cloned());
+                    v.remove(i);
+                }
+                (
+                    prev,
+                    Effect::Becomes {
+                        what,
+                        pt: Some(pt),
+                        types,
+                        gains,
+                        keeps,
+                        dur: Duration::Permanent,
+                    },
+                ) if types.is_empty()
+                    && gains.is_empty()
+                    && enters(prev).is_some_and(|m| same_moved(m, what)) =>
+                {
+                    let is = Effect::IsNow {
+                        what: what.clone(),
+                        types: vec![],
+                        keeps: keeps.clone(),
+                        pt: Some(*pt),
+                        gains: vec![],
+                        abilities: vec![],
+                        loses: vec![],
+                    };
+                    v[i] = is;
+                    i += 1;
+                }
+                _ => i += 1,
+            }
+        }
+        for e in v.iter_mut() {
+            match e {
+                Effect::May { then, .. }
+                | Effect::IfYouDo(then)
+                | Effect::IfYouDont(then)
+                | Effect::WhenYouDo(then)
+                | Effect::WhenYouDoIf { then, .. }
+                | Effect::If { then, .. }
+                | Effect::Otherwise(then)
+                | Effect::Delayed { then, .. } => list(then),
+                _ => {}
+            }
+        }
+    }
+    match a {
+        Ability::Let { ability, .. }
+        | Ability::Labelled { ability, .. }
+        | Ability::Where { ability, .. } => as_it_enters(ability),
+        _ => {
+            if let Some(es) = a.effects_mut() {
+                list(es);
+            }
+        }
+    }
 }
 
 /// `read_face` as binding leaves it, before the card-level passes that
@@ -7204,7 +7321,12 @@ mod round_nine_d {
             "Creature",
             "When Some Card dies, return it to the battlefield. It's an Aura enchantment with enchant creature you control and \"{G}{W}: Enchanted creature gains indestructible until end of turn,\" and it loses all other abilities.",
         );
-        assert!(s.contains("Loses { what: Objects { quant: SelfRef"), "{s}");
+        // The loss is the returned Lion's, lacked as it enters ([as-it-enters]).
+        assert!(s.contains("IsNow { what: Objects { quant: SelfRef"), "{s}");
+        assert!(
+            s.contains("loses: [All { other: true, of: Abilities }] }"),
+            "{s}"
+        );
         assert!(!s.contains("With {"), "{s}");
         // Near miss: a target the effect names beside the keyword still
         // introduces, and "it" after it is that target.

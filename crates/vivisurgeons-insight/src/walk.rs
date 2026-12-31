@@ -1708,6 +1708,7 @@ impl Walk for Effect {
                 keeps,
                 gains,
                 abilities,
+                loses,
                 ..
             } => {
                 Walk::walk(what, v);
@@ -1719,6 +1720,9 @@ impl Walk for Effect {
                     Walk::walk(x0, v);
                 }
                 for x0 in (abilities).iter_mut() {
+                    Walk::walk(x0, v);
+                }
+                for x0 in (loses).iter_mut() {
                     Walk::walk(x0, v);
                 }
             }

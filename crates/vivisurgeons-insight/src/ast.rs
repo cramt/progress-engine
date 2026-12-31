@@ -3030,6 +3030,10 @@ pub enum Effect {
         /// "Enchanted Forest has …"" (Old-Growth Troll): quoted abilities it
         /// has as it enters, after its keywords as Oracle lists them.
         abilities: Vec<Ability>,
+        /// "… and has no abilities" (Xu-Ifit), "… and it loses all other
+        /// abilities" (Bronzehide Lion): what it lacks as it enters, so its
+        /// own enters triggers and replacements never apply (CR 611.2e).
+        loses: Vec<Lost>,
     },
     /// "return it to the battlefield with a -1/-1 counter on it": the moved
     /// permanent is given them as it enters (CR 122.6), not after.

@@ -7396,6 +7396,7 @@ fn returns_itself(effect: &[i::Effect]) -> Option<Result<Vec<Op>, String>> {
         pt,
         gains,
         abilities,
+        loses,
     } = is_now
     else {
         return None;
@@ -7409,6 +7410,7 @@ fn returns_itself(effect: &[i::Effect]) -> Option<Result<Vec<Op>, String>> {
             || pt.is_some()
             || !gains.is_empty()
             || !abilities.is_empty()
+            || !loses.is_empty()
         {
             return Err(refuse());
         }
