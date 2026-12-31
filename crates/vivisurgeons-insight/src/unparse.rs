@@ -16590,8 +16590,15 @@ fn condition_said(o: &mut Out, c: &Condition) {
                 o.w("this turn");
             }
             Event::PlaysLand { who, what } => {
-                player(o, who);
-                syn::did_tense(o, "played", out(|o| o.verb("play", player_num(who))));
+                let played = out(|o| {
+                    player(o, who);
+                    syn::did_tense(o, "played", out(|o| o.verb("play", player_num(who))));
+                });
+                if *who == Player::You {
+                    syn::you_have_played(o, played);
+                } else {
+                    o.add(played);
+                }
                 objects(o, what);
                 o.w("this turn");
             }
@@ -19457,28 +19464,6 @@ fn static_other(o: &mut Out, s: &Static) {
             o.w("power is equal to");
             measure(o, equal_to);
         }
-        // "You can't cast ~ during your first, second, or third turns of
-        // the game".
-        Static::If {
-            cond: Condition::YourNthTurn(v),
-            then,
-            ..
-        } if matches!(&then[..], [Static::PlayerRestrict { who: Player::You, rules }]
-            if matches!(&rules[..], [PlayerRule::CantCast(_)])) =>
-        {
-            if let [Static::PlayerRestrict { rules, .. }] = &then[..] {
-                if let [PlayerRule::CantCast(x)] = &rules[..] {
-                    o.w("you can't cast");
-                    objects(o, x);
-                }
-            }
-            o.w("during your");
-            for (i, n) in v.iter().enumerate() {
-                list_sep(o, i, v.len(), "or");
-                o.w(ordinal_word(*n));
-            }
-            o.w("turns of the game");
-        }
         Static::If { cond, then, .. } => {
             let before = out(|o| {
                 o.w("if");
@@ -19959,7 +19944,21 @@ fn static_other(o: &mut Out, s: &Static) {
                 o.w("cast this spell only");
                 o.add(activate_only(&ls[0], false).unwrap_or_default());
             });
-            syn::cant_cast_unless(o, only, out(|o| condition(o, c)));
+            let negated = match c {
+                Condition::Not(c) => Some(match &**c {
+                    Condition::YourNthTurn(v) => syn::CantCastWhen::During(out(|o| {
+                        o.w("during your");
+                        for (i, n) in v.iter().enumerate() {
+                            list_sep(o, i, v.len(), "or");
+                            o.w(ordinal_word(*n));
+                        }
+                        o.w("turns of the game");
+                    })),
+                    c => syn::CantCastWhen::If(out(|o| condition(o, c))),
+                }),
+                _ => None,
+            };
+            syn::cant_cast_unless(o, only, out(|o| condition(o, c)), negated);
         }
         Static::CastOnly(ls) => {
             o.w("cast this spell only");

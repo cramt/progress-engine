@@ -513,6 +513,12 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
             p.words("this turn")?;
             Some(Condition::DidThisTurn(Box::new(Event::CountersPut { by: Some(Actor::Player(Player::You)), counters: Event::counters(n, kind), on })))
         },
+        // "if you've played a land this turn" (Rock Jockey): "you played a
+        // land this turn" with the tense that says nothing more.
+        |p| {
+            p.words("you've played a land this turn")?;
+            Some(Condition::DidThisTurn(Box::new(Event::PlaysLand { who: Player::You, what: a_land() })))
+        },
         // "you gained life this turn", "an opponent searched their library
         // this turn".
         |p| {

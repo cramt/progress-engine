@@ -754,9 +754,9 @@ cost: {U}{R}
 > From the Future — You can't cast Spider-Man 2099 during your first, second, or third turns of the game.
 > Double strike, vigilance
 > At the beginning of your end step, if you've played a land or cast a spell this turn from anywhere other than your hand, Spider-Man 2099 deals damage equal to his power to any target.
-= Labelled { label: "from the future", ability: Static([If { order: Trailing, cond: YourNthTurn([1, 2, 3]), then: [PlayerRestrict { who: You, rules: [CantCast(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }]) }
+= Labelled { label: "from the future", ability: Static([CastOnly([OnlyIf(Not(YourNthTurn([1, 2, 3])))])]) }
 = Keywords([Keyword { name: "double strike", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "played" after: at the beginning of your end step , if you've
+= BROKE at "or" after: at the beginning of your end step , if you've played a land
 
 ## Spirited Companion
 face: Spirited Companion

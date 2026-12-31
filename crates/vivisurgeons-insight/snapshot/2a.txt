@@ -898,7 +898,7 @@ type: Creature — Angel
 cost: {W}{W}
 > You can't cast Serra Avenger during your first, second, or third turns of the game.
 > Flying, vigilance
-= Static([If { order: Trailing, cond: YourNthTurn([1, 2, 3]), then: [PlayerRestrict { who: You, rules: [CantCast(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }] }])
+= Static([CastOnly([OnlyIf(Not(YourNthTurn([1, 2, 3])))])])
 = Keywords([Keyword { name: "flying", param: None }, Keyword { name: "vigilance", param: None }])
 
 ## Shared Fate

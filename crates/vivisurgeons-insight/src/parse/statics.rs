@@ -257,34 +257,6 @@ pub(super) fn static_sentence(p: &mut P) -> Option<Vec<Static>> {
     }) {
         return Some(s);
     }
-    // "You can't cast ~ during your first, second, or third turns of the
-    // game": a cast restriction while it's one of those turns. Before the
-    // rules that read "you can't cast ~" alone.
-    if let Some(s) = p.attempt(|p| {
-        p.words("you can't cast")?;
-        let what = objects(p)?;
-        p.words("during your")?;
-        let mut v = vec![ordinal(p)?];
-        while let Some(n) = p.attempt(|p| {
-            p.one_of(&[", or", ",", "or"])?;
-            ordinal(p)
-        }) {
-            v.push(n);
-        }
-        p.words("turns of the game")?;
-        p.end_sentence()?;
-        let rule = Static::PlayerRestrict {
-            who: Player::You,
-            rules: vec![PlayerRule::CantCast(what)],
-        };
-        Some(vec![Static::If {
-            order: ClauseOrder::Trailing,
-            cond: Condition::YourNthTurn(v),
-            then: vec![rule],
-        }])
-    }) {
-        return Some(s);
-    }
     // "You may exert this creature as it attacks. When you do, …" (CR
     // 701.43d), and Combat Celebrant's "If this creature hasn't been exerted
     // this turn, you may exert it as it attacks."
@@ -2075,12 +2047,29 @@ fn static_body_first(p: &mut P) -> Option<Vec<Static>> {
         // lost life this turn" (Rakdos, Lord of Riots): "cast this spell
         // only if" said the other way round ([cant-cast-unless]). The spell
         // itself only: "you can't cast creature spells unless" is a rule on
-        // other spells, and never this.
+        // other spells, and never this. "You can't cast ~ if you've played a
+        // land this turn" (Rock Jockey) is "only if not", and "during your
+        // first, second, or third turns of the game" (Jace Reawakened) is
+        // "if it's your first, second, or third turn of the game".
         |p| {
             p.words("you can't cast")?;
             alt!(p; |p| p.words("this spell"), |p| p.words("~"))?;
-            p.word("unless")?;
-            let c = condition(p)?;
+            let c = alt!(p;
+                |p| { p.word("unless")?; condition(p) },
+                |p| { p.word("if")?; condition(p).map(|c| Condition::Not(Box::new(c))) },
+                |p| {
+                    p.words("during your")?;
+                    let mut v = vec![ordinal(p)?];
+                    while let Some(n) = p.attempt(|p| {
+                        p.one_of(&[", or", ",", "or"])?;
+                        ordinal(p)
+                    }) {
+                        v.push(n);
+                    }
+                    p.words("turns of the game")?;
+                    Some(Condition::Not(Box::new(Condition::YourNthTurn(v))))
+                }
+            )?;
             Some(vec![Static::CastOnly(vec![Limit::OnlyIf(c)])])
         },
         // "this creature has the full text of that card and has the text

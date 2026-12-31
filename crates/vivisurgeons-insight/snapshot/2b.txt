@@ -728,7 +728,7 @@ type: Creature — Goblin
 cost: {2}{R}
 > You can't cast Rock Jockey if you've played a land this turn.
 > You can't play lands if this creature was cast this turn.
-= BROKE at "a" after: you can't cast ~ if you've played
+= Static([CastOnly([OnlyIf(Not(DidThisTurn(PlaysLand { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } } })))])])
 = BROKE at "was" after: you can't play lands if this creature
 
 ## Samite Archer

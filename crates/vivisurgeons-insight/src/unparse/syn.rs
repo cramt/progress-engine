@@ -1267,12 +1267,34 @@ pub fn unless(o: &mut Out, if_not: Out, unless: Out) {
 /// there are seven or more cards in your graveyard" (Proft, Sinister
 /// Mastermind) is "cast this spell only if …": a spell can be cast only
 /// if no rule or effect prohibits it (CR 601.3), and "unless" is "if not".
-pub fn cant_cast_unless(o: &mut Out, only: Out, cond: Out) {
+/// "You can't cast ~ if you've played a land this turn" (Rock Jockey) and
+/// "You can't cast ~ during your first, second, or third turns of the game"
+/// (Jace Reawakened) say "only if not c" by naming c.
+pub fn cant_cast_unless(o: &mut Out, only: Out, cond: Out, negated: Option<CantCastWhen>) {
     let mut unless = of("you can't cast");
     this_card(&mut unless, of("this spell"));
     unless.w("unless");
     unless.add(cond);
-    alt(o, vec![only, unless]);
+    let mut v = vec![only, unless];
+    if let Some(n) = negated {
+        let mut when = of("you can't cast");
+        this_card(&mut when, of("this spell"));
+        match n {
+            CantCastWhen::If(c) => {
+                when.w("if");
+                when.add(c);
+            }
+            CantCastWhen::During(d) => when.add(d),
+        }
+        v.push(when);
+    }
+    alt(o, v);
+}
+
+/// What a "you can't cast this spell …" names when it is "only if not c".
+pub enum CantCastWhen {
+    If(Out),
+    During(Out),
 }
 
 /// "you have at least 10 life more than your starting life total" and
@@ -2365,6 +2387,13 @@ pub fn or_if(o: &mut Out) {
 /// the same event, said of the player or of the land.
 pub fn had_enter(o: &mut Out, had: Out, entered: Out) {
     alt(o, vec![had, entered]);
+}
+
+/// "you've played a land this turn" (Rock Jockey) and "you played a land
+/// this turn" (River of Tears): with "this turn" the tense says nothing
+/// more.
+pub fn you_have_played(o: &mut Out, played: Out) {
+    alt(o, vec![played, of("you've played")]);
 }
 
 /// The same said of "you", where "you've" contracts "you have".
