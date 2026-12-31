@@ -820,7 +820,7 @@ cost: {U}
 > Flying
 > Magecraft — Whenever you cast or copy an instant or sorcery spell, target creature you control has base power 2 until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "2" after: magecraft — whenever you cast or copy an instant or sorcery spell , target creature you control has base power
+= Labelled { label: "magecraft", ability: Triggered { trigger: When(Or([Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }, Copies { who: You, what: Objects { quant: One, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [], or: None } } }])), effect: [BaseBecomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, power: Some(N(2)), toughness: None, dur: UntilEndOfTurn }], limits: [] } }
 
 ## Targ Wrangler
 face: Targ Wrangler

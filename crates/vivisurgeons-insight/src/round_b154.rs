@@ -99,3 +99,25 @@ fn base_pt_duration_said_twice_is_one_duration() {
     );
     assert!(!c.contains("Becomes"), "{c}");
 }
+
+#[test]
+fn has_base_power_alone_is_base_becomes() {
+    // [has-base-power]: Island of Wak-Wak's "has base power 0" sets the base
+    // power and leaves the toughness alone.
+    let (a, ls) = trees(
+        "Land",
+        "{T}: Target creature with flying has base power 0 until end of turn.",
+    );
+    assert!(
+        a.contains("power: Some(N(0)), toughness: None, dur: UntilEndOfTurn"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: "base power 1 or base toughness 1" (Vhati il-Dal) is a
+    // choice of stat, never the power alone.
+    let (b, _) = trees(
+        "Creature — Human",
+        "{T}: Target creature has base power 1 or base toughness 1 until end of turn.",
+    );
+    assert!(!b.contains("BaseBecomes"), "{b}");
+}

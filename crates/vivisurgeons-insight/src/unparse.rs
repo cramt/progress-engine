@@ -11822,7 +11822,18 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     o.0.extend(size.0.iter().cloned());
                 })
             };
-            syn::have_become(o, form(false), form(true));
+            match (power, toughness) {
+                // "target creature has base power 0" ([has-base-power]).
+                (Some(Amount::N(n)), None) if !cx.modal => {
+                    let has = out(|o| {
+                        obj_subj(o, what, "have");
+                        o.w("base power");
+                        syn::number(o, *n);
+                    });
+                    syn::has_base_power(o, form(false), has);
+                }
+                _ => syn::have_become(o, form(false), form(true)),
+            }
             dur(o, d);
         }
         Effect::RollDie { sides, add } => {

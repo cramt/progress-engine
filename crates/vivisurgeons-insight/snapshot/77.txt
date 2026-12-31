@@ -255,7 +255,7 @@ cost: {2}{R}
 > {R}, {T}, Sacrifice this creature: It deals 4 damage to target creature.
 > Formidable — {2}{R}: This creature has base power 8 until end of turn. Activate only if creatures you control have total power 8 or greater.
 = Activated { cost: [Mana(Mana(["R"])), Tap, Sacrifice(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], effect: [Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(4), to: [Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }], limits: [] }
-= BROKE at "8" after: formidable — {2} {R} : this creature has base power
+= Labelled { label: "formidable", ability: Activated { cost: [Mana(Mana(["2", "R"]))], effect: [BaseBecomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, power: Some(N(8)), toughness: None, dur: UntilEndOfTurn }], limits: [OnlyIf(Total { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, cmp: Compare { stat: Power, op: Ge, value: N(8) } })] } }
 
 ## Cunning Advisor
 face: Cunning Advisor

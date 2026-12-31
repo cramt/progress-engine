@@ -1015,7 +1015,7 @@ face: Vhati il-Dal
 type: Legendary Creature — Human Warrior
 cost: {2}{B}{G}
 > {T}: Until end of turn, target creature has base power 1 or base toughness 1.
-= BROKE at "1" after: {T} : until end of turn , target creature has base power
+= BROKE at "or" after: {T} : until end of turn , target creature has base power 1
 
 ## Voracious Vampire
 face: Voracious Vampire

@@ -3020,6 +3020,13 @@ pub fn base_pt(o: &mut Out, becomes: Out, base: Out) {
     alt(o, vec![becomes, base]);
 }
 
+/// "target creature has base power 0 until end of turn" (Island of
+/// Wak-Wak) and "its base power becomes 0": both set the base power alone
+/// in layer 7b (CR 613.4b) ([has-base-power]).
+pub fn has_base_power(o: &mut Out, becomes: Out, has: Out) {
+    alt(o, vec![becomes, has]);
+}
+
 /// Named rewrite [twice-said-duration]: "has base power and toughness 4/2
 /// until end of turn and gains first strike until end of turn" (Battlegate
 /// Mimic) is "has base power and toughness 4/2 and gains first strike until

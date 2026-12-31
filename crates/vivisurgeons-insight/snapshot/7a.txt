@@ -902,7 +902,7 @@ face: Singing Tree
 type: Creature — Plant
 cost: {3}{G}
 > {T}: Target attacking creature has base power 0 until end of turn.
-= BROKE at "0" after: {T} : target attacking creature has base power
+= Activated { cost: [Tap], effect: [BaseBecomes { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, power: Some(N(0)), toughness: None, dur: UntilEndOfTurn }], limits: [] }
 
 ## Sivriss, Nightmare Speaker
 face: Sivriss, Nightmare Speaker

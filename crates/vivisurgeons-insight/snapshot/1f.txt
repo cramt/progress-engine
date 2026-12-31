@@ -1186,7 +1186,7 @@ face: Turtle-Duck
 type: Creature — Turtle Bird
 cost: {G}
 > {3}: Until end of turn, this creature has base power 4 and gains trample.
-= BROKE at "4" after: {3} : until end of turn , this creature has base power
+= BROKE at "trample" after: {3} : until end of turn , this creature has base power 4 and gains
 
 ## Tuvasa the Sunlit
 face: Tuvasa the Sunlit

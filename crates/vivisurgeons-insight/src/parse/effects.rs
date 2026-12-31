@@ -1423,6 +1423,24 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let except = p.attempt(exceptions).unwrap_or_default();
             Some(Effect::BecomesCopy { what, of, dur, except })
         },
+        // "Target creature with flying has base power 0 until end of turn"
+        // (Island of Wak-Wak), "this creature has base power 8 until end of
+        // turn" (Crater Elemental): the base power alone set, as "its base
+        // power becomes 0" ([has-base-power]).
+        |p| {
+            let what = objects(p)?;
+            p.verb("have")?;
+            p.words("base power")?;
+            let Tok::Num(n) = p.peek()? else { return None };
+            let n = *n;
+            p.bump();
+            // "base power 1 or base toughness 1" (Vhati il-Dal) is a choice.
+            if p.peek_word() == Some("or") {
+                return None;
+            }
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            Some(Effect::BaseBecomes { what, power: Some(Amount::N(n)), toughness: None, dur })
+        },
         // "this creature's base power and toughness become 4/2 until end of
         // turn", "you may have this creature's base power become equal to
         // that creature's power" (CR 613.4b).
