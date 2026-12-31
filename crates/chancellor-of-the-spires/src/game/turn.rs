@@ -834,7 +834,14 @@ impl Game {
                         self.pending.push_back(t);
                     }
                 }
-                None => self.put_into_graveyard(p, *c, Left::Elsewhere),
+                None => {
+                    self.put_into_graveyard(p, *c, Left::Elsewhere);
+                    let stamp = *self
+                        .graveyard_stamps
+                        .get(c)
+                        .expect("every card in a graveyard has a timestamp");
+                    self.discarded_to_graveyard.insert(*c, stamp);
+                }
             }
             self.trigger_on(Event::Discarded {
                 player: p,
@@ -894,6 +901,7 @@ impl Game {
         self.shuffled = 0;
         self.created = 0;
         self.discarded = 0;
+        self.discarded_to_graveyard = OrdMap::new();
         self.used = OrdSet::new();
         self.triggered_once = OrdSet::new();
         self.resolved_this_turn = OrdMap::new();

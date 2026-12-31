@@ -16934,6 +16934,10 @@ pub struct Alternative {
     /// while its caster controls that many permanents the filters match,
     /// as they propose the spell (CR 118.9, 601.2b).
     pub only_if: Option<YouControl>,
+    /// Mayhem's "As long as you discarded this card this turn" (CR
+    /// 702.187b): only the object a discard put into the graveyard this
+    /// turn, not one that left it and came back (CR 400.7).
+    pub discarded_this_turn: bool,
     /// What paying it does to the permanent the spell becomes.
     pub mark: Mark,
 }
@@ -17312,6 +17316,34 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         when: CastWhen::AsItsType,
         mark: Mark::Plain,
         only_if: None,
+        discarded_this_turn: false,
+    }))
+}
+
+/// "Mayhem {2}{R}": "As long as you discarded this card this turn, you may
+/// cast it from your graveyard by paying [cost] rather than paying its
+/// mana cost" (CR 702.187b), as its type allows, and to the graveyard
+/// again as it resolves, since nothing exiles it. `None` if the keyword
+/// isn't mayhem; the node it can't lower for mayhem without a cost, which
+/// plays the card rather than casting it (CR 702.187c), or a cost a
+/// spell's can't be paid with.
+pub fn mayhem(k: &i::Keyword) -> Option<Result<Alternative, String>> {
+    if !k.name.eq_ignore_ascii_case("mayhem") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("mayhem without a cost".into()));
+    };
+    Some(spell_cost(cost).map(|(mana, other)| Alternative {
+        from: CastFrom::Graveyard,
+        mana,
+        other,
+        exiled: false,
+        instant_or_sorcery: false,
+        when: CastWhen::AsItsType,
+        mark: Mark::Plain,
+        only_if: None,
+        discarded_this_turn: true,
     }))
 }
 
@@ -17358,6 +17390,7 @@ pub fn beam_me_up(k: &i::Keyword) -> Option<Result<Alternative, String>> {
             when: CastWhen::AsItsType,
             mark: Mark::Plain,
             only_if: None,
+            discarded_this_turn: false,
         })
     }))
 }
@@ -17395,6 +17428,7 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 when: CastWhen::AsItsType,
                 mark: Mark::Evoked,
                 only_if: None,
+                discarded_this_turn: false,
             },
             Triggered {
                 event: TriggerEvent::Enters(Filter(vec![Pred::Itself])),
@@ -17432,6 +17466,7 @@ pub fn warp(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         when: CastWhen::AsItsType,
         mark: Mark::Warped,
         only_if: None,
+        discarded_this_turn: false,
     }))
 }
 
@@ -17458,6 +17493,7 @@ pub fn overload(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         when: CastWhen::AsItsType,
         mark: Mark::Plain,
         only_if: None,
+        discarded_this_turn: false,
     }))
 }
 
@@ -17543,6 +17579,7 @@ pub fn sneak(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         when: CastWhen::YourDeclareBlockers,
         mark: Mark::Plain,
         only_if: None,
+        discarded_this_turn: false,
     }))
 }
 
@@ -17580,6 +17617,7 @@ pub fn web_slinging(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         when: CastWhen::AsItsType,
         mark: Mark::Plain,
         only_if: None,
+        discarded_this_turn: false,
     }))
 }
 
@@ -17651,6 +17689,7 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
                 when: CastWhen::AsItsType,
                 mark: Mark::Plain,
                 only_if: None,
+                discarded_this_turn: false,
             },
             Triggered {
                 event: TriggerEvent::ExiledByMadness,
@@ -18172,6 +18211,7 @@ pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, Strin
         when,
         mark: Mark::Plain,
         only_if,
+        discarded_this_turn: false,
     }))
 }
 

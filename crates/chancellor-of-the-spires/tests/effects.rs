@@ -5961,6 +5961,170 @@ fn flashback_is_offered_with_a_creature_and_no_graveyard_lock() {
         .any(|a| matches!(a, Action::CastAlternative(c, _) if *c == therapy)));
 }
 
+/// My main phase with this many Mountains, one a turn, Faithless Looting
+/// cast and resolved, and the Spider-Islanders it discarded with another
+/// card than a Lightning Bolt: the Islanders' card, now in my graveyard.
+fn looted_islanders(game: &mut Game, mountains: usize) -> CardId {
+    for _ in 1..mountains {
+        play(game, "Mountain");
+        my_next_main(game);
+    }
+    play(game, "Mountain");
+    cast(game, "Faithless Looting", None);
+    resolve(game);
+    let Decision::Discard { hand, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let islanders = in_hand(game, ME, "Spider-Islanders").expect("dealt");
+    let other = *hand
+        .iter()
+        .find(|c| **c != islanders && game.card(**c).unwrap().name != "Lightning Bolt")
+        .expect("another card");
+    step(game, Answer::Discard(vec![islanders, other]));
+    assert!(game.player(ME).graveyard().contains(&islanders));
+    islanders
+}
+
+fn offered_alternative(game: &Game, c: CardId) -> bool {
+    matches!(game.decision(), Decision::Priority { actions, .. }
+        if actions.iter().any(|a| matches!(a, Action::CastAlternative(d, _) if *d == c)))
+}
+
+/// Cast this card for its alternative cost, paid in full, and resolve it.
+fn cast_alternative(game: &mut Game, c: CardId) {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let cast_it = *actions
+        .iter()
+        .find(|a| matches!(a, Action::CastAlternative(d, _) if *d == c))
+        .expect("offered");
+    let d = step(game, Answer::Act(cast_it));
+    pay_all(game, d);
+    resolve(game);
+}
+
+/// CR 702.187b: Spider-Islanders' "Mayhem {1}{R}", the card discarded this
+/// turn by Faithless Looting, is cast from my graveyard for {1}{R} and
+/// enters as a creature.
+#[test]
+fn a_card_discarded_this_turn_is_cast_for_its_mayhem_cost() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Faithless Looting", 10),
+            ("Spider-Islanders", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Faithless Looting", 1),
+            ("Spider-Islanders", 1),
+        ],
+    );
+    let islanders = looted_islanders(&mut game, 3);
+    assert!(offered_alternative(&game, islanders));
+    cast_alternative(&mut game, islanders);
+    assert_eq!(
+        untapped_lands(&game, ME),
+        0,
+        "{{1}}{{R}} of my three Mountains"
+    );
+    assert!(creature(&game, "Spider-Islanders").is_some());
+    assert!(!game.player(ME).graveyard().contains(&islanders));
+}
+
+/// CR 702.187b: mayhem holds only for the turn the card was discarded; on
+/// my next turn the Spider-Islanders in my graveyard isn't cast.
+#[test]
+fn mayhem_ends_with_the_turn_of_the_discard() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Faithless Looting", 10),
+            ("Spider-Islanders", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 3),
+            ("Faithless Looting", 1),
+            ("Spider-Islanders", 1),
+        ],
+    );
+    let islanders = looted_islanders(&mut game, 3);
+    my_next_main(&mut game);
+    assert!(game.player(ME).graveyard().contains(&islanders));
+    assert!(!offered_alternative(&game, islanders));
+}
+
+/// CR 400.7, 702.187b: the Spider-Islanders cast by its mayhem and Bolted
+/// the same turn is a new object in my graveyard, put there by no
+/// discard, so with {1}{R} still untapped it isn't cast again.
+#[test]
+fn a_discarded_card_back_in_the_graveyard_another_way_has_no_mayhem() {
+    let mut game = deal(
+        &[
+            ("Mountain", 48),
+            ("Faithless Looting", 4),
+            ("Spider-Islanders", 4),
+            ("Lightning Bolt", 4),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Mountain", 4),
+            ("Faithless Looting", 1),
+            ("Spider-Islanders", 1),
+            ("Lightning Bolt", 1),
+        ],
+    );
+    let islanders = looted_islanders(&mut game, 6);
+    cast_alternative(&mut game, islanders);
+    let it = creature(&game, "Spider-Islanders").expect("entered");
+    cast(&mut game, "Lightning Bolt", Some(vec![Target::Object(it)]));
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&islanders));
+    assert_eq!(untapped_lands(&game, ME), 2);
+    assert!(matches!(
+        game.decision(),
+        Decision::Priority { player: ME, .. }
+    ));
+    assert!(!offered_alternative(&game, islanders));
+}
+
+/// CR 702.187b: a Spider-Islanders milled into my graveyard this turn,
+/// with the mana for its mayhem cost untapped, was put there by no
+/// discard, so it isn't cast from there.
+#[test]
+fn a_card_put_in_a_graveyard_by_other_than_a_discard_has_no_mayhem() {
+    let mut game = deal(
+        &[
+            ("Mountain", 20),
+            ("Spider-Islanders", 40),
+            ("Test Self Mill", 4),
+        ],
+        &[("Forest", 60)],
+        &[("Mountain", 2), ("Test Self Mill", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    cast(&mut game, "Test Self Mill", None);
+    resolve(&mut game);
+    let milled: Vec<CardId> = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .filter(|c| game.card(*c).is_some_and(|t| t.name == "Spider-Islanders"))
+        .collect();
+    assert!(!milled.is_empty(), "a Spider-Islanders milled");
+    assert!(matches!(
+        game.decision(),
+        Decision::Priority { player: ME, .. }
+    ));
+    assert!(milled.iter().all(|c| !offered_alternative(&game, *c)));
+}
+
 /// CR 101.2, 702.93a: undying's return is a creature card entering from a
 /// graveyard: past a Graveyard Warden, the Bolted Geralf's Messenger stays.
 #[test]

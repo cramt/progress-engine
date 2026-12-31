@@ -3940,6 +3940,10 @@ pub struct Game {
     /// Cards discarded this turn by an instruction that chose none of
     /// them ("discards all cards with that name").
     discarded: u32,
+    /// Each card discarded to a graveyard this turn, by the graveyard
+    /// timestamp it got there: while it still has that one, it is the
+    /// object discarded (CR 400.7), which mayhem asks for (CR 702.187b).
+    discarded_to_graveyard: OrdMap<CardId, model::Timestamp>,
     /// The abilities limited to once each turn activated this turn, by
     /// their permanent and index (CR 602.5b).
     used: OrdSet<(ObjectId, u16)>,
@@ -4331,6 +4335,7 @@ impl Game {
             shuffled: 0,
             created: 0,
             discarded: 0,
+            discarded_to_graveyard: OrdMap::new(),
             used: OrdSet::new(),
             triggered_once: OrdSet::new(),
             resolved_this_turn: OrdMap::new(),
@@ -6777,6 +6782,16 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             Unrunnable::new(
                                 format!("beam me up: {node}"),
                                 format!("the game can't run its beam me up: {node}"),
+                            )
+                        })?;
+                        runs.alternatives.insert(n, alt);
+                    } else if let Some(alt) = lower::mayhem(k) {
+                        // As beam me up: refused, never carried, when the
+                        // engine can't pay it.
+                        let alt = alt.map_err(|node| {
+                            Unrunnable::new(
+                                format!("mayhem: {node}"),
+                                format!("the game can't run its mayhem: {node}"),
                             )
                         })?;
                         runs.alternatives.insert(n, alt);

@@ -324,7 +324,8 @@ impl Game {
                     let closed = from == lower::CastFrom::Graveyard && graveyards_closed;
                     // CR 118.9, 601.2b: Snuff Out's "If you control a
                     // Swamp", as the spell is proposed.
-                    let allowed = alt.only_if.as_ref().is_none_or(|c| self.controls(p, c));
+                    let allowed = alt.only_if.as_ref().is_none_or(|c| self.controls(p, c))
+                        && (!alt.discarded_this_turn || self.discarded_this_turn(*c));
                     if alt.from == from
                         && !closed
                         && allowed
@@ -1889,6 +1890,14 @@ impl Game {
             })
             .count();
         c.count.holds(n as u32)
+    }
+
+    /// Whether this card in a graveyard is the object a discard put there
+    /// this turn (CR 400.7, 702.187b).
+    pub(super) fn discarded_this_turn(&self, card: CardId) -> bool {
+        self.discarded_to_graveyard
+            .get(&card)
+            .is_some_and(|s| self.graveyard_stamps.get(&card) == Some(s))
     }
 
     /// Whether an "Activate only if" lets `p` begin to activate the

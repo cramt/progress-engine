@@ -5473,6 +5473,22 @@ Administrator, Effortless Master, Gnarlid Colony, Goblin Boarders and
 Putrid Pals. The milestone, the full replay and the Commander rooms are
 unchanged.
 
+Then mayhem, "As long as you discarded this card this turn, you may cast
+it from your graveyard by paying [cost] rather than paying its mana
+cost" (CR 702.187b): an alternative cost from the graveyard, as its type
+allows, and back to the graveyard as it resolves, since nothing exiles
+it. A discard records the graveyard timestamp the card got, and the cost
+is offered only while the card still has it, so one that left the
+graveyard and came back, a new object (CR 400.7), or one put there by
+other than a discard, has no mayhem. Mayhem without a cost, which plays
+the card (CR 702.187c), and a cost the engine can't pay are refused.
+**That ran 6 more cards, and Insight's readings since 3 more, 2,426 of
+3,825 (63.4%), 2,192 of them whole (57.3%)**: Electro's Bolt, Raging
+Goblinoids, Scarlet Spider, Kaine, Spider-Islanders, Swarm, Being of Bees
+and Ultimate Green Goblin.
+Sandman's Quicksand now stops at its "If this spell's mayhem cost was
+paid, … instead".
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
