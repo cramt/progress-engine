@@ -665,7 +665,7 @@ face: Muraganda Petroglyphs
 type: Enchantment
 cost: {3}{G}
 > Creatures with no abilities get +2/+2.
-= BROKE at "<pt>" after: creatures with no abilities get
+= Static([Modify { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Not(WithAbilities)], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), has: [], per: None }])
 
 ## Novel Nunchaku
 face: Novel Nunchaku

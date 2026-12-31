@@ -5139,6 +5139,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("with no counters on");
             syn::it(o);
         }
+        Post::Not(q) if matches!(&**q, Post::WithAbilities) => o.w("with no abilities"),
         // "without a fate counter on it".
         Post::Not(q) if matches!(&**q, Post::WithCounter(Some(_))) => {
             if let Post::WithCounter(Some(k)) = &**q {
@@ -5323,6 +5324,7 @@ fn post(o: &mut Out, q: &Post, n: Num) {
         Post::WithBasicLandType => o.w("with a basic land type"),
         Post::WithSingleTarget => o.w("with a single target"),
         Post::WithOneOrMoreTargets => o.w("with one or more targets"),
+        Post::WithAbilities => o.w("with abilities"),
         Post::ChosenBy(Player::You) => o.w("of your choice"),
         // "that attacking player may tap or untap target permanent of their
         // choice" (Curse of Inertia): only ever said after that player.

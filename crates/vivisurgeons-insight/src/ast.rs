@@ -1723,6 +1723,11 @@ pub enum Post {
     /// "with one or more targets" (Wyll's Reversal): a spell or ability
     /// that targets at all, however many.
     WithOneOrMoreTargets,
+    /// "creatures with abilities" (Jasmine Boreal of the Seven): an object
+    /// with at least one ability of any kind. "with no abilities" (Ruxa,
+    /// Patient Professor) is `Not` of it, as "with no counters" is
+    /// ([with-no-abilities]).
+    WithAbilities,
     /// "of their choice": who picks among the objects named.
     ChosenBy(Player),
     /// "a card at random": no player picks among the objects named; chance

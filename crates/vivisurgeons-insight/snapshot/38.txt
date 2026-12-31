@@ -583,8 +583,8 @@ type: Legendary Creature — Human Druid
 cost: {1}{G}{W}
 > {T}: Add {G}{W}. Spend this mana only to cast creature spells with no abilities.
 > Creatures you control with no abilities can't be blocked by creatures with abilities.
-= BROKE at "." after: {T} : add {G} {W} . spend this mana only to cast creature spells with no abilities
-= BROKE at "be" after: creatures you control with no abilities can't
+= Activated { cost: [Tap], effect: [AddMana(Symbols(Mana(["G", "W"]))), SpendOnly { uses: [Cast(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: Some(Spell), posts: [Not(WithAbilities)], or: None } })], then: None }], limits: [] }
+= Static([Restrict { what: Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You), Not(WithAbilities)], or: None } }, rule: CantBeBlockedBy(Filter { alts: [[Type("creature")]], kind: None, posts: [WithAbilities], or: None }) }])
 
 ## Kami of Tattered Shoji
 face: Kami of Tattered Shoji
