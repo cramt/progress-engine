@@ -639,7 +639,7 @@ cost: {1}{W}{U}
 > At the beginning of combat on your turn, if you have a full party, choose target nonland permanent an opponent controls. Until your next turn, it can't attack or block, and its activated abilities can't be activated.
 > Sacrifice Linvala: Choose hexproof or indestructible. Creatures you control gain that ability until end of turn.
 = Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "activated" after: at the beginning of combat on your turn , if you have a full party , choose target nonland permanent an opponent controls . until your next turn , it can't attack or block , and its
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(AnOpponent)], or: None } }], ability: Triggered { trigger: InterveningIf(At(Combat(Yours)), AmountIs { n: PartySize(You), op: Eq, value: N(4) }), effect: [Choose(Objects(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), During { dur: UntilYourNextTurn, then: [Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantAttackOrBlock, dur: Permanent }, Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: NoActivatedAbilities, dur: Permanent }] }], limits: [] } }
 = BROKE at "or" after: sacrifice ~ : choose hexproof
 
 ## Malevolent Noble

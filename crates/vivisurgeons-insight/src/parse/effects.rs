@@ -3071,6 +3071,27 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             p.one_of(&["must be blocked this turn if able", "must be blocked each combat this turn if able"])?;
             Some(Effect::Restrict { what, rule: Restriction::MustBeBlocked, dur: Duration::ThisTurn })
         },
+        // "Its activated abilities can't be activated this turn" (Deadlock
+        // Trap), "That permanent's activated abilities can't be activated
+        // this turn" (Interdict): the rule for a while
+        // ([possessive-activated-abilities]). "those permanents can't
+        // attack or block and their activated abilities can't be
+        // activated" (Mythos of Vadrok): "their" for a plural.
+        |p| {
+            let what = alt!(p;
+                |p| p.one_of(&["its", "their"]).map(|_| antecedent()),
+                |p| { let o = objects(p)?; p.tok(&Tok::Possessive)?; Some(o) },
+            )?;
+            p.words("activated abilities can't be activated")?;
+            let rule = match p.attempt(|p| p.words("unless they're mana abilities")) {
+                Some(_) => Restriction::NoNonManaActivatedAbilities,
+                None => Restriction::NoActivatedAbilities,
+            };
+            // None said (Xathrid Gorgon): for as long as the object stays,
+            // as `restriction_lasting` reads it.
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            Some(Effect::Restrict { what, rule, dur })
+        },
         |p| {
             let what = objects(p)?;
             let (rule, dur) = restriction_lasting(p)?;

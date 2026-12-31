@@ -2141,6 +2141,14 @@ pub fn all_or_the(o: &mut Out, all: Out, the: Out) {
     alt(o, vec![all, the]);
 }
 
+/// Named rewrite [possessive-activated-abilities]: "Enchanted creature's
+/// activated abilities" (Detainment Spell) is "activated abilities of
+/// enchanted creature" (Pithing Needle's wording): the abilities that
+/// object has, said with its owner first.
+pub fn possessive_activated_abilities(o: &mut Out, of: Out, owned: Out) {
+    alt(o, vec![of, owned]);
+}
+
 /// "all the cards from your hand", "all cards from your hand": the
 /// article adds nothing to "all".
 pub fn all_the(o: &mut Out) {

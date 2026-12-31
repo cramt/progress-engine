@@ -502,7 +502,7 @@ cost: {3}{G}{G}{U}{U}
 > • Koma gains indestructible until end of turn.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
 = Triggered { trigger: At(Upkeep(EachTurns)), effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), colors: [Blue], types: ["serpent", "creature"], keywords: [], abilities: [], named: None, attacking: None }, name: "Koma's Coil" }], limits: [] }
-= BROKE at "activated" after: sacrifice another serpent : choose one — • tap target permanent . its
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [], or: None } }], ability: Activated { cost: [Sacrifice(Objects { quant: Another, filter: Filter { alts: [[Subtype("serpent")]], kind: None, posts: [], or: None } })], effect: [Modal { choose: One, modes: [[Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: NoActivatedAbilities, dur: ThisTurn }], [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }]] }], limits: [] } }
 
 ## Liliana's Caress
 face: Liliana's Caress

@@ -279,7 +279,7 @@ cost: {W}
 > Enchanted creature's activated abilities can't be activated.
 > {1}{W}: Attach this Aura to target creature.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "." after: enchanted creature 's activated abilities can't be activated
+= Static([Restrict { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, rule: NoActivatedAbilities }])
 = Activated { cost: [Mana(Mana(["1", "W"]))], effect: [Attach { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, to: Objects(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }) }], limits: [] }
 
 ## Dreadwing Scavenger

@@ -141,7 +141,7 @@ cost: {3}
 > {T}, Pay {E}: Tap target creature or planeswalker. Its activated abilities can't be activated this turn.
 = Static([EntersTapped(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [GetEnergy(N(2))], limits: [] }
-= BROKE at "activated" after: {T} , pay {E} : tap target creature or planeswalker . its
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")], [Type("planeswalker")]], kind: None, posts: [], or: None } }], ability: Activated { cost: [Tap, Energy(1)], effect: [Tap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Restrict { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: NoActivatedAbilities, dur: ThisTurn }], limits: [] } }
 
 ## Divebomber Griffin
 face: Divebomber Griffin

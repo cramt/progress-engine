@@ -8090,6 +8090,13 @@ fn continues_player(cx: &Cx, who: &Player) -> bool {
 fn obj_subject(e: &Effect) -> Option<&Objects> {
     match e {
         Effect::Modify { what, .. } if what.quant != Quant::Next => Some(what),
+        // "its activated abilities can't be activated": the object is the
+        // abilities' owner, never a subject to say once for both clauses
+        // ([possessive-activated-abilities]).
+        Effect::Restrict {
+            rule: Restriction::NoActivatedAbilities | Restriction::NoNonManaActivatedAbilities,
+            ..
+        } => None,
         Effect::GrantAbility { what, .. }
         | Effect::LoseAbility { what, .. }
         | Effect::LoseThisAbility { what, .. }
@@ -9986,6 +9993,33 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             objects(o, what);
             o.w("can't be blocked this turn except by");
             filter(o, f, Num::Pl);
+        }
+        // "Its activated abilities can't be activated this turn"
+        // ([possessive-activated-abilities]).
+        Effect::Restrict {
+            what,
+            rule:
+                rule @ (Restriction::NoActivatedAbilities | Restriction::NoNonManaActivatedAbilities),
+            dur: d,
+        } => {
+            pronoun_or(
+                o,
+                what,
+                |o| {
+                    syn::its(o);
+                    o.w("activated abilities");
+                },
+                |o| {
+                    objects(o, what);
+                    o.tok(Tok::Possessive);
+                    o.w("activated abilities");
+                },
+            );
+            o.w("can't be activated");
+            if *rule == Restriction::NoNonManaActivatedAbilities {
+                o.w("unless they're mana abilities");
+            }
+            dur(o, d);
         }
         Effect::Restrict { what, rule, dur: d } => {
             objects(o, what);
@@ -15831,8 +15865,7 @@ fn condition_said(o: &mut Out, c: &Condition) {
         Condition::TheirTurn => o.w("it's their turn"),
         // "this artifact is tapped" and "… remains tapped" ([remains-tapped]).
         Condition::Is { what, filter: f }
-            if !is_bare_antecedent(what)
-                && f.alts == [vec![Adj::State(State::Tapped)]]
+            if f.alts == [vec![Adj::State(State::Tapped)]]
                 && f.kind.is_none()
                 && f.posts.is_empty()
                 && f.or.is_none() =>
@@ -15840,7 +15873,8 @@ fn condition_said(o: &mut Out, c: &Condition) {
             pronoun_or(
                 o,
                 what,
-                |o| o.w("it's"),
+                // "for as long as it remains tapped" (Braided Net).
+                |o| syn::remains(o, out(|o| o.w("it's")), out(|o| o.w("it remains"))),
                 |o| {
                     objects(o, what);
                     let is = out(|o| o.verb("are", obj_num(what)));
@@ -18469,8 +18503,16 @@ fn static_full(o: &mut Out, s: &Static) {
                 rule @ (Restriction::NoActivatedAbilities | Restriction::NoNonManaActivatedAbilities),
             what,
         } => {
-            o.w("activated abilities of");
-            objects(o, what);
+            let of = out(|o| {
+                o.w("activated abilities of");
+                objects(o, what);
+            });
+            let owned = out(|o| {
+                objects(o, what);
+                o.tok(Tok::Possessive);
+                o.w("activated abilities");
+            });
+            syn::possessive_activated_abilities(o, of, owned);
             o.w("can't be activated");
             if *rule == Restriction::NoNonManaActivatedAbilities {
                 o.w("unless they're mana abilities");

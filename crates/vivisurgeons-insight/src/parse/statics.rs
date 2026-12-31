@@ -1539,6 +1539,19 @@ fn static_body_base(p: &mut P) -> Option<Vec<Static>> {
             };
             Some(vec![Static::Restrict { what, rule }])
         },
+        // "Enchanted creature's activated abilities can't be activated"
+        // (Detainment Spell): the same rule, its objects said as the
+        // abilities' owner ([possessive-activated-abilities]).
+        |p| {
+            let what = objects(p)?;
+            p.tok(&Tok::Possessive)?;
+            p.words("activated abilities can't be activated")?;
+            let rule = match p.attempt(|p| p.words("unless they're mana abilities")) {
+                Some(_) => Restriction::NoNonManaActivatedAbilities,
+                None => Restriction::NoActivatedAbilities,
+            };
+            Some(vec![Static::Restrict { what, rule }])
+        },
         |p| {
             p.words("you may activate abilities of")?;
             let what = objects(p)?;

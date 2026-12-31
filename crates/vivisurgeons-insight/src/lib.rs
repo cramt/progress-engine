@@ -25,6 +25,8 @@ mod round_b146;
 mod round_b147;
 #[cfg(test)]
 mod round_b149;
+#[cfg(test)]
+mod round_b150;
 pub mod unparse;
 pub mod vocab;
 pub mod walk;
