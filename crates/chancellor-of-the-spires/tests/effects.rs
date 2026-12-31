@@ -1650,6 +1650,32 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Open Communications, which the test index doesn't carry, its
+        // spell for nothing and its beam me up for {U}.
+        "Test Communications" => (
+            "Sorcery",
+            "{0}",
+            "Draw a card.\nBeam me up {U} (You may cast this card from your graveyard for {U} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+            vec![Color::Blue],
+            None,
+        ),
+        // A beam me up whose own cost returns a permanent too, which no
+        // printed card has.
+        "Test Double Beam" => (
+            "Sorcery",
+            "{0}",
+            "Draw a card.\nBeam me up—Return a land you control to its owner's hand.",
+            vec![Color::Blue],
+            None,
+        ),
+        // A beam me up paid in {R}, for Skirk Prospector's mana.
+        "Test Red Beam" => (
+            "Sorcery",
+            "{0}",
+            "Draw a card.\nBeam me up {R} (You may cast this card from your graveyard for {R} if you also return a creature you control to its owner's hand. Then exile this spell.)",
+            vec![Color::Red],
+            None,
+        ),
         // Keral Keep Disciples' filter, which the engine refuses.
         "Test Chandra Fan" => (
             "Enchantment",
@@ -54832,5 +54858,163 @@ fn a_loyalty_ability_triggers_an_opponents_rival_trigger_and_any_players() {
         game.player(THEM).life(),
         theirs + 1 - 1,
         "an opponent, and the +1"
+    );
+}
+
+/// CR 702.196a, 601.2h: Test Communications' (Open Communications') "Beam
+/// me up" casts it from my graveyard for {U}, returning a creature I
+/// control to my hand, and exiles it as it resolves. It isn't offered
+/// with only their creature on the battlefield.
+#[test]
+fn beam_me_up_casts_from_a_graveyard_returning_a_creature_you_control() {
+    let mut game = deal_both(
+        &[
+            ("Island", 20),
+            ("Forest", 20),
+            ("Test Communications", 10),
+            ("Grizzly Bears", 10),
+        ],
+        &[("Forest", 30), ("Grizzly Bears", 30)],
+        &[
+            ("Island", 1),
+            ("Forest", 1),
+            ("Test Communications", 1),
+            ("Grizzly Bears", 1),
+        ],
+        &[("Forest", 2), ("Grizzly Bears", 1)],
+    );
+    let comms = in_hand(&game, ME, "Test Communications").unwrap();
+    let beam = |game: &Game| match game.decision() {
+        Decision::Priority { actions, .. } => actions
+            .into_iter()
+            .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == comms)),
+        _ => None,
+    };
+    play(&mut game, "Island");
+    cast(&mut game, "Test Communications", None);
+    resolve(&mut game);
+    assert!(game.player(ME).graveyard().contains(&comms));
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    play(&mut game, "Forest");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    cast_as(&mut game, THEM, "Grizzly Bears", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    assert_eq!(beam(&game), None, "their creature isn't mine to return");
+    cast(&mut game, "Grizzly Bears", None);
+    resolve(&mut game);
+    let mine = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| p.controlled_by == ME && game.card(p.card).unwrap().name == "Grizzly Bears")
+        .map(|(id, _)| *id)
+        .expect("my Bears");
+    my_next_main(&mut game);
+    let Some(alt) = beam(&game) else {
+        panic!("beam me up offered: {:?}", game.decision())
+    };
+    let hand = game.player(ME).hand().len();
+    let bears = named(&game, game.player(ME).hand(), "Grizzly Bears");
+    step(&mut game, Answer::Act(alt));
+    while let Decision::Pay { actions, .. } = game.decision() {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        step(&mut game, Answer::Pay(pay));
+    }
+    let Decision::ReturnToHand { count, legal, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!(count, 1);
+    assert_eq!(legal, vec![mine], "my creature alone");
+    step(&mut game, Answer::ReturnToHand(legal));
+    resolve(&mut game);
+    assert!(game.exile().contains(&comms), "exiled, not back");
+    assert!(!game.player(ME).graveyard().contains(&comms));
+    // The Bears back, a card drawn.
+    assert_eq!(game.player(ME).hand().len(), hand + 2);
+    assert!(named(&game, game.player(ME).hand(), "Grizzly Bears") > bears);
+}
+
+/// A beam me up the engine can't pay refuses its card by name, never
+/// carried: one whose cost returns a permanent besides its creature.
+#[test]
+fn a_beam_me_up_returning_another_permanent_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Double Beam"));
+    assert_eq!(
+        refused.map(|r| r.node).as_deref(),
+        Some("beam me up: beam me up with a cost beside mana and life")
+    );
+}
+
+/// CR 601.2h, 702.196a: Test Red Beam's beam me up for {R}, its {R} made
+/// by Skirk Prospector's "Sacrifice a Goblin: Add {R}." sacrificing
+/// itself, my only creature: the creature to return is gone once the
+/// mana is made, which would undo the cast, so the game is refused by
+/// name there.
+#[test]
+fn a_return_left_with_no_creature_by_its_mana_is_refused() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Skirk Prospector", 8),
+            ("Test Red Beam", 8),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Skirk Prospector", 1),
+            ("Test Red Beam", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, "Skirk Prospector", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Red Beam", None);
+    resolve(&mut game);
+    let skirk = creature(&game, "Skirk Prospector").unwrap();
+    let beam = game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .copied()
+        .find(|c| game.card(*c).unwrap().name == "Test Red Beam")
+        .expect("in my graveyard");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let alt = actions
+        .into_iter()
+        .find(|a| matches!(a, Action::CastAlternative(c, _) if *c == beam))
+        .expect("beam me up offered, the Prospector mine to return");
+    let Decision::Pay { actions, .. } = step(&mut game, Answer::Act(alt)) else {
+        panic!("{:?}", game.decision())
+    };
+    let sac = actions
+        .iter()
+        .find(|a| matches!(a, Payment::Mana(m) if m.source == skirk && m.sacrifices == Some(skirk)))
+        .copied()
+        .expect("the Prospector sacrifices itself for {R}");
+    let mut r = game.step(Answer::Pay(sac));
+    while let Ok(Decision::Pay { actions, .. }) = &r {
+        let spend = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .copied()
+            .expect("the {R} made");
+        r = game.step(Answer::Pay(spend));
+    }
+    let Err(Rejected::Refused { refusal, .. }) = r else {
+        panic!("{r:?}")
+    };
+    assert_eq!(
+        refusal.node,
+        "a cost returning more permanents than are left once mana is made"
     );
 }

@@ -6743,6 +6743,16 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                             }
                             Err(node) => runs.dormant.push(format!("flashback: {node}")),
                         }
+                    } else if let Some(alt) = lower::beam_me_up(k) {
+                        // One the engine can't pay refuses its card, never
+                        // carried: no card ran carrying it before.
+                        let alt = alt.map_err(|node| {
+                            Unrunnable::new(
+                                format!("beam me up: {node}"),
+                                format!("the game can't run its beam me up: {node}"),
+                            )
+                        })?;
+                        runs.alternatives.insert(n, alt);
                     } else if let Some(alt) = lower::sneak(k) {
                         // Carried and never offered when the engine can't
                         // pay it: the card is still cast for its mana cost.

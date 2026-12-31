@@ -5385,6 +5385,18 @@ Adrenaline Jockey, Ajani Unrelenting, Rangers' Aetherhive, Rangers'
 Refueler and Way of the Paradox. The milestone and the Commander rooms
 are unchanged; the full replay follows 99 more lines, 187,919.
 
+Then beam me up (CR 702.196a): flashback's cast from a graveyard, an
+instant or sorcery exiled as it leaves the stack, its cost also
+returning a creature its caster controls to its owner's hand. A beam me
+up cost of more than mana and life is refused, and so is a cast whose
+mana left too few permanents to return (CR 601.2h), Gush's too, rather
+than waiting on a choice no answer makes. "Can't be beamed up" (CR
+702.196b) isn't read. **That ran 8 more cards, 2,396 of 3,825 (62.6%),
+2,165 of them whole (56.6%)**: Adversary by Algorithm, Boarding Action,
+Energize, Federation Resupply, Final Frontier, Open Communications,
+Pattern Buffer Preservation and Transporter Malfunction. The milestone,
+the full replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

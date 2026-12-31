@@ -1705,6 +1705,24 @@ impl Game {
     /// gone, then the spell becomes cast.
     pub(super) fn return_or_cast(&mut self, player: PlayerId, spell: CardId) {
         match self.other_costs(spell).returned {
+            // CR 601.2h: a permanent sacrificed for its mana can leave too
+            // few to return, which would undo the cast (CR 734.1).
+            Some(returned)
+                if {
+                    let (count, legal) = self.returnable(player, &returned);
+                    legal.len() < count as usize
+                } =>
+            {
+                let card = self.face_name(spell).unwrap_or("a spell").to_string();
+                self.halted.get_or_insert(Rejected::Refused {
+                    card,
+                    refusal: Unrunnable::new(
+                        "a cost returning more permanents than are left once mana is made",
+                        "a spell's cost returns more permanents than its caster controls once its \
+                         mana is made, and the game doesn't undo a cast",
+                    ),
+                });
+            }
             Some(returned) => {
                 self.waiting = Waiting::ReturnToHand {
                     player,

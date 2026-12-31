@@ -17013,6 +17013,53 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
     }))
 }
 
+/// "Beam me up {3}{U}": flashback's alternative, its cost also "returning
+/// a creature you control to its owner's hand" (CR 702.196a). `None` if
+/// the keyword isn't beam me up, the node it can't lower if its cost is
+/// one a spell's cost can't be paid with. Its cost is mana and life
+/// alone: another part beside the return (a sacrifice, a second return)
+/// is refused, since each is offered as payable on its own. CR 702.196b's
+/// "can't be beamed up" is no rule the engine has: Marooned, which says
+/// it, isn't read, and must be refused when it is.
+pub fn beam_me_up(k: &i::Keyword) -> Option<Result<Alternative, String>> {
+    if !k.name.eq_ignore_ascii_case("beam me up") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("beam me up without a cost".into()));
+    };
+    let creature = Objects {
+        quant: Quant::One,
+        filter: i::Filter {
+            alts: vec![vec![i::Adj::Type("creature".into())]],
+            kind: None,
+            posts: vec![Post::Controller(i::Player::You)],
+            or: None,
+        },
+    };
+    Some(spell_cost(cost).and_then(|(mana, mut other)| {
+        let life_only = OtherCosts {
+            life: other.life,
+            ..OtherCosts::default()
+        };
+        if other != life_only {
+            return Err("beam me up with a cost beside mana and life".into());
+        }
+        let (n, filter) = permanents_paid(&creature)?;
+        other.returned = Some(Returned::Permanents(n, filter));
+        Ok(Alternative {
+            from: CastFrom::Graveyard,
+            mana,
+            other,
+            exiled: true,
+            instant_or_sorcery: true,
+            when: CastWhen::AsItsType,
+            mark: Mark::Plain,
+            only_if: None,
+        })
+    }))
+}
+
 /// Refuses an amount a comparison reads that reads a life total anywhere
 /// in it: a comparison uses one below 0 as it is (CR 107.1b), which
 /// `Amount::YourLife` reads as 0.
