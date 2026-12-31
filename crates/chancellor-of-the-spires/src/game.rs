@@ -2489,10 +2489,13 @@ enum Waiting {
         then: AfterCards,
     },
     /// CR 119.4: `player` may pay `life` for the "pay life or" instruction
-    /// `at` points to.
+    /// `at` points to, or, `pays_for`, for the "you may pay life. If you
+    /// do" one, whose instructions are followed only if they pay (CR
+    /// 118.12).
     PayLifeOr {
         player: PlayerId,
         life: u32,
+        pays_for: bool,
         at: Resuming,
     },
     /// CR 118.12a: `player` may pay `owed` for the "unless" instruction
@@ -3127,7 +3130,9 @@ pub enum Decision {
     },
     /// CR 119.4: `card`'s resolving instruction says "pay `life` life or
     /// …", answered `Answer::PayLife`: `true` pays it, `false` has the rest
-    /// followed. Asked only of a player with that much life.
+    /// followed. Asked only of a player with that much life. With
+    /// `pays_for`, it is a "you may pay 2 life. If you do" (CR 118.12),
+    /// and what follows happens only if `true` pays it.
     PayLifeOr {
         player: PlayerId,
         card: CardId,
@@ -3135,6 +3140,7 @@ pub enum Decision {
         /// Whether it is a ward's "counter it unless that player pays"
         /// (CR 702.21a), `card` the warded permanent's.
         ward: bool,
+        pays_for: bool,
     },
     /// CR 118.12a: pay `owed` for `card`'s "unless", activating mana
     /// abilities first, or not: answered `Answer::Pay`, `Payment::Cancel`
@@ -5033,6 +5039,7 @@ impl Game {
                 | Effect::May(_, effects)
                 | Effect::MayPayX { then: effects, .. }
                 | Effect::MayPayMana { then: effects, .. }
+                | Effect::MayPayLife { then: effects, .. }
                 | Effect::IfCard { then: effects, .. }
                 | Effect::IfChosen { then: effects, .. }
                 | Effect::IfTarget { then: effects, .. }

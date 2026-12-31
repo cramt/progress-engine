@@ -555,11 +555,17 @@ impl Game {
                     unsure,
                 }
             }
-            Waiting::PayLifeOr { player, life, at } => Decision::PayLifeOr {
+            Waiting::PayLifeOr {
+                player,
+                life,
+                pays_for,
+                at,
+            } => Decision::PayLifeOr {
                 player: *player,
                 card: at.what.card(),
                 life: *life,
                 ward: matches!(at.what, Instructions::Triggered(_, TriggerOf::Ward(_))),
+                pays_for: *pays_for,
             },
             Waiting::PayUnless {
                 player,

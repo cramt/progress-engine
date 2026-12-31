@@ -4212,6 +4212,23 @@ impl Game {
                     self.waiting = Waiting::PayLifeOr {
                         player: q,
                         life,
+                        pays_for: false,
+                        at: here,
+                    };
+                    return;
+                }
+                // CR 118.12, 119.4: paid only by a player with that much
+                // life, and what follows only if it is.
+                Effect::MayPayLife { who: w, life, .. } => {
+                    let Some(q) = who(w) else { continue };
+                    let life = self.amount(&at, life);
+                    if self.player(q).life < life as i32 {
+                        continue;
+                    }
+                    self.waiting = Waiting::PayLifeOr {
+                        player: q,
+                        life,
+                        pays_for: true,
                         at: here,
                     };
                     return;

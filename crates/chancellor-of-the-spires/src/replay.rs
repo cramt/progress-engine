@@ -5471,6 +5471,12 @@ impl Driver<'_> {
             Decision::PayAttack { player, owed, .. } => self.pay_attack(player, owed, "an attack"),
             Decision::Exert { player, can } => self.exert(player, can),
             Decision::PayLifeOr {
+                card,
+                life,
+                pays_for: true,
+                ..
+            } => self.may_pay_life(card, life),
+            Decision::PayLifeOr {
                 player, card, ward, ..
             } => self.pay_life_or(player, card, ward),
             Decision::ChooseMana {
@@ -9490,6 +9496,43 @@ impl Driver<'_> {
         self.did(
             at,
             format!("didn't pay {owed} for {name}'s \"you may pay\" (CR 118.12)"),
+        );
+        Ok(())
+    }
+
+    /// `card`'s "you may pay 2 life. If you do": the life paid is
+    /// never printed, only what paying does, so not paid, with a
+    /// checkpoint to go back and pay if a later line can't be followed
+    /// then (CR 118.12), as for a "you may pay" of mana.
+    fn may_pay_life(&mut self, card: CardId, life: u32) -> Followed {
+        let name = self.name_of(card);
+        let mut paid = self.game().clone();
+        match paid.step(Answer::PayLife(true)) {
+            Ok(_) => self.checkpoints.push(Checkpoint {
+                game: paid,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Take(format!(
+                    "paid {life} life for {name}'s \"you may pay\" (CR 118.12)"
+                ))],
+                knew: self.knew(),
+                back: Back::Any,
+            }),
+            // Paying does what the engine refuses: no way to go back to,
+            // and declining is still followed, as for mana.
+            Err(Rejected::Refused { .. }) => {}
+            Err(Rejected::Illegal(_)) => {
+                return Err(Stop::Illegal {
+                    what: format!("paying {life} life for {name}"),
+                })
+            }
+        }
+        self.act(Answer::PayLife(false))?;
+        let at = self.at;
+        self.did(
+            at,
+            format!("didn't pay {life} life for {name}'s \"you may pay\" (CR 118.12)"),
         );
         Ok(())
     }

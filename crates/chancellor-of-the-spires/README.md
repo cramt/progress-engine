@@ -5397,6 +5397,16 @@ Energize, Federation Resupply, Final Frontier, Open Communications,
 Pattern Buffer Preservation and Transporter Malfunction. The milestone,
 the full replay and the Commander rooms are unchanged.
 
+Then "you may pay 2 life. If you do, …": the life a cost of what follows
+(CR 118.12), offered only to a player with that much (CR 119.4), and
+what follows only if it is paid. Only a number of life: "life equal to
+its power" (Madame Null) stays refused. The replay declines it, since the
+log never prints life paid, and goes back to pay where a later line
+needs it. **That ran 4 more cards, 2,400 of 3,825 (62.7%), 2,169 of them
+whole (56.7%)**: Crossway Troublemakers, Hive Mind Coprocessor, Seymour
+Flux and Voracious Tome-Skimmer. The milestone, the full replay and the
+Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

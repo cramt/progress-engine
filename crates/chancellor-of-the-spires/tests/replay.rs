@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::sync::OnceLock;
 
-use chancellor_of_the_spires::deck::{self, CardText, Oracle, TwoFaced};
+use chancellor_of_the_spires::deck::{self, CardText, Oracle, Side, TwoFaced};
 use chancellor_of_the_spires::game::{Action, Answer, CardId, Decision, StackObject};
 use chancellor_of_the_spires::log;
 use chancellor_of_the_spires::model::{pt, CardType, Color, Counter, PlayerId};
@@ -9529,6 +9529,144 @@ fn a_paid_genesis_returns_its_target() {
         game.permanents().values().filter(|p| !p.tapped).count(),
         5,
         "three Forests tapped for {{2}}{{G}}, bob's five Islands not"
+    );
+}
+
+/// Genesis's return, priced in life as Seymour Flux's draw is.
+fn blood_genesis() -> CardText {
+    CardText {
+        pt: Some(pt(4, 4)),
+        ..face(
+            "Test Blood Genesis",
+            "Creature — Avatar",
+            "{4}{G}",
+            "At the beginning of your upkeep, if this creature is in your graveyard, you may pay 2 life. If you do, return target creature card from your graveyard to your hand.",
+            &[Color::Green],
+        )
+    }
+}
+
+/// CR 118.12, 119.4: Test Blood Genesis's "you may pay 2 life. If you do,
+/// return target creature card from your graveyard to your hand", discarded to hand
+/// size: declined in the upkeep no line follows up, then paid where the
+/// log shows the return, reached by going back from declining to paying.
+#[test]
+fn a_may_pay_life_is_declined_until_a_line_shows_it_paid() {
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice discards [Test Blood Genesis].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice puts triggered ability from [Test Blood Genesis] onto the stack targeting [Test Blood Genesis] (At the beginning of your upkeep, if this creature is in your graveyard, you may pay 2 life. If you do, ret...).
+        alice plays [Forest].
+        Turn 3: bob
+        bob plays [Island].
+        Turn 4: alice
+        alice puts triggered ability from [Test Blood Genesis] onto the stack targeting [Test Blood Genesis] (At the beginning of your upkeep, if this creature is in your graveyard, you may pay 2 life. If you do, ret...).
+        alice returns [Test Blood Genesis] to its owner's hand with [Test Blood Genesis]'s ability.
+        alice has conceded from the game.
+        bob wins the game.
+        Winner: bob
+    ",
+        &mut |n| match n {
+            "Test Blood Genesis" => Some(blood_genesis()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let did = |s: &str| r.trace.iter().filter(|t| t.did.contains(s)).count();
+    assert_eq!(
+        did("didn't pay 2 life for Test Blood Genesis"),
+        1,
+        "{:#?}",
+        r.trace
+    );
+    assert_eq!(
+        did("paid 2 life for Test Blood Genesis"),
+        1,
+        "{:#?}",
+        r.trace
+    );
+    let game = r.game.expect("set up");
+    assert!(game.player(ALICE).graveyard().is_empty());
+    assert_eq!(game.player(ALICE).life(), 18);
+}
+
+/// Ashling, Rekindled's transform priced in life, onto Ashling, Rimebound,
+/// the back face the engine refuses.
+fn bloodied_ashling() -> CardText {
+    let rimebound = ashling().face(Side::Back).expect("two faces");
+    CardText::two_faced(
+        "Test Bloodied Ashling // Ashling, Rimebound".into(),
+        TwoFaced::Transforming,
+        CardText {
+            pt: Some(pt(1, 3)),
+            ..face(
+                "Test Bloodied Ashling",
+                "Legendary Creature — Elemental Sorcerer",
+                "{1}{R}",
+                "At the beginning of your first main phase, you may pay 1 life. If you do, transform this creature.",
+                &[Color::Red],
+            )
+        },
+        rimebound,
+    )
+    .unwrap()
+}
+
+/// CR 505.1a, 118.12: Test Bloodied Ashling's "you may pay 1 life. If you
+/// do, transform this creature." with no line saying it transformed is
+/// declined: paying would turn up a back face the engine refuses, which is
+/// no way to go back to, never the payment called illegal.
+#[test]
+fn a_may_pay_life_whose_payment_the_engine_refuses_is_declined() {
+    let (_, r) = run_with(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice casts [Test Bloodied Ashling].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 3: alice
+        alice draws a card.
+        alice puts a triggered ability from [Test Bloodied Ashling] onto the stack (At the beginning of your first main phase, you may pay 1 life. If you do, transform this creature.).
+        alice plays [Mountain].
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Test Bloodied Ashling" | "Test Bloodied Ashling // Ashling, Rimebound" => {
+                Some(bloodied_ashling())
+            }
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end.stop().map(Stop::kind), None, "{:?}", r.end);
+    assert!(
+        r.trace.iter().any(|t| t
+            .did
+            .contains("didn't pay 1 life for Test Bloodied Ashling")),
+        "{:#?}",
+        r.trace
     );
 }
 

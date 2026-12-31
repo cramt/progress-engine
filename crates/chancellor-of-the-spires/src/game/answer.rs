@@ -1977,13 +1977,24 @@ impl Game {
                     }
                 }
             }
-            (Waiting::PayLifeOr { player, life, at }, Answer::PayLife(pay)) => {
+            (
+                Waiting::PayLifeOr {
+                    player,
+                    life,
+                    pays_for,
+                    at,
+                },
+                Answer::PayLife(pay),
+            ) => {
                 let mut at = at;
                 if *pay {
                     self.lose_life(player, life);
-                    *at.next.last_mut().expect("a cursor") += 1;
-                } else {
+                }
+                // Into the instructions it holds, or past them.
+                if *pay == pays_for {
                     at.next.push(0);
+                } else {
+                    *at.next.last_mut().expect("a cursor") += 1;
                 }
                 self.follow(at);
             }

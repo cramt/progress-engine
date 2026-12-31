@@ -4577,6 +4577,14 @@ pub enum Effect {
         life: Amount,
         otherwise: Vec<Effect>,
     },
+    /// Crossway Troublemakers's "you may pay 2 life. If you do, draw a
+    /// card": `who` may pay `life` if they have that much (CR 119.4), and
+    /// these instructions are followed only if they do (CR 118.12).
+    MayPayLife {
+        who: Who,
+        life: Amount,
+        then: Vec<Effect>,
+    },
     /// "Choose a nonland card name": the controller names a card of the
     /// Oracle card reference the filter matches (CR 201.4, 201.4a), for
     /// the instructions after to read.
@@ -4650,6 +4658,7 @@ impl Effect {
             Effect::May(_, then)
             | Effect::MayPayX { then, .. }
             | Effect::MayPayMana { then, .. }
+            | Effect::MayPayLife { then, .. }
             | Effect::IfCard { then, .. }
             | Effect::IfChosen { then, .. }
             | Effect::IfTarget { then, .. }
@@ -5566,7 +5575,9 @@ impl Triggered {
 fn moves_itself_from_graveyard(effects: &[Effect]) -> bool {
     effects.iter().any(|e| match e {
         Effect::SelfFromGraveyardToHand | Effect::SelfFromGraveyardToBattlefield { .. } => true,
-        Effect::May(_, then) | Effect::MayPayMana { then, .. } => moves_itself_from_graveyard(then),
+        Effect::May(_, then)
+        | Effect::MayPayMana { then, .. }
+        | Effect::MayPayLife { then, .. } => moves_itself_from_graveyard(then),
         _ => false,
     })
 }
@@ -12057,6 +12068,33 @@ impl<'a> Scope<'a> {
                 Effect::MayPayMana {
                     who,
                     owed,
+                    then: then?,
+                }
+            }
+            // Crossway Troublemakers's "you may pay 2 life. If you do, draw
+            // a card": the life paid as a cost of what follows (CR 118.12),
+            // offered only to a player with that much (CR 119.4). Only a
+            // number: Madame Null's "life equal to its power" stays
+            // refused.
+            i::Effect::May { who, then }
+                if matches!(then.split_first(), Some((i::Effect::Pay { who: payer, cost }, rest))
+                    if payer == who
+                        && !rest.is_empty()
+                        && matches!(cost.as_slice(), [i::Cost::PayLife(i::Amount::N(_))])) =>
+            {
+                let Some((i::Effect::Pay { cost, .. }, rest)) = then.split_first() else {
+                    unreachable!("matched")
+                };
+                let [i::Cost::PayLife(i::Amount::N(life))] = cost.as_slice() else {
+                    unreachable!("matched")
+                };
+                let who = self.who(who)?;
+                let outer = std::mem::replace(&mut self.in_may, true);
+                let then = self.effects(rest);
+                self.in_may = outer;
+                Effect::MayPayLife {
+                    who,
+                    life: Amount::N(*life),
                     then: then?,
                 }
             }

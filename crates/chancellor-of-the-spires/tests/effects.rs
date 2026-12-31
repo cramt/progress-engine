@@ -1650,6 +1650,23 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Green],
             None,
         ),
+        // Seymour Flux's upkeep trigger on a creature for nothing, its
+        // "Seymour Flux" this creature.
+        "Test Flux" => (
+            "Creature — Spirit Avatar",
+            "{0}",
+            "At the beginning of your upkeep, you may pay 1 life. If you do, draw a card and put a +1/+1 counter on this creature.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
+        // A price no player starting at 20 life can pay (CR 119.4).
+        "Test Dear Flux" => (
+            "Creature — Spirit Avatar",
+            "{0}",
+            "At the beginning of your upkeep, you may pay 30 life. If you do, draw a card.",
+            vec![Color::Black],
+            Some(pt(1, 1)),
+        ),
         // Open Communications, which the test index doesn't carry, its
         // spell for nothing and its beam me up for {U}.
         "Test Communications" => (
@@ -12987,6 +13004,66 @@ fn sylvan_library_keeps_a_card_for_4_life_and_puts_the_other_back() {
     assert!(game.player(ME).hand().contains(&cards[1]));
     assert!(!game.player(ME).hand().contains(&back));
     assert_eq!(game.player(ME).library().front(), Some(&back));
+}
+
+/// CR 118.12, 119.4: Test Flux's (Seymour Flux's) "At the beginning of
+/// your upkeep, you may pay 1 life. If you do, draw a card and put a
+/// +1/+1 counter on this creature.": paid, the life is lost and both
+/// happen; declined, neither does and no life is lost.
+#[test]
+fn a_may_pay_life_draws_and_counts_only_if_paid() {
+    for pays in [false, true] {
+        let mut game = deal(
+            &[("Swamp", 40), ("Test Flux", 20)],
+            &[("Forest", 60)],
+            &[("Test Flux", 1)],
+        );
+        cast(&mut game, "Test Flux", None);
+        resolve(&mut game);
+        let flux = creature(&game, "Test Flux").expect("on the battlefield");
+        pass_until(&mut game, THEM, Step::Upkeep);
+        pass_until(&mut game, ME, Step::Upkeep);
+        assert_eq!(game.stack().len(), 1, "its upkeep trigger");
+        let (life, hand) = (game.player(ME).life(), game.player(ME).hand().len());
+        let Decision::PayLifeOr {
+            player,
+            life: owed,
+            ward,
+            pays_for,
+            ..
+        } = resolve(&mut game)
+        else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!((player, owed, ward, pays_for), (ME, 1, false, true));
+        step(&mut game, Answer::PayLife(pays));
+        let paid = usize::from(pays);
+        assert_eq!(game.player(ME).life(), life - paid as i32);
+        assert_eq!(game.player(ME).hand().len(), hand + paid);
+        assert_eq!(game.counters_on(flux, &Counter::PlusOne), paid as u32);
+    }
+}
+
+/// CR 119.4: Test Dear Flux's "you may pay 30 life. If you do, draw a
+/// card." at 20 life: never asked, and nothing drawn.
+#[test]
+fn a_may_pay_life_is_not_offered_with_too_little_life() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Test Dear Flux", 20)],
+        &[("Forest", 60)],
+        &[("Test Dear Flux", 1)],
+    );
+    cast(&mut game, "Test Dear Flux", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::Upkeep);
+    pass_until(&mut game, ME, Step::Upkeep);
+    assert_eq!(game.stack().len(), 1, "its upkeep trigger");
+    let hand = game.player(ME).hand().len();
+    let d = resolve(&mut game);
+    assert!(!matches!(d, Decision::PayLifeOr { .. }), "{d:?}");
+    assert!(game.stack().is_empty());
+    assert_eq!(game.player(ME).life(), 20);
+    assert_eq!(game.player(ME).hand().len(), hand);
 }
 
 /// The activations of `source` offered to me now.
