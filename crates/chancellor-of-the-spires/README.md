@@ -5489,6 +5489,15 @@ and Ultimate Green Goblin.
 Sandman's Quicksand now stops at its "If this spell's mayhem cost was
 paid, … instead".
 
+Then Dose of Dawnglow's "Then if it isn't your main phase, blight 2":
+checked as the instruction is followed (CR 608.2c), it is your main
+phase when the spell's controller is the active player (CR 102.1, 109.5)
+and the step is a main phase, precombat or postcombat, an added one
+postcombat (CR 505.1, 505.1a). Only the negated form is read, since no
+card the engine meets says "if it's your main phase". **That ran 1 more
+card, 2,427 of 3,825 (63.5%), 2,193 of them whole (57.3%)**: Dose of
+Dawnglow.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

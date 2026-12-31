@@ -4806,6 +4806,7 @@ impl Game {
                             count.holds(self.player(p).graveyard.len() as u32)
                         }
                         lower::Check::YourTurn => self.active == p,
+                        lower::Check::YourMainPhase => self.active == p && self.step.is_main(),
                         lower::Check::HasACardInHand(w) => {
                             who(w).is_some_and(|q| !self.player(q).hand.is_empty())
                         }

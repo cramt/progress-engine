@@ -1371,6 +1371,16 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Blue],
             None,
         ),
+        // Dose of Dawnglow's "Then if it isn't your main phase, blight
+        // 2.", after an instruction that needs no target, as an instant
+        // for nothing.
+        "Test Off-Phase Blight" => (
+            "Instant",
+            "{0}",
+            "You gain 1 life. Then if it isn't your main phase, blight 2.",
+            vec![Color::Black],
+            None,
+        ),
         // A blight no one can decline.
         "Test Blight Order" => (
             "Sorcery",
@@ -42625,6 +42635,95 @@ fn a_blight_with_no_creature_does_nothing() {
             Decision::Blight {
                 player: ME,
                 n: 1,
+                ..
+            }
+        ),
+        "{d:?}"
+    );
+}
+
+/// The off-phase blight and an Ornithopter to blight, mine, in my
+/// precombat main phase.
+fn off_phase_blight() -> Game {
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Test Off-Phase Blight", 15),
+            ("Ornithopter", 15),
+        ],
+        &[("Island", 60)],
+        &[("Test Off-Phase Blight", 1), ("Ornithopter", 1)],
+    );
+    cast(&mut game, "Ornithopter", None);
+    resolve(&mut game);
+    game
+}
+
+/// CR 505.1, 608.2c: in my own precombat main phase, "Then if it isn't
+/// your main phase, blight 2" blights nothing.
+#[test]
+fn an_off_phase_blight_in_your_main_phase_blights_nothing() {
+    let mut game = off_phase_blight();
+    cast(&mut game, "Test Off-Phase Blight", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// CR 505.1: my postcombat main phase is "the main phase" too, so the
+/// blight is not followed there either.
+#[test]
+fn an_off_phase_blight_in_your_postcombat_main_phase_blights_nothing() {
+    let mut game = off_phase_blight();
+    pass_until(&mut game, ME, Step::PostcombatMain);
+    cast(&mut game, "Test Off-Phase Blight", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Priority { player: ME, .. }), "{d:?}");
+    assert_eq!(game.player(ME).life(), 21);
+}
+
+/// CR 505.1: my upkeep is my turn but no main phase, so the blight is
+/// followed.
+#[test]
+fn an_off_phase_blight_in_your_upkeep_blights() {
+    let mut game = off_phase_blight();
+    pass_until(&mut game, ME, Step::Upkeep);
+    cast(&mut game, "Test Off-Phase Blight", None);
+    let d = resolve(&mut game);
+    assert!(
+        matches!(
+            d,
+            Decision::Blight {
+                player: ME,
+                n: 2,
+                ..
+            }
+        ),
+        "{d:?}"
+    );
+}
+
+/// CR 505.1: their precombat main phase is a main phase but not mine, so
+/// the blight is followed.
+#[test]
+fn an_off_phase_blight_in_an_opponents_main_phase_blights() {
+    let mut game = off_phase_blight();
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    step(&mut game, Answer::Act(Action::Pass));
+    assert!(
+        matches!(game.decision(), Decision::Priority { player: ME, .. }),
+        "{:?}",
+        game.decision()
+    );
+    assert_eq!(game.step_now(), Step::PrecombatMain);
+    cast(&mut game, "Test Off-Phase Blight", None);
+    let d = resolve(&mut game);
+    assert!(
+        matches!(
+            d,
+            Decision::Blight {
+                player: ME,
+                n: 2,
                 ..
             }
         ),

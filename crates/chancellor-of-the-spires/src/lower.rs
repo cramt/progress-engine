@@ -3330,6 +3330,11 @@ pub enum Check {
     /// Rapier Wit's "If it's your turn": its controller is the active
     /// player, the player whose turn it is (CR 102.1, 109.5).
     YourTurn,
+    /// Dose of Dawnglow's "if it isn't your main phase", negated: its
+    /// controller is the active player, whose turn it is (CR 102.1,
+    /// 109.5), and the step is a main phase, precombat or postcombat, each
+    /// "the main phase", an added one postcombat (CR 505.1, 505.1a).
+    YourMainPhase,
     /// Opus's "If five or more mana was spent to cast that spell": the
     /// mana spent on the spell whose casting triggered the ability, the
     /// trigger's amount, fixed once its total cost was paid (CR 601.2h).
@@ -12755,13 +12760,19 @@ impl<'a> Scope<'a> {
             // Rapier Wit's "If it's your turn, put a stun counter on it",
             // Zealous Display's "If it's not your turn, untap those
             // creatures", Retrieve the Esper's "If this spell was cast from a
-            // graveyard": checked as the instruction is followed (CR
-            // 608.2c), the instructions after it followed only if it holds.
+            // graveyard", Dose of Dawnglow's "Then if it isn't your main
+            // phase": checked as the instruction is followed (CR 608.2c),
+            // the instructions after it followed only if it holds. Only a
+            // check that always reads is negated, so a reading refused as
+            // false is never followed as its negation.
             i::Effect::If { cond, then, .. }
-                if check(cond).is_some() || matches!(cond, i::Condition::NotYourTurn) =>
+                if check(cond).is_some()
+                    || matches!(cond, i::Condition::NotYourTurn)
+                    || not_your_main_phase(cond) =>
             {
                 let (check, holds) = match cond {
                     i::Condition::NotYourTurn => (Check::YourTurn, false),
+                    c if not_your_main_phase(c) => (Check::YourMainPhase, false),
                     c => (check(c).expect("matched"), true),
                 };
                 Effect::IfCheck {
@@ -18342,6 +18353,13 @@ fn mark_blind(effects: &mut [Effect], slot: Slot) {
             }
         }
     }
+}
+
+/// "If it isn't your main phase". The positive "if it's your main phase"
+/// isn't read: no card the engine meets says it yet.
+fn not_your_main_phase(cond: &i::Condition) -> bool {
+    matches!(cond, i::Condition::Not(c)
+        if matches!(**c, i::Condition::InStep(i::Step::Main(i::Whose::Yours))))
 }
 
 /// What an "instead" or an "if" asks of the game as its spell or ability
