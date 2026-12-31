@@ -572,7 +572,7 @@ cost: {4}{G}
 > At the beginning of each upkeep, if no spells were cast last turn, transform this creature.
 = Static([SetPt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Card), posts: [In(Hand(You))], or: None } }) }])
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Draw { who: You, n: N(1) }], limits: [] }
-= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), NoSpellsCastLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), Not(DidLastTurn(Casts { who: APlayer, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } }))), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Sage of Ancient Lore // Werewolf of Ancient Hunger
 face: Werewolf of Ancient Hunger
@@ -582,7 +582,7 @@ type: Creature — Werewolf
 > At the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.
 = Keywords([Keyword { name: "vigilance", param: None }, Keyword { name: "trample", param: None }])
 = BROKE at "number" after: ~ 's power and toughness are each equal to the total
-= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), TwoSpellsCastByAPlayerLastTurn), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
+= Triggered { trigger: InterveningIf(At(Upkeep(EachTurns)), DidLastTurn(Casts { who: APlayer, what: Objects { quant: AtLeast(N(2)), filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } } })), effect: [Transform(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Sauron's Ransom
 face: Sauron's Ransom

@@ -6492,8 +6492,6 @@ pub enum Condition {
         what: Objects,
         zone: Zone,
     },
-    NoSpellsCastLastTurn,
-    TwoSpellsCastByAPlayerLastTurn,
     /// "this creature is paired with another creature": it is paired by a
     /// soulbond ability, which pairs it with one other creature only (CR
     /// 702.95b, 702.95d) ([soulbond-pair]).

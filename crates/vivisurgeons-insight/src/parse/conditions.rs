@@ -976,8 +976,11 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         // "if you cast them" (Ran and Shaw): a card named in the plural
         // ([plural-self-name]).
         |p| p.one_of(&["you cast it", "you cast them"]).map(|_| Condition::YouCastIt(antecedent())),
-        |p| p.words("no spells were cast last turn").map(|_| Condition::NoSpellsCastLastTurn),
-        |p| p.words("a player cast two or more spells last turn").map(|_| Condition::TwoSpellsCastByAPlayerLastTurn),
+        // The werewolf conditions are casts last turn ([did-last-turn]): "no
+        // spells were cast" is no player cast a spell, and "a player cast
+        // two or more spells" is one player who did.
+        |p| p.words("no spells were cast last turn").map(|_| Condition::Not(Box::new(spells_cast_last_turn(Quant::One)))),
+        |p| p.words("a player cast two or more spells last turn").map(|_| spells_cast_last_turn(Quant::AtLeast(Amount::N(2)))),
         // "unless you control five or more differently named lands" (Field
         // of the Dead's kin): that many lands with different names
         // ([differently-named-control]).
@@ -1559,6 +1562,21 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         // plural ([plural-self-name]).
         |p| { p.one_of(&["it's not", "they're not"])?; p.attempt(|p| p.one_of(&["a", "an"])); let f = filter(p)?; Some(Condition::Not(Box::new(Condition::Is { what: antecedent(), filter: f }))) },
     )
+}
+
+/// Some one player cast `quant` spells during the previous turn.
+fn spells_cast_last_turn(quant: Quant) -> Condition {
+    let spells = Objects {
+        quant,
+        filter: Filter {
+            kind: Some(Noun::Spell),
+            ..Filter::default()
+        },
+    };
+    Condition::DidLastTurn(Box::new(Event::Casts {
+        who: Player::APlayer,
+        what: spells,
+    }))
 }
 
 /// "the two spells have the same mana value" (Powerbalance): the card the

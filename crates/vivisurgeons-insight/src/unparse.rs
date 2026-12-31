@@ -16024,13 +16024,9 @@ fn condition_said(o: &mut Out, c: &Condition) {
             o.w("from");
             zone(o, z);
         }
-        Condition::NoSpellsCastLastTurn => o.w("no spells were cast last turn"),
         Condition::Paired(what) => {
             objects(o, what);
             o.w("is paired with another creature");
-        }
-        Condition::TwoSpellsCastByAPlayerLastTurn => {
-            o.w("a player cast two or more spells last turn")
         }
         Condition::Not(c) => not_condition(o, c),
         Condition::And(v) => {
@@ -16615,6 +16611,12 @@ fn condition_said(o: &mut Out, c: &Condition) {
                         "was dealt"
                     });
                     damage_kind(o, *damage);
+                }
+                // "a player cast two or more spells last turn".
+                Event::Casts { who, what } => {
+                    player(o, who);
+                    o.w("cast");
+                    objects(o, what);
                 }
                 // Never built ([did-last-turn]); said as the event's own
                 // turn so the round trip fails where it would be.
@@ -17401,6 +17403,14 @@ fn held(o: &mut Out, what: &Holding) {
 
 fn not_condition(o: &mut Out, c: &Condition) {
     match c {
+        // "no spells were cast last turn": no player cast a spell
+        // ([did-last-turn]).
+        Condition::DidLastTurn(e)
+            if matches!(&**e, Event::Casts { who: Player::APlayer, what }
+                if what.quant == Quant::One && what.filter == Filter { kind: Some(Noun::Spell), ..Filter::default() }) =>
+        {
+            o.w("no spells were cast last turn")
+        }
         // "no opponent has more life than that player" (Guild Artisan)
         // ([no-opponent-has-more]).
         Condition::HasMore {
