@@ -574,7 +574,7 @@ face: Rise from the Wreck
 type: Sorcery
 cost: {2}{G}
 > Return up to one target creature card, up to one target Mount card, up to one target Vehicle card, and up to one target creature card with no abilities from your graveyard to your hand.
-= BROKE at "to" after: return up to one target creature card , up
+= BROKE at "from" after: return up to one target creature card , up to one target mount card , up to one target vehicle card , and up to one target creature card with no abilities
 
 ## Rotting Mastodon
 face: Rotting Mastodon

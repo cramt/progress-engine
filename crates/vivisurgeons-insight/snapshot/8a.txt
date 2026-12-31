@@ -641,7 +641,7 @@ face: Portal of Sanctuary
 type: Artifact
 cost: {2}{U}
 > {1}, {T}: Return target creature you control and each Aura attached to it to their owners' hands. Activate only during your turn.
-= BROKE at "and" after: {1} , {T} : return target creature you control
+= Activated { cost: [Mana(Mana(["1"])), Tap], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Each, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedToIt], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [OnlyDuringYourTurn] }
 
 ## Prismatic Omen
 face: Prismatic Omen

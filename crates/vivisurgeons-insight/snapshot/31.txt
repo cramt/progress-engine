@@ -37,7 +37,7 @@ face: Aether Tradewinds
 type: Instant
 cost: {2}{U}
 > Return target permanent you control and target permanent you don't control to their owners' hands.
-= BROKE at "permanent" after: return target permanent you control and target
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Permanent), posts: [NotControlledBy(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Amaranthine Wall
 face: Amaranthine Wall

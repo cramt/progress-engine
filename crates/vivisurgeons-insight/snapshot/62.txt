@@ -732,7 +732,7 @@ cost: {4}{U}
 > Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
 > Return target nonland permanent you control and target nonland permanent you don't control to their owners' hands.
 = Keywords([Keyword { name: "delve", param: None }])
-= BROKE at "target" after: return target nonland permanent you control and
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Non("land")]], kind: Some(Permanent), posts: [NotControlledBy(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Scryb Sprites
 face: Scryb Sprites

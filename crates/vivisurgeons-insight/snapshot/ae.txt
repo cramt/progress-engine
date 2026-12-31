@@ -554,7 +554,7 @@ face: Hubris
 type: Instant
 cost: {1}{U}
 > Return target creature and all Auras attached to it to their owners' hands.
-= BROKE at "to" after: return target creature and all auras attached
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedToIt], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Hydro-Man, Fluid Felon
 face: Hydro-Man, Fluid Felon

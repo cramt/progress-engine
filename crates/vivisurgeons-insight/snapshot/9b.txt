@@ -756,7 +756,7 @@ cost: {4}{B}
 > As an additional cost to cast this spell, sacrifice a creature.
 > Choose target creature card in your graveyard. Return that card and the sacrificed card to the battlefield under your control at the beginning of your next upkeep. Exile Rescue from the Underworld.
 = Static([AdditionalCost([Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })])])
-= BROKE at "and" after: choose target creature card in your graveyard . return that card
+= BROKE at "at" after: choose target creature card in your graveyard . return that card and the sacrificed card to the battlefield under your control
 
 ## Resounding Thunder
 face: Resounding Thunder

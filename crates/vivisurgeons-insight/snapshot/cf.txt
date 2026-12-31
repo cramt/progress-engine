@@ -846,7 +846,7 @@ face: Soulquake
 type: Sorcery
 cost: {3}{U}{U}{B}{B}
 > Return all creatures on the battlefield and all creature cards in graveyards to their owners' hands.
-= BROKE at "all" after: return all creatures on the battlefield and
+= Spell([Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: All, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Spartan Veteran
 face: Spartan Veteran

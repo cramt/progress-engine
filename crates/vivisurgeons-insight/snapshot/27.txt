@@ -530,7 +530,7 @@ face: Lady Sun
 type: Legendary Creature — Human Advisor
 cost: {1}{U}{U}
 > {T}: Return Lady Sun and another target creature to their owners' hands. Activate only during your turn, before attackers are declared.
-= BROKE at "creature" after: {T} : return ~ and another target
+= Activated { cost: [Tap], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [OnlyIf(And([ItsYourTurn, Before(AttackersDeclared)]))] }
 
 ## Lagonna-Band Trailblazer
 face: Lagonna-Band Trailblazer

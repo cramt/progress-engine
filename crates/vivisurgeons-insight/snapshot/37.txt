@@ -727,7 +727,7 @@ face: Rise
 type: Sorcery
 cost: {U}{B}
 > Return target creature card from a graveyard and target creature on the battlefield to their owners' hands.
-= BROKE at "to" after: return target creature card from a graveyard and target creature on the battlefield
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(AGraveyard)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [In(Battlefield)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Rise // Fall
 face: Fall

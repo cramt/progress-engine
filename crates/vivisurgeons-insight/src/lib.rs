@@ -7310,13 +7310,15 @@ mod round_nine_d {
             "{s}"
         );
         // Near miss: "another target creature" is a second target, no
-        // filter of one set: the arm refuses it (Lady Sun stays unread
-        // rather than reading one untargeted set).
+        // filter of one set: the arm refuses it, and Lady Sun reads two
+        // Moves through [return-both] instead of one untargeted set.
         let s = bound_tree(
             "Legendary Creature",
             "{T}: Return Some Card and another target creature to their owners' hands.",
         );
-        assert_eq!(s, "[None]");
+        assert!(!s.contains("SelfAndAtLeast"), "{s}");
+        assert!(s.contains("Move"), "{s}");
+        assert!(s.contains("Other"), "{s}");
     }
 
     /// Prismabasher: X counts permanents by their words alone, so the

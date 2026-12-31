@@ -576,6 +576,49 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             Some(v.into_iter().map(|what| Effect::Destroy { what, no_regen }).collect())
         },
         |p| { p.word("exile")?; object_list(p).map(|v| v.into_iter().map(Effect::Exile).collect()) },
+        // "Return target creature and target land to their owners' hands"
+        // (Churning Eddy), "Return this card and target land card from your
+        // graveyard to the battlefield tapped" (Sandman): one verb, one
+        // destination, a move each ([return-both]).
+        |p| {
+            p.word("return")?;
+            let mut v = vec![objects(p)?];
+            while let Some(o) = p.attempt(|p| {
+                p.tok(&Tok::Comma)?;
+                if p.peek_word() == Some("and") { return None; }
+                objects(p)
+            }) {
+                v.push(o);
+            }
+            if v.len() == 1 { p.word("and")?; } else { p.words(", and")?; }
+            v.push(objects(p)?);
+            // "this card and target land card from your graveyard", "up to
+            // one target instant card and up to one target sorcery card from
+            // your graveyard": the zone said last is where each card before
+            // it is too, as in "Return this card from your graveyard". A
+            // permanent said bare is on the battlefield, so it keeps none.
+            if let Some(z @ Post::In(_)) = v.last().and_then(|b| b.filter.posts.last()).cloned() {
+                let n = v.len() - 1;
+                for a in &mut v[..n] {
+                    let card = a.quant == Quant::SelfRef || a.filter.kind == Some(Noun::Card);
+                    if card && !a.filter.posts.iter().any(|q| matches!(q, Post::In(_))) {
+                        a.filter.posts.push(z.clone());
+                    }
+                }
+            }
+            let from = p.attempt(|p| { p.word("from")?; super::zones::zone(p) });
+            p.word("to")?;
+            let to = super::zones::destination(p)?;
+            // "… to the battlefield. They are 5/5 Elemental creatures"
+            // (Relive the Past): the next sentence's "they" is every object
+            // of the list, and a reference binds one, so the list stays
+            // unread rather than make one card the 5/5.
+            let they = |w: &str| w == "they" || w == "those";
+            if matches!(p.peek(), Some(Tok::Period)) && matches!(p.t.get(p.i + 1), Some(Tok::Word(w)) if they(w)) {
+                return None;
+            }
+            Some(v.into_iter().map(|what| to.clone().moving(what, from.clone(), None)).collect())
+        },
         // "create a Food token and a Treasure token": two tokens, one verb.
         // "create a Clue token, a Food token, and a Treasure token" (Fae
         // Offering): three or more, the list's last joined by ", and"

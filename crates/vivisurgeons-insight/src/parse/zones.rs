@@ -64,6 +64,7 @@ pub(super) fn owners_hand(p: &mut P) -> Option<Zone> {
     )
 }
 
+#[derive(Clone)]
 pub(super) struct Dest {
     zone: Zone,
     tapped: bool,

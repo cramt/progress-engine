@@ -676,7 +676,7 @@ face: Peel from Reality
 type: Instant
 cost: {1}{U}
 > Return target creature you control and target creature you don't control to their owners' hands.
-= BROKE at "creature" after: return target creature you control and target
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [NotControlledBy(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Phyrexian Revoker
 face: Phyrexian Revoker

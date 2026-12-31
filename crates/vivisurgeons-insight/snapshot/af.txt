@@ -240,7 +240,7 @@ face: Essence Reliquary
 type: Artifact
 cost: {2}{W}
 > {T}: Return another target permanent you control and all Auras you control attached to it to their owner's hand. Activate only during your turn.
-= BROKE at "and" after: {T} : return another target permanent you control
+= Activated { cost: [Tap], effect: [Move { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [Controller(You), AttachedToIt], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [OnlyDuringYourTurn] }
 
 ## Farsight Adept
 face: Farsight Adept

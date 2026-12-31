@@ -578,7 +578,7 @@ cost: {U}
 > Enchant creature
 > At the beginning of your upkeep, return enchanted creature and all Auras attached to that creature to their owners' hands.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "all" after: at the beginning of your upkeep , return enchanted creature and
+= Triggered { trigger: At(Upkeep(Yours)), effect: [With { bind: [/* moved */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], then: [Move { what: Objects { quant: Introduced(0) /* moved */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: All, filter: Filter { alts: [[Subtype("aura")]], kind: None, posts: [AttachedTo(Objects { quant: Bound(0) /* moved */, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }] }], limits: [] }
 
 ## Mathas, Fiend Seeker
 face: Mathas, Fiend Seeker

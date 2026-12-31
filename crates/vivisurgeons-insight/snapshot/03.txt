@@ -1150,7 +1150,7 @@ face: Wizard Mentor
 type: Creature — Human Wizard
 cost: {2}{U}
 > {T}: Return this creature and target creature you control to their owner's hand.
-= BROKE at "creature" after: {T} : return this creature and target
+= Activated { cost: [Tap], effect: [Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Woe Strider
 face: Woe Strider

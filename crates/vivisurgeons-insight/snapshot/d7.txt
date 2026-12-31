@@ -1040,7 +1040,7 @@ face: Sudden Reclamation
 type: Instant
 cost: {3}{G}
 > Mill four cards, then return a creature card and a land card from your graveyard to your hand.
-= BROKE at "and" after: mill four cards , then return a creature card
+= Spell([Mill { who: You, n: N(4) }, Move { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: One, filter: Filter { alts: [[Type("land")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: Hand(You), tapped: false, transformed: false, under: None, order: None }])
 
 ## Surge of Righteousness
 face: Surge of Righteousness

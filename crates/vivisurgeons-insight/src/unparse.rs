@@ -415,6 +415,10 @@ struct Cx {
     /// The list is being said as written, not as "repeat this process
     /// for …" ([repeat-process-for]).
     spelled: bool,
+    /// The moves are being said one by one, not with [return-both]'s one
+    /// "return"; any other reading of them, as [put-one-of-each]'s, still
+    /// applies.
+    apart: bool,
 }
 
 /// One object phrase as text, for a reader that annotates a tree
@@ -6649,6 +6653,68 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
         }
         return;
     }
+    // [return-both]: "Return target creature and target land to their
+    // owners' hands" (Churning Eddy), two moves to one place, said once.
+    if let Some(at) = (1..es.len())
+        .find(|&i| !cx.spelled && !cx.apart && same_move_place(&es[i - 1], &es[i]))
+        .map(|i| i - 1)
+    {
+        let len = 2 + es[at + 2..]
+            .iter()
+            .take_while(|e| same_move_place(&es[at], e))
+            .count();
+        if at > 0 {
+            clauses_in(o, &es[..at], cx, top);
+            syn::joiner(o, false);
+        }
+        let as_written = Cx {
+            apart: true,
+            ..cx.clone()
+        };
+        let run = &es[at..at + len];
+        let apart = out(|o| clauses_in(o, run, &as_written, top && at == 0));
+        let once = out(|o| {
+            let Some(Effect::Move { what: last, .. }) = run.last() else {
+                unreachable!("moves");
+            };
+            let shared = last
+                .filter
+                .posts
+                .last()
+                .filter(|z| matches!(z, Post::In(_)));
+            o.w("return");
+            // "all creatures on the battlefield and all creature cards in
+            // graveyards" (Soulquake): after one object said where it is,
+            // the next zone is said "in" beside it, not "from".
+            let mut from = true;
+            for (k, e) in run[..len - 1].iter().enumerate() {
+                let Effect::Move { what, .. } = e else {
+                    unreachable!("moves");
+                };
+                // "this card and target land card from your graveyard":
+                // the shared zone is said once, after the last.
+                let mut what = what.clone();
+                if shared.is_some() && what.filter.posts.last() == shared {
+                    what.filter.posts.pop();
+                }
+                zone_from(from, || objects(o, &what));
+                from &= !what.filter.posts.contains(&Post::In(Zone::Battlefield));
+                if len > 2 {
+                    o.w(",");
+                }
+                if k + 2 == len {
+                    o.w("and");
+                }
+            }
+            zone_from(from, || move_return_rest(o, &run[len - 1]));
+        });
+        syn::return_both(o, apart, once);
+        if at + len < es.len() {
+            syn::joiner(o, false);
+            clauses_in(o, &es[at + len..], cx, top);
+        }
+        return;
+    }
     // [put-one-of-each]: "put a creature card and/or a land card from among
     // them into your hand" (Kiora), one move of up to one card per kind.
     if let Some((at, len)) = one_of_each_run(es).filter(|_| !cx.spelled) {
@@ -10117,6 +10183,7 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 modal: true,
                 chosen_to_move: false,
                 spelled: cx.spelled,
+                apart: cx.apart,
             };
             // "Until end of turn, you may play that card": the permission's
             // duration said first. "… If that spell would be put into your
@@ -12883,6 +12950,18 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
             }
         }
     }
+}
+
+/// Two moves of two objects to one place, from the same zone if any: what
+/// [return-both] says with one "return".
+fn same_move_place(a: &Effect, b: &Effect) -> bool {
+    matches!(
+        (a, b),
+        (
+            Effect::Move { what: wa, from: fa, to: ta, tapped: pa, transformed: xa, under: ua, order: None },
+            Effect::Move { what: wb, from: fb, to: tb, tapped: pb, transformed: xb, under: ub, order: None },
+        ) if fa == fb && ta == tb && pa == pb && xa == xb && ua == ub && wa != wb
+    )
 }
 
 /// A move between zones, with "put", "return" or "put … back": no rule

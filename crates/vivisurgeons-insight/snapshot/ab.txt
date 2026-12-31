@@ -925,7 +925,7 @@ face: Relive the Past
 type: Sorcery
 cost: {5}{G}{W}
 > Return up to one target artifact card, up to one target land card, and up to one target non-Aura enchantment card from your graveyard to the battlefield. They are 5/5 Elemental creatures in addition to their other types.
-= BROKE at "to" after: return up to one target artifact card , up
+= BROKE at "." after: return up to one target artifact card , up to one target land card , and up to one target non-aura enchantment card from your graveyard to the battlefield
 
 ## Repulsor Bots
 face: Repulsor Bots

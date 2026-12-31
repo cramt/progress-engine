@@ -1976,6 +1976,13 @@ pub fn owner_shuffles_it(o: &mut Out, spelled: Out) {
     alt(o, vec![spelled, of("it")]);
 }
 
+/// Named rewrite [return-both]: "Return target creature and target land to
+/// their owners' hands" (Churning Eddy) -> one move of each object to that
+/// place: one verb and one destination said for both.
+pub fn return_both(o: &mut Out, apart: Out, once: Out) {
+    alt(o, vec![apart, once]);
+}
+
 /// Named rewrite [put-one-of-each]: "put a creature card and/or a land
 /// card from among them into your hand" (Kiora, Master of the Depths)
 /// -> one move of up to one card of each kind, each with the zone said

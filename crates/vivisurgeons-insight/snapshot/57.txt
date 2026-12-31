@@ -190,7 +190,7 @@ face: Churning Eddy
 type: Sorcery
 cost: {3}{U}
 > Return target creature and target land to their owners' hands.
-= BROKE at "their" after: return target creature and target land to
+= Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("land")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }])
 
 ## Commune with Lava
 face: Commune with Lava

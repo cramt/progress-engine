@@ -230,7 +230,7 @@ cost: {2}{U}{U}
 > Enchant creature
 > {U}: Return enchanted creature and this Aura to their owners' hands.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "this" after: {U} : return enchanted creature and
+= Activated { cost: [Mana(Mana(["U"]))], effect: [Move { what: Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }, Move { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, from: None, to: OwnersHand, tapped: false, transformed: false, under: None, order: None }], limits: [] }
 
 ## Dismissive Denial
 face: Dismissive Denial

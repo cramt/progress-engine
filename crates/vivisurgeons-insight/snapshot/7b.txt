@@ -206,7 +206,7 @@ cost: {1}{U}
 > Enchant creature
 > When enchanted creature attacks, return it and this Aura to their owners' hands at end of combat.
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
-= BROKE at "and" after: when enchanted creature attacks , return it
+= BROKE at "at" after: when enchanted creature attacks , return it and this aura to their owners 's hands
 
 ## Cosmic Epiphany
 face: Cosmic Epiphany
