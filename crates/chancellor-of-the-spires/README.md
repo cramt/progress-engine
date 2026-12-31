@@ -5407,6 +5407,13 @@ whole (56.7%)**: Crossway Troublemakers, Hive Mind Coprocessor, Seymour
 Flux and Voracious Tome-Skimmer. The milestone, the full replay and the
 Commander rooms are unchanged.
 
+Then "you may pay {2}. If you don't, blight 2.", which means the same as
+"blight 2 unless you pay {2}" (CR 118.12a) and is asked as any "unless"
+of mana is. An {X}, or a payer other than the player who may, is
+refused. **That ran 2 more cards, 2,402 of 3,825 (62.8%), 2,171 of them
+whole (56.8%)**: Chaos Spewer and Koya, Death from Above. The milestone,
+the full replay and the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

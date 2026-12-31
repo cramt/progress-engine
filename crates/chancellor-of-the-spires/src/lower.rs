@@ -14007,6 +14007,29 @@ impl<'a> Scope<'a> {
                 k += 2;
                 continue;
             }
+            // Chaos Spewer's "you may pay {2}. If you don't, blight 2.":
+            // the same as "blight 2 unless you pay {2}" (CR 118.12a), and
+            // asked as any "unless" is.
+            if let (Some(i::Effect::May { who, then }), Some(i::Effect::IfYouDont(otherwise))) =
+                (effects.get(k), effects.get(k + 1))
+            {
+                if let [i::Effect::Pay { who: payer, cost }] = then.as_slice() {
+                    if let [i::Cost::Mana(m)] = cost.as_slice() {
+                        if payer != who || m.0.iter().any(|s| s == "X") {
+                            return Err(
+                                "an \"if you don't\" after paying {X} or another's mana".into()
+                            );
+                        }
+                        out.push(Effect::Unless {
+                            who: self.who(who)?,
+                            cost: UnlessCost::Mana(crate::mana::ManaCost::from_symbols(m)?),
+                            otherwise: self.effects(otherwise)?,
+                        });
+                        k += 2;
+                        continue;
+                    }
+                }
+            }
             // Ainok Wayfarer's "You may put a land card from among them
             // into your hand. If you don't, put a +1/+1 counter on this
             // creature.": the card chosen is the "may" taken, so "if you

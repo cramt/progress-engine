@@ -1659,6 +1659,15 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(1, 1)),
         ),
+        // Chaos Spewer's enters trigger on a creature for nothing, its
+        // price {1}.
+        "Test Spewer" => (
+            "Creature — Goblin Warlock",
+            "{0}",
+            "When this creature enters, you may pay {1}. If you don't, blight 2.",
+            vec![Color::Black],
+            Some(pt(3, 3)),
+        ),
         // A price no player starting at 20 life can pay (CR 119.4).
         "Test Dear Flux" => (
             "Creature — Spirit Avatar",
@@ -13041,6 +13050,62 @@ fn a_may_pay_life_draws_and_counts_only_if_paid() {
         assert_eq!(game.player(ME).life(), life - paid as i32);
         assert_eq!(game.player(ME).hand().len(), hand + paid);
         assert_eq!(game.counters_on(flux, &Counter::PlusOne), paid as u32);
+    }
+}
+
+/// CR 118.12a: Test Spewer's (Chaos Spewer's) "When this creature enters,
+/// you may pay {1}. If you don't, blight 2." is "blight 2 unless you pay
+/// {1}": paid, no counters; declined, two -1/-1 counters on the creature
+/// chosen.
+#[test]
+fn a_may_pay_mana_if_you_dont_blights_only_if_declined() {
+    for pays in [false, true] {
+        let mut game = deal(
+            &[("Swamp", 40), ("Test Spewer", 20)],
+            &[("Forest", 60)],
+            &[("Swamp", 1), ("Test Spewer", 1)],
+        );
+        play(&mut game, "Swamp");
+        cast(&mut game, "Test Spewer", None);
+        resolve(&mut game);
+        let spewer = creature(&game, "Test Spewer").expect("on the battlefield");
+        assert_eq!(game.stack().len(), 1, "its enters trigger");
+        let Decision::PayUnless {
+            player,
+            owed,
+            pays_for,
+            actions,
+            ..
+        } = resolve(&mut game)
+        else {
+            panic!("{:?}", game.decision())
+        };
+        assert_eq!((player, owed.generic, pays_for), (ME, 1, false));
+        if pays {
+            let mut actions = actions;
+            loop {
+                let pay = actions
+                    .iter()
+                    .find(|a| matches!(a, Payment::Spend(_)))
+                    .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+                    .copied()
+                    .expect("a Swamp untapped");
+                match step(&mut game, Answer::Pay(pay)) {
+                    Decision::PayUnless { actions: a, .. } => actions = a,
+                    _ => break,
+                }
+            }
+        } else {
+            let Decision::Blight { player, n, .. } = step(&mut game, Answer::Pay(Payment::Cancel))
+            else {
+                panic!("{:?}", game.decision())
+            };
+            assert_eq!((player, n), (ME, 2));
+            step(&mut game, Answer::Blight(spewer));
+        }
+        assert!(game.stack().is_empty());
+        let minus = if pays { 0 } else { 2 };
+        assert_eq!(game.counters_on(spewer, &Counter::MinusOne), minus);
     }
 }
 
