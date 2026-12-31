@@ -1105,7 +1105,7 @@ cost: {R}{G}{W}
 > If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 = Keywords([Keyword { name: "haste", param: None }])
 = Activated { cost: [Mana(Mana(["2", "G"])), Tap], effect: [Fight { a: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, b: Objects { quant: OtherTarget { n: N(1), up_to: false, than: EarlierTargets }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } } }], limits: [CostChange { by: Mana(["2"]), less: true, per: None, cond: Some(Targets { what: Objects { quant: ThisAbility, filter: Filter { alts: [], kind: None, posts: [], or: None } }, target: Objects { quant: N(N(2)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } } }) }] }
-= BROKE at "damage" after: if a creature you control being dealt
+= Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(IsDealtDamage(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
 
 ## Wrench
 face: Wrench

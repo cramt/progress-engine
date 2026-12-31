@@ -333,7 +333,7 @@ cost: {2}{B}{G}{U}
 > Menace, ward {2}
 > If a creature you control dealing combat damage to a player causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 = Keywords([Keyword { name: "menace", param: None }, Keyword { name: "ward", param: Some(Cost([Mana(Mana(["2"]))])) }])
-= BROKE at "damage" after: if a creature you control dealing combat
+= Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [Controller(You)], or: None } })) }])
 
 ## Fervent Paincaster
 face: Fervent Paincaster

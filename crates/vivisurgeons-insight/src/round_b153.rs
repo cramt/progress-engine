@@ -51,3 +51,37 @@ fn cant_cast_this_spell_unless_is_cast_only_if() {
     );
     assert_eq!(c, "[None]");
 }
+
+#[test]
+fn additional_trigger_damage_causes() {
+    // [additional-trigger]: Felix Five-Boots' "dealing combat damage to a
+    // player" and Wayta's "being dealt damage" are the events their
+    // triggers watch.
+    let text = |cause: &str| {
+        format!("If a creature you control {cause} causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.")
+    };
+    let (a, ls) = trees(
+        "Legendary Creature — Cat Rogue",
+        &text("dealing combat damage to a player"),
+    );
+    assert!(
+        a.contains("cause: Some(DealsCombatDamageToPlayer(Objects { quant: One, filter: Filter { alts: [[Type(\"creature\")]], kind: None, posts: [Controller(You)]"),
+        "{a}"
+    );
+    round_trips(&ls);
+    let (b, ls) = trees("Legendary Creature — Human", &text("being dealt damage"));
+    assert!(
+        b.contains("cause: Some(IsDealtDamage(Objects { quant: One"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near misses: the same verb with another recipient, or none, is
+    // another event.
+    for cause in [
+        "dealing combat damage to a player or planeswalker",
+        "dealing damage",
+    ] {
+        let (c, _) = trees("Legendary Creature — Human", &text(cause));
+        assert_eq!(c, "[None]", "{cause}");
+    }
+}

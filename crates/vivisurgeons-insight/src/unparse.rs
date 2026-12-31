@@ -14609,6 +14609,10 @@ fn event(o: &mut Out, e: &Event) {
                 Event::Enters { what, .. } => (what, "entering"),
                 Event::Attacks(what) => (what, "attacking"),
                 Event::Dies(what) => (what, "dying"),
+                Event::DealsCombatDamageToPlayer(what) => {
+                    (what, "dealing combat damage to a player")
+                }
+                Event::IsDealtDamage(what) => (what, "being dealt damage"),
                 _ => return,
             };
             objects(o, what);
@@ -19689,6 +19693,18 @@ fn static_other(o: &mut Out, s: &Static) {
                 o.w("if");
                 objects(o, what);
                 o.w("dying causes a triggered ability of");
+                objects(o, of);
+                o.w("to trigger, that ability triggers an additional time");
+            }
+            Some(Event::DealsCombatDamageToPlayer(what) | Event::IsDealtDamage(what)) => {
+                o.w("if");
+                objects(o, what);
+                o.w(if matches!(cause, Some(Event::IsDealtDamage(_))) {
+                    "being dealt damage"
+                } else {
+                    "dealing combat damage to a player"
+                });
+                o.w("causes a triggered ability of");
                 objects(o, of);
                 o.w("to trigger, that ability triggers an additional time");
             }

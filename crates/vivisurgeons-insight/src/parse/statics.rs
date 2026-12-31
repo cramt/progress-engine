@@ -62,6 +62,12 @@ pub(super) fn cause_gerund(p: &mut P, what: &Objects) -> Option<Event> {
         },
         |p| p.word("attacking").map(|_| Event::Attacks(what.clone())),
         |p| p.word("dying").map(|_| Event::Dies(what.clone())),
+        // "a creature you control dealing combat damage to a player" (Felix
+        // Five-Boots), "a creature you control being dealt damage" (Wayta)
+        // ([additional-trigger]). Only these words: "dealing damage" alone
+        // or "to a player or planeswalker" is another event.
+        |p| p.words("dealing combat damage to a player").map(|_| Event::DealsCombatDamageToPlayer(what.clone())),
+        |p| p.words("being dealt damage").map(|_| Event::IsDealtDamage(what.clone())),
         // The object read the trailing "attacking" as its state.
         |p| {
             if p.peek_word() != Some("causes") { return None; }
