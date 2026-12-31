@@ -3027,6 +3027,13 @@ pub fn has_base_power(o: &mut Out, becomes: Out, has: Out) {
     alt(o, vec![becomes, has]);
 }
 
+/// Named rewrite [has-no-abilities]: "it has no abilities" (Xu-Ifit) is
+/// "it loses all abilities": both remove every ability in layer 6 (CR
+/// 613.1f).
+pub fn has_no_abilities(o: &mut Out, loses: Out, none: Out) {
+    alt(o, vec![loses, none]);
+}
+
 /// Named rewrite [twice-said-duration]: "has base power and toughness 4/2
 /// until end of turn and gains first strike until end of turn" (Battlegate
 /// Mimic) is "has base power and toughness 4/2 and gains first strike until

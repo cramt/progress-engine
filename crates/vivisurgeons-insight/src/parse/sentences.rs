@@ -984,6 +984,17 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             let dur = dur.clone();
             Some(vec![Effect::Loses { what, lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur }, becomes])
         },
+        // "It's a Skeleton in addition to its other types and has no
+        // abilities" (Xu-Ifit): what it is, then every ability lost, as
+        // Bronzehide Lion's "It's an Aura … and it loses all other
+        // abilities" ([has-no-abilities]).
+        |p| {
+            let is = effect(p)?;
+            let Effect::IsNow { what, .. } = &is else { return None };
+            let what = what.clone();
+            p.words("and has no abilities")?;
+            Some(vec![is, Effect::Loses { what, lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur: Duration::Permanent }])
+        },
         // "For as long as that land has a blight counter on it, it loses
         // all land types and abilities and has "{T}: Add {C}."" (Ultima):
         // what it loses and each quoted ability it has, one subject.

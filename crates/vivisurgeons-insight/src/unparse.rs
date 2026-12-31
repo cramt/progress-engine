@@ -7952,6 +7952,38 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 });
                 syn::subject(o, subject, pred.clone(), pred);
             }
+            // "It's a Skeleton in addition to its other types and has no
+            // abilities" (Xu-Ifit, [has-no-abilities]).
+            (
+                Some(Effect::IsNow { what: w1, .. }),
+                Effect::Loses {
+                    what,
+                    lost,
+                    dur: Duration::Permanent,
+                },
+            ) if same_subject(w1, what)
+                && matches!(
+                    lost.as_slice(),
+                    [Lost::All {
+                        other: false,
+                        of: Characteristic::Abilities
+                    }]
+                ) =>
+            {
+                let subject = out(|o| objects(o, what));
+                let pred = out(|o| {
+                    let loses = out(|o| {
+                        o.verb("lose", obj_num(what));
+                        lost_words(o, lost);
+                    });
+                    let none = out(|o| {
+                        o.verb("have", obj_num(what));
+                        o.w("no abilities");
+                    });
+                    syn::has_no_abilities(o, loses, none);
+                });
+                syn::subject(o, subject, pred.clone(), pred);
+            }
             // "This creature gets +1/+0 until end of turn and deals 1 damage
             // to you": one object subject for both clauses.
             (Some(p), e)

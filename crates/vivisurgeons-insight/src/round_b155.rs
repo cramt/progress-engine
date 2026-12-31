@@ -88,3 +88,26 @@ fn base_power_and_keywords_share_their_subject() {
     assert!(!b.contains("BaseBecomes"), "{b}");
     assert_eq!(b, "[None]");
 }
+
+#[test]
+fn has_no_abilities_after_what_it_is() {
+    // [has-no-abilities]: Xu-Ifit's returned creature is a Skeleton too and
+    // loses every ability, both on the one target.
+    let (a, ls) = trees(
+        "Legendary Creature — Skeleton Wizard",
+        "{T}: Return target creature card from your graveyard to the battlefield. It's a Skeleton in addition to its other types and has no abilities. Activate only as a sorcery.",
+    );
+    assert!(a.contains("IsNow { what: Objects { quant: Bound(0)"), "{a}");
+    assert!(
+        a.contains("Loses { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, lost: [All { other: false, of: Abilities }], dur: Permanent }"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: after a keyword grant rather than what it is, "and has no
+    // abilities" is refused.
+    let (b, _) = trees(
+        "Legendary Creature — Skeleton Wizard",
+        "{T}: Return target creature card from your graveyard to the battlefield. It gains haste and has no abilities.",
+    );
+    assert_eq!(b, "[None]");
+}
