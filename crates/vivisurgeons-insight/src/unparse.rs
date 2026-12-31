@@ -4981,6 +4981,23 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             o.w("of");
             objects(o, source);
         }
+        // "a spell that's both red and white" ([both-colors]).
+        Post::ThatIs(Filter {
+            alts,
+            kind: None,
+            posts,
+            or: None,
+        }) if posts.is_empty()
+            && matches!(&alts[..], [a] if a.len() == 2 && a.iter().all(|x| matches!(x, Adj::Color(_)))) =>
+        {
+            o.w("that's both");
+            for (i, c) in alts[0].iter().enumerate() {
+                if i == 1 {
+                    o.w("and");
+                }
+                adj(o, c, None);
+            }
+        }
         Post::ThatIs(f) => {
             o.w("that's");
             if has_noun(f) {
@@ -10508,18 +10525,33 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                 // "… has base power and toughness 10/10 and gains trample"
                 // (Flayer of Loyalties).
                 Some(pt) if types.is_empty() && *k == Keeps::implied_by(&[]) => {
-                    let base = out(|o| {
-                        obj_subj(o, what, "have");
-                        o.w("base power and toughness");
-                        o.tok(Tok::Pt(*pt));
-                        if !gains.is_empty() {
-                            o.w("and");
-                            o.verb("gain", obj_num(what));
-                            keyword_list(o, gains);
-                        }
-                        dur(o, d);
-                    });
-                    syn::base_pt(o, becomes, base);
+                    let base_with = |twice: bool| {
+                        out(|o| {
+                            obj_subj(o, what, "have");
+                            o.w("base power and toughness");
+                            o.tok(Tok::Pt(*pt));
+                            if !gains.is_empty() {
+                                if twice {
+                                    dur(o, d);
+                                }
+                                o.w("and");
+                                o.verb("gain", obj_num(what));
+                                keyword_list(o, gains);
+                            }
+                            dur(o, d);
+                        })
+                    };
+                    let base = base_with(false);
+                    if gains.is_empty() || *d == Duration::Permanent {
+                        syn::base_pt(o, becomes, base);
+                    } else {
+                        let twice = base_with(true);
+                        syn::base_pt(
+                            o,
+                            becomes,
+                            out(|o| syn::twice_said_duration(o, base, twice)),
+                        );
+                    }
                 }
                 // "He gains hexproof and becomes colorless until end of
                 // turn" (Miles Morales): the keywords said first

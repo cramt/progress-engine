@@ -1650,6 +1650,21 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.one_of(&["colors", "color"])?;
             Some(if not { Post::Not(Box::new(Post::ExactlyColors(n))) } else { Post::ExactlyColors(n) })
         },
+        // "a spell that's both red and white" (Battlegate Mimic): each of
+        // the colors, one alternative of two adjectives ([both-colors]).
+        |p| {
+            p.words("that's both")?;
+            fn one(p: &mut P) -> Option<Adj> {
+                let Tok::Word(w) = p.peek()? else { return None };
+                let c = color_word(w)?;
+                p.bump();
+                Some(Adj::Color(c))
+            }
+            let a = one(p)?;
+            p.word("and")?;
+            let b = one(p)?;
+            Some(Post::ThatIs(Filter { alts: vec![vec![a, b]], ..Filter::default() }))
+        },
         |p| { p.word("that's")?; filter(p).map(Post::ThatIs) },
         |p| { let how = marked_this_way(p)?; p.words("this way")?; Some(Post::Marked(how)) },
         // "the number of creatures you controlled that were destroyed this

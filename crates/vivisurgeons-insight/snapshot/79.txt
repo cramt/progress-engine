@@ -910,7 +910,7 @@ face: Riverfall Mimic
 type: Creature — Shapeshifter
 cost: {1}{U/R}
 > Whenever you cast a spell that's both blue and red, this creature has base power and toughness 3/3 until end of turn and can't be blocked this turn.
-= BROKE at "blue" after: whenever you cast a spell that's both
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [ThatIs(Filter { alts: [[Color(Blue), Color(Red)]], kind: None, posts: [], or: None })], or: None } } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(3), toughness: N(3), signed: false }), types: [], gains: [], keeps: OtherTypes, dur: UntilEndOfTurn }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked, dur: ThisTurn }], limits: [] }
 
 ## Rogue Class
 face: Rogue Class

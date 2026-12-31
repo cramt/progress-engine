@@ -730,7 +730,7 @@ face: Nightsky Mimic
 type: Creature — Shapeshifter
 cost: {1}{W/B}
 > Whenever you cast a spell that's both white and black, this creature has base power and toughness 4/4 until end of turn and gains flying until end of turn.
-= BROKE at "white" after: whenever you cast a spell that's both
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [ThatIs(Filter { alts: [[Color(White), Color(Black)]], kind: None, posts: [], or: None })], or: None } } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(4), signed: false }), types: [], gains: [Keyword { name: "flying", param: None }], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Nullmage Advocate
 face: Nullmage Advocate

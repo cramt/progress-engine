@@ -100,7 +100,7 @@ face: Battlegate Mimic
 type: Creature — Shapeshifter
 cost: {1}{R/W}
 > Whenever you cast a spell that's both red and white, this creature has base power and toughness 4/2 until end of turn and gains first strike until end of turn.
-= BROKE at "red" after: whenever you cast a spell that's both
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [ThatIs(Filter { alts: [[Color(Red), Color(White)]], kind: None, posts: [], or: None })], or: None } } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(4), toughness: N(2), signed: false }), types: [], gains: [Keyword { name: "first strike", param: None }], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Blessed Light
 face: Blessed Light

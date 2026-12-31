@@ -945,7 +945,7 @@ face: Shorecrasher Mimic
 type: Creature — Shapeshifter
 cost: {1}{G/U}
 > Whenever you cast a spell that's both green and blue, this creature has base power and toughness 5/3 until end of turn and gains trample until end of turn.
-= BROKE at "green" after: whenever you cast a spell that's both
+= Triggered { trigger: When(Casts { who: You, what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Spell), posts: [ThatIs(Filter { alts: [[Color(Green), Color(Blue)]], kind: None, posts: [], or: None })], or: None } } }), effect: [Becomes { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(5), toughness: N(3), signed: false }), types: [], gains: [Keyword { name: "trample", param: None }], keeps: OtherTypes, dur: UntilEndOfTurn }], limits: [] }
 
 ## Skitter of Lizards
 face: Skitter of Lizards

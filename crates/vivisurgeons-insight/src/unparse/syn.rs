@@ -3020,6 +3020,14 @@ pub fn base_pt(o: &mut Out, becomes: Out, base: Out) {
     alt(o, vec![becomes, base]);
 }
 
+/// Named rewrite [twice-said-duration]: "has base power and toughness 4/2
+/// until end of turn and gains first strike until end of turn" (Battlegate
+/// Mimic) is "has base power and toughness 4/2 and gains first strike until
+/// end of turn": one subject, one duration for both halves.
+pub fn twice_said_duration(o: &mut Out, once: Out, twice: Out) {
+    alt(o, vec![once, twice]);
+}
+
 /// "enters" and "enters the battlefield": the phrase "has been
 /// shortened to simply 'enters' in rules text" (CR glossary, "Enters
 /// the Battlefield").
