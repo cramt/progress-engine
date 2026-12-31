@@ -130,6 +130,102 @@ fn replace_unless_indefinite(text: &str, name: &str) -> String {
     out
 }
 
+/// "create Zabu, a legendary 2/2 green Cat creature token with "Landfall —
+/// Whenever a land you control enters, put a +1/+1 counter on Zabu.""
+/// (Ka-Zar of the Savage Land): a token's name in its own quoted ability is
+/// that token (CR 201.5), so it reads "this token" there, the token itself
+/// (`SelfRef`); `~` in a quote is the granting card (`Granter`, CR 201.5a),
+/// which would put Zabu's counter on Ka-Zar ([token-name-in-its-text]).
+/// Only inside the quotes of the sentence that creates it, and not where a
+/// quote already says this card's name: Jumblebones' "return target card
+/// named ~" (Ozox) would then say two objects one way.
+pub fn mark_token_names(text: &str) -> String {
+    let mut out = text.to_string();
+    let mut from = 0;
+    while let Some(at) = out[from..].find(", a legendary ").map(|i| i + from) {
+        from = at + 1;
+        let before = &out[..at];
+        let Some(start) = ["create ", "creates ", "Create "]
+            .iter()
+            .filter_map(|v| before.rfind(v).map(|i| i + v.len()))
+            .max()
+        else {
+            continue;
+        };
+        let name = &out[start..at];
+        let words: Vec<&str> = name.split(' ').collect();
+        let named = !name.is_empty()
+            && words.len() <= 4
+            && words
+                .iter()
+                .all(|w| w.chars().next().is_some_and(char::is_uppercase))
+            && !name.contains(|c: char| matches!(c, SELF | '.' | ',' | '"' | '“' | '”'));
+        if !named {
+            continue;
+        }
+        let name = name.to_string();
+        // The sentence the token is described in: to its first period
+        // outside a quote.
+        let rest: Vec<char> = out[at..].chars().collect();
+        let mut inside = false;
+        let mut end = rest.len();
+        let mut quoted: Vec<(usize, usize)> = Vec::new();
+        let mut open = 0;
+        for (i, c) in rest.iter().enumerate() {
+            match c {
+                '"' | '“' | '”' => {
+                    if inside {
+                        quoted.push((open, i));
+                    } else {
+                        open = i + 1;
+                    }
+                    inside = !inside;
+                }
+                '.' | '\n' if !inside => {
+                    end = i;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let quoted: Vec<(usize, usize)> = quoted.into_iter().filter(|(_, b)| *b <= end).collect();
+        if quoted.is_empty() || quoted.iter().any(|(a, b)| rest[*a..*b].contains(&SELF)) {
+            continue;
+        }
+        let mut s: String = rest[..quoted[0].0].iter().collect();
+        for (k, (a, b)) in quoted.iter().enumerate() {
+            let inner: String = rest[*a..*b].iter().collect();
+            s.push_str(&mark_name_word(&inner, &name));
+            let next = quoted.get(k + 1).map_or(rest.len(), |q| q.0);
+            s.extend(&rest[*b..next]);
+        }
+        out = format!("{}{}", &out[..at], s);
+    }
+    out
+}
+
+/// `name` made "this token" wherever it stands as whole words, its
+/// possessive too: "Beau's power" is the token's own.
+fn mark_name_word(text: &str, name: &str) -> String {
+    let cs: Vec<char> = text.chars().collect();
+    let sc: Vec<char> = name.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < cs.len() {
+        let here = cs[i..].starts_with(&sc);
+        let before_ok = i == 0 || !cs[i - 1].is_alphanumeric();
+        let after_ok = cs.get(i + sc.len()).is_none_or(|c| !c.is_alphanumeric());
+        if here && before_ok && after_ok {
+            out.push_str("this token");
+            i += sc.len();
+        } else {
+            out.push(cs[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
 /// Marks a short name standing alone as a word: not inside another word and
 /// not before a possessive, which names some other card ("Nissa's Chosen").
 pub fn mark_short_name(text: &str, short: &str) -> String {

@@ -74,3 +74,35 @@ fn base_size_of_the_returned_card_applies_as_it_enters() {
     assert!(!b.contains("IsNow {"), "{b}");
     round_trips(&ls);
 }
+
+#[test]
+fn a_tokens_name_in_its_own_quote_is_the_token() {
+    // [token-name-in-its-text]: Ka-Zar's Zabu puts its counter on itself,
+    // not on the card that created it (`Granter`).
+    let (a, ls) = trees(
+        "Legendary Creature — Human Warrior",
+        "When Some Card enters, create Zabu, a legendary 2/2 green Cat creature token with \"Landfall — Whenever a land you control enters, put a +1/+1 counter on Zabu.\"",
+    );
+    assert!(a.contains("name: \"Zabu\""), "{a}");
+    assert!(
+        a.contains("PutCounters { n: N(1), kind: \"+1/+1\", on: Objects { quant: SelfRef"),
+        "{a}"
+    );
+    assert!(!a.contains("Granter"), "{a}");
+    round_trips(&ls);
+    // Near miss: the token's name in a quote of a later sentence, granted
+    // to a target, is not that target, and stays unread (it reads as the
+    // target if the sentence stop is dropped).
+    let (b, _) = trees(
+        "Legendary Creature — Human Warrior",
+        "When Some Card enters, create Zabu, a legendary 2/2 green Cat creature token. Target creature you control gains \"Whenever Zabu attacks, you gain 1 life.\" until end of turn.",
+    );
+    assert_eq!(b, "[None]");
+    // Near miss: a quote that already says this card's name keeps the
+    // token's name unread, so one quote never says two objects as one.
+    let (c, _) = trees(
+        "Legendary Creature — Human Warrior",
+        "When Some Card enters, create Zabu, a legendary 2/2 green Cat creature token with \"When Zabu dies, return target card named Some Card from your graveyard to your hand.\"",
+    );
+    assert_eq!(c, "[None]");
+}

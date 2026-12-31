@@ -641,6 +641,7 @@ pub fn read_face_unresolved(face: &Face, card_name: &str) -> Vec<Line> {
         Some(first) => lex::mark_short_name(&marked, first),
         None => marked,
     };
+    let marked = lex::mark_token_names(&marked);
     let mut lines: Vec<String> = Vec::new();
     for l in marked.lines() {
         match lines.last_mut() {
