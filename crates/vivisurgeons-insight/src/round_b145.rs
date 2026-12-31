@@ -179,7 +179,7 @@ fn one_or_more_opponents_dealt_damage_is_one_event() {
         "Whenever a source you control deals noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental creature token.",
     );
     assert!(
-        e.contains("to: [Objects(Objects { quant: OneOrMore, filter: Filter { alts: [], kind: Some(Opponent)"),
+        e.contains("to: [Objects(Objects { quant: AtLeast(N(1)), filter: Filter { alts: [], kind: Some(Opponent)"),
         "{e}"
     );
     round_trips(&ls);
@@ -190,7 +190,9 @@ fn one_or_more_opponents_dealt_damage_is_one_event() {
         "Whenever a player attacks one or more of your opponents, that attacking player creates a Treasure token.",
     );
     assert!(
-        f.contains("When(PlayerAttacks { who: APlayer, at: [Objects(Objects { quant: OneOrMore"),
+        f.contains(
+            "When(PlayerAttacks { who: APlayer, at: [Objects(Objects { quant: AtLeast(N(1))"
+        ),
         "{f}"
     );
     round_trips(&ls);

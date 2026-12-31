@@ -683,7 +683,7 @@ pub(super) fn condition_one(p: &mut P) -> Option<Condition> {
         // "If a creature card was exiled this way".
         |p| {
             let what = objects(p)?;
-            if !matches!(what.quant, Quant::One | Quant::Another | Quant::AtLeast(_) | Quant::OneOrMore | Quant::N(_)) { return None; }
+            if !matches!(what.quant, Quant::One | Quant::Another | Quant::AtLeast(_) | Quant::N(_)) { return None; }
             p.one_of(&["is", "was", "are", "were"])?;
             let how = alt!(p;
                 super::objects::marked,

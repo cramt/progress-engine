@@ -1094,7 +1094,6 @@ pub enum Quant {
     /// `what`, which finds them all in one search, as the ruling says ("You
     /// make just one search") ([search-by-names]).
     OneNamedAsEach(Box<Objects>),
-    OneOrMore,
     AnyNumber,
     /// "any number of target creatures": as many targets as the player
     /// picks, with no bound, where "up to X target" has one.

@@ -3111,7 +3111,6 @@ fn obj_num(x: &Objects) -> Num {
         | Quant::TargetOf(_)
         | Quant::Unresolved(Hint::Linked)
         | Quant::Other
-        | Quant::OneOrMore
         // Prototype pointers: said as the reference they replace.
         | Quant::BackRef { .. }
         | Quant::LinkedBackRef { .. }
@@ -3239,7 +3238,6 @@ fn objects(o: &mut Out, x: &Objects) {
             | Quant::All
             | Quant::Another
             | Quant::AnyNumber
-            | Quant::OneOrMore
             | Quant::Target { .. }
     );
     if quant_word_only && f.posts.first() == Some(&Post::In(Zone::Exile)) {
@@ -3649,7 +3647,7 @@ fn objects_plain(o: &mut Out, x: &Objects) {
         }
         // "deal combat damage to one or more of your opponents"
         // ([players-dealt-damage]).
-        Quant::OneOrMore
+        Quant::AtLeast(Amount::N(1))
             if *f
                 == (Filter {
                     kind: Some(Noun::Opponent),
@@ -3657,10 +3655,6 @@ fn objects_plain(o: &mut Out, x: &Objects) {
                 }) =>
         {
             syn::one_or_more_opponents(o)
-        }
-        Quant::OneOrMore => {
-            o.w("one or more");
-            filter(o, f, n);
         }
         Quant::AnyNumber | Quant::AnyNumberFromEach => {
             o.w("any number of");
@@ -15538,7 +15532,6 @@ fn counters_phrase(o: &mut Out, counters: &Objects) {
     let num = obj_num(&x);
     match n {
         Quant::One => o.w("a"),
-        Quant::OneOrMore => o.w("one or more"),
         q => objects(
             o,
             &Objects {

@@ -142,7 +142,6 @@ pub(crate) fn delayed_binds(o: &Objects) -> bool {
                 | Quant::Each
                 | Quant::All
                 | Quant::N(_)
-                | Quant::OneOrMore
                 | Quant::AnyNumber
                 | Quant::Another
                 | Quant::Plural

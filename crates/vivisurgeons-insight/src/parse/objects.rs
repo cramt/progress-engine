@@ -2303,7 +2303,6 @@ pub(super) fn quant(p: &mut P) -> Option<Quant> {
         |p| p.words("all the").map(|_| Quant::All),
         |p| p.word("all").map(|_| Quant::All),
         |p| p.word("another").map(|_| Quant::Another),
-        |p| p.words("one or more").map(|_| Quant::OneOrMore),
         |p| p.words("any number of").map(|_| Quant::AnyNumber),
         |p| p.one_of(&["a", "an"]).map(|_| Quant::One),
         // "a copy of any creature on the battlefield": one, of the chooser's

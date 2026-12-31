@@ -160,7 +160,7 @@ fn player_predicate(p: &mut P, who: &Player) -> Option<Event> {
                         Recipient::Player(_) => true,
                         // "a player attacks one or more of your opponents"
                         // (Jolene) ([players-dealt-damage]).
-                        Recipient::Objects(o) if o.quant == Quant::OneOrMore && o.filter.kind == Some(Noun::Opponent) => true,
+                        Recipient::Objects(o) if o.quant == Quant::AtLeast(Amount::N(1)) && o.filter.kind == Some(Noun::Opponent) => true,
                         Recipient::Objects(o) => !o.filter.alts.is_empty() && o.filter.alts.iter().all(|a| a.iter().any(|x| matches!(x, Adj::Type(t) if t == "planeswalker" || t == "battle"))),
                         _ => false,
                     };
@@ -716,9 +716,9 @@ pub(super) fn predicate(p: &mut P, what: &Objects) -> Option<Event> {
                 "a player" if p.attempt(|p| p.words("or battle")).is_some() => return None,
                 "a player" => return Some(Event::DealsCombatDamageToPlayer(what.clone())),
                 "an opponent" => Recipient::Player(Player::AnOpponent),
-                "one or more players" => Recipient::Objects(Objects { quant: Quant::OneOrMore, filter: Filter { kind: Some(Noun::Player), ..Filter::default() } }),
+                "one or more players" => Recipient::Objects(Objects { quant: Quant::AtLeast(Amount::N(1)), filter: Filter { kind: Some(Noun::Player), ..Filter::default() } }),
                 // [players-dealt-damage]
-                "one or more of your opponents" | "one or more opponents" => Recipient::Objects(Objects { quant: Quant::OneOrMore, filter: Filter { kind: Some(Noun::Opponent), ..Filter::default() } }),
+                "one or more of your opponents" | "one or more opponents" => Recipient::Objects(Objects { quant: Quant::AtLeast(Amount::N(1)), filter: Filter { kind: Some(Noun::Opponent), ..Filter::default() } }),
                 _ => Recipient::Or(vec![
                     Recipient::Player(Player::APlayer),
                     Recipient::Objects(Objects { quant: Quant::One, filter: Filter { alts: vec![vec![Adj::Type("planeswalker".into())]], ..Filter::default() } }),

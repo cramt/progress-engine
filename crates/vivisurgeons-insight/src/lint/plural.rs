@@ -91,7 +91,6 @@ fn plural(q: &Quant) -> bool {
         | Quant::All
         | Quant::Plural
         | Quant::AnyNumber
-        | Quant::OneOrMore
         | Quant::NFromEach(_)
         | Quant::UpToFromEach(_)
         | Quant::AnyNumberFromEach
