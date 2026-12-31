@@ -801,7 +801,7 @@ cost: {2}{G}
 > Choose one —
 > • Target nonattacking creature gains reach and deathtouch until end of turn. Untap it.
 > • Target attacking creature gets +2/+2 and gains trample until end of turn.
-= BROKE at "." after: choose one — • target nonattacking creature gains reach and deathtouch until end of turn
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Nonattacking), Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Modal { choose: One, modes: [[Modify { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "reach", param: None }, Keyword { name: "deathtouch", param: None }], dur: UntilEndOfTurn }, Untap(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } })], [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(2), toughness: N(2), signed: true }), gains: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }]] }]) }
 
 ## Sagu Wildling // Roost Seek
 face: Sagu Wildling

@@ -845,7 +845,7 @@ cost: {2}{G/W}
 > No One Dies! — When Spider-Man enters, you may tap him. When you do, another target nonattacking creature you control gains indestructible until end of turn. (Damage and effects that say "destroy" don't destroy it.)
 = Keywords([Keyword { name: "flash", param: None }])
 = Keywords([Keyword { name: "reach", param: None }, Keyword { name: "vigilance", param: None }])
-= BROKE at "creature" after: no one dies ! — when ~ enters , you may tap him . when you do , another target nonattacking
+= Labelled { label: "no one dies!", ability: Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [May { who: You, then: [Tap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })] }, WhenYouDo([Modify { what: Objects { quant: OtherTarget { n: N(1), up_to: false, than: Source }, filter: Filter { alts: [[State(Nonattacking), Type("creature")]], kind: None, posts: [Controller(You)], or: None } }, pt: None, gains: [Keyword { name: "indestructible", param: None }], dur: UntilEndOfTurn }])], limits: [] } }
 
 ## Sudden Impact
 face: Sudden Impact

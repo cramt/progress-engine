@@ -645,6 +645,8 @@ const PERMANENT_ONLY: &[State] = &[
     State::AttackingAlone,
     State::Blocked,
     State::Unblocked,
+    State::Nonattacking,
+    State::Nonblocking,
     State::Enchanted,
     State::Equipped,
 ];

@@ -1175,7 +1175,7 @@ face: Unlikely Alliance
 type: Enchantment
 cost: {1}{W}
 > {1}{W}: Target nonattacking, nonblocking creature gets +0/+2 until end of turn.
-= BROKE at "," after: {1} {W} : target nonattacking
+= Activated { cost: [Mana(Mana(["1", "W"]))], effect: [Modify { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Nonattacking), State(Nonblocking), Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(2), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
 ## Urza's Rebuff
 face: Urza's Rebuff

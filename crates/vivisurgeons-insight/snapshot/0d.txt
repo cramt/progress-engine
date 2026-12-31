@@ -19,7 +19,7 @@ face: Alarum
 type: Instant
 cost: {1}{W}
 > Untap target nonattacking creature. It gets +1/+3 until end of turn.
-= BROKE at "." after: untap target nonattacking creature
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[State(Nonattacking), Type("creature")]], kind: None, posts: [], or: None } }], ability: Spell([Untap(Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }), Modify { what: Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(3), signed: true }), gains: [], dur: UntilEndOfTurn }]) }
 
 ## Amok
 face: Amok

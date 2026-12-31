@@ -240,6 +240,8 @@ pub(super) fn state_word(w: &str) -> Option<State> {
         "blocked" => State::Blocked,
         "unblocked" => State::Unblocked,
         "nontoken" => State::Nontoken,
+        "nonattacking" => State::Nonattacking,
+        "nonblocking" => State::Nonblocking,
         "face-down" => State::FaceDown,
         "face-up" => State::FaceUp,
         "other" => State::Other,
@@ -2649,16 +2651,23 @@ fn plural_type_noun(np: &[Tok]) -> bool {
     )
 }
 
-/// How many times the word "target" stands in the words of an ability
-/// before a phrase, counted from the start of its mode.
+/// How many times the word "target" stands before an object in the words
+/// of an ability before a phrase, counted from the start of its mode. A
+/// target player is no object "those creatures" could list (Domineering
+/// Will's "Target player gains control of up to three target nonattacking
+/// creatures … Untap those creatures").
 fn targets_in_mode(before: &[Tok]) -> usize {
     let from = before
         .iter()
         .rposition(|t| matches!(t, Tok::Bullet))
         .map_or(0, |i| i + 1);
-    before[from..]
-        .iter()
-        .filter(|t| matches!(t, Tok::Word(w) if w == "target"))
+    let s = &before[from..];
+    (0..s.len())
+        .filter(|&i| matches!(&s[i], Tok::Word(w) if w == "target"))
+        .filter(|&i| {
+            !matches!(s.get(i + 1), Some(Tok::Word(w))
+                if matches!(w.as_str(), "player" | "players" | "opponent" | "opponents"))
+        })
         .count()
 }
 

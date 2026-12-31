@@ -1455,6 +1455,12 @@ pub enum State {
     Unblocked,
     Token,
     Nontoken,
+    /// "untap target nonattacking creature" (Alarum), "target
+    /// nonattacking, nonblocking creature" (Unlikely Alliance): a creature that
+    /// isn't an attacking creature (CR 508.1k), or isn't a blocking one (CR
+    /// 509.1g) ([nonattacking]).
+    Nonattacking,
+    Nonblocking,
     FaceDown,
     Other,
     /// Equipped, enchanted by an Aura its controller controls, or with a

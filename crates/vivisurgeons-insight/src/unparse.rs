@@ -4284,6 +4284,8 @@ fn state_word(s: State) -> &'static str {
         State::Unblocked => "unblocked",
         State::Token => "token",
         State::Nontoken => "nontoken",
+        State::Nonattacking => "nonattacking",
+        State::Nonblocking => "nonblocking",
         State::FaceDown => "face-down",
         State::Other => "other",
         State::Modified => "modified",
@@ -4666,7 +4668,9 @@ fn groups_words(
 fn is_non(a: &Adj) -> bool {
     matches!(
         a,
-        Adj::Non(_) | Adj::NonColor(_) | Adj::State(State::Nontoken)
+        Adj::Non(_)
+            | Adj::NonColor(_)
+            | Adj::State(State::Nontoken | State::Nonattacking | State::Nonblocking)
     )
 }
 
