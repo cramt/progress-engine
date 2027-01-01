@@ -949,6 +949,7 @@ impl Game {
         let before = self.clone();
         self.bought_back.remove(&card);
         self.paid_instead.remove(&card);
+        self.harmonized.remove(&card);
         self.turn_up(card, side);
         // CR 601.2a: from wherever it is.
         self.command.keep(|c| *c != card);
@@ -1011,8 +1012,49 @@ impl Game {
             };
             return Ok(());
         }
-        self.gift_or_kicker(p, card, owed, from_command);
+        self.harmonize_or_gift(p, card, owed, from_command);
         Ok(())
+    }
+
+    /// CR 601.2b, 702.180b: cast for its harmonize cost, the creature it
+    /// taps is chosen as that cost is, then its other costs announced.
+    pub(super) fn harmonize_or_gift(
+        &mut self,
+        p: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+    ) {
+        let harmonize = match self.stack.back() {
+            Some(StackObject::Spell {
+                card: c,
+                via: Via::Alternative(n),
+                ..
+            }) if *c == card => self.runs_of(card).alternatives[n].harmonize,
+            _ => false,
+        };
+        if harmonize {
+            self.waiting = Waiting::Harmonize {
+                player: p,
+                card,
+                base,
+                from_command,
+            };
+            return;
+        }
+        self.gift_or_kicker(p, card, base, from_command);
+    }
+
+    /// CR 702.180a: the untapped creatures `p` controls, any of which a
+    /// harmonize cost may tap.
+    pub(super) fn harmonizers(&self, p: PlayerId) -> Vec<ObjectId> {
+        self.characteristics()
+            .iter()
+            .filter(|(o, c)| {
+                c.controller == p && c.is(CardType::Creature) && !self.permanents[*o].tapped
+            })
+            .map(|(o, _)| *o)
+            .collect()
     }
 
     /// CR 601.2b: an optional additional cost is announced, then the
@@ -1407,6 +1449,16 @@ impl Game {
             .known(card)
             .and_then(|k| k.runs.as_ref().ok())
             .filter(|_| !face_down);
+        // CR 702.180a, 118.7a: harmonize's creature's power off its
+        // generic mana; CR 107.1b: a negative power reduces nothing.
+        if let Some(o) = self.harmonized.get(&card) {
+            let power = all
+                .get(o)
+                .and_then(|c| c.pt)
+                .expect("a harmonize creature's power is read as it is chosen (CR 601.2b–f)")
+                .power;
+            less += power.max(0) as u32;
+        }
         for change in own.iter().flat_map(|r| r.own_cost_changes.values()) {
             if change
                 .when
@@ -1988,6 +2040,7 @@ impl Game {
         self.divided.remove(&card);
         self.bought_back.remove(&card);
         self.paid_instead.remove(&card);
+        self.harmonized.remove(&card);
         self.put_in_exile(card);
     }
 
@@ -2037,6 +2090,7 @@ impl Game {
         self.sneaking.remove(&card);
         self.kicked.remove(&card);
         self.divided.remove(&card);
+        self.harmonized.remove(&card);
         // CR 702.27a: as it resolves, not as it is countered or doesn't
         // resolve (CR 608.2b).
         let bought = self.bought_back.remove(&card).is_some();

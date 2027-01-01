@@ -416,6 +416,11 @@ impl Game {
                     _ => unreachable!("only a kicker is asked so"),
                 },
             },
+            Waiting::Harmonize { player, card, .. } => Decision::Harmonize {
+                player: *player,
+                card: *card,
+                creatures: self.harmonizers(*player),
+            },
             Waiting::Teamwork {
                 player,
                 card,

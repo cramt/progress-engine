@@ -221,6 +221,25 @@ impl Game {
                         if from_command {
                             *self.commander_casts.entry(spell).or_insert(0) += 1;
                         }
+                        // CR 702.180b, 601.2h: harmonize's creature, tapped
+                        // as the total cost is paid. No mana ability that
+                        // taps it is offered (`payments_toward`).
+                        if let Some(o) = self.harmonized.get(&spell).copied() {
+                            if !self.harmonizers(player).contains(&o) {
+                                let card = self.face_name(spell).unwrap_or("a spell").to_string();
+                                self.halted.get_or_insert(Rejected::Refused {
+                                    card,
+                                    refusal: Unrunnable::new(
+                                        "a harmonize creature tapped before its cost",
+                                        "the creature chosen for a harmonize cost was tapped or \
+                                         left before the cost was paid, which the game can't \
+                                         reverse yet (CR 601.2h)",
+                                    ),
+                                });
+                            } else {
+                                self.tap(o);
+                            }
+                        }
                         // CR 601.2h: the rest of its total cost, paid with the
                         // mana in any order.
                         let tapping = self.spell_taps(spell);
@@ -1264,7 +1283,7 @@ impl Game {
                     Some((all, cost)) if all == mode => base.plus(cost),
                     _ => base,
                 };
-                self.gift_or_kicker(player, card, base, from_command);
+                self.harmonize_or_gift(player, card, base, from_command);
             }
             (
                 Waiting::AnnounceX {
@@ -1377,6 +1396,34 @@ impl Game {
                     base
                 };
                 self.buyback_or_x(player, card, base, from_command);
+            }
+            (
+                Waiting::Harmonize {
+                    player,
+                    card,
+                    base,
+                    from_command,
+                },
+                Answer::Harmonize(chosen),
+            ) => {
+                if let Some(o) = chosen {
+                    if !self.harmonizers(player).contains(o) {
+                        return Err(Rejected::Illegal(answer));
+                    }
+                    // CR 702.180a: its power is the reduction.
+                    if self.characteristics()[o].pt.is_none() {
+                        return Err(Rejected::Refused {
+                            card: self.card(card).expect("a card cast is known").name.clone(),
+                            refusal: Unrunnable::new(
+                                "a harmonize creature of no power",
+                                "taps a creature whose power the layers can't read for its \
+                                 harmonize (CR 702.180a)",
+                            ),
+                        });
+                    }
+                    self.harmonized.insert(card, *o);
+                }
+                self.gift_or_kicker(player, card, base, from_command);
             }
             (
                 Waiting::Teamwork {

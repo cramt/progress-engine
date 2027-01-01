@@ -1999,6 +1999,16 @@ impl Game {
                 });
             }
         }
+        // CR 702.180b, 601.2g–h: nor tap or sacrifice the creature chosen
+        // for a harmonize cost.
+        if let (Paying::Spell { .. }, Some(o)) = (paying, self.harmonized.get(&spell)) {
+            out.retain(|pay| {
+                let Payment::Mana(m) = pay else { return true };
+                !((m.taps_source && m.source == *o)
+                    || m.taps.ids().contains(o)
+                    || m.sacrifices == Some(*o))
+            });
+        }
         // CR 601.2g, 118.3: mana is made before the rest is paid, so a
         // mana ability may not tap what the cost then must: Volrath's
         // Gardens's creature, its {2} paid by the Birds of Paradise.
@@ -2034,10 +2044,15 @@ impl Game {
         if face_down || !self.runs_of(spell).convoke {
             return Vec::new();
         }
+        // CR 702.180b: harmonize's creature is tapped for that cost.
+        let harmonizing = self.harmonized.get(&spell);
         self.characteristics()
             .iter()
             .filter(|(o, c)| {
-                c.controller == p && c.is(CardType::Creature) && !self.permanents[*o].tapped
+                c.controller == p
+                    && c.is(CardType::Creature)
+                    && !self.permanents[*o].tapped
+                    && harmonizing != Some(*o)
             })
             .flat_map(|(o, c)| {
                 owed.convoked(&c.colors)

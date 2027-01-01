@@ -5604,6 +5604,12 @@ impl Driver<'_> {
                 event: "a spell with teamwork".into(),
                 card: Some(self.name_of(card)),
             }),
+            // CR 702.180b: which creature a harmonize tapped, which no
+            // line read yet says.
+            Decision::Harmonize { card, .. } => Err(Stop::Unfollowed {
+                event: "a spell cast for its harmonize cost".into(),
+                card: Some(self.name_of(card)),
+            }),
             // CR 118.8b: whether a spell's optional additional cost was
             // paid, which no line read yet says.
             Decision::PayOptional { card, .. } => Err(Stop::Unfollowed {
@@ -7901,6 +7907,7 @@ impl Driver<'_> {
                 | Decision::Gift { .. }
                 | Decision::Kicker { .. }
                 | Decision::Teamwork { .. }
+                | Decision::Harmonize { .. }
                 | Decision::PayOptional { .. }
                 | Decision::Buyback { .. }
                 | Decision::Instead { .. }
@@ -11771,6 +11778,14 @@ impl Driver<'_> {
                 }));
             }
             self.act(Answer::Mode(k))?;
+        }
+        // CR 702.180b: which creature its harmonize tapped, if any, which
+        // no line read yet says.
+        if let Decision::Harmonize { .. } = self.game().decision() {
+            return Err(Stop::Unfollowed {
+                event: "a spell cast for its harmonize cost".into(),
+                card: Some(name.to_string()),
+            });
         }
         // CR 601.2b, 702.174a: the line says whether its gift was
         // promised, and to whom.

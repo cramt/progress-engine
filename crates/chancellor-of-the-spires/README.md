@@ -5498,6 +5498,23 @@ card the engine meets says "if it's your main phase". **That ran 1 more
 card, 2,427 of 3,825 (63.5%), 2,193 of them whole (57.3%)**: Dose of
 Dawnglow.
 
+Then harmonize, "You may cast this card from your graveyard by paying
+[cost] and tapping up to one untapped creature you control rather than
+paying this spell's mana cost" (CR 702.180a): an alternative cost from
+the graveyard, exiled as it leaves the stack. The creature, or none, is
+chosen as the cost is (CR 702.180b, 601.2b), its power comes off the
+total cost's generic mana (CR 118.7a), a negative power taking off
+nothing (CR 107.1b), and it is tapped as the cost is paid. No mana
+ability that taps or sacrifices it is offered toward that cost, nor is
+it offered to convoke. Harmonize on a permanent card, whose exile as it
+resolves the engine doesn't apply, is refused, and the replay stops by
+name at a harmonize cast, since no line read yet says which creature it
+tapped. **That ran 7 more cards, and Insight's readings since 4 more,
+2,438 of 3,825 (63.7%), 2,204 of them whole (57.6%)**: Channeled
+Dragonfire, Mammoth Bellow, Roamer's Routine, Unending Whisper, Ureni's
+Rebuff, Wild Ride and Winternight Stories. The milestone and the
+Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

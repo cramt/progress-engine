@@ -3974,6 +3974,36 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::Black],
             Some(pt(4, 4)),
         ),
+        // Harmonize's creatures: one that makes the mana it could pay
+        // with, one of negative power, and a permanent card with it.
+        "Test Red Elf" => (
+            "Creature — Elf",
+            "{0}",
+            "{T}: Add {R}.",
+            vec![Color::Red],
+            Some(pt(1, 1)),
+        ),
+        "Test Feeble Spider" => (
+            "Creature — Spider",
+            "{0}",
+            "",
+            vec![],
+            Some(pt(-1, 1)),
+        ),
+        "Test Convoke Ride" => (
+            "Sorcery",
+            "{R}",
+            "Convoke\nTarget creature gets +3/+0 until end of turn.\nHarmonize {4}{R}",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Harmonize Bear" => (
+            "Creature — Bear",
+            "{1}{G}",
+            "Harmonize {2}{G}",
+            vec![Color::Green],
+            Some(pt(2, 2)),
+        ),
         "Test Sacrifice Kicker" => (
             "Sorcery",
             "{0}",
@@ -55979,4 +56009,179 @@ fn a_return_left_with_no_creature_by_its_mana_is_refused() {
         refusal.node,
         "a cost returning more permanents than are left once mana is made"
     );
+}
+
+/// My main phase on my second turn, two Mountains on the battlefield, the
+/// creature `name` cast on my first turn, and Wild Ride cast on it then:
+/// the creature, and Wild Ride's card in my graveyard.
+fn harmonize_ready(name: &str) -> (Game, ObjectId, CardId) {
+    harmonize_ready_with(name, "Wild Ride")
+}
+
+/// As `harmonize_ready`, with the harmonize spell `spell` for Wild Ride.
+fn harmonize_ready_with(name: &str, spell: &str) -> (Game, ObjectId, CardId) {
+    let mut game = deal(
+        &[("Mountain", 30), (spell, 15), (name, 15)],
+        &[("Forest", 60)],
+        &[("Mountain", 2), (spell, 1), (name, 1)],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, name, None);
+    resolve(&mut game);
+    let it = creature(&game, name).expect("entered");
+    cast(&mut game, spell, Some(vec![Target::Object(it)]));
+    resolve(&mut game);
+    let ride = *game
+        .player(ME)
+        .graveyard()
+        .iter()
+        .find(|c| game.card(**c).is_some_and(|t| t.name == spell))
+        .expect("the spell resolved");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    (game, it, ride)
+}
+
+/// Begin casting `ride` for its harmonize cost, tapping `tapped`, on
+/// `target`: the payment decision.
+fn harmonize(
+    game: &mut Game,
+    ride: CardId,
+    tapped: Option<ObjectId>,
+    target: ObjectId,
+) -> Decision {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let cast_it = *actions
+        .iter()
+        .find(|a| matches!(a, Action::CastAlternative(d, _) if *d == ride))
+        .expect("harmonize offered");
+    let d = step(game, Answer::Act(cast_it));
+    let Decision::Harmonize { creatures, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert!(creatures.contains(&target), "{creatures:?}");
+    step(game, Answer::Harmonize(tapped));
+    step(game, Answer::Targets(vec![Target::Object(target)]))
+}
+
+/// CR 702.180a–b: Wild Ride's "Harmonize {4}{R}" from my graveyard,
+/// tapping my 4/4, costs {R}: one of my two Mountains pays it, the 4/4 is
+/// tapped, gets +3/+0, and Wild Ride is exiled.
+#[test]
+fn harmonize_taps_a_creature_to_reduce_its_cost_by_its_power() {
+    let (mut game, brute, ride) = harmonize_ready("Test Black Brute");
+    let d = harmonize(&mut game, ride, Some(brute), brute);
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{R}");
+    pay_all(&mut game, d);
+    assert!(game.permanents()[&brute].tapped, "tapped for its harmonize");
+    assert_eq!(untapped_lands(&game, ME), 1);
+    resolve(&mut game);
+    assert_eq!(game.characteristics()[&brute].pt, Some(pt(7, 4)));
+    assert!(game.exile().contains(&ride), "exiled as it left the stack");
+    assert!(!game.player(ME).graveyard().contains(&ride));
+}
+
+/// CR 702.180a: "up to one": Wild Ride cast for its harmonize cost
+/// tapping no creature costs all of {4}{R}, and the 4/4 stays untapped.
+#[test]
+fn harmonize_tapping_no_creature_costs_all_of_it() {
+    let (mut game, brute, ride) = harmonize_ready("Test Black Brute");
+    let d = harmonize(&mut game, ride, None, brute);
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{4}{R}");
+    assert!(!game.permanents()[&brute].tapped);
+}
+
+/// CR 702.180a, 107.1b: a creature of power -1 tapped for a harmonize
+/// reduces its cost by nothing, never adds to it.
+#[test]
+fn harmonize_tapping_a_creature_of_negative_power_reduces_nothing() {
+    let (mut game, spider, ride) = harmonize_ready("Test Feeble Spider");
+    let d = harmonize(&mut game, ride, Some(spider), spider);
+    let Decision::Pay { owed, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{4}{R}");
+}
+
+/// CR 702.180b, 601.2g–h: the Elf chosen for Wild Ride's harmonize is
+/// tapped as the cost is paid, so its own "{T}: Add {R}." isn't offered
+/// toward that cost; the Mountains' are.
+#[test]
+fn a_harmonize_creature_makes_no_mana_for_its_own_cost() {
+    let (mut game, elf, ride) = harmonize_ready("Test Red Elf");
+    let d = harmonize(&mut game, ride, Some(elf), elf);
+    let Decision::Pay { owed, actions, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{3}{R}");
+    assert!(
+        actions
+            .iter()
+            .all(|a| !matches!(a, Payment::Mana(m) if m.source == elf)),
+        "{actions:?}"
+    );
+    assert!(actions.iter().any(|a| matches!(a, Payment::Mana(_))));
+}
+
+/// Harmonize on a permanent card, whose exile as it resolves the engine
+/// doesn't apply, refuses the card by name.
+#[test]
+fn harmonize_on_a_permanent_card_is_refused() {
+    let (refused, _) = Game::reads(&card("Test Harmonize Bear"));
+    assert_eq!(
+        refused.map(|r| r.node).as_deref(),
+        Some("harmonize on a permanent card")
+    );
+}
+
+/// CR 702.180b, 702.51a: the red 2/1 chosen for a convoke spell's
+/// harmonize is tapped for that cost, so it isn't offered to convoke the
+/// {2}{R} left too.
+#[test]
+fn a_harmonize_creature_does_not_also_convoke() {
+    let (mut game, goblin, ride) = harmonize_ready_with("Test Two One", "Test Convoke Ride");
+    let d = harmonize(&mut game, ride, Some(goblin), goblin);
+    let Decision::Pay { owed, actions, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(owed.to_string(), "{2}{R}");
+    assert!(
+        actions
+            .iter()
+            .all(|a| !matches!(a, Payment::Convoke(o, _) if *o == goblin)),
+        "{actions:?}"
+    );
+}
+
+/// CR 702.180a: harmonize taps a creature, and a Mountain isn't one.
+#[test]
+fn harmonize_refuses_to_tap_a_land() {
+    let (mut game, brute, ride) = harmonize_ready("Test Black Brute");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    let cast_it = *actions
+        .iter()
+        .find(|a| matches!(a, Action::CastAlternative(d, _) if *d == ride))
+        .expect("harmonize offered");
+    let d = step(&mut game, Answer::Act(cast_it));
+    let Decision::Harmonize { creatures, .. } = &d else {
+        panic!("{d:?}")
+    };
+    assert_eq!(creatures, &vec![brute]);
+    let mountain = *game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Mountain"))
+        .expect("a Mountain")
+        .0;
+    assert!(game.step(Answer::Harmonize(Some(mountain))).is_err());
 }

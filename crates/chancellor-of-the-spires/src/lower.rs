@@ -16951,6 +16951,10 @@ pub struct Alternative {
     /// 702.187b): only the object a discard put into the graveyard this
     /// turn, not one that left it and came back (CR 400.7).
     pub discarded_this_turn: bool,
+    /// Harmonize's "tapping up to one untapped creature you control",
+    /// chosen as the cost is (CR 702.180b), which reduces its total cost
+    /// by that creature's power (CR 702.180a).
+    pub harmonize: bool,
     /// What paying it does to the permanent the spell becomes.
     pub mark: Mark,
 }
@@ -17330,6 +17334,7 @@ pub fn flashback(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Plain,
         only_if: None,
         discarded_this_turn: false,
+        harmonize: false,
     }))
 }
 
@@ -17357,6 +17362,33 @@ pub fn mayhem(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Plain,
         only_if: None,
         discarded_this_turn: true,
+        harmonize: false,
+    }))
+}
+
+/// "Harmonize {4}{R}": cast from the graveyard for that cost, tapping up
+/// to one untapped creature its caster controls, chosen as the cost is,
+/// and exiled as it leaves the stack (CR 702.180a). `None` if the
+/// keyword isn't harmonize, the node it can't lower if its cost is one a
+/// spell's cost can't be paid with.
+pub fn harmonize(k: &i::Keyword) -> Option<Result<Alternative, String>> {
+    if !k.name.eq_ignore_ascii_case("harmonize") {
+        return None;
+    }
+    let Some(i::KeywordParam::Cost(cost)) = &k.param else {
+        return Some(Err("harmonize without a cost".into()));
+    };
+    Some(spell_cost(cost).map(|(mana, other)| Alternative {
+        from: CastFrom::Graveyard,
+        mana,
+        other,
+        exiled: true,
+        instant_or_sorcery: false,
+        when: CastWhen::AsItsType,
+        mark: Mark::Plain,
+        only_if: None,
+        discarded_this_turn: false,
+        harmonize: true,
     }))
 }
 
@@ -17404,6 +17436,7 @@ pub fn beam_me_up(k: &i::Keyword) -> Option<Result<Alternative, String>> {
             mark: Mark::Plain,
             only_if: None,
             discarded_this_turn: false,
+            harmonize: false,
         })
     }))
 }
@@ -17442,6 +17475,7 @@ pub fn evoke(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String>>
                 mark: Mark::Evoked,
                 only_if: None,
                 discarded_this_turn: false,
+                harmonize: false,
             },
             Triggered {
                 event: TriggerEvent::Enters(Filter(vec![Pred::Itself])),
@@ -17480,6 +17514,7 @@ pub fn warp(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Warped,
         only_if: None,
         discarded_this_turn: false,
+        harmonize: false,
     }))
 }
 
@@ -17507,6 +17542,7 @@ pub fn overload(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Plain,
         only_if: None,
         discarded_this_turn: false,
+        harmonize: false,
     }))
 }
 
@@ -17593,6 +17629,7 @@ pub fn sneak(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Plain,
         only_if: None,
         discarded_this_turn: false,
+        harmonize: false,
     }))
 }
 
@@ -17631,6 +17668,7 @@ pub fn web_slinging(k: &i::Keyword) -> Option<Result<Alternative, String>> {
         mark: Mark::Plain,
         only_if: None,
         discarded_this_turn: false,
+        harmonize: false,
     }))
 }
 
@@ -17703,6 +17741,7 @@ pub fn madness(k: &i::Keyword) -> Option<Result<(Alternative, Triggered), String
                 mark: Mark::Plain,
                 only_if: None,
                 discarded_this_turn: false,
+                harmonize: false,
             },
             Triggered {
                 event: TriggerEvent::ExiledByMadness,
@@ -18225,6 +18264,7 @@ pub fn alternative_cost(parts: &[i::Static]) -> Option<Result<Alternative, Strin
         mark: Mark::Plain,
         only_if,
         discarded_this_turn: false,
+        harmonize: false,
     }))
 }
 

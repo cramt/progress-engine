@@ -2082,6 +2082,14 @@ enum Waiting {
         base: ManaCost,
         from_command: bool,
     },
+    /// CR 601.2b, 702.180b: `player` casting `card` for its harmonize
+    /// cost chooses the creature it taps, if any.
+    Harmonize {
+        player: PlayerId,
+        card: CardId,
+        base: ManaCost,
+        from_command: bool,
+    },
     /// CR 601.2b, 702.194a: as `Kicker`, for its teamwork, tapping
     /// creatures with total power `power` or more.
     Teamwork {
@@ -2777,6 +2785,15 @@ pub enum Decision {
         player: PlayerId,
         card: CardId,
         cost: ManaCost,
+    },
+    /// CR 601.2b, 702.180b: `player` casting `card` for its harmonize cost
+    /// chooses up to one of `creatures`, the untapped creatures they
+    /// control, to tap as its cost is paid, reducing that cost by its
+    /// power (CR 702.180a), answered `Answer::Harmonize`.
+    Harmonize {
+        player: PlayerId,
+        card: CardId,
+        creatures: Vec<ObjectId>,
     },
     /// CR 601.2b, 702.194a: `player` casting `card` announces whether they
     /// pay its teamwork, tapping untapped creatures they control with
@@ -3567,6 +3584,9 @@ pub enum Answer {
     Kick(bool),
     /// CR 601.2b, 702.194a: `true` pays the spell's teamwork.
     Teamwork(bool),
+    /// CR 601.2b, 702.180b: the creature a spell's harmonize taps, `None`
+    /// tapping none.
+    Harmonize(Option<ObjectId>),
     /// CR 601.2b, 118.8b: `true` pays the optional additional cost its
     /// text lists: a blight, which a player who controls no creature can't
     /// choose (CR 701.68b), or a behold, which one with nothing of its
@@ -4054,6 +4074,10 @@ pub struct Game {
     /// Spells on the stack whose additional cost was paid with the mana
     /// it offers instead (CR 601.2b, 601.2f).
     paid_instead: OrdSet<CardId>,
+    /// The creature chosen for each spell on the stack cast for its
+    /// harmonize cost that taps one (CR 702.180b), which reduces its
+    /// total cost by its power and is tapped as that cost is paid.
+    harmonized: OrdMap<CardId, ObjectId>,
     /// The division of damage announced for each spell on the stack that
     /// divides it (CR 601.2d), by target slot, 0 for a slot left empty.
     divided: OrdMap<CardId, Vector<u32>>,
@@ -4362,6 +4386,7 @@ impl Game {
             entering_sneaked: None,
             bought_back: OrdSet::new(),
             paid_instead: OrdSet::new(),
+            harmonized: OrdMap::new(),
             divided: OrdMap::new(),
             replaced: Vector::new(),
             kicked: OrdSet::new(),
@@ -6794,6 +6819,26 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                                 format!("the game can't run its mayhem: {node}"),
                             )
                         })?;
+                        runs.alternatives.insert(n, alt);
+                    } else if let Some(alt) = lower::harmonize(k) {
+                        // As beam me up. Its exile is applied only to a
+                        // spell that leaves the stack as it resolves, so a
+                        // permanent card's, which would be exiled as it
+                        // enters (CR 702.180a), is refused.
+                        let alt = alt.map_err(|node| {
+                            Unrunnable::new(
+                                format!("harmonize: {node}"),
+                                format!("the game can't run its harmonize: {node}"),
+                            )
+                        })?;
+                        let chars = &runs.lowered.chars;
+                        if !chars.is(CardType::Instant) && !chars.is(CardType::Sorcery) {
+                            return Err(Unrunnable::new(
+                                "harmonize on a permanent card",
+                                "the game can't exile a permanent spell cast for its harmonize \
+                                 cost as it resolves yet",
+                            ));
+                        }
                         runs.alternatives.insert(n, alt);
                     } else if let Some(alt) = lower::sneak(k) {
                         // Carried and never offered when the engine can't
