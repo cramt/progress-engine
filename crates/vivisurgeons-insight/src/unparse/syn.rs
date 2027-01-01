@@ -1200,6 +1200,13 @@ pub fn color_predicate(o: &mut Out, joined: Out, split: Out) {
     alt(o, vec![joined, split]);
 }
 
+/// Named rewrite [base-size-said-after]: "It's a green Mutant with base
+/// power and toughness 3/3" (The Master, Transcendent) is "It's a 3/3
+/// green Mutant", the one base size (CR 613.4b) said after what it is.
+pub fn base_size_said_after(o: &mut Out, front: Out, after: Out) {
+    alt(o, vec![front, after]);
+}
+
 /// "Put … onto the battlefield with an additional -1/-1 counter on it"
 /// and "Put … onto the battlefield …. Each of them enters with an
 /// additional -1/-1 counter on it": the counters are a replacement on

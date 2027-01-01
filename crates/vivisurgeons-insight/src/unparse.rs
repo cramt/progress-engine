@@ -4703,6 +4703,9 @@ fn posts(o: &mut Out, ps: &[Post], n: Num) {
         // (Captain N'ghathrod), "in a graveyard that was put there from
         // anywhere this turn" (Reenact the Crime).
         Post::PutThereThisTurn { from: Some(_) } => true,
+        // "Put target land card in a graveyard that was milled this turn
+        // onto the battlefield" (Tato Farmer).
+        Post::MilledThisTurn => true,
         // "return all cards in your graveyard destroyed this way"
         // (Cleansing Meditation), but "the chosen card from your graveyard".
         Post::Marked(_) => more_after_zone,
@@ -5393,6 +5396,15 @@ fn post(o: &mut Out, q: &Post, n: Num) {
             });
             objects(o, what);
             o.w("this turn");
+        }
+        Post::MilledThisTurn => {
+            o.w("that");
+            match n {
+                Num::Sg => o.w("was"),
+                Num::Pl => o.w("were"),
+                Num::Any => syn::was_or_were(o),
+            }
+            o.w("milled this turn");
         }
         Post::PutThereThisTurn { from } => {
             o.w("that");
@@ -12586,20 +12598,34 @@ fn effect_said(o: &mut Out, e: &Effect, cx: &Cx) {
                     .count();
                 if let Some(pt) = pt {
                     // "a 1/1 Spirit with flying".
-                    if n != Num::Pl {
-                        o.w("a");
-                    }
-                    o.tok(Tok::Pt(*pt));
-                    for (i, a) in types.iter().enumerate() {
-                        if i > 0 && i < colors {
-                            o.w("and");
+                    let front = out(|o| {
+                        if n != Num::Pl {
+                            o.w("a");
                         }
-                        let last = i + 1 == types.len();
-                        adj(o, a, (last && n == Num::Pl).then_some(n));
-                    }
-                    if !gains.is_empty() {
-                        o.w("with");
-                        keyword_list(o, gains);
+                        o.tok(Tok::Pt(*pt));
+                        for (i, a) in types.iter().enumerate() {
+                            if i > 0 && i < colors {
+                                o.w("and");
+                            }
+                            let last = i + 1 == types.len();
+                            adj(o, a, (last && n == Num::Pl).then_some(n));
+                        }
+                        if !gains.is_empty() {
+                            o.w("with");
+                            keyword_list(o, gains);
+                        }
+                    });
+                    if gains.is_empty() && n != Num::Pl && !types.is_empty() {
+                        // "a green Mutant with base power and toughness 3/3"
+                        // (The Master, Transcendent) ([as-it-enters]).
+                        let after = out(|o| {
+                            type_words(o, types, Num::Sg);
+                            o.w("with base power and toughness");
+                            o.tok(Tok::Pt(*pt));
+                        });
+                        syn::base_size_said_after(o, front, after);
+                    } else {
+                        o.0.extend(front.0);
                     }
                 } else if colors > 0 && colors < types.len() && n != Num::Pl {
                     // "is black and is a Nightmare" or "is a black Nightmare".

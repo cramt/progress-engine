@@ -76,3 +76,31 @@ fn abilities_lost_then_keywords_gained_by_one_subject() {
     assert!(!b.contains("IsNow {"), "{b}");
     round_trips(&ls);
 }
+
+#[test]
+fn a_card_milled_this_turn_and_its_size_said_after_its_types() {
+    // [milled-this-turn] and [base-size-said-after]: The Master's returned
+    // card is one milled this turn, and it enters a 3/3 green Mutant.
+    let (a, ls) = trees(
+        "Legendary Creature — Time Lord Rogue",
+        "{T}: Put target creature card in a graveyard that was milled this turn onto the battlefield under your control. It's a green Mutant with base power and toughness 3/3.",
+    );
+    assert!(a.contains("posts: [In(AGraveyard), MilledThisTurn]"), "{a}");
+    assert!(
+        a.contains("types: [Color(Green), Subtype(\"mutant\")], keeps: AllButSubtypesOfSet, pt: Some(Pt { power: N(3), toughness: N(3), signed: false })"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: a card put there from the battlefield this turn was not
+    // milled.
+    let (c, ls) = trees(
+        "Creature — Human Peasant",
+        "{T}: Put target land card in a graveyard that was put there from the battlefield this turn onto the battlefield tapped under your control.",
+    );
+    assert!(
+        c.contains("PutThereThisTurn { from: Some(Battlefield) }"),
+        "{c}"
+    );
+    assert!(!c.contains("MilledThisTurn"), "{c}");
+    round_trips(&ls);
+}

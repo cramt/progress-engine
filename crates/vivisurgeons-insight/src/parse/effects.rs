@@ -1715,6 +1715,17 @@ fn effect_main(p: &mut P) -> Option<Effect> {
             let pt = p.attempt(|p| match p.peek()? { Tok::Pt(pt) if !pt.signed => { let pt = *pt; p.bump(); Some(pt) } _ => None });
             let mut types = group(p)?;
             if !colored.is_empty() && types.iter().any(|a| matches!(a, Adj::Color(_))) { return None; }
+            // "It's a green Mutant with base power and toughness 3/3" (The
+            // Master, Transcendent): the size said after what it is, the
+            // same base size as Storm of Souls' "a 1/1 Spirit"
+            // ([as-it-enters]).
+            let pt = match pt {
+                Some(pt) => Some(pt),
+                None => p.attempt(|p| {
+                    p.words("with base power and toughness")?;
+                    match p.peek()? { Tok::Pt(pt) if !pt.signed => { let pt = *pt; p.bump(); Some(pt) } _ => None }
+                }),
+            };
             let (gains, abilities) = match pt {
                 Some(_) => (p.attempt(|p| { p.word("with")?; keyword_list(p) }).unwrap_or_default(), vec![]),
                 // "It's an Aura enchantment with enchant Forest you control

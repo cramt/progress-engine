@@ -1477,6 +1477,14 @@ pub(super) fn post(p: &mut P) -> Option<Post> {
             p.words("this turn")?;
             Some(Post::PutThereThisTurn { from })
         },
+        // "target land card in a graveyard that was milled this turn" (Tato
+        // Farmer), "cards in your graveyard that were milled this turn"
+        // (Raul, Trouble Shooter) ([milled-this-turn]).
+        |p| {
+            p.one_of(&["that was", "that were"])?;
+            p.words("milled this turn")?;
+            Some(Post::MilledThisTurn)
+        },
         // [in-pile]: "all permanents in the pile of their choice".
         |p| {
             p.word("in")?;

@@ -1851,6 +1851,10 @@ pub enum Post {
     PutThereThisTurn {
         from: Option<Zone>,
     },
+    /// "target land card in a graveyard that was milled this turn" (Tato
+    /// Farmer): put into its graveyard this turn by milling (CR 701.17a),
+    /// not by any other move from a library ([milled-this-turn]).
+    MilledThisTurn,
     /// "a nonland card from it": from the hand or pile an earlier verb named.
     From(Box<Objects>),
     /// "Target opponent reveals their hand. You choose a nonland card from
