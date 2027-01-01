@@ -15007,12 +15007,13 @@ impl Driver<'_> {
     }
 
     /// A card `p` puts onto the battlefield from their hand, which the log
-    /// never names as it happens: the first card of theirs a later line
-    /// shows on the battlefield (a trigger's source, an ability activated,
-    /// an attacker or blocker) more times than they have permanents of it
+    /// never names as it happens: a card of theirs a later line shows on
+    /// the battlefield (a trigger's source, an ability activated, an
+    /// attacker or blocker) more times than they have permanents of it
     /// already and lines have cast or played it since: a second Goblin
-    /// Warchief attacking beside the one cast after the trigger. None is an
-    /// error, so a "may" that put it goes back and declines.
+    /// Warchief attacking beside the one cast after the trigger. The first
+    /// shown is tried first and the others after it. None is an error, so
+    /// a "may" that put it goes back and declines.
     fn put_from_hand(&mut self, p: PlayerId) -> Followed {
         let game = self.game.as_ref().expect("set up");
         let chars = game.characteristics();
@@ -15089,6 +15090,12 @@ impl Driver<'_> {
             }
         }
         let mut refused = None;
+        // Every candidate that can be put is a way: the first a line shows
+        // acting may be another card's (Gempalm Incinerator's cycling
+        // trigger from the hand before the Goblin Piledriver that was put
+        // attacks), so the rest are gone back to, in order, before the
+        // "may" is declined.
+        let mut ways: Vec<(Game, String)> = Vec::new();
         for n in candidates {
             let Ok(text) = self.text(&n) else { continue };
             let mut tried = self.game().clone();
@@ -15117,12 +15124,7 @@ impl Driver<'_> {
                 continue;
             }
             match tried.step(Answer::Pick(Some(c))) {
-                Ok(_) => {
-                    *self.game() = tried;
-                    let at = self.at;
-                    self.did(at, format!("put {n} onto the battlefield from the hand"));
-                    return Ok(());
-                }
+                Ok(_) => ways.push((tried, format!("put {n} onto the battlefield from the hand"))),
                 // A card the engine can't run there is refused by name,
                 // never taken for the engine disagreeing.
                 Err(Rejected::Refused { card, refusal }) => {
@@ -15135,9 +15137,29 @@ impl Driver<'_> {
                 Err(Rejected::Illegal(_)) => {}
             }
         }
-        Err(refused.unwrap_or(Stop::Diverged(Divergence::Unlogged {
-            what: "a card put onto the battlefield from a hand".into(),
-        })))
+        if ways.is_empty() {
+            return Err(refused.unwrap_or(Stop::Diverged(Divergence::Unlogged {
+                what: "a card put onto the battlefield from a hand".into(),
+            })));
+        }
+        let (first, said) = ways.remove(0);
+        // The last checkpoint is gone back to first, so the second way is
+        // pushed last.
+        for (game, did) in ways.into_iter().rev() {
+            self.checkpoints.push(Checkpoint {
+                game,
+                entry: self.at,
+                trace: self.trace.len(),
+                resume: self.at,
+                others: vec![Retry::Take(did)],
+                knew: self.knew(),
+                back: Back::Any,
+            });
+        }
+        *self.game() = first;
+        let at = self.at;
+        self.did(at, said);
+        Ok(())
     }
 
     /// The payments the solver finds for the spell being cast, best first.

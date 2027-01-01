@@ -1406,8 +1406,8 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2026-12-28 370 of the 500 replay to
-the end and 88.48% of their lines are followed** (28,013 of 31,659), 3
+Worked card by card from there, **on 2027-01-01 371 of the 500 replay to
+the end and 88.57% of their lines are followed** (28,039 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
 and 424 games have no card the engine refuses before any game (from 21). The
@@ -5559,6 +5559,15 @@ past the card to a Goblin Lackey "may" the replay takes for the wrong
 card (it puts the first card a later line shows and never goes back over
 the others); the full replay follows 188,620 lines (from 188,515), and
 the Commander rooms are unchanged.
+
+Then that "may": Goblin Lackey's "you may put a Goblin permanent card
+from your hand onto the battlefield", which the log never names. The
+replay tries the first card a later line shows acting and now goes back
+to each of the others in turn before it declines: in game 895537004 the
+first is Gempalm Incinerator, whose line is its cycling trigger from the
+hand, and the card put is the Goblin Piledriver that attacks after
+it. That game replays to the end with no find forced by hand, and the
+milestone is 371 of 500 to the end, 28,039 of its lines (88.57%).
 
 ## Speed
 

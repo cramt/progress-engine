@@ -569,6 +569,8 @@ const INDEXED: &[&str] = &[
     "Stoke the Flames",
     "Gamekeeper",
     "Spinner of Souls",
+    "Goblin Lackey",
+    "Gempalm Incinerator",
 ];
 
 fn index() -> &'static IndexFile {
@@ -17209,4 +17211,50 @@ fn a_reveal_after_another_line_is_not_gamekeepers() {
         "{:?}",
         r.end
     );
+}
+
+/// CR 702.29a, 510.2, 603.5: Goblin Lackey's "you may put a Goblin
+/// permanent card from your hand onto the battlefield", which the log
+/// never names. The first name a later line shows acting is Gempalm
+/// Incinerator's, but that is its cycling trigger from the hand, and the
+/// Goblin Piledriver attacking the next turn is the card put: the replay
+/// goes back from the first candidate to the second before it declines.
+#[test]
+fn a_put_from_the_hand_goes_back_to_the_next_card_a_line_shows() {
+    let (_, r) = run("
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Mountain].
+        alice casts [Goblin Lackey].
+        Turn 1: bob
+        bob plays [Forest].
+        bob casts [Llanowar Elves].
+        Turn 2: alice
+        alice plays [Mountain].
+        bob is being attacked by [Goblin Lackey]
+        alice puts triggered ability from [Goblin Lackey] onto the stack (Whenever Goblin Lackey deals damage to a player, you may put a Goblin permanent card from your han...).
+        Turn 2: bob
+        bob plays [Forest].
+        Turn 3: alice
+        alice discards [Gempalm Incinerator].
+        alice cycles [Gempalm Incinerator].
+        alice puts triggered ability from [Gempalm Incinerator] onto the stack targeting [Llanowar Elves] (When you cycle Gempalm Incinerator, you may have it deal X damage to target creature, where X is t...).
+        bob is being attacked by [Goblin Lackey] and [Goblin Piledriver]
+        alice puts triggered ability from [Goblin Piledriver] onto the stack (Whenever Goblin Piledriver attacks, it gets +2/+0 until end of turn for each other attacking Goblin.).
+        alice has conceded from the game.
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.unwrap();
+    let mine = |n: &str| {
+        game.permanents()
+            .values()
+            .filter(|p| game.card(p.card).is_some_and(|t| t.name == n))
+            .count()
+    };
+    assert_eq!(mine("Goblin Piledriver"), 1);
+    assert_eq!(mine("Gempalm Incinerator"), 0);
+    assert!(r
+        .trace
+        .iter()
+        .any(|t| t.did == "put Goblin Piledriver onto the battlefield from the hand"));
 }
