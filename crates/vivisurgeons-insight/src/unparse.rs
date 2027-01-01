@@ -6627,7 +6627,14 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             unreachable!("matched above");
         };
         let mut v = es[..at].to_vec();
-        if types.is_empty() && gains.is_empty() && abilities.is_empty() && loses.is_empty() {
+        if types.is_empty() && pt.is_none() && gains.is_empty() && abilities.is_empty() {
+            // Retched Wretch: a loss alone, said after the return.
+            v.push(Effect::Loses {
+                what,
+                lost: loses,
+                dur: Duration::Permanent,
+            });
+        } else if types.is_empty() && gains.is_empty() && abilities.is_empty() && loses.is_empty() {
             v.push(Effect::Becomes {
                 what,
                 pt,
@@ -7446,6 +7453,43 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 o.w("and");
                 o.verb("lose", obj_num(what));
                 lost_words(o, lost);
+                dur(o, d);
+                last = Out(o.0[start..].to_vec());
+                i += 2;
+                continue;
+            }
+        }
+        // "She loses all abilities and gains haste" (Hellcat, Undying
+        // Vigilante): one subject, one duration ([loses-and-gains]).
+        if let (
+            Effect::Loses { what, lost, dur: d },
+            Some(Effect::Modify {
+                what: w2,
+                pt: None,
+                gains,
+                dur: d2,
+            }),
+        ) = (e, es.get(i + 1))
+        {
+            if same_subject(what, w2)
+                && d == d2
+                && !gains.is_empty()
+                && matches!(
+                    &lost[..],
+                    [Lost::All {
+                        other: false,
+                        of: Characteristic::Abilities
+                    }]
+                )
+            {
+                obj_subj(o, what, "lose");
+                lost_words(o, lost);
+                o.w("and");
+                o.verb("gain", obj_num(what));
+                for (j, k) in gains.iter().enumerate() {
+                    list_sep(o, j, gains.len(), "and");
+                    keyword(o, k);
+                }
                 dur(o, d);
                 last = Out(o.0[start..].to_vec());
                 i += 2;

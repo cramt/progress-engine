@@ -39,6 +39,8 @@ mod round_b154;
 mod round_b155;
 #[cfg(test)]
 mod round_b156;
+#[cfg(test)]
+mod round_b157;
 pub mod unparse;
 pub mod vocab;
 pub mod walk;
@@ -141,6 +143,29 @@ fn as_it_enters(a: &mut Ability) {
                 ) if what == w => {
                     loses.extend(lost.iter().cloned());
                     v.remove(i);
+                }
+                // Retched Wretch: "return it to the battlefield … and it
+                // loses all abilities", the loss said straight after the
+                // move with no "it's" between.
+                (
+                    prev,
+                    Effect::Loses {
+                        what,
+                        lost,
+                        dur: Duration::Permanent,
+                    },
+                ) if enters(prev).is_some_and(|m| same_moved(m, what)) => {
+                    let is = Effect::IsNow {
+                        what: what.clone(),
+                        types: vec![],
+                        keeps: ast::Keeps::OtherTypes,
+                        pt: None,
+                        gains: vec![],
+                        abilities: vec![],
+                        loses: lost.clone(),
+                    };
+                    v[i] = is;
+                    i += 1;
                 }
                 (
                     prev,

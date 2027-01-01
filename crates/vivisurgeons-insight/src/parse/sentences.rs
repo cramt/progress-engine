@@ -917,6 +917,22 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::Becomes { what, pt: Some(pt), types: vec![], gains: vec![], keeps: Keeps::implied_by(&[]), dur },
             ])
         },
+        // "She loses all abilities and gains haste" (Hellcat, Undying
+        // Vigilante): the abilities lost, then the keywords gained, in the
+        // order written so what it gains it keeps (CR 613.7a), one subject,
+        // one duration ([loses-and-gains]).
+        |p| {
+            let what = objects(p)?;
+            p.verb("lose")?;
+            p.words("all abilities and")?;
+            p.verb("gain")?;
+            let gains = super::keyword_list(p)?;
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            Some(vec![
+                Effect::Loses { what: what.clone(), lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur: dur.clone() },
+                Effect::Modify { what, pt: None, gains, dur },
+            ])
+        },
         // "instead that card is revealed and put on the bottom of that
         // player's library" (Wheel of Sun and Moon): the passive of "reveal
         // that card and put it …", done by this ability's controller as any
