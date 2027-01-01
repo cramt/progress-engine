@@ -569,8 +569,9 @@ const INDEXED: &[&str] = &[
     "Stoke the Flames",
     "Gamekeeper",
     "Spinner of Souls",
-    "Goblin Lackey",
     "Gempalm Incinerator",
+    "Ajani Resolute",
+    "Teyo, Lightshield Expert",
 ];
 
 fn index() -> &'static IndexFile {
@@ -17257,4 +17258,57 @@ fn a_put_from_the_hand_goes_back_to_the_next_card_a_line_shows() {
         .trace
         .iter()
         .any(|t| t.did == "put Goblin Piledriver onto the battlefield from the hand"));
+}
+
+/// Ajani Resolute on its two loyalty, then Teyo, Lightshield Expert
+/// entering and its trigger aimed at Ajani, and `counter_line`.
+fn teyo_on_ajani(counter_line: &str) -> (log::Game, Replay) {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Plains].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Plains].
+        alice casts [Ajani Resolute].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Plains].
+        alice casts [Teyo, Lightshield Expert].
+        alice puts triggered ability from [Teyo, Lightshield Expert] onto the stack targeting [Ajani Resolute] (When Teyo enters, target permanent you control gains hexproof until end of turn. Put a +1/+1 counter on it if it's a creature. Put a loyalty counter on it if it's a planeswalker.).
+        {counter_line}
+        bob has conceded from the game.
+        "
+    ))
+}
+
+/// CR 122.1e, 306.5b: Teyo's "Put a loyalty counter on it if it's a
+/// planeswalker" is one more than Ajani's two, so the line is followed
+/// once the trigger resolves, not found among the two it entered with.
+/// Two more would be more than Teyo puts: a divergence.
+#[test]
+fn an_effects_loyalty_counter_line_is_one_more_than_the_planeswalker_has() {
+    let (_, r) = teyo_on_ajani("alice puts a loyalty counter on [Ajani Resolute].");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    assert!(game.stack().is_empty());
+    let ajani = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Ajani Resolute")
+        })
+        .map(|(id, _)| *id)
+        .expect("on the battlefield");
+    assert_eq!(game.counters_on(ajani, &Counter::loyalty()), 3);
+    let (_, r) = teyo_on_ajani("alice puts two loyalty counters on [Ajani Resolute].");
+    assert!(
+        matches!(r.end.stop(), Some(Stop::Diverged(_))),
+        "{:?}",
+        r.end
+    );
 }

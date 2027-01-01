@@ -5569,6 +5569,24 @@ hand, and the card put is the Goblin Piledriver that attacks after
 it. That game replays to the end with no find forced by hand, and the
 milestone is 371 of 500 to the end, 28,039 of its lines (88.57%).
 
+Then loyalty counters a spell or ability puts, where before only a
+loyalty ability's cost put them and any other was refused by name. A
+loyalty counter on a planeswalker is its loyalty wherever it came from
+(CR 122.1e, 306.5c), which the engine already counted and state-based
+actions already read (CR 704.5i). The replay reads a line of them that
+is no cost as that many more than the permanent has now, not than
+earlier lines showed: a planeswalker enters with loyalty no line prints
+(CR 306.5b) and spends it as costs and damage (CR 606.4, 120.3c), so the
+old running count found Teyo's counter among the two Ajani entered with
+before Teyo's trigger resolved. **That ran 7 more cards, 2,450 of 3,825
+(64.1%), 2,213 of them whole (57.9%)**: Ajani Resolute, Kaito, Cunning
+Infiltrator, Teyo, Diamondblade Mage, Teyo, Lightshield Expert, Tezzeret,
+Cruel Captain, Way of the Mentor and Way of the Necromancer (Ajani,
+Kaito and Tezzeret carry their emblem abilities). Measured together with
+the rule before it, the milestone is as above, the Commander rooms follow
+the same 1,780 lines, and the full replay follows 188,593 lines (from
+188,705).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -15711,12 +15711,12 @@ pub fn counter(kind: &i::CounterKind) -> Option<Counter> {
 /// The names CR 122.1 gives rules the engine doesn't run: a counter of
 /// one of them put on a permanent would do nothing here, where it should
 /// protect it (shield, CR 122.1c), exile it (finality, 122.1h), grant a
-/// keyword the layers don't name (decayed, exalted, 122.1b) or be its
-/// loyalty (122.1e), which only a loyalty ability's cost puts on or takes
-/// off yet, so the replay reads a line of loyalty counters as that cost
-/// alone. A hone counter's +1/+0 the layers give (122.1j); rad
+/// keyword the layers don't name (decayed, exalted, 122.1b). A loyalty
+/// counter is a planeswalker's loyalty (CR 122.1e, 306.5c), which the
+/// engine counts and state-based actions read (CR 704.5i) wherever it
+/// came from. A hone counter's +1/+0 the layers give (122.1j); rad
 /// and poison counters mean something only on a player (122.1f, 122.1i).
-const COUNTERS_WITH_RULES: &[&str] = &["shield", "finality", "decayed", "exalted", "loyalty"];
+const COUNTERS_WITH_RULES: &[&str] = &["shield", "finality", "decayed", "exalted"];
 
 /// A counter an instruction or a static puts on a permanent (CR 122.6),
 /// refused by name where a rule the engine doesn't run gives it meaning,

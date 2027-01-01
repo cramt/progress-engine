@@ -3979,6 +3979,7 @@ impl Driver<'_> {
             // that name with the most of those counters.
             PutsCounters { player, counters } => {
                 let p = self.seat(*player);
+                self.loyalty_from_now(counters)?;
                 // A counter put as a mana ability's cost (Wall of Roots's
                 // -0/-1), which the log prints as it is activated: the
                 // mana floats until what it pays for is cast.
@@ -12405,6 +12406,37 @@ impl Driver<'_> {
                 let shown = self.counted.get(key).copied().unwrap_or(0);
                 game.counters_on(key.0, &key.1) >= shown + counted.count
             }))
+    }
+
+    /// Loyalty counters a line shows put by a spell or ability are that
+    /// many more than its permanents have now, not than earlier lines
+    /// showed: a planeswalker enters with loyalty no line prints (CR
+    /// 306.5b), and loyalty leaves as a loyalty ability's cost (CR 606.4)
+    /// and as damage (CR 120.3c), so a count kept from earlier lines
+    /// would find a line's counters there before what puts them resolved,
+    /// or miss them after loyalty was spent.
+    fn loyalty_from_now(&mut self, counters: &[log::Counted]) -> Result<(), Stop> {
+        for counted in counters {
+            let log::Target::Object(Object::Card(c)) = &counted.on else {
+                continue;
+            };
+            if counter_kind(&counted.kind) != Counter::loyalty() {
+                continue;
+            }
+            let name = self.permanent_name(c)?;
+            let game = self.game.as_ref().expect("set up");
+            let now: Vec<((ObjectId, Counter), u32)> = game
+                .permanents()
+                .iter()
+                .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.is_called(&name)))
+                .map(|(id, _)| {
+                    let key = (*id, Counter::loyalty());
+                    (key, game.counters_on(*id, &Counter::loyalty()))
+                })
+                .collect();
+            self.counted.extend(now);
+        }
+        Ok(())
     }
 
     /// The permanents a counters line names, for `died_with`.

@@ -56819,3 +56819,66 @@ fn fated_firepower_adds_its_fire_counters_to_damage_dealt() {
     shock(&mut game, Target::Player(THEM));
     assert_eq!(game.player(THEM).life(), 16);
 }
+
+/// Teyo, Lightshield Expert with Test Walker and Memnite under me, the
+/// lands to cast it in hand, its enters trigger waiting for a target.
+fn teyo_entering() -> Game {
+    let mut game = deal(
+        &[
+            ("Plains", 20),
+            ("Mountain", 10),
+            (WALKER, 10),
+            ("Memnite", 10),
+            ("Teyo, Lightshield Expert", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Mountain", 1),
+            ("Plains", 2),
+            (WALKER, 1),
+            ("Memnite", 1),
+            ("Teyo, Lightshield Expert", 1),
+        ],
+    );
+    play(&mut game, "Mountain");
+    cast(&mut game, WALKER, None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Teyo, Lightshield Expert", None);
+    let d = resolve(&mut game);
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    game
+}
+
+/// CR 122.1e, 306.5c, 122.6: Teyo, Lightshield Expert's "When Teyo
+/// enters, target permanent you control gains hexproof until end of turn.
+/// Put a +1/+1 counter on it if it's a creature. Put a loyalty counter on
+/// it if it's a planeswalker." A loyalty counter an effect puts on a
+/// planeswalker is loyalty, as its cost's are.
+#[test]
+fn teyo_puts_a_loyalty_counter_on_the_planeswalker_it_targets() {
+    let mut game = teyo_entering();
+    let walker = creature(&game, WALKER).expect("there");
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 3);
+    step(&mut game, Answer::Targets(vec![Target::Object(walker)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(walker, &Counter::loyalty()), 4);
+    assert_eq!(game.counters_on(walker, &Counter::PlusOne), 0);
+}
+
+/// Teyo's loyalty counter goes only on a planeswalker: Memnite, a
+/// creature, gets the +1/+1 counter and no loyalty counter.
+#[test]
+fn teyo_puts_no_loyalty_counter_on_a_creature() {
+    let mut game = teyo_entering();
+    let memnite = creature(&game, "Memnite").expect("there");
+    step(&mut game, Answer::Targets(vec![Target::Object(memnite)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
+    assert_eq!(game.counters_on(memnite, &Counter::loyalty()), 0);
+}
