@@ -40,7 +40,7 @@ The corpus is paper Magic: every card legal or restricted in Vintage.
 Vintage takes every paper set and bans only on principle, never for power,
 so that one check leaves out the digital-only cards (Alchemy's
 "perpetually"), the Un-cards, and the cards no paper game plays: ante,
-dexterity (Chaos Orb), subgames (Shahrazad), Conspiracy's draft cards and
+dexterity (Chaos Orb), subgames (Shahrazad), Conspiracy's conspiracies and
 the cards banned in 2020 for racist content. Before round 9 the corpus was
 every card outside a "funny" set, 33,427 of them, and rounds 1–8 below are
 measured against that. That test read the one printing the oracle bulk file
@@ -53,6 +53,15 @@ Cards tagged `otag:unique-cr-reference` are left out of every figure. Each
 has a rule in the Comprehensive Rules written for it alone, so any engine
 handles it as its own special case. The tag holds 70 cards, and 64 of them
 are in the corpus.
+
+Cards that act on the draft are left out too: the 27 Vintage-legal cards of
+the two Conspiracy sets that say "Draft this card face up", "as you draft" or
+"you drafted" (`corpus::acts_on_the_draft`). The draft is over before the
+game starts, so no tree could say what those lines do in play. The whole card
+goes, not the line, or a card with a line missing would count as parsed.
+Leaving them out took the corpus from 32,437 cards to 32,410, with 28,930
+parsed before and after, and from 55,403/59,133 abilities to 55,395/59,068.
+No milestone holds one.
 
 ## The numbers
 

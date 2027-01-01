@@ -730,17 +730,6 @@ cost: {3}{R}{W}{B}
 = Keywords([Keyword { name: "flying", param: None }])
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [May { who: You, then: [Pay { who: You, cost: [Mana(Mana(["2", "W"]))] }] }, IfYouDo([Damage { source: Some(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }), n: N(3), to: [Objects(Objects { quant: Each, filter: Filter { alts: [[NonColor(White), Type("creature")]], kind: None, posts: [], or: None } })], unpreventable: false, excess_to: None }])], limits: [] }
 
-## Paliano Vanguard
-face: Paliano Vanguard
-type: Creature — Human Soldier
-cost: {1}{W}
-> Draft this card face up.
-> As you draft a creature card, you may reveal it, note its creature types, then turn this card face down.
-> Other creatures you control of a type you noted for cards named Paliano Vanguard get +1/+1.
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: as you draft a creature card
-= BROKE at "you" after: other creatures you control of a type
-
 ## Paul Atreides, Ducal Heir
 face: Paul Atreides, Ducal Heir
 type: Legendary Creature — Human Noble

@@ -189,17 +189,6 @@ cost: {4}
 > {3}, {T}: Regenerate target artifact creature.
 = Activated { cost: [Mana(Mana(["3"])), Tap], effect: [Regenerate(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
-## Cogwork Tracker
-face: Cogwork Tracker
-type: Artifact Creature — Dog Construct
-cost: {4}
-> Reveal this card as you draft it and note the player who passed it to you.
-> This creature attacks each combat if able.
-> This creature attacks a player you noted for cards named Cogwork Tracker each combat if able.
-= BROKE at "and" after: reveal this card as you draft it
-= Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: AttacksEachCombat }])
-= BROKE at "for" after: this creature attacks a player you noted
-
 ## Collateral Damage
 face: Collateral Damage
 type: Instant

@@ -106,17 +106,6 @@ cost: {1}{B}{R}
 = Triggered { trigger: When(Or([Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }, Attacks(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])), effect: [LoseLife { who: You, n: N(1) }, Create { who: You, n: N(1), token: Token { tapped: false, pt: None, colors: [], types: ["junk"], keywords: [], abilities: [], named: Some("junk"), attacking: None } }], limits: [] }
 = Triggered { trigger: When(Leaves { what: Objects { quant: One, filter: Filter { alts: [], kind: Some(Token), posts: [Controller(You)], or: None } }, from: Battlefield }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
-## Canal Dredger
-face: Canal Dredger
-type: Artifact Creature — Construct
-cost: {4}
-> Draft this card face up.
-> Each player passes the last card from each booster pack to a player who drafted a card named Canal Dredger.
-> {T}: Put target card from your graveyard on the bottom of your library.
-= BROKE at "." after: draft this card face up
-= BROKE at "each" after: each player passes the last card from
-= Activated { cost: [Tap], effect: [Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }, from: None, to: BottomOfLibrary(You), tapped: false, transformed: false, under: None, order: None }], limits: [] }
-
 ## Change of Fortune
 face: Change of Fortune
 type: Sorcery

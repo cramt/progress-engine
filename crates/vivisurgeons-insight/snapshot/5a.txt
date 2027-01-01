@@ -1092,15 +1092,6 @@ cost: {2}
 > Whenever a player casts a spell, if no colored mana was spent to cast it, counter that spell.
 = BROKE at "mana" after: whenever a player casts a spell , if no colored
 
-## Whispergear Sneak
-face: Whispergear Sneak
-type: Artifact Creature — Construct
-cost: {1}
-> Draft this card face up.
-> During the draft, you may turn this card face down. If you do, look at any unopened booster pack in the draft or any booster pack not being looked at by another player.
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: during the draft
-
 ## Whispersteel Dagger
 face: Whispersteel Dagger
 type: Artifact — Equipment

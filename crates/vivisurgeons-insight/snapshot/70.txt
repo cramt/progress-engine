@@ -572,13 +572,6 @@ cost: {1}{B}
 > Target opponent reveals their hand. You choose a nonlegendary, nonland card from it. That player discards that card.
 = Spell([RevealHand(TargetOpponent), With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[Non("legendary"), Non("land")]], kind: Some(Card), posts: [FromHand(That)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), Discard { who: That, what: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } } }] }])
 
-## Lore Seeker
-face: Lore Seeker
-type: Artifact Creature — Construct
-cost: {2}
-> Reveal this card as you draft it. After you draft this card, you may add a booster pack to the draft. (Your next pick is from that booster pack. Pass it to the next player and it's drafted this draft round.)
-= BROKE at "." after: reveal this card as you draft it
-
 ## Mage-Ring Bully
 face: Mage-Ring Bully
 type: Creature — Human Warrior

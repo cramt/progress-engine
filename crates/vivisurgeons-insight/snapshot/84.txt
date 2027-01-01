@@ -218,15 +218,6 @@ cost: {2}{B}
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Player), posts: [], or: None } })) }])
 = Triggered { trigger: When(AttacksWith { who: APlayer, what: Objects { quant: AtLeast(N(1)), filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, at: Some(Player(Enchanted)) }), effect: [May { who: AttackingPlayer, then: [Create { who: AttackingPlayer, n: N(1), token: Token { tapped: true, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [], abilities: [], named: None, attacking: None } }] }], limits: [] }
 
-## Custodi Peacekeeper
-face: Custodi Peacekeeper
-type: Creature — Human Cleric
-cost: {2}{W}
-> Reveal this card as you draft it and note how many cards you've drafted this draft round, including this card.
-> {W}, {T}: Tap target creature with power less than or equal to the highest number you noted for cards named Custodi Peacekeeper.
-= BROKE at "and" after: reveal this card as you draft it
-= BROKE at "number" after: {W} , {T} : tap target creature with power less than or equal to the highest
-
 ## Daggerback Basilisk
 face: Daggerback Basilisk
 type: Creature — Basilisk

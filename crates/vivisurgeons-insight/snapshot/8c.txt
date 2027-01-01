@@ -207,17 +207,6 @@ cost: {1}{U}
 = Keywords([Keyword { name: "flying", param: None }])
 = Activated { cost: [Mana(Mana(["U"])), Tap, Discard(Objects { quant: One, filter: Filter { alts: [], kind: Some(Card), posts: [], or: None } })], effect: [CreateNamed { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Blue], types: ["faerie", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CanBlockOnly(Filter { alts: [[Type("creature")]], kind: None, posts: [WithKeyword("flying")], or: None }) }])], named: None, attacking: None }, name: "Cloud Sprite" }], limits: [] }
 
-## Cogwork Grinder
-face: Cogwork Grinder
-type: Artifact Creature — Construct
-cost: {6}
-> Draft this card face up.
-> As you draft a card, you may remove it from the draft face down. (Those cards aren't in your card pool.)
-> This creature enters with X +1/+1 counters on it, where X is the number of cards you removed from the draft with cards named Cogwork Grinder.
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: as you draft a card
-= BROKE at "removed" after: this creature enters with x <pt> counters on it , where x is the number of cards you
-
 ## Command Decision
 face: Command Decision
 type: Sorcery

@@ -48,15 +48,6 @@ cost: {3}{W}
 = Triggered { trigger: When(Enters { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, under: None, state: None }), effect: [Exile(Objects { quant: Target { n: N(2), up_to: true }, filter: Filter { alts: [], kind: Some(Card), posts: [In(SingleGraveyard)], or: None } })], limits: [] }
 = Activated { cost: [Mana(Mana(["W"])), Tap], effect: [Tap(Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })], limits: [] }
 
-## Arcane Savant
-face: Arcane Savant
-type: Creature — Human Wizard
-cost: {3}{U}{U}
-> Before you shuffle your deck to start the game, you may reveal this card from your deck and exile an instant or sorcery card you drafted that isn't in your deck.
-> When this creature enters, copy a card you exiled with cards named Arcane Savant. You may cast the copy without paying its mana cost.
-= BROKE at "the" after: before you shuffle your deck to start
-= BROKE at "with" after: when this creature enters , copy a card you exiled
-
 ## Armament of Nyx
 face: Armament of Nyx
 type: Enchantment — Aura

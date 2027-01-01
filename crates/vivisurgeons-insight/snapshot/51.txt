@@ -771,17 +771,6 @@ cost: {R}{R}
 = Keywords([Keyword { name: "haste", param: None }])
 = Activated { cost: [Mana(Mana(["R"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(1), toughness: N(0), signed: true }), gains: [], dur: UntilEndOfTurn }], limits: [] }
 
-## Pyretic Hunter
-face: Pyretic Hunter
-type: Creature — Elemental Cat
-cost: {4}{R}
-> Reveal this card as you draft it and note how many cards you've drafted this draft round, including this card.
-> Menace (This creature can't be blocked except by two or more creatures.)
-> This creature enters with X +1/+1 counters on it, where X is the highest number you noted for cards named Pyretic Hunter.
-= BROKE at "and" after: reveal this card as you draft it
-= Keywords([Keyword { name: "menace", param: None }])
-= BROKE at "number" after: this creature enters with x <pt> counters on it , where x is the highest
-
 ## Pyrokinesis
 face: Pyrokinesis
 type: Instant

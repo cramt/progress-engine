@@ -30,13 +30,34 @@ pub const EXCLUDED_TAG: &str = "unique-cr-reference";
 /// Vintage takes every paper set and bans only on principle, never for
 /// power, so this leaves out exactly the digital-only cards (Alchemy's
 /// "perpetually"), the Un-cards, and the cards no paper game plays: ante,
-/// dexterity (Chaos Orb), subgames (Shahrazad), Conspiracy's draft cards,
-/// and the cards banned in 2020 for racist content.
+/// dexterity (Chaos Orb), subgames (Shahrazad), Conspiracy's conspiracies,
+/// and the cards banned in 2020 for racist content. Conspiracy's creatures
+/// and spells that act on the draft are legal in it: [`acts_on_the_draft`].
 fn vintage_playable(c: &Value) -> bool {
     matches!(
         c["legalities"]["vintage"].as_str(),
         Some("legal" | "restricted")
     )
+}
+
+/// A draft is over before the game starts, so no tree can say what "Draft
+/// this card face up" does in play, and the rest of such a card reads what was
+/// noted or removed then. The whole card is left out, not the line alone: a
+/// card with a line missing would count as parsed.
+fn acts_on_the_draft(faces: &[Entry]) -> bool {
+    faces.iter().any(|f| {
+        let text = f.text.to_ascii_lowercase();
+        ["draft this card face up", "as you draft", "you drafted"]
+            .iter()
+            .any(|said| text.contains(said))
+    })
+}
+
+/// How many Vintage-legal cards the corpus leaves out, by why.
+#[derive(Default)]
+pub struct Skipped {
+    pub own_rule: usize,
+    pub draft: usize,
 }
 
 pub struct Printed {
@@ -67,16 +88,16 @@ pub fn excluded_ids(tags_path: &str) -> Result<HashSet<String>> {
     bail!("{tags_path} has no {EXCLUDED_TAG} tag")
 }
 
-/// The cards of a bulk file, less the excluded ones (and how many those
-/// were), or only the one named `only`.
+/// The cards of a bulk file, less the excluded ones and those that act on the
+/// draft (and how many those were), or only the one named `only`.
 pub fn read(
     bulk: &str,
     excluded: &HashSet<String>,
     only: Option<&str>,
-) -> Result<(Vec<Printed>, usize)> {
+) -> Result<(Vec<Printed>, Skipped)> {
     let text = fs::read_to_string(bulk).with_context(|| format!("reading {bulk}"))?;
     let mut cards = Vec::new();
-    let mut skipped = 0;
+    let mut skipped = Skipped::default();
     // Parsing all 200 MB is half a minute in a debug build; a line that
     // doesn't hold the name anywhere can't be the card.
     let needle = only.map(str::to_ascii_lowercase);
@@ -96,7 +117,7 @@ pub fn read(
             .as_str()
             .is_some_and(|id| excluded.contains(id))
         {
-            skipped += 1;
+            skipped.own_rule += 1;
             continue;
         }
         let name = c["name"].as_str().unwrap_or("").to_string();
@@ -117,6 +138,10 @@ pub fn read(
                 .collect(),
             _ => vec![face(&c, &name)],
         };
+        if acts_on_the_draft(&faces) {
+            skipped.draft += 1;
+            continue;
+        }
         cards.push(Printed {
             name,
             edhrec_rank: c["edhrec_rank"].as_u64(),
@@ -124,4 +149,35 @@ pub fn read(
         });
     }
     Ok((cards, skipped))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn says(text: &str) -> bool {
+        acts_on_the_draft(&[Entry {
+            card: String::new(),
+            face: String::new(),
+            type_line: String::new(),
+            text: text.to_string(),
+            mana_cost: String::new(),
+        }])
+    }
+
+    #[test]
+    fn a_card_that_acts_on_the_draft_is_left_out() {
+        assert!(says("Draft this card face up.\nFlying"));
+        assert!(says("Reveal this card as you draft it."));
+        assert!(says(
+            "Before you shuffle your deck to start the game, you may reveal this card from your \
+             deck and exile a creature card you drafted that isn't in your deck."
+        ));
+        // Near miss: the word is only in the card's name.
+        assert!(!says(
+            "Choose a player who cast one or more sorcery spells this turn. Backdraft deals \
+             damage to that player equal to half the damage dealt by one of those sorcery spells \
+             this turn, rounded down."
+        ));
+    }
 }

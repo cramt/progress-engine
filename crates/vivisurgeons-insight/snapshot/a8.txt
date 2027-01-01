@@ -380,15 +380,6 @@ cost: {1}{U}{U}
 = Let { bind: [/* enchanted */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Static([Restrict { what: Objects { quant: Introduced(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: DoesntUntap(ControllerOf(Objects { quant: Bound(0) /* enchanted */, filter: Filter { alts: [], kind: None, posts: [], or: None } })) }]) }
 = Let { bind: [/* trigger */ Objects { quant: Enchanted, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }], ability: Triggered { trigger: When(IsDealtDamage(Objects { quant: Introduced(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Destroy { what: Objects { quant: Bound(0) /* trigger */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, no_regen: false }], limits: [] } }
 
-## Garbage Fire
-face: Garbage Fire
-type: Instant
-cost: {2}{R}
-> Reveal this card as you draft it and note how many cards you've drafted this draft round, including this card.
-> Garbage Fire deals damage to target creature equal to the highest number you noted for cards named Garbage Fire.
-= BROKE at "and" after: reveal this card as you draft it
-= BROKE at "number" after: ~ deals damage to target creature equal to the highest
-
 ## Gilded Light
 face: Gilded Light
 type: Instant

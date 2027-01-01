@@ -668,14 +668,6 @@ cost: {3}{W}
 = Keywords([Keyword { name: "enchant", param: Some(Objects(Objects { quant: Plural, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } })) }])
 = BROKE at "gets" after: enchanted creature is legendary ,
 
-## Paliano, the High City
-face: Paliano, the High City
-type: Legendary Land
-> Reveal this card as you draft it. The player to your right chooses a color, you choose another color, then the player to your left chooses a third color.
-> {T}: Add one mana of any color chosen as you drafted cards named Paliano, the High City.
-= BROKE at "." after: reveal this card as you draft it
-= BROKE at "as" after: {T} : add one mana of any color chosen
-
 ## Path of the Enigma
 face: Path of the Enigma
 type: Sorcery

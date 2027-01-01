@@ -447,17 +447,6 @@ cost: {2}{B}
 = Keywords([Keyword { name: "deathtouch", param: None }])
 = Triggered { trigger: When(Dies(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: N(2), toughness: N(2), signed: false }), colors: [Black], types: ["zombie", "creature"], keywords: [Keyword { name: "decayed", param: None }], abilities: [], named: None, attacking: None } }], limits: [] }
 
-## Illusionary Informant
-face: Illusionary Informant
-type: Creature — Bird Illusion
-cost: {1}{U}
-> Draft this card face up.
-> During the draft, you may turn this card face down. If you do, look at the next card drafted by a player of your choice.
-> Flying
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: during the draft
-= Keywords([Keyword { name: "flying", param: None }])
-
 ## Illusionist's Gambit
 face: Illusionist's Gambit
 type: Instant

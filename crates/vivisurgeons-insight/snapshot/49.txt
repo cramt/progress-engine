@@ -32,17 +32,6 @@ cost: {2}{R}
 = Triggered { trigger: When(DealsCombatDamageToPlayer(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })), effect: [With { bind: [/* chosen */ Objects { quant: One, filter: Filter { alts: [[State(Suspended)]], kind: Some(Card), posts: [Owner(You)], or: None } }], then: [Choose(Objects(Objects { quant: Introduced(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } })), RemoveCounters { n: ThatMany, kind: "time", from: Objects { quant: Bound(0) /* chosen */, filter: Filter { alts: [], kind: None, posts: [], or: None } } }] }], limits: [] }
 = Keywords([Keyword { name: "doctor's companion", param: None }])
 
-## Animus of Predation
-face: Animus of Predation
-type: Creature — Avatar
-cost: {4}{G}
-> Draft this card face up.
-> As you draft a card, you may remove it from the draft face up. (It isn't in your card pool.)
-> If you removed a creature card with flying from the draft with cards named Animus of Predation, this creature has flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, reach, and vigilance.
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: as you draft a card
-= BROKE at "flying" after: if you removed a creature card with
-
 ## Arcbound Hybrid
 face: Arcbound Hybrid
 type: Artifact Creature — Beast

@@ -504,15 +504,6 @@ cost: {4}{U}
 = Static([AdditionalTrigger { of: Objects { quant: One, filter: Filter { alts: [], kind: Some(Permanent), posts: [Controller(You)], or: None } }, cause: Some(Draws(APlayer)) }])
 = Triggered { trigger: When(DrawsNth { who: APlayer, n: 2 }), effect: [PutCounters { n: N(1), kind: "+1/+1", on: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } } }], limits: [] }
 
-## Leovold's Operative
-face: Leovold's Operative
-type: Creature — Elf Rogue
-cost: {2}{G}
-> Draft this card face up.
-> As you draft a card, you may draft an additional card from that booster pack. If you do, turn this card face down, then pass the next booster pack without drafting a card from it. (You may look at that booster pack.)
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: as you draft a card
-
 ## Ley Weaver
 face: Ley Weaver
 type: Creature — Human Druid

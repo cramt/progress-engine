@@ -684,17 +684,6 @@ cost: {2}{G}{U}{U}
 > Counter target spell. Create an X/X green Ooze creature token, where X is that spell's mana value.
 = Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }], ability: Spell([Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: None }, Where { then: [Create { who: You, n: N(1), token: Token { tapped: false, pt: Some(Pt { power: X, toughness: X, signed: false }), colors: [Green], types: ["ooze", "creature"], keywords: [], abilities: [], named: None, attacking: None } }], x: ManaValueOf(Objects { quant: Bound(0) /* target */, filter: Filter { alts: [], kind: Some(Spell), posts: [], or: None } }) }]) }
 
-## Noble Banneret
-face: Noble Banneret
-type: Creature — Human Knight
-cost: {2}{W}{W}
-> Draft this card face up.
-> As you draft a creature card, you may reveal it, note its name, then turn this card face down.
-> As long as you control one or more creatures with a name you noted for cards named Noble Banneret, this creature and those creatures get +1/+1 and have lifelink.
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: as you draft a creature card
-= BROKE at "you" after: as long as you control one or more creatures with a name
-
 ## Open the Gates
 face: Open the Gates
 type: Sorcery

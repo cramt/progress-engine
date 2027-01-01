@@ -946,17 +946,6 @@ cost: {4}{G}{G}
 = Keywords([Keyword { name: "infect", param: None }])
 = Static([AssignAsThoughUnblocked(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })])
 
-## Spire Phantasm
-face: Spire Phantasm
-type: Creature — Gargoyle Illusion
-cost: {2}{U}{U}
-> Reveal this card as you draft it. The next time a player drafts a card from this booster pack, guess that card's name. Then that player reveals the drafted card.
-> Flying
-> When this creature enters, if you guessed correctly for a card named Spire Phantasm, draw a card.
-= BROKE at "." after: reveal this card as you draft it
-= Keywords([Keyword { name: "flying", param: None }])
-= BROKE at "guessed" after: when this creature enters , if you
-
 ## Staff of the Mind Magus
 face: Staff of the Mind Magus
 type: Artifact

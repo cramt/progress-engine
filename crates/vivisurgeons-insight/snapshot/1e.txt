@@ -147,15 +147,6 @@ cost: {4}{U}
 = Static([If { order: Trailing, cond: Targets { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, target: Objects { quant: One, filter: Filter { alts: [[State(Attacking), Type("creature")]], kind: None, posts: [], or: None } } }, then: [CostChange { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, by: Mana(["2"]), less: true, per: None }] }])
 = Spell([Move { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, from: None, to: OwnersLibraryNthFromTop(2), tapped: false, transformed: false, under: None, order: None }])
 
-## Caller of the Untamed
-face: Caller of the Untamed
-type: Creature — Elf Shaman
-cost: {3}{G}
-> Before you shuffle your deck to start the game, you may reveal this card from your deck and exile a creature card you drafted that isn't in your deck.
-> {X}, {T}: Create a token that's a copy of a card you exiled with cards named Caller of the Untamed. X is the mana value of that card.
-= BROKE at "the" after: before you shuffle your deck to start
-= BROKE at "with" after: {X} , {T} : create a token that's a copy of a card you exiled
-
 ## Cerulean Sphinx
 face: Cerulean Sphinx
 type: Creature — Sphinx

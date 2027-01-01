@@ -1,12 +1,3 @@
-## Aether Searcher
-face: Aether Searcher
-type: Artifact Creature — Construct
-cost: {7}
-> Reveal this card as you draft it. Reveal the next card you draft and note its name.
-> When this creature enters, you may search your hand and/or library for a card with a name noted as you drafted cards named Aether Searcher. You may cast it without paying its mana cost. If you search your library this way, shuffle.
-= BROKE at "." after: reveal this card as you draft it
-= BROKE at "noted" after: when this creature enters , you may search your hand and/or library for a card with a name
-
 ## Agadeem Occultist
 face: Agadeem Occultist
 type: Creature — Human Shaman Ally

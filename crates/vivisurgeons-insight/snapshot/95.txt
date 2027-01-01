@@ -597,15 +597,6 @@ cost: {G}
 > I, II, III, IV, V, VI — Note a creature type that hasn't been noted for this Saga. When you next cast a creature spell of that type this turn, that creature enters with an additional +1/+1 counter on it.
 = BROKE at "noted" after: i , ii , iii , iv , v , vi — note a creature type that hasn't been
 
-## Lurking Automaton
-face: Lurking Automaton
-type: Artifact Creature — Construct
-cost: {5}
-> Reveal this card as you draft it and note how many cards you've drafted this draft round, including this card.
-> This creature enters with X +1/+1 counters on it, where X is the highest number you noted for cards named Lurking Automaton.
-= BROKE at "and" after: reveal this card as you draft it
-= BROKE at "number" after: this creature enters with x <pt> counters on it , where x is the highest
-
 ## Lys Alana Huntmaster
 face: Lys Alana Huntmaster
 type: Creature — Elf Warrior

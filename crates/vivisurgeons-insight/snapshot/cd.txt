@@ -132,15 +132,6 @@ cost: {0}
 = Static([Modify { what: Objects { quant: Equipped, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, pt: Some(Pt { power: N(0), toughness: N(3), signed: true }), has: [Keyword { name: "vigilance", param: None }], per: None }])
 = Keywords([Keyword { name: "equip", param: Some(Cost([Mana(Mana(["3"]))])) }])
 
-## Cogwork Librarian
-face: Cogwork Librarian
-type: Artifact Creature — Construct
-cost: {4}
-> Draft this card face up.
-> As you draft a card, you may draft an additional card from that booster pack. If you do, put this card into that booster pack.
-= BROKE at "." after: draft this card face up
-= BROKE at "," after: as you draft a card
-
 ## Cragcrown Pathway // Timbercrown Pathway
 face: Cragcrown Pathway
 type: Land

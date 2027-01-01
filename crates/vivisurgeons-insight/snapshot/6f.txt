@@ -797,15 +797,6 @@ cost: {2}{B}
 > {1}, Sacrifice an artifact creature: Draw a card.
 = Activated { cost: [Mana(Mana(["1"])), Sacrifice(Objects { quant: One, filter: Filter { alts: [[Type("artifact"), Type("creature")]], kind: None, posts: [], or: None } })], effect: [Draw { who: You, n: N(1) }], limits: [] }
 
-## Regicide
-face: Regicide
-type: Instant
-cost: {B}
-> Reveal this card as you draft it. The player to your right chooses a color, you choose another color, then the player to your left chooses a third color.
-> Destroy target creature that's one or more of the colors chosen as you drafted cards named Regicide.
-= BROKE at "." after: reveal this card as you draft it
-= BROKE at "of" after: destroy target creature that's one or more
-
 ## Reiver Demon
 face: Reiver Demon
 type: Creature — Demon

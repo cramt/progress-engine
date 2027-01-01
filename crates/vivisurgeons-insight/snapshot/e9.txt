@@ -1,12 +1,3 @@
-## Agent of Acquisitions
-face: Agent of Acquisitions
-type: Artifact Creature — Construct
-cost: {2}
-> Draft this card face up.
-> Instead of drafting a card from a booster pack, you may draft each card in that booster pack, one at a time. If you do, turn this card face down and you can't draft cards for the rest of this draft round. (You may look at booster packs passed to you.)
-= BROKE at "." after: draft this card face up
-= BROKE at "booster" after: instead of drafting a card from a
-
 ## Alley Evasion
 face: Alley Evasion
 type: Instant

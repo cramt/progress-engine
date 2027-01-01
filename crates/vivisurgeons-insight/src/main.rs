@@ -8,7 +8,7 @@ use anyhow::{bail, Context, Result};
 use vivisurgeons_insight::golden::{self, Entry};
 use vivisurgeons_insight::{read_face, Face, Line};
 
-use vivisurgeons_insight::corpus::{self, cache, excluded_ids, EXCLUDED_TAG};
+use vivisurgeons_insight::corpus::{self, cache, excluded_ids, Skipped, EXCLUDED_TAG};
 
 struct Card {
     name: String,
@@ -24,7 +24,11 @@ impl Card {
     }
 }
 
-fn load(bulk: &str, excluded: &HashSet<String>, only: Option<&str>) -> Result<(Vec<Card>, usize)> {
+fn load(
+    bulk: &str,
+    excluded: &HashSet<String>,
+    only: Option<&str>,
+) -> Result<(Vec<Card>, Skipped)> {
     let (printed, skipped) = corpus::read(bulk, excluded, only)?;
     let cards = printed
         .into_iter()
@@ -163,7 +167,11 @@ fn coverage(args: &[String]) -> Result<()> {
     }
     let excluded = excluded_ids(&tags)?;
     let (cards, skipped) = load(&bulk, &excluded, None)?;
-    println!("excluded {skipped} cards tagged otag:{EXCLUDED_TAG}\n");
+    println!(
+        "excluded {} cards tagged otag:{EXCLUDED_TAG}",
+        skipped.own_rule
+    );
+    println!("excluded {} cards that act on the draft\n", skipped.draft);
     report("all cards", &cards.iter().collect::<Vec<_>>());
     for n in [1000, 2000, 5000] {
         report(
