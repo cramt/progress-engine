@@ -2550,6 +2550,8 @@ impl Driver<'_> {
                 let did = self.turn_face_up(i, p, *n)?;
                 self.did(i, did);
             }
+            // Read ahead with another player's discard (`discard`).
+            Discards { .. } if self.consumed.contains(&i) => {}
             Discards { player, cards } => {
                 let p = self.seat(*player);
                 // "discards [X]." then "cycles [X].": the discard is the
@@ -2657,6 +2659,16 @@ impl Driver<'_> {
                         return self.hand_choice(g, i, p)
                     }
                     Decision::Discard { player, .. } if player == p => {
+                        return self.discard(g, i, p)
+                    }
+                    // Another's asked first (CR 101.4): their line later,
+                    // or a divergence (`discard`).
+                    Decision::Discard { .. }
+                        if self
+                            .game()
+                            .each_discarding()
+                            .is_some_and(|c| c.contains(&p)) =>
+                    {
                         return self.discard(g, i, p)
                     }
                     _ => {}
@@ -15266,10 +15278,12 @@ impl Driver<'_> {
         Ok(found)
     }
 
-    /// The discard to hand size in cleanup (CR 514.1), of the cards the
-    /// log names over its next lines.
+    /// The discard to hand size in cleanup (CR 514.1), or one an
+    /// instruction asks for, of the cards the log names over its next
+    /// lines.
     fn discard(&mut self, g: &log::Game, i: usize, p: PlayerId) -> Result<Next, Stop> {
         let turn = self.game().turn();
+        let mut read_ahead = false;
         let count = loop {
             if self.game().turn() != turn {
                 return Err(Stop::Diverged(Divergence::NeverOffered {
@@ -15278,6 +15292,37 @@ impl Driver<'_> {
             }
             match self.game().decision() {
                 Decision::Discard { player, count, .. } if player == p => break count,
+                // Past another's discard read ahead, only p's is theirs.
+                _ if read_ahead => {
+                    return Err(Stop::Diverged(Divergence::NeverOffered {
+                        what: "a discard".into(),
+                    }))
+                }
+                // "Each player discards a card" asks in APNAP order (CR
+                // 101.4), but the log prints the discards in any order:
+                // another player's asked first is theirs later in this
+                // run of discards, or no line shows it.
+                Decision::Discard {
+                    player: q, count, ..
+                } if self
+                    .game()
+                    .each_discarding()
+                    .is_some_and(|c| c.contains(&p)) =>
+                {
+                    let Some(k) = self.discard_line_of(g, i, q) else {
+                        return Err(Stop::Diverged(Divergence::NeverOffered {
+                            what: "a discard".into(),
+                        }));
+                    };
+                    let end = self.discard_named(g, k, q, count)?;
+                    for l in k..end {
+                        if matches!(g.entries[l].event, Event::Discards { .. }) {
+                            self.consumed.insert(l);
+                            self.did(l, "discarded as the instruction asks (CR 101.4, 701.9a)");
+                        }
+                    }
+                    read_ahead = true;
+                }
                 Decision::Priority { .. }
                 | Decision::Search { .. }
                 | Decision::PayOrEnterTapped { .. }
@@ -15294,6 +15339,44 @@ impl Driver<'_> {
                 }
             }
         };
+        let j = self.discard_named(g, i, p, count)?;
+        let why = if self.game().resolving().is_some() {
+            "discarded as the instruction asks (CR 701.9a)"
+        } else {
+            "discarded to hand size (CR 514.1)"
+        };
+        for k in i..j {
+            self.did(k, why);
+        }
+        Ok(Next::Line(j))
+    }
+
+    /// The first line after `i`, in the run of discards and chat `i`
+    /// begins, where `q` discards and no earlier reading took it.
+    fn discard_line_of(&self, g: &log::Game, i: usize, q: PlayerId) -> Option<usize> {
+        for (k, e) in g.entries.iter().enumerate().skip(i + 1) {
+            match &e.event {
+                Event::Discards { player, .. }
+                    if self.seat(*player) == q && !self.consumed.contains(&k) =>
+                {
+                    return Some(k)
+                }
+                Event::Discards { .. } | Event::Chat { .. } | Event::Watching { .. } => {}
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// `p` discards the `count` cards the log names from line `i` on,
+    /// answered to the engine's `Decision::Discard`; the line after them.
+    fn discard_named(
+        &mut self,
+        g: &log::Game,
+        i: usize,
+        p: PlayerId,
+        count: usize,
+    ) -> Result<usize, Stop> {
         // The discards and the chat between them.
         let mut names = Vec::new();
         let mut j = i;
@@ -15348,10 +15431,7 @@ impl Driver<'_> {
             chosen.push(c);
         }
         self.act(Answer::Discard(chosen))?;
-        for k in i..j {
-            self.did(k, "discarded to hand size (CR 514.1)");
-        }
-        Ok(Next::Line(j))
+        Ok(j)
     }
 }
 

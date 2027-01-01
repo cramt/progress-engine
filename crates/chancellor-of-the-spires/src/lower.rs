@@ -3661,13 +3661,13 @@ pub enum Effect {
         into: Slot,
         random: bool,
     },
-    /// Burglar Rat's "each opponent discards a card": the instruction's
-    /// controller's one opponent still in the game discards as `Discard`
-    /// does (CR 701.9a, 800.4a). Among several, refused by name as it
-    /// resolves: each would choose in APNAP order and all discard at once
-    /// (CR 101.4), which `Waiting::Discard` doesn't hold for several
-    /// players yet.
-    EachOpponentDiscards {
+    /// Burglar Rat's "each opponent discards a card", Liliana of the
+    /// Veil's "each player discards a card": those players still in the
+    /// game choose in APNAP order, each as `Discard` does, and then the
+    /// chosen cards are discarded at once (CR 101.4, 701.9a, 800.4a).
+    /// `into` holds every card discarded.
+    EachDiscards {
+        whose: Discarding,
         n: u32,
         into: Slot,
         random: bool,
@@ -5511,6 +5511,14 @@ pub enum TurnStep {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Whose {
     Yours,
+    Each,
+    Opponents,
+}
+
+/// Who an "each … discards" instruction has discard: every player, or
+/// the instruction's controller's opponents.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Discarding {
     Each,
     Opponents,
 }
@@ -9194,7 +9202,18 @@ impl<'a> Scope<'a> {
                 let into = self.new_slot();
                 self.discarded = Some(into);
                 match who {
-                    i::Player::EachOpponent => Effect::EachOpponentDiscards { n: k, into, random },
+                    i::Player::EachOpponent => Effect::EachDiscards {
+                        whose: Discarding::Opponents,
+                        n: k,
+                        into,
+                        random,
+                    },
+                    i::Player::Each => Effect::EachDiscards {
+                        whose: Discarding::Each,
+                        n: k,
+                        into,
+                        random,
+                    },
                     who => Effect::Discard {
                         who: self.who(who)?,
                         n: k,

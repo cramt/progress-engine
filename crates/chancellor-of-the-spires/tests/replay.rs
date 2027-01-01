@@ -17312,3 +17312,76 @@ fn an_effects_loyalty_counter_line_is_one_more_than_the_planeswalker_has() {
         r.end
     );
 }
+
+fn liliana_plus(discards: &str) -> (log::Game, Replay) {
+    run(&format!(
+        "
+        alice chooses to play first.
+        Turn 1: alice
+        alice plays [Swamp].
+        Turn 1: bob
+        bob plays [Island].
+        Turn 2: alice
+        alice plays [Swamp].
+        Turn 2: bob
+        bob plays [Island].
+        Turn 3: alice
+        alice plays [Swamp].
+        alice casts [Liliana of the Veil].
+        alice puts a loyalty counter on [Liliana of the Veil].
+        alice activates an ability of [Liliana of the Veil] ( Each player discards a card.).
+        {discards}
+        bob has conceded from the game.
+        "
+    ))
+}
+
+/// CR 101.4: Liliana of the Veil's "Each player discards a card." asks
+/// alice, the active player, first, but the log prints the two discards
+/// in either order: bob's line first is read as his, after alice's
+/// choice read from the line below it. Without either player's line,
+/// that discard is never shown: a divergence, not a line unfollowed.
+#[test]
+fn each_players_discard_is_read_from_its_line_in_either_order() {
+    for discards in [
+        "alice discards [Swamp].\n        bob discards [Island].",
+        "bob discards [Island].\n        alice discards [Swamp].",
+    ] {
+        let (_, r) = liliana_plus(discards);
+        assert_eq!(r.end, End::Finished, "{discards}: {:?}", r.trace);
+        let game = r.game.expect("set up");
+        let names = |p| -> Vec<String> {
+            game.player(p)
+                .graveyard()
+                .iter()
+                .filter_map(|c| game.card(*c).map(|t| t.name.clone()))
+                .collect()
+        };
+        assert_eq!(names(ALICE), ["Swamp"], "{discards}");
+        assert_eq!(names(BOB), ["Island"], "{discards}");
+    }
+    for (discards, diverges) in [
+        // Bob's, asked after alice's, at the next line.
+        (
+            "alice discards [Swamp].",
+            Divergence::UnloggedDiscard { count: 1 },
+        ),
+        // Alice's, asked first, at bob's line.
+        (
+            "bob discards [Island].",
+            Divergence::NeverOffered {
+                what: "a discard".into(),
+            },
+        ),
+    ] {
+        let (_, r) = liliana_plus(&format!(
+            "{discards}\n        Turn 3: bob\n        bob plays [Island]."
+        ));
+        assert_eq!(
+            r.end.stop(),
+            Some(&Stop::Diverged(diverges)),
+            "{discards}: {:?}",
+            r.end
+        );
+    }
+}

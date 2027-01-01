@@ -44881,11 +44881,11 @@ fn burglar_rat_has_each_opponent_discard_a_card() {
 }
 
 /// Burglar Rat's "each opponent discards a card" with two opponents in
-/// the game: each would choose in APNAP order and all discard at once
-/// (CR 101.4), which the engine doesn't ask of several players yet, so it
-/// is refused by name as it resolves, and nobody discards.
+/// the game: the first after me in turn order chooses, then the other,
+/// and only then are both cards discarded (CR 101.4, 701.9a); my hand is
+/// untouched.
 #[test]
-fn each_of_several_opponents_discarding_is_refused() {
+fn each_of_several_opponents_chooses_in_apnap_order_and_discards_at_once() {
     let mut game = (0..500)
         .map(|seed| {
             Game::start(Setup {
@@ -44910,25 +44910,107 @@ fn each_of_several_opponents_discarding_is_refused() {
     my_next_main(&mut game);
     play(&mut game, "Swamp");
     cast(&mut game, "Burglar Rat", None);
-    let hands = |g: &Game| {
+    let (one, two) = (PlayerId(1), PlayerId(2));
+    let hands = |g: &Game| (g.player(one).hand().len(), g.player(two).hand().len());
+    let before = hands(&game);
+    let graves = |g: &Game| {
         (
-            g.player(PlayerId(1)).hand().len(),
-            g.player(PlayerId(2)).hand().len(),
+            g.player(one).graveyard().len(),
+            g.player(two).graveyard().len(),
         )
     };
-    let before = hands(&game);
-    let mut refused = None;
+    let buried = graves(&game);
+    let mine = game.player(ME).hand().len();
+    let mut d = game.decision();
     for _ in 0..8 {
-        if let Err(r) = game.step(Answer::Act(Action::Pass)) {
-            refused = Some(r);
+        if matches!(d, Decision::Discard { .. }) {
             break;
         }
+        d = step(&mut game, Answer::Act(Action::Pass));
     }
-    let Some(Rejected::Refused { refusal, .. }) = refused else {
-        panic!("{refused:?}")
+    let Decision::Discard {
+        player,
+        count,
+        hand,
+        ..
+    } = d
+    else {
+        panic!("{d:?}")
     };
-    assert_eq!(refusal.node, "each of several opponents discarding");
-    assert_eq!(hands(&game), before);
+    assert_eq!((player, count), (one, 1));
+    let d = step(&mut game, Answer::Discard(hand[..1].to_vec()));
+    assert_eq!(hands(&game), before, "nobody discards until both chose");
+    let Decision::Discard {
+        player,
+        count,
+        hand,
+        ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!((player, count), (two, 1));
+    step(&mut game, Answer::Discard(hand[..1].to_vec()));
+    assert_eq!(hands(&game), (before.0 - 1, before.1 - 1));
+    assert_eq!(graves(&game), (buried.0 + 1, buried.1 + 1));
+    assert_eq!(game.player(ME).hand().len(), mine);
+}
+
+/// CR 101.4, 701.9a: Liliana of the Veil's "+1: Each player discards a
+/// card." has me, the active player, choose first, then my opponent, and
+/// both cards are discarded at once.
+#[test]
+fn liliana_of_the_veil_has_each_player_discard_in_apnap_order() {
+    let mut game = deal(
+        &[("Swamp", 40), ("Liliana of the Veil", 20)],
+        &[("Forest", 60)],
+        &[("Swamp", 3), ("Liliana of the Veil", 1)],
+    );
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    my_next_main(&mut game);
+    play(&mut game, "Swamp");
+    cast(&mut game, "Liliana of the Veil", None);
+    resolve(&mut game);
+    let walker = creature(&game, "Liliana of the Veil").expect("entered");
+    let plus = loyalty_ability(&game, walker, "+1");
+    step(&mut game, Answer::Act(plus));
+    let hands = |g: &Game| (g.player(ME).hand().len(), g.player(THEM).hand().len());
+    let before = hands(&game);
+    let graves = |g: &Game| {
+        (
+            g.player(ME).graveyard().len(),
+            g.player(THEM).graveyard().len(),
+        )
+    };
+    let buried = graves(&game);
+    assert!(before.0 > 0 && before.1 > 0);
+    let Decision::Discard {
+        player,
+        count,
+        hand,
+        ..
+    } = resolve(&mut game)
+    else {
+        panic!("{:?}", game.decision())
+    };
+    assert_eq!((player, count), (ME, 1));
+    let d = step(&mut game, Answer::Discard(hand[..1].to_vec()));
+    assert_eq!(hands(&game), before, "nobody discards until both chose");
+    let Decision::Discard {
+        player,
+        count,
+        hand,
+        ..
+    } = d
+    else {
+        panic!("{d:?}")
+    };
+    assert_eq!((player, count), (THEM, 1));
+    step(&mut game, Answer::Discard(hand[..1].to_vec()));
+    assert_eq!(hands(&game), (before.0 - 1, before.1 - 1));
+    assert_eq!(graves(&game), (buried.0 + 1, buried.1 + 1));
 }
 
 /// CR 506.5: Black Widow, Double Agent's "Whenever a creature you control

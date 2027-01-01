@@ -522,6 +522,41 @@ impl Game {
                 }
             }
             (
+                Waiting::EachDiscards {
+                    mut choosers,
+                    random,
+                    mut chosen,
+                    into,
+                    mut resume,
+                },
+                Answer::Discard(cards),
+            ) if self.can_discard(choosers[0].0, choosers[0].1, cards) => {
+                let (q, _) = choosers.remove(0);
+                chosen.push((q, cards.clone()));
+                if choosers.is_empty() {
+                    // CR 101.4: all at once, once every player has chosen.
+                    let mut all = Vec::new();
+                    for (q, cards) in chosen {
+                        self.discard(q, &cards);
+                        // A madness card the engine refuses stops it here.
+                        if self.halted.is_some() {
+                            return Ok(self.decision());
+                        }
+                        all.extend(cards);
+                    }
+                    resume.found.insert(into, all);
+                    self.follow(resume);
+                } else {
+                    self.waiting = Waiting::EachDiscards {
+                        choosers,
+                        random,
+                        chosen,
+                        into,
+                        resume,
+                    };
+                }
+            }
+            (
                 Waiting::ExileFromHand {
                     mut choosers,
                     mut chosen,

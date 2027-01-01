@@ -677,6 +677,17 @@ impl Game {
         }
     }
 
+    /// The players still to choose, in APNAP order, while an "each player
+    /// discards" instruction waits on them (CR 101.4).
+    pub fn each_discarding(&self) -> Option<Vec<PlayerId>> {
+        match &self.waiting {
+            Waiting::EachDiscards { choosers, .. } => {
+                Some(choosers.iter().map(|(q, _)| *q).collect())
+            }
+            _ => None,
+        }
+    }
+
     /// The card whose spell or ability is resolving and waits on a choice
     /// its instructions ask for, if any.
     pub fn resolving(&self) -> Option<CardId> {
@@ -687,6 +698,7 @@ impl Game {
             }
             | Waiting::ChooseFromHand { resume: at, .. }
             | Waiting::ExileFromHand { resume: at, .. }
+            | Waiting::EachDiscards { resume: at, .. }
             | Waiting::UntapUpTo { resume: at, .. }
             | Waiting::Blight { resume: at, .. }
             | Waiting::TopOrBottom { resume: at, .. }

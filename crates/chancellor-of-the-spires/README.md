@@ -5587,6 +5587,18 @@ the rule before it, the milestone is as above, the Commander rooms follow
 the same 1,780 lines, and the full replay follows 188,593 lines (from
 188,705).
 
+Then "each player discards a card", Liliana of the Veil's +1, and Burglar
+Rat's "each opponent discards a card" among several opponents, which
+before were refused by name. The players choose in APNAP order, each as a
+lone discard does, and then every chosen card is discarded at once (CR
+101.4, 701.9a); one with an empty hand has nothing to choose (CR 101.3).
+The log prints the discards in either order, so a line of a player asked
+after another is read with the other's line below it, and a discard no
+line shows diverges. No post-rotation Standard card was waiting on it
+(2,450 of 3,825 still run, 2,213 whole) and the milestone is unchanged,
+but the full replay follows 189,077 lines (from 188,593) and 547 games to
+the end (from 544); no game stops at Liliana's +1 now (46 did).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

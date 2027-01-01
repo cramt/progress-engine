@@ -194,6 +194,14 @@ impl Game {
                     hand,
                 }
             }
+            Waiting::EachDiscards {
+                choosers, random, ..
+            } => Decision::Discard {
+                player: choosers[0].0,
+                count: choosers[0].1,
+                random: *random,
+                hand: self.player(choosers[0].0).hand.iter().copied().collect(),
+            },
             Waiting::ExileFromHand { choosers, .. } => Decision::ExileFromHand {
                 player: choosers[0],
                 hand: self.player(choosers[0]).hand.iter().copied().collect(),

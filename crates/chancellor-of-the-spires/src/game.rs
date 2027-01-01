@@ -2335,6 +2335,17 @@ enum Waiting {
         chosen: Vec<CardId>,
         resume: Resuming,
     },
+    /// "Each player discards a card": the first of `choosers` chooses
+    /// that many cards of their hand, the rest after them in APNAP order,
+    /// and then the `chosen` are discarded at once (CR 101.4, 701.9a),
+    /// all of them bound to `into`.
+    EachDiscards {
+        choosers: Vec<(PlayerId, usize)>,
+        random: bool,
+        chosen: Vec<(PlayerId, Vec<CardId>)>,
+        into: Slot,
+        resume: Resuming,
+    },
     /// "Untap up to three lands": `player` chooses up to `n` of the tapped
     /// permanents `on` matches (CR 608.2d, 701.26b).
     UntapUpTo {

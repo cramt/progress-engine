@@ -1311,37 +1311,36 @@ impl Game {
                         return;
                     }
                 }
-                Effect::EachOpponentDiscards { n, into, random } => {
-                    let discarding = self.opponents_in_game(p);
-                    let q = match discarding.as_slice() {
-                        [] => continue,
-                        [q] => *q,
-                        _ => {
-                            self.halted = Some(Rejected::Refused {
-                                card: self
-                                    .face_name(at.what.card())
-                                    .unwrap_or("an ability")
-                                    .to_string(),
-                                refusal: Unrunnable::new(
-                                    "each of several opponents discarding",
-                                    "each of several opponents discards, choosing in APNAP \
-                                     order and discarding at once (CR 101.4), which the \
-                                     engine doesn't ask of several players yet",
-                                ),
-                            });
-                            return;
-                        }
-                    };
-                    let count = (n as usize).min(self.player(q).hand.len());
-                    if count > 0 {
-                        self.waiting = Waiting::Discard {
-                            player: q,
-                            count,
+                Effect::EachDiscards {
+                    whose,
+                    n,
+                    into,
+                    random,
+                } => {
+                    // CR 101.4: in APNAP order; one with an empty hand has
+                    // nothing to choose (CR 101.3).
+                    let players = self.players.len();
+                    let choosers: Vec<(PlayerId, usize)> = (0..players)
+                        .map(|k| PlayerId(((self.active.0 as usize + k) % players) as u8))
+                        .filter(|q| match whose {
+                            lower::Discarding::Opponents => *q != p,
+                            lower::Discarding::Each => true,
+                        })
+                        .filter(|q| !self.player(*q).left)
+                        .map(|q| (q, (n as usize).min(self.player(q).hand.len())))
+                        .filter(|(_, count)| *count > 0)
+                        .collect();
+                    if !choosers.is_empty() {
+                        self.waiting = Waiting::EachDiscards {
+                            choosers,
                             random,
-                            then: Some((resume, into)),
+                            chosen: Vec::new(),
+                            into,
+                            resume,
                         };
                         return;
                     }
+                    at.found.insert(into, Vec::new());
                 }
                 // CR 701.9a: only a card still in that hand is discarded.
                 // Lowered only under `IfChosen`, so the slot holds the
