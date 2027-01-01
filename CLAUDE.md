@@ -11,7 +11,11 @@ a sampling engine alongside as a cross-checking oracle.
 **Gitaxian Probe** (`crates/gitaxian-probe/`) is card scanning - a host for
 Delver X's downloaded recognition engine, with two execution models: natively
 inside a deno_core sandbox, and on the web as a sidecar the browser runs
-itself. It is a **cargo workspace of its own**, outside Gauntlet's, so `cargo`
+itself. Its second reader, `gitaxian-probe-hash`, reads a card with no model, by
+a perceptual hash of the whole card looked up in an index of every paper
+printing that `probe-index` builds from Scryfall's images; it is to run on every
+frame, with Delver only for the frames it cannot settle (ADR-0044), and is not
+wired into Curator yet. It is a **cargo workspace of its own**, outside Gauntlet's, so `cargo`
 at the root does not build it; the flake builds and checks all of it, the
 prebuilt V8 its native host links fetched by hash. Its engine README
 and FINDINGS.md are the authority on it, and the notes below about decks,

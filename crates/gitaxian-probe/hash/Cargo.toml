@@ -1,0 +1,14 @@
+[package]
+name = "gitaxian-probe-hash"
+description = "Card scanning by perceptual hash: find the card in a frame, hash it, look it up"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# No dependencies: it runs in the browser's worker as wasm32 and natively in the
+# index builder, and the two must hash a card the same way.
+
+[dev-dependencies]
+zune-jpeg.workspace = true

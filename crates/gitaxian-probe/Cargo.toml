@@ -3,7 +3,7 @@
 # from here: `cargo build --manifest-path crates/gitaxian-probe/Cargo.toml`.
 [workspace]
 resolver = "2"
-members = ["engine", "assets", "web-check", "bindgen"]
+members = ["engine", "assets", "web-check", "bindgen", "hash", "index"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,6 +21,7 @@ sha2 = "0.10"
 # Unpacking only: no encryption, which pulls in getrandom, a wasm32 build error.
 sevenz-rust2 = { version = "0.23", default-features = false }
 ureq = { version = "3", default-features = false, features = ["rustls"] }
+zune-jpeg = "0.5"
 
 # Native only: the host that builds a browser inside V8.
 tokio = { version = "1", features = ["rt", "time", "macros"] }

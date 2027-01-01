@@ -1,0 +1,20 @@
+[package]
+name = "gitaxian-probe-index"
+description = "Builds the card hash index from Scryfall's images of every paper printing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "probe-index"
+path = "src/main.rs"
+
+[dependencies]
+facet.workspace = true
+facet-json.workspace = true
+flate2 = "1"
+gitaxian-probe-hash = { path = "../hash" }
+ureq.workspace = true
+zune-jpeg.workspace = true
