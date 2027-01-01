@@ -19493,6 +19493,171 @@ pub fn more_counters(
     })())
 }
 
+/// Twinflame Tyrant's "If a source you control would deal damage to an
+/// opponent or a permanent an opponent controls, it deals double that
+/// damage instead.", Tomik's "… noncombat damage …, it deals that much
+/// damage plus 1 instead.": a replacement effect (CR 614.1a) on the damage
+/// a source its permanent's controller controls would deal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DamageReplacement {
+    /// Gratuitous Violence's "a creature you control": only a creature
+    /// source's damage, where "a source you control" is any.
+    pub creatures_only: bool,
+    /// "to an opponent or a permanent an opponent controls", where "to a
+    /// permanent or player" is anyone.
+    pub to_opponents: bool,
+    /// "noncombat damage": none dealt in combat (CR 510.2).
+    pub noncombat: bool,
+    pub change: DamageChange,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DamageChange {
+    /// "double that damage", "triple".
+    Times(u32),
+    /// "that much damage plus …".
+    Plus(DamageAddend),
+}
+
+/// What a `DamageChange::Plus` adds, read as the damage is dealt.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DamageAddend {
+    N(u32),
+    /// Hawkeye's "plus X, where X is ~'s power".
+    PowerOfItself,
+    /// Fated Firepower's "plus an amount of damage equal to the number of
+    /// fire counters on this enchantment".
+    CountersOnItself(Counter),
+}
+
+/// The static `parts` as a `DamageReplacement`, under the `Let` binding
+/// the source. `None` when it is no replacement of damage a source deals
+/// to a recipient; a refusal by name when it is one the engine can't run.
+pub fn damage_replacement(
+    bind: &[Objects],
+    parts: &[i::Static],
+) -> Option<Result<DamageReplacement, String>> {
+    let [i::Static::Replacement { event, instead }] = parts else {
+        return None;
+    };
+    let (what, to, noncombat) = match &**event {
+        i::Event::DealsDamageTo { what, to } => (what, to, false),
+        i::Event::DealsNoncombatDamageTo { what, to } => (what, to, true),
+        _ => return None,
+    };
+    let refused = |what: &str| Err(format!("damage replaced {what}"));
+    Some((|| {
+        if what.quant != Quant::Introduced(0) || what.filter != i::Filter::default() {
+            return refused("from other than the source the ability binds");
+        }
+        let [bound] = bind else {
+            return refused("from other than one source");
+        };
+        let yours = vec![Post::Controller(i::Player::You)];
+        let any_source = i::Filter {
+            kind: Some(i::Noun::Source),
+            posts: yours.clone(),
+            ..i::Filter::default()
+        };
+        let creature = i::Filter {
+            alts: vec![vec![Adj::Type("creature".into())]],
+            posts: yours,
+            ..i::Filter::default()
+        };
+        if bound.quant != Quant::One {
+            return refused("from other than a source");
+        }
+        let creatures_only = if bound.filter == any_source {
+            false
+        } else if bound.filter == creature {
+            true
+        } else {
+            return refused("from other than a source or creature you control");
+        };
+        let opponents = i::Recipient::Or(vec![
+            i::Recipient::Player(i::Player::AnOpponent),
+            i::Recipient::Objects(Objects {
+                quant: Quant::One,
+                filter: i::Filter {
+                    kind: Some(i::Noun::Permanent),
+                    posts: vec![Post::Controller(i::Player::AnOpponent)],
+                    ..i::Filter::default()
+                },
+            }),
+        ]);
+        let anyone = i::Recipient::Objects(Objects {
+            quant: Quant::One,
+            filter: i::Filter {
+                kind: Some(i::Noun::Permanent),
+                or: Some(Box::new(i::Filter {
+                    kind: Some(i::Noun::Player),
+                    ..i::Filter::default()
+                })),
+                ..i::Filter::default()
+            },
+        });
+        let to_opponents = match to.as_slice() {
+            [r] if *r == opponents => true,
+            [r] if *r == anyone => false,
+            _ => return refused("to other than anyone or an opponent and their permanents"),
+        };
+        // Hawkeye's "plus X, where X is ~'s power".
+        let (dealt, x) = match instead.as_slice() {
+            [i::Effect::Where { then, x }] => (then.as_slice(), Some(x)),
+            other => (other, None),
+        };
+        let [i::Effect::ThatDamage {
+            source,
+            n,
+            to: None,
+        }] = dealt
+        else {
+            return refused("by other than that source dealing that damage");
+        };
+        if source.quant != Quant::Bound(0) || source.filter != i::Filter::default() {
+            return refused("by another source's");
+        }
+        let itself = |o: &Objects| o.quant == Quant::SelfRef && o.filter == i::Filter::default();
+        let that = |a: &i::Amount| *a == i::Amount::ThatDamage;
+        let change = match (n, x) {
+            (i::Amount::Twice(a), None) if that(a) => DamageChange::Times(2),
+            (i::Amount::Thrice(a), None) if that(a) => DamageChange::Times(3),
+            (i::Amount::Plus(a, k), None) if that(a) => DamageChange::Plus(DamageAddend::N(*k)),
+            (i::Amount::Sum(a, b), Some(i::Amount::PowerOf(o)))
+                if that(a) && **b == i::Amount::X && itself(o) =>
+            {
+                DamageChange::Plus(DamageAddend::PowerOfItself)
+            }
+            (i::Amount::Sum(a, b), None) if that(a) => match &**b {
+                i::Amount::CountOf(c) => match (&c.quant, &c.filter) {
+                    (
+                        Quant::Plural,
+                        i::Filter {
+                            alts,
+                            kind: Some(i::Noun::Counter(Some(kind))),
+                            posts,
+                            or: None,
+                        },
+                    ) if alts.is_empty()
+                        && matches!(posts.as_slice(), [Post::On(o)] if itself(o)) =>
+                    {
+                        DamageChange::Plus(DamageAddend::CountersOnItself(put_counter(kind)?))
+                    }
+                    _ => return refused("plus a count of other than counters on itself"),
+                },
+                _ => return refused("plus an amount the engine can't read"),
+            },
+            _ => return refused("by other than double, triple or that much plus some"),
+        };
+        Ok(DamageReplacement {
+            creatures_only,
+            to_opponents,
+            noncombat,
+            change,
+        })
+    })())
+}
+
 /// "This creature can't attack or block unless you control seven or
 /// more lands", Pacifism's "Enchanted creature can't attack.": what the
 /// permanents its filter matches can't do, while the condition, if any,

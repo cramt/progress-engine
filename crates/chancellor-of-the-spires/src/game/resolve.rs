@@ -5796,6 +5796,7 @@ impl Game {
             None => DealtFrom {
                 object: None,
                 card: Some(at.what.card()),
+                combat: false,
             },
         }
     }
@@ -5808,7 +5809,11 @@ impl Game {
                 .map(|p| p.card)
                 .or_else(|| self.last_known.get(&o).map(|l| l.card))
         });
-        DealtFrom { object, card }
+        DealtFrom {
+            object,
+            card,
+            combat: false,
+        }
     }
 
     /// The one player or permanent `to` names, if it still can be dealt
@@ -5938,16 +5943,115 @@ impl Game {
             .or_else(|| self.known(card).and_then(|k| k.printed.clone()))
     }
 
-    /// `n` damage a source `by` controls would deal, as the replacement
-    /// effects doubling it make it (CR 614.1a). The affected player or
-    /// controller would choose their order (CR 616.1), but the engine's
-    /// damage replacements only multiply and its prevention prevents all
-    /// of it, so every order deals the same.
-    pub(super) fn replaced_damage(&self, by: PlayerId, n: u32) -> u32 {
-        self.damage_multipliers
+    /// `n` damage `source`, which `by` controls, would deal `to`, as the
+    /// replacement effects on it make it (CR 614.1a): Quest for Pure
+    /// Flame's for the turn, and the statics of the permanents on the
+    /// battlefield (Twinflame Tyrant, Tomik). The affected player or
+    /// controller chooses their order (CR 616.1), so every order is
+    /// followed, and where two deal different damage it is refused by
+    /// name, the engine not asking. The engine's prevention prevents all
+    /// of it, whatever the order.
+    pub(super) fn replaced_damage(
+        &self,
+        source: Option<&Chars>,
+        from: DealtFrom,
+        by: PlayerId,
+        to: Target,
+        n: u32,
+    ) -> u32 {
+        let mut changes: Vec<DamageStep> = self
+            .damage_multipliers
             .iter()
             .filter(|(p, _)| *p == by)
-            .fold(n, |n, (_, k)| n.saturating_mul(*k))
+            .map(|(_, k)| DamageStep::Times(*k))
+            .collect();
+        let refuse = |node: &str, detail: &str| {
+            self.unknowable
+                .borrow_mut()
+                .get_or_insert_with(|| Rejected::Refused {
+                    card: from
+                        .card
+                        .and_then(|c| self.face_name(c))
+                        .unwrap_or("a source")
+                        .to_string(),
+                    refusal: Unrunnable::new(node, detail),
+                });
+        };
+        let now = self.characteristics();
+        for (src, chars) in now.iter() {
+            let you = chars.controller;
+            if you != by {
+                continue;
+            }
+            let Some(runs) = self
+                .known(self.permanents[src].card)
+                .and_then(|k| k.runs.as_ref().ok())
+            else {
+                continue;
+            };
+            for a in &chars.abilities {
+                let Ability::Unread(k) = a else { continue };
+                let Some(r) = runs.damage_replacements.get(k) else {
+                    continue;
+                };
+                if r.noncombat && from.combat {
+                    continue;
+                }
+                // CR 102.2, 806.1: every other player, as the engine
+                // plays no teams.
+                let to_an_opponent = match to {
+                    Target::Player(q) => q != you,
+                    Target::Object(o) => now.get(&o).is_some_and(|c| c.controller != you),
+                    Target::Spell(_) | Target::Ability(_) | Target::Card(_) | Target::Nothing => {
+                        false
+                    }
+                };
+                if r.to_opponents && !to_an_opponent {
+                    continue;
+                }
+                if r.creatures_only {
+                    let Some(s) = source else {
+                        refuse(
+                            "damage replaced from a source the engine can't see",
+                            "a replacement of a creature's damage applies to a source whose \
+                             characteristics the engine doesn't know",
+                        );
+                        return n;
+                    };
+                    if !s.is(CardType::Creature) {
+                        continue;
+                    }
+                }
+                changes.push(match &r.change {
+                    lower::DamageChange::Times(k) => DamageStep::Times(*k),
+                    lower::DamageChange::Plus(lower::DamageAddend::N(k)) => {
+                        DamageStep::Plus(i64::from(*k))
+                    }
+                    lower::DamageChange::Plus(lower::DamageAddend::CountersOnItself(c)) => {
+                        DamageStep::Plus(i64::from(self.counters_on(*src, c)))
+                    }
+                    // CR 208.3, 107.2: a permanent that isn't a creature
+                    // has no power, and 0 is used.
+                    lower::DamageChange::Plus(lower::DamageAddend::PowerOfItself) => {
+                        // zero: the rule's answer for a power that can't be determined.
+                        DamageStep::Plus(chars.pt.map_or(0, |pt| i64::from(pt.power)))
+                    }
+                });
+            }
+        }
+        let mut dealt = BTreeSet::new();
+        damage_orders(n, &changes, &mut dealt);
+        match dealt.iter().collect::<Vec<_>>().as_slice() {
+            [one] => **one,
+            _ => {
+                refuse(
+                    "damage replaced in an order its recipient chooses",
+                    "damage is changed by several replacement effects, and the player or \
+                     controller dealt it chooses their order, which changes how much (CR 616.1)",
+                );
+                n
+            }
+        }
     }
 
     /// Damage from one source, dealt at once (CR 120.3): a player loses
@@ -5969,7 +6073,7 @@ impl Game {
         let mut dealt = Dealt::default();
         let by = source.map_or(controller, |c| c.controller);
         for (to, n) in hits {
-            let n = &self.replaced_damage(by, *n);
+            let n = &self.replaced_damage(source, from, by, *to, *n);
             // CR 702.16e: damage from a source with the quality is
             // prevented.
             // CR 615.12: none, while damage can't be prevented.
@@ -6165,4 +6269,36 @@ fn resolution_key(what: Instructions) -> Option<Resolved> {
 /// the same places, whose keys are a cursor's length.
 pub(super) fn may_answer(place: &[usize]) -> Vec<usize> {
     place.iter().copied().chain([usize::MAX]).collect()
+}
+
+/// One replacement effect's change to damage a source would deal.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DamageStep {
+    /// "double that damage".
+    Times(u32),
+    /// "that much damage plus …", which may be negative (Hawkeye's power).
+    Plus(i64),
+}
+
+/// The damage each order of applying `steps` to `n` deals (CR 616.1,
+/// 616.1f): damage that reaches 0 is no event for the rest to replace (CR
+/// 120.8), and a negative sum is 0 (CR 107.1b). Equal steps are one
+/// choice, so a dozen doublers are one order.
+fn damage_orders(n: u32, steps: &[DamageStep], dealt: &mut BTreeSet<u32>) {
+    if n == 0 || steps.is_empty() {
+        dealt.insert(n);
+        return;
+    }
+    for (i, step) in steps.iter().enumerate() {
+        if steps[..i].contains(step) {
+            continue;
+        }
+        let next = match *step {
+            DamageStep::Times(k) => n.saturating_mul(k),
+            DamageStep::Plus(a) => (i64::from(n) + a).clamp(0, i64::from(u32::MAX)) as u32,
+        };
+        let mut rest = steps.to_vec();
+        rest.remove(i);
+        damage_orders(next, &rest, dealt);
+    }
 }

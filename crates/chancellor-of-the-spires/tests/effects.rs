@@ -1081,6 +1081,67 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             None,
         ),
+        // Shock, and the damage replacements of Twinflame Tyrant, Tomik,
+        // Izzet Sparkmage, Gratuitous Violence, Hawkeye, Young Avenger and
+        // Fated Firepower, each for nothing.
+        "Test Free Shock" => (
+            "Instant",
+            "{0}",
+            "This spell deals 2 damage to any target.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Twinflame" => (
+            "Creature — Dragon",
+            "{0}",
+            "If a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead.",
+            vec![Color::Red],
+            Some(pt(3, 5)),
+        ),
+        "Test Tomik" => (
+            "Creature — Human Wizard",
+            "{0}",
+            "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus 1 instead.",
+            vec![Color::Red],
+            Some(pt(1, 2)),
+        ),
+        "Test Violence" => (
+            "Enchantment",
+            "{0}",
+            "If a creature you control would deal damage to a permanent or player, it deals double that damage instead.",
+            vec![Color::Red],
+            None,
+        ),
+        "Test Hawkeye" => (
+            "Creature — Human Archer",
+            "{0}",
+            "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is Test Hawkeye's power.",
+            vec![Color::Red],
+            Some(pt(2, 4)),
+        ),
+        "Test Firepower" => (
+            "Enchantment",
+            "{X}",
+            "This enchantment enters with X fire counters on it.\nIf a source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus an amount of damage equal to the number of fire counters on this enchantment instead.",
+            vec![Color::Red],
+            None,
+        ),
+        // Hawkeye's replacement on a creature of negative power, and on
+        // an artifact, which has none (CR 208.3).
+        "Test Feeble Hawkeye" => (
+            "Creature — Human Archer",
+            "{0}",
+            "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is Test Feeble Hawkeye's power.",
+            vec![Color::Red],
+            Some(pt(-2, 4)),
+        ),
+        "Test Hawkeye Relic" => (
+            "Artifact",
+            "{0}",
+            "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, instead it deals that much damage plus X, where X is Test Hawkeye Relic's power.",
+            vec![],
+            None,
+        ),
         // A vanilla 2/1 for {0}.
         "Test Two One" => (
             "Creature — Goblin",
@@ -56184,4 +56245,225 @@ fn harmonize_refuses_to_tap_a_land() {
         .expect("a Mountain")
         .0;
     assert!(game.step(Answer::Harmonize(Some(mountain))).is_err());
+}
+
+/// My free Shocks and `mine` in hand, each of `mine` cast, and `theirs`
+/// cast by them on their turn, back at my precombat main phase.
+fn damage_replaced_with(mine: &[&'static str], theirs: &[&'static str]) -> Game {
+    damage_replaced_holding(mine, theirs, &[], 2)
+}
+
+/// As `damage_replaced_with`, with `held` in my hand too, not cast, and
+/// `shocks` Shocks.
+fn damage_replaced_holding(
+    mine: &[&'static str],
+    theirs: &[&'static str],
+    held: &[&'static str],
+    shocks: usize,
+) -> Game {
+    let mut me = vec![("Mountain", 10), ("Test Free Shock", 30)];
+    me.extend(mine.iter().chain(held).map(|m| (*m, 10)));
+    let mut wants = vec![("Mountain", 1), ("Test Free Shock", shocks)];
+    wants.extend(mine.iter().chain(held).map(|m| (*m, 1)));
+    let mut them = vec![("Plains", 30), ("Test Free Shock", 10)];
+    them.extend(theirs.iter().map(|t| (*t, 10)));
+    let mut they_want = vec![("Plains", 1), ("Test Free Shock", 1)];
+    they_want.extend(theirs.iter().map(|t| (*t, 1)));
+    let mut game = deal_both(&me, &them, &wants, &they_want);
+    for m in mine {
+        cast(&mut game, m, None);
+        resolve(&mut game);
+    }
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    if !theirs.is_empty() {
+        play_as(&mut game, THEM, "Plains");
+    }
+    for t in theirs {
+        cast_as(&mut game, THEM, t, None);
+        resolve(&mut game);
+    }
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    game
+}
+
+fn shock(game: &mut Game, to: Target) {
+    cast(game, "Test Free Shock", Some(vec![to]));
+    resolve(game);
+}
+
+/// Twinflame Tyrant's "If a source you control would deal damage to an
+/// opponent or a permanent an opponent controls, it deals double that
+/// damage instead." (CR 614.1a): my Shock deals them 4 and their creature
+/// 4, but me and my own creature 2, and their Shock my creature 2.
+#[test]
+fn twinflame_doubles_my_damage_to_an_opponent_and_their_permanents_only() {
+    let mut game = damage_replaced_holding(&["Test Twinflame"], &["Pinging Saurian"], &[], 4);
+    let mine = creature(&game, "Test Twinflame").unwrap();
+    let theirs = creature(&game, "Pinging Saurian").unwrap();
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 16);
+    shock(&mut game, Target::Object(theirs));
+    assert_eq!(game.permanents()[&theirs].damage, 4);
+    cast(&mut game, "Test Free Shock", Some(vec![Target::Player(ME)]));
+    resolve(&mut game);
+    assert_eq!(game.player(ME).life(), 18, "my own face");
+    shock(&mut game, Target::Object(mine));
+    assert_eq!(game.permanents()[&mine].damage, 2, "my own creature");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(
+        &mut game,
+        THEM,
+        "Test Free Shock",
+        Some(vec![Target::Object(mine)]),
+    );
+    resolve(&mut game);
+    // Mine was removed in cleanup (CR 514.2).
+    assert_eq!(game.permanents()[&mine].damage, 2, "their source");
+}
+
+/// Tomik's "noncombat damage … plus 1": my Shock deals them 3, and Tomik
+/// attacking deals them its 1 (CR 510.2).
+#[test]
+fn tomik_adds_one_to_noncombat_damage_only() {
+    let mut game = damage_replaced_with(&["Test Tomik"], &[]);
+    let tomik = creature(&game, "Test Tomik").unwrap();
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 17);
+    attack_with(&mut game, &[tomik]);
+    assert_eq!(game.player(THEM).life(), 16, "combat damage, not replaced");
+}
+
+/// Gratuitous Violence's "If a creature you control would deal damage to a
+/// permanent or player, it deals double that damage instead.": my 2/1
+/// attacking deals them 4, my Shock, no creature, 2.
+#[test]
+fn gratuitous_violence_doubles_only_a_creatures_damage() {
+    let mut game = damage_replaced_with(&["Test Violence", "Test Two One"], &[]);
+    let two = creature(&game, "Test Two One").unwrap();
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 18);
+    attack_with(&mut game, &[two]);
+    assert_eq!(game.player(THEM).life(), 14);
+}
+
+/// Hawkeye's "plus X, where X is ~'s power", read as the damage is dealt:
+/// 2 plus its 2. Beside Tomik, the two additions in either order make 5
+/// (CR 616.1).
+#[test]
+fn hawkeye_adds_its_power_and_adds_beside_tomik() {
+    let mut game = damage_replaced_with(&["Test Hawkeye"], &[]);
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 16);
+    let mut game = damage_replaced_with(&["Test Hawkeye", "Test Tomik"], &[]);
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 15);
+}
+
+/// A negative power added is a smaller sum, and a negative sum 0 (CR
+/// 107.1b): Shock's 2 plus -2 deals none, and Saurian Spark's 1. An artifact has no power, so
+/// adds 0 (CR 208.3, 107.2). Beside Tomik's plus 1, Saurian Spark's 1 is
+/// 2 and then 0, or 0 and then no event for Tomik's (CR 120.8): 0 either
+/// way. Shock's 2 is 3 and then 1, or 0: refused by name (CR 616.1).
+#[test]
+fn a_negative_or_missing_power_added_to_damage() {
+    let mut game = damage_replaced_holding(
+        &["Test Feeble Hawkeye"],
+        &["Pinging Saurian"],
+        &["Saurian Spark"],
+        2,
+    );
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 20);
+    let theirs = creature(&game, "Pinging Saurian").unwrap();
+    cast(
+        &mut game,
+        "Saurian Spark",
+        Some(vec![Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.permanents()[&theirs].damage, 0, "1 plus -2");
+    let mut game = damage_replaced_with(&["Test Hawkeye Relic"], &[]);
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 18);
+    let mut game = damage_replaced_holding(
+        &["Test Feeble Hawkeye", "Test Tomik"],
+        &["Pinging Saurian"],
+        &["Saurian Spark"],
+        2,
+    );
+    let theirs = creature(&game, "Pinging Saurian").unwrap();
+    cast(
+        &mut game,
+        "Saurian Spark",
+        Some(vec![Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.permanents()[&theirs].damage, 0);
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Player(THEM)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => assert_eq!(
+            refusal.node,
+            "damage replaced in an order its recipient chooses"
+        ),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Twinflame's doubling and Tomik's plus 1 on one Shock make 6 or 5 as
+/// the player dealt it orders them (CR 616.1), which the engine doesn't
+/// ask: refused by name.
+#[test]
+fn damage_both_doubled_and_added_to_is_refused() {
+    let mut game = damage_replaced_with(&["Test Twinflame", "Test Tomik"], &[]);
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Player(THEM)]),
+    );
+    step(&mut game, Answer::Act(Action::Pass));
+    match game.step(Answer::Act(Action::Pass)) {
+        Err(Rejected::Refused { refusal, .. }) => {
+            assert_eq!(
+                refusal.node,
+                "damage replaced in an order its recipient chooses"
+            )
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Fated Firepower's "plus an amount of damage equal to the number of
+/// fire counters on this enchantment": with two, my Shock deals them 4.
+#[test]
+fn fated_firepower_adds_its_fire_counters_to_damage_dealt() {
+    let mut game = deal_both(
+        &[
+            ("Mountain", 20),
+            ("Test Free Shock", 20),
+            ("Test Firepower", 10),
+        ],
+        &[("Forest", 40)],
+        &[
+            ("Mountain", 2),
+            ("Test Free Shock", 1),
+            ("Test Firepower", 1),
+        ],
+        &[],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let c = in_hand(&game, ME, "Test Firepower").unwrap();
+    cast_x(&mut game, c, 2, vec![]);
+    resolve(&mut game);
+    let it = creature(&game, "Test Firepower").unwrap();
+    let fire = chancellor_of_the_spires::model::Counter::Named("fire".into());
+    assert_eq!(game.counters_on(it, &fire), 2);
+    shock(&mut game, Target::Player(THEM));
+    assert_eq!(game.player(THEM).life(), 16);
 }

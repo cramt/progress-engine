@@ -641,6 +641,9 @@ struct Runnable {
     /// that many of those tokens are created instead" (CR 614.1a), by
     /// index.
     doubles_tokens: BTreeSet<u16>,
+    /// "If a source you control would deal damage to an opponent …, it
+    /// deals double that damage instead" (CR 614.1a), by index.
+    damage_replacements: BTreeMap<u16, lower::DamageReplacement>,
     /// Statics restricting how the permanent itself may be blocked (CR
     /// 509.1b), by index.
     evasions: BTreeMap<u16, lower::Evasion>,
@@ -1900,6 +1903,9 @@ struct NextShield {
 struct DealtFrom {
     object: Option<ObjectId>,
     card: Option<CardId>,
+    /// Whether it is combat damage (CR 510.2), which a replacement of
+    /// "noncombat damage" leaves alone.
+    combat: bool,
 }
 
 /// Damage a prevention effect stopped (CR 615.6): the card of the source
@@ -6504,6 +6510,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         combat_rules: BTreeMap::new(),
         more_counters: BTreeMap::new(),
         doubles_tokens: BTreeSet::new(),
+        damage_replacements: BTreeMap::new(),
         evasions: BTreeMap::new(),
         blocks_only: BTreeMap::new(),
         must_attack: BTreeSet::new(),
@@ -7095,6 +7102,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     })?;
                 runs.doubles_tokens.insert(n);
+            }
+            i::Ability::Static(parts) if lower::damage_replacement(bind, parts).is_some() => {
+                let replacement = lower::damage_replacement(bind, parts)
+                    .expect("a replacement of damage dealt")
+                    .map_err(|node| {
+                        Unrunnable::new(
+                            node.clone(),
+                            format!("the game can't run its static ability: {node}"),
+                        )
+                    })?;
+                runs.damage_replacements.insert(n, replacement);
             }
             i::Ability::Static(parts) if lower::grants_escape(bind, parts).is_some() => {
                 let grant = lower::grants_escape(bind, parts)

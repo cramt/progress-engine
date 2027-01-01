@@ -5515,6 +5515,26 @@ Dragonfire, Mammoth Bellow, Roamer's Routine, Unending Whisper, Ureni's
 Rebuff, Wild Ride and Winternight Stories. The milestone and the
 Commander rooms are unchanged.
 
+Then the statics that change damage a source deals, Twinflame Tyrant's
+"If a source you control would deal damage to an opponent or a permanent
+an opponent controls, it deals double that damage instead." (CR 614.1a):
+from any source its controller controls or only a creature (Gratuitous
+Violence), to anyone or only an opponent and their permanents, all
+damage or only noncombat damage (Tomik, Izzet Sparkmage), doubled,
+tripled or plus an amount read as the damage is dealt: a number, the
+permanent's power (Hawkeye, Young Avenger), 0 when it has none (CR 208.3,
+107.2), or its counters of a kind (Fated Firepower). 0 damage is no event
+to replace (CR 120.8), and a negative sum is 0 (CR 107.1b). The player or
+controller dealt the damage orders the replacements (CR 616.1), so the
+engine follows every order, Quest for Pure Flame's doubling for the turn
+among them, and refuses by name when two deal different damage (a
+doubling beside a plus 1). **That ran 5 more cards, 2,443 of 3,825
+(63.9%), 2,209 of them whole (57.8%)**: Fated Firepower, Gratuitous
+Violence, Hawkeye, Young Avenger, Tomik, Izzet Sparkmage and Twinflame
+Tyrant. Neriv, Heart of the Storm, whose "would deal damage" names no
+recipient and whose creature must have entered this turn, is still
+refused.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

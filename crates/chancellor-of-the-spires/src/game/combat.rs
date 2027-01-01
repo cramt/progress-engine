@@ -762,10 +762,13 @@ impl Game {
                 .partition(|(t, _)| !shielded(t));
             let source = chars.get(s).cloned();
             let controller = source.as_ref().map_or(self.active, |c| c.controller);
-            let from = self.object_dealt_from(Some(*s));
+            let from = DealtFrom {
+                combat: true,
+                ..self.object_dealt_from(Some(*s))
+            };
             // As much as `deal` would have dealt (CR 614.1a).
             for (to, n) in stopped {
-                let amount = self.replaced_damage(controller, n);
+                let amount = self.replaced_damage(source.as_ref(), from, controller, to, n);
                 if amount > 0 {
                     self.prevented.push_back(Prevented {
                         source: from.card,
