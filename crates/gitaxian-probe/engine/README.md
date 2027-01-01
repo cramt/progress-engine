@@ -269,14 +269,17 @@ also the list of blobs to fetch. This repo uses it in four places:
   check` builds both, and runs the probe's fmt, clippy, tests and web check.
 - **Pinning a new build.** `.github/workflows/probe-pin.yml` runs daily. It reads
   each tier's `latest-<tier>` manifest, rewrites `pin.json` from them with
-  `assets/repin.py`, and opens one PR per build. It never merges.
+  `assets/repin.py`, and opens one PR per build, closing the older ones still open.
+  `.github/workflows/probe-pin-merge.yml` merges it when the CI run probe-pin
+  dispatched on it passes, and only the commit that run checked, then dispatches
+  CI on main, which deploys the site with the new build.
 - **Reviewing that PR.** CI's `nix flake check` runs two checks against the pin:
   `gitaxian-probe-test`, the native suite with `PROBE_REQUIRE_ENGINE=1` and its
   cache seeded from the pinned files, and `gitaxian-probe-web-check`, the web
   check in the sandbox's headless Chromium. Both use the frames `.fixtures/cards.nix`
-  pins. They show whether `KNOWN_FINGERPRINT` still holds and whether 6/6 and 4/6
-  moved. A moved fingerprint or number needs someone to read FINDINGS before the PR
-  merges.
+  pins. They boot the new build and read the cards, so they are the gate: green
+  merges, and red stays open with what broke. A build that fails needs someone
+  to read FINDINGS against it before the host runs it.
 
 None of this needs a secret. probe-pin pushes its branch and opens its PR with its
 own `GITHUB_TOKEN`, which needs *Allow GitHub Actions to create and approve pull
@@ -381,10 +384,14 @@ and gamma alike, and has no skip: a missing frame or tool is a failure.
 
 The engine is rebuilt upstream on its own schedule and the minified import names are
 **positional**, so an inserted import silently shifts every later name and a shim
-misroutes calls without erroring. `src/wasm.rs` therefore hashes the import surface
-(arity, type histogram, memory limits — not names) and `Engine::open` refuses to start
-on a mismatch. When that fires, re-verify the ABI against FINDINGS before passing
-`allow_unknown_build`.
+misroutes calls without erroring, and a build whose ABI moved crashes inside the engine
+(every build from 2.06.beta on boots to `memory access out of bounds`). So `Engine::open` admits one build, the
+`core.wasm` whose sha256 `assets/pin.json` pins, read from the pin compiled into the
+engine (`engine::pin`). A new build runs once its pin lands, and a pin lands only through the engine
+tests (*The archive*). `src/wasm.rs` still hashes the import surface (arity, type
+histogram, memory limits, not names), and the refusal prints it, but it is no gate:
+it moves on builds that run (2.05.beta's differs from 1.90.beta's and reads 6/6).
+`allow_unknown_build` runs an unpinned build anyway.
 
 ## What's here
 

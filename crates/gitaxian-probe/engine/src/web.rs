@@ -33,9 +33,7 @@ use js_sys::{Function, Promise, Uint8Array};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
-use crate::{
-    job, wasm, Card, Detection, Image, Point, Progress, Tier, KNOWN_FINGERPRINT, MAX_FRAMES,
-};
+use crate::{job, wasm, Card, Detection, Image, Point, Progress, Tier, MAX_FRAMES};
 
 /// Progress callbacks are `Rc`: the web host is one thread, and a callback is
 /// likely to hold something that is not `Send`, like a signal or a DOM node.
@@ -110,8 +108,7 @@ pub struct EngineConfig {
     /// archive does. Resolved against the page as `base` is.
     pub files: Vec<(String, String)>,
     pub model: Tier,
-    /// Run even though core.wasm's import surface no longer matches
-    /// [`KNOWN_FINGERPRINT`].
+    /// Run even though core.wasm is not the build [`crate::pin`] names.
     pub allow_unknown_build: bool,
     pub on_progress: Option<ProgressFn>,
     /// How long any single engine call may take before the host gives up.
@@ -209,8 +206,11 @@ impl Engine {
         let catalogue = fetched.slice(3, 7);
 
         let model = unpack_model(&bytes(1), &bytes(2), tier)?;
-        let (fingerprint, patched) =
-            wasm::admit(&bytes(0), KNOWN_FINGERPRINT, config.allow_unknown_build)?;
+        let (fingerprint, patched) = wasm::admit(
+            &bytes(0),
+            crate::pin::core_wasm(),
+            config.allow_unknown_build,
+        )?;
 
         let decode =
             Closure::<dyn Fn(Uint8Array) -> Result<String, JsValue>>::new(|bytes: Uint8Array| {

@@ -1,0 +1,43 @@
+# Merge a pin PR from probe-pin.yml once CI passes on it. CI's probe checks,
+# the native tests with PROBE_REQUIRE_ENGINE=1 and the web check, boot the
+# pinned build and read the fixture cards, so a build that passes them is one
+# the site can serve. A failing one stays open for a person.
+#
+# probe-pin dispatches CI on its branch, since the PR it opens starts no
+# workflows, and this runs when that run completes. Only the commit CI checked
+# is merged: --match-head-commit refuses a branch that moved since. A merge
+# made with GITHUB_TOKEN starts no push workflow either, so this dispatches CI
+# on main, which deploys from a dispatch as it does from a push.
+name: Probe pin merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency: probe-pin-merge
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'workflow_dispatch'
+      && startsWith(github.event.workflow_run.head_branch, 'delver/')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge the pin CI passed
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --state open --author app/github-actions --json number --jq '.[0].number')
+          [ -n "$pr" ] || { echo "no open pin PR for $BRANCH"; exit 0; }
+          gh pr merge "$pr" --squash --delete-branch --match-head-commit "$SHA"
+          gh workflow run ci.yml --ref main

@@ -38,7 +38,8 @@ jobs:
   # deploy that doesn't upload it.
   deploy-curator:
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # A dispatch on main is probe-pin-merge's, whose merge started no push.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The group only keeps two deploys from overlapping. An older run whose
     # check finishes after a newer run has deployed would still deploy next

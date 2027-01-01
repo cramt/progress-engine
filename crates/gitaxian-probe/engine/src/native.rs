@@ -12,7 +12,7 @@ use crate::artifacts::{Bundle, Source};
 pub use crate::sandbox::ProgressFn;
 use crate::sandbox::{self, Artifacts, HostState, LogSink, RoleState, Stores};
 use crate::worker::{self, SpawnContext, WorkerRegistry};
-use crate::{pump, BootInfo, Card, Detection, Image, Point, Tier, KNOWN_FINGERPRINT, MAX_FRAMES};
+use crate::{pump, BootInfo, Card, Detection, Image, Point, Tier, MAX_FRAMES};
 
 pub struct EngineConfig {
     /// Where the engine's files come from and where they are kept between
@@ -23,8 +23,7 @@ pub struct EngineConfig {
     /// What `navigator.hardwareConcurrency` reports inside the sandbox. It does
     /// not size the pool: this build preallocates 32 pthreads whatever it says.
     pub reported_concurrency: u32,
-    /// Run even though core.wasm's import surface no longer matches
-    /// [`KNOWN_FINGERPRINT`].
+    /// Run even though core.wasm is not the build [`crate::pin`] names.
     pub allow_unknown_build: bool,
     pub on_progress: Option<ProgressFn>,
     /// How long any single engine call may take before the host gives up.
@@ -86,7 +85,7 @@ impl Engine {
         let artifacts = Arc::new(Artifacts::new(
             bundle,
             config.allow_unknown_build,
-            KNOWN_FINGERPRINT,
+            crate::pin::core_wasm(),
         )?);
 
         let fingerprint = artifacts.fingerprint.clone();

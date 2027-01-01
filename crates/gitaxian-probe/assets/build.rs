@@ -315,8 +315,8 @@ fn explain_drift(pin: &Pin, drift: &[(&str, String)]) -> String {
          The archive serves blobs by digest, so this is the origin serving a new \
          Delver X release while the archive could not be reached. If the new \
          build is wanted, pin it from the archive with assets/repin.py (the \
-         engine README, *The archive*), and check the engine's KNOWN_FINGERPRINT \
-         still holds. What was found:\n",
+         engine README, *The archive*), and let the engine tests \
+         say whether it runs. What was found:\n",
         pin.version,
     );
     for (name, actual) in drift {

@@ -1,7 +1,8 @@
 # Propose pinning each new Delver X build the archive holds (the OCI artifact
 # ghcr.io/cramt/delver-x, which probe-archive.yml publishes as one tag per
 # model tier, each tier's newest as latest-<tier>). One PR per build,
-# ever: a PR closed without merging is an answer.
+# ever: a PR closed without merging is an answer. probe-pin-merge.yml merges it
+# once CI passes on it, and a newer build's PR closes the older ones still open.
 #
 # The archive is public and read anonymously, and GITHUB_TOKEN pushes the
 # branch and opens the PR. Events GITHUB_TOKEN causes start no workflows, so
@@ -57,5 +58,10 @@ jobs:
             --title "probe: pin delver x $version" \
             --body "The archive holds Delver X $version in \`ghcr.io/cramt/delver-x\` as $tags, and this PR pins it.
 
-          CI was started on this branch by the pin workflow, since a PR it opens starts none. Its probe checks, the native tests (\`gitaxian-probe-test\`, with \`PROBE_REQUIRE_ENGINE=1\`) and the web check (\`gitaxian-probe-web-check\`), say whether \`KNOWN_FINGERPRINT\` still holds and whether card name (6/6) and exact printing (4/6) moved. A moved fingerprint or number needs a person's reading of FINDINGS.md before this merges."
+          CI was started on this branch by the pin workflow, since a PR it opens starts none. Its probe checks, the native tests (\`gitaxian-probe-test\`, with \`PROBE_REQUIRE_ENGINE=1\`) and the web check (\`gitaxian-probe-web-check\`), boot this build and read the fixture cards. If they pass, probe-pin-merge merges this PR and the site serves the build. If they fail, the host does not run this build yet: it did not boot, or card name fell below 6/6 or exact printing below 4/6, and FINDINGS.md says where to start."
+          # Only the newest build can still become the pin.
+          for old in $(gh pr list --state open --author app/github-actions --json number,headRefName \
+              --jq ".[] | select(.headRefName | startswith(\"delver/\")) | select(.headRefName != \"$branch\") | .number"); do
+            gh pr close "$old" --comment "Superseded by $version's pin."
+          done
           gh workflow run ci.yml --ref "$branch"

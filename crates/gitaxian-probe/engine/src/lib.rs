@@ -63,9 +63,51 @@ pub use web::{Engine, EngineConfig, ProgressFn};
 use anyhow::{bail, Result};
 use facet::Facet;
 
-/// The build this host was verified against. Import names are positional
-/// (FINDINGS.md §5), so a changed import surface means an unverified ABI.
-pub const KNOWN_FINGERPRINT: &str = "e7615396c5ece313";
+/// The build `assets/pin.json` pins: the one this host admits, since import
+/// names are positional (FINDINGS.md §5) and any other build's ABI is
+/// unverified. A pin PR moves it, and the engine tests decide whether it lands.
+/// Read from the file rather than a build script, whose output crane's
+/// dependency-only build leaves stale.
+pub mod pin {
+    use std::sync::OnceLock;
+
+    use facet::Facet;
+
+    #[derive(Facet)]
+    struct Pin {
+        version: String,
+        engine: Vec<File>,
+    }
+
+    #[derive(Facet)]
+    struct File {
+        name: String,
+        sha256: String,
+    }
+
+    fn pin() -> &'static Pin {
+        static PIN: OnceLock<Pin> = OnceLock::new();
+        PIN.get_or_init(|| {
+            facet_json::from_str(include_str!("../../assets/pin.json"))
+                .expect("assets/pin.json is the pin repin.py writes")
+        })
+    }
+
+    /// The Delver X version pinned.
+    pub fn version() -> &'static str {
+        &pin().version
+    }
+
+    /// The sha256 of the pinned core.wasm.
+    pub fn core_wasm() -> &'static str {
+        pin()
+            .engine
+            .iter()
+            .find(|f| f.name == "core.wasm")
+            .map(|f| f.sha256.as_str())
+            .expect("assets/pin.json pins a core.wasm")
+    }
+}
 
 // Engine ABI constants, lifted from the app bundle (FINDINGS.md §7/§12). Each
 // host hands them to its glue, so these are the only copy - neither file in js/

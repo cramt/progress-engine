@@ -9,7 +9,7 @@
 //! cross-origin-isolated browser can run it. `run.sh` builds this, serves it
 //! and drives headless Chromium once per tier; the page decodes the frames and
 //! hands them to [`check`], which fails unless both numbers hold for the tier
-//! it booted.
+//! it booted, or better.
 //!
 //! Empty on native targets, so the workspace still builds and tests there.
 #![cfg(target_arch = "wasm32")]
@@ -161,10 +161,11 @@ async fn run(base: String, tier: String, frames: JsValue) -> Result<String> {
     if names != want_names {
         bail!("card-name accuracy regressed for {tier}\n{report}");
     }
-    // Each tier's own ceiling, as measured natively: no OCR, so a same-art
-    // reprint lands on the wrong printing.
-    if printings != want_printings {
-        bail!("printing accuracy moved for {tier} - the web host changed behaviour\n{report}");
+    // Each tier's own floor, as measured natively: no OCR, so a same-art
+    // reprint lands on the wrong printing. A floor, since a pin merges when
+    // this passes and a model that gets a printing more right is one to take.
+    if printings < want_printings {
+        bail!("printing accuracy fell for {tier} - the web host or the model regressed\n{report}");
     }
     Ok(report)
 }

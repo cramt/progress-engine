@@ -467,7 +467,7 @@ mod tests {
                 return None;
             }
         };
-        let artifacts = Arc::new(Artifacts::new(bundle, false, crate::KNOWN_FINGERPRINT).ok()?);
+        let artifacts = Arc::new(Artifacts::new(bundle, false, crate::pin::core_wasm()).ok()?);
         let spawn = Arc::new(crate::worker::SpawnContext {
             artifacts: artifacts.clone(),
             stores: Stores::default(),

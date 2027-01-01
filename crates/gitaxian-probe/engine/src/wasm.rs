@@ -1,5 +1,6 @@
-//! Minimal WASM binary surgery: the import fingerprint that guards against ABI
-//! drift, and the +18-byte patch that exposes the module's two internal tags.
+//! Minimal WASM binary surgery: admitting only the pinned build, the import
+//! fingerprint that says how an unpinned one drifted, and the +18-byte patch that
+//! exposes the module's two internal tags.
 //!
 //! Ported from `lib/wasm-sections.js`, `lib/wasm-imports.js` and
 //! `lib/patch-tags.js`; the fingerprint is byte-compatible with the JS one, so
@@ -160,17 +161,20 @@ fn parse_imports(buf: &[u8]) -> Result<Vec<ImportKind>> {
     Ok(imports)
 }
 
-/// Check `core` against the build this host was verified on, and return its
+/// Check `core` is the build `pinned` (a sha256) names, and return its import
 /// fingerprint with the bytes the engine should actually instantiate: the
 /// module with its internal tags exported. Both hosts go through this, so a
 /// build one refuses the other refuses too.
-pub fn admit(core: &[u8], known: &str, allow_unknown_build: bool) -> Result<(String, Vec<u8>)> {
+pub fn admit(core: &[u8], pinned: &str, allow_unknown_build: bool) -> Result<(String, Vec<u8>)> {
     let fingerprint = import_fingerprint(core)?;
-    if fingerprint != known && !allow_unknown_build {
+    let digest = hex(&Sha256::digest(core));
+    if digest != pinned && !allow_unknown_build {
         bail!(
-            "core.wasm import surface is {fingerprint}, expected {known}. The engine was \
-             rebuilt and its ABI is unverified; re-check FINDINGS.md, then set \
-             allow_unknown_build to run anyway."
+            "core.wasm is sha256 {digest} (import surface {fingerprint}), not the pinned \
+             {pinned} ({}). Its ABI is unverified: pin it from the archive (the engine \
+             README, *The archive*) and let the engine tests say whether it runs, or set \
+             allow_unknown_build to run it anyway.",
+            crate::pin::version(),
         );
     }
     Ok((fingerprint, export_internal_tags(core)?))
@@ -215,12 +219,11 @@ pub fn import_fingerprint(buf: &[u8]) -> Result<String> {
     let canonical =
         format!(r#"{{"funcCount":{func_count},"types":[{types_json}],"memory":{memory_json}}}"#);
 
-    let digest = Sha256::digest(canonical.as_bytes());
-    Ok(digest
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect::<String>()[..16]
-        .to_string())
+    Ok(hex(&Sha256::digest(canonical.as_bytes()))[..16].to_string())
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// FINDINGS.md §10: `core.wasm` defines two tags and exports neither, so a

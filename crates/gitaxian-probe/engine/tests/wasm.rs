@@ -1,6 +1,6 @@
 mod skip;
 
-use gitaxian_probe_engine::{wasm, Artifact, Source, KNOWN_FINGERPRINT};
+use gitaxian_probe_engine::{pin, wasm, Artifact, Source};
 
 /// `core.wasm` exactly as upstream serves it, from the cache or the network.
 fn core_wasm() -> Option<Vec<u8>> {
@@ -10,12 +10,23 @@ fn core_wasm() -> Option<Vec<u8>> {
 }
 
 #[test]
-fn fingerprint_matches_the_verified_build() {
+fn the_pinned_build_is_admitted() {
     let Some(buf) = core_wasm() else {
         skip::skipped("core.wasm could not be fetched");
         return;
     };
-    assert_eq!(wasm::import_fingerprint(&buf).unwrap(), KNOWN_FINGERPRINT);
+    wasm::admit(&buf, pin::core_wasm(), false).unwrap();
+}
+
+#[test]
+fn any_other_build_is_refused_unless_allowed() {
+    let Some(buf) = core_wasm() else {
+        skip::skipped("core.wasm could not be fetched");
+        return;
+    };
+    let other = "0".repeat(64);
+    assert!(wasm::admit(&buf, &other, false).is_err());
+    wasm::admit(&buf, &other, true).unwrap();
 }
 
 #[test]
