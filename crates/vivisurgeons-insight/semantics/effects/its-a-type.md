@@ -1,6 +1,6 @@
 # [its-a-type]
 
-**Text:** "As long as ~ has a slumber counter on it, it's a land" (Arixmethes), "As long as this Vehicle has three or more fire counters on it, it's an artifact creature" (War Balloon)
+**Text:** "As long as ~ has a slumber counter on it, it's a land" (Arixmethes), and, with other trees, War Balloon's "it's an artifact creature", which keeps its other types ([artifact-creature-keeps], b159)
 
 **Tree:** `Static::Is { what, types: Listed(..) }`, `what` the "it"
 

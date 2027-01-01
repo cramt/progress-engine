@@ -18687,12 +18687,13 @@ fn statics_unended(o: &mut Out, ss: &[Static]) {
                 }
             }
             let pred = out(|o| static_predicate(o, next));
-            let after_is = matches!(ss[j - 1], Static::Is { .. })
+            let after_is = sets_types(&ss[j - 1])
                 && matches!(
                     next,
                     Static::BasePt { .. } | Static::BasePtEqual { .. } | Static::HasAbility { .. }
                 )
-                || matches!((&ss[j - 1], next), (Static::Is { .. }, Static::Modify { pt: None, per: None, has, .. }) if !has.is_empty());
+                || sets_types(&ss[j - 1])
+                    && matches!(next, Static::Modify { pt: None, per: None, has, .. } if !has.is_empty());
             if after_is {
                 o.w("with");
                 if let Static::BasePt { pt, .. } = next {
@@ -18738,6 +18739,27 @@ fn statics_unended(o: &mut Out, ss: &[Static]) {
         }
         i = j;
     }
+}
+
+/// A static a "with …" of the new object's size or abilities can follow:
+/// an `Is`, and the `AlsoIs` of "is an artifact creature", whose "in
+/// addition to its other types" goes unsaid (CR 205.1b,
+/// [artifact-creature-keeps]).
+fn sets_types(s: &Static) -> bool {
+    match s {
+        Static::Is { .. } => true,
+        Static::AlsoIs { types, .. } => artifact_creature_keeps(types),
+        _ => false,
+    }
+}
+
+/// "is an artifact creature": card types whose "in addition to its other
+/// types" CR 205.1b implies, so Oracle may leave it unsaid. A supertype
+/// alone is also kept, but never says "in addition" at all.
+fn artifact_creature_keeps(types: &TypeSet) -> bool {
+    matches!(types, TypeSet::Listed(v) if !v.is_empty()
+        && v.iter().all(|a| matches!(a, Adj::Type(_)))
+        && Keeps::implied_by(v) == Keeps::OtherTypes)
 }
 
 /// The static at `i` in full, with the base size after it when the two are
@@ -19094,6 +19116,13 @@ fn static_predicate(o: &mut Out, s: &Static) {
                 o.w("in addition to");
                 syn::its(o);
                 o.w("other colors and types");
+            } else if artifact_creature_keeps(types) {
+                let said = out(|o| {
+                    o.w("in addition to");
+                    syn::its(o);
+                    o.w("other types");
+                });
+                syn::keeps_implied(o, said);
             } else if land_types {
                 syn::other_land_types(o);
             } else if creature_types {
@@ -20789,14 +20818,14 @@ fn statics_joined(o: &mut Out, ss: &[Static]) {
         // to its mana value" (Animate Artifact): the size said with the
         // types it follows, as in `statics`.
         if let (
-            Some(Static::Is { what, .. }),
+            Some(prev @ (Static::Is { what, .. } | Static::AlsoIs { what, .. })),
             Static::BasePtEqual {
                 what: w2,
                 each_equal_to,
             },
         ) = (i.checked_sub(1).map(|k| &ss[k]), s)
         {
-            if what == w2 {
+            if what == w2 && sets_types(prev) {
                 o.w("with power and toughness each equal to");
                 measure(o, each_equal_to);
                 i += 1;

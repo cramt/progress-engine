@@ -341,7 +341,7 @@ cost: {3}{B}
 > As long as it's your turn and you control an Army, Grond is an artifact creature.
 > Crew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)
 = Keywords([Keyword { name: "trample", param: None }])
-= Static([AsLongAs { order: Leading, cond: And([ItsYourTurn, YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("army")]], kind: None, posts: [], or: None } })]), then: [Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: Listed([Type("artifact"), Type("creature")]) }] }])
+= Static([AsLongAs { order: Leading, cond: And([ItsYourTurn, YouControl(Objects { quant: One, filter: Filter { alts: [[Subtype("army")]], kind: None, posts: [], or: None } })]), then: [AlsoIs { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: Listed([Type("artifact"), Type("creature")]) }] }])
 = Keywords([Keyword { name: "crew", param: Some(N(N(3))) }])
 
 ## Guidelight Synergist

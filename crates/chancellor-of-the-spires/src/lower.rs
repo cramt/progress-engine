@@ -2517,18 +2517,6 @@ fn static_part<'a>(
             ),
             _ => return Err(unlowered()),
         },
-        // "is an artifact creature": unlike most effects that set card
-        // types, it keeps the object's others (CR 205.1b). Other types
-        // set would replace them (CR 205.1a), which nothing models yet.
-        i::Static::Is {
-            what,
-            types: TypeSet::Listed(adjs),
-        } if *adjs == [Adj::Type("artifact".into()), Adj::Type("creature".into())] => (
-            what,
-            vec![Op::AddTypes(
-                [CardType::Artifact, CardType::Creature].into(),
-            )],
-        ),
         // "You control enchanted land" (Annex, Control Magic's "enchanted
         // creature"): the static's "you" controls it, in layer 2 (CR 109.5,
         // 613.1b).

@@ -2252,7 +2252,7 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
             let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
             p.bump();
             let types = group(p)?;
-            Some(vec![Static::Is { what: what.clone(), types: set_of(types) }, Static::BasePt { what: what.clone(), pt }])
+            Some(vec![is_static(what.clone(), set_of(types)), Static::BasePt { what: what.clone(), pt }])
         },
         // "gets +2/+0 for every seven cards in your graveyard".
         |p| {
@@ -2996,11 +2996,20 @@ fn static_permission_rules(v: &mut Vec<Static>) {
 /// and Eye of Nidhogg's black Dragon still creatures ([is-subtypes]).
 /// "Lands you control … are basic", "Enchanted permanent is legendary": a
 /// supertype alone is gained, and the object keeps every type it had (CR
-/// 205.4b; Rootpath Purifier's ruling, [supertype-is-added]). Anything with
-/// a card type, subtype or color in it is set, replacing its own kind.
+/// 205.4b; Rootpath Purifier's ruling, [supertype-is-added]). "Each
+/// noncreature artifact is an artifact creature" keeps every prior card
+/// type and subtype too (CR 205.1b, [artifact-creature-keeps]): March of
+/// the Machines' artifact land is still a land. Anything else with a card
+/// type, subtype or color in it is set, replacing its own kind.
 fn is_static(what: Objects, types: TypeSet) -> Static {
     match &types {
         TypeSet::Listed(v) if !v.is_empty() && v.iter().all(|a| matches!(a, Adj::Supertype(_))) => {
+            Static::AlsoIs { what, types }
+        }
+        TypeSet::Listed(v)
+            if v.iter().all(|a| matches!(a, Adj::Type(_)))
+                && Keeps::implied_by(v) == Keeps::OtherTypes =>
+        {
             Static::AlsoIs { what, types }
         }
         _ => Static::Is { what, types },
