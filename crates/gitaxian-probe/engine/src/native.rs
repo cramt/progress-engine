@@ -21,7 +21,7 @@ pub struct EngineConfig {
     pub source: Source,
     pub model: Tier,
     /// What `navigator.hardwareConcurrency` reports inside the sandbox. It does
-    /// not size the pool: this build preallocates 32 pthreads whatever it says.
+    /// not size the pool: core.js preallocates its own `pthreadPoolSize` whatever it says.
     pub reported_concurrency: u32,
     /// Run even though core.wasm is not the build [`crate::pin`] names.
     pub allow_unknown_build: bool,
@@ -167,7 +167,7 @@ impl Engine {
     }
 
     /// How many pthread isolates the engine currently has alive. The build
-    /// preallocates 32 and `run()` blocks until every one has acknowledged the
+    /// preallocates its `pthreadPoolSize` and `run()` blocks until every one has acknowledged the
     /// shared memory, so a booted engine always reports the full pool.
     pub fn worker_count(&self) -> usize {
         let state = self.js.op_state();

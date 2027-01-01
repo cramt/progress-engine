@@ -117,11 +117,15 @@ pub(crate) const SEGMENTATION_MASK_BYTES: u32 = 16384;
 // _rec_status(): RUNNING is -1, FINISHED_WITH_DETECTIONS is 1.
 pub(crate) const REC_RUNNING: i32 = -1;
 pub(crate) const REC_FINISHED_WITH_DETECTIONS: i32 = 1;
+// Since 2.06.beta a model goes to `_rec_*_init` as a table of (ptr, len) i32
+// pairs, one per chunk of this many bytes, and the engine keeps the chunks
+// (FINDINGS.md §8).
+pub(crate) const MODEL_CHUNK_BYTES: u32 = 1_048_576;
 
 /// The constants above, as the glue on either host reads them.
 pub(crate) fn abi_json() -> String {
     format!(
-        r#"{{"outputSlots":{OUTPUT_SLOTS},"maskBytes":{SEGMENTATION_MASK_BYTES},"recRunning":{REC_RUNNING},"recFinishedWithDetections":{REC_FINISHED_WITH_DETECTIONS}}}"#
+        r#"{{"outputSlots":{OUTPUT_SLOTS},"maskBytes":{SEGMENTATION_MASK_BYTES},"recRunning":{REC_RUNNING},"recFinishedWithDetections":{REC_FINISHED_WITH_DETECTIONS},"modelChunkBytes":{MODEL_CHUNK_BYTES}}}"#
     )
 }
 

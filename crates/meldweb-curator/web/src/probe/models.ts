@@ -13,9 +13,11 @@ export const MODELS = [
 export type Model = (typeof MODELS)[number]["id"];
 
 /**
- * Alpha until another is picked: on the probe's six fixture cards it names
- * one more exact printing than lambda or gamma (5/6 against 4/6), and it is
- * the smallest download.
+ * Alpha until another is picked: it is the smallest download, and on the
+ * probe's six fixture cards every tier names the card and its art 6/6 (the
+ * engine README, *Accuracy and cost, measured*). Lambda lands on more exact
+ * printings on 2.25 (5/6 against 2/6), but among same-art reprints that is
+ * the catalogue's order, not the model's eye.
  */
 export const DEFAULT_MODEL: Model = "alpha";
 

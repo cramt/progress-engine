@@ -270,7 +270,8 @@ const db = FS.readFile("opfs/data.db"); FS.unlink("opfs/data.db");
 _initialize(dbPtr, db.length)                    -> {status:"success"}
 
 _rec_init_rec()                                  -> creates recognition.output {"status":"success"}
-_rec_alpha_init(modelPtr, modelLen)              -> {status:"success"}
+_rec_set_model(-1)                               -> unloads any model, {status:"success"}
+_rec_alpha_init(tablePtr, chunkCount)            -> {status:"success"}
 _rec_set_model(0)                                -> {status:"success"}
 ```
 
@@ -288,8 +289,21 @@ are not interchangeable and neither complains.
 live backing store for the `data` schema. Freeing it after `_initialize` returns
 turns every later query into `file is not a database`. The app mallocs it once
 and holds the pointer for the lifetime of the page; so does `js/engine.js`,
-releasing it only in `close()`. The *model* buffer is the opposite — copied
-internally, safe to free as soon as init reports back.
+releasing it only in `close()`.
+
+**The model goes in by chunks, since 2.06.beta.** Up to 2.05.beta
+`_rec_alpha_init(modelPtr, modelLen)` took the whole `.dat` in one buffer and copied
+it, so the buffer could be freed once init reported back. From 2.06.beta (checked
+2027-01-01 against the app's `loadAlpha` and its `Po` reader) it takes a table of
+`(i32 ptr, i32 len)` pairs, one per 1 MiB chunk (`MODEL_CHUNK_BYTES`), and the chunk
+count. The engine keeps the chunks in place, which is how that build's
+`INITIAL_MEMORY` could halve to 512 MiB. The app frees only the table, and unloads
+with `_rec_set_model(-1)` first. A whole buffer given to a 2.06.beta engine is read
+as chunk pointers, and the first pthread to build from them traps with `memory
+access out of bounds` and the boot times out. The JS glue barely moved (one new
+EM_ASM import, `globalThis.delverVersions`), so nothing outside the wasm showed it.
+The signature stayed `(i32, i32) -> i32`, and the import fingerprint moved on 2.05.beta
+too, which ran. The app's caller settled it, as the method note below says it would.
 
 **3. `_rec_init_rec()` must come before the model init.** It brings up the
 recognition subsystem and clears whatever model was selected. Run it after

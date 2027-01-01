@@ -466,11 +466,23 @@ class Probe {
       await this.#startRecogniser();
 
       report("model", 0, `loading ${tier} model`);
-      const modelPtr = this.#malloc(files.model, "the model");
+      // The app's loader since 2.06.beta (FINDINGS.md §8): unload whatever
+      // model is selected, then hand init a table of (ptr, len) pairs, one per
+      // chunk. The engine keeps the chunks, so only the table is freed.
+      await this.#call("_rec_set_model", -1);
+      const size = this.#abi.modelChunkBytes;
+      const count = Math.ceil(files.model.length / size);
+      const table = mod._malloc(count * 8);
+      if (!table) fail(`could not allocate the model's table of ${count} chunks`);
       try {
-        await this.#jobs.submit(mod._rec_alpha_init(modelPtr, files.model.length));
+        for (let i = 0; i < count; i++) {
+          const chunk = files.model.subarray(i * size, (i + 1) * size);
+          mod.setValue(table + i * 8, this.#malloc(chunk, "the model"), "i32");
+          mod.setValue(table + i * 8 + 4, chunk.length, "i32");
+        }
+        await this.#jobs.submit(mod._rec_alpha_init(table, count));
       } finally {
-        mod._free(modelPtr);
+        mod._free(table);
       }
       await this.#call("_rec_set_model", 0);
 

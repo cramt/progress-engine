@@ -342,8 +342,9 @@ Both printing misses are same-art reprints — *Llanowar Elves* placed in Domina
 rather than M19, *Swords to Plowshares* in Foreign Black Border rather than Alpha.
 That is the predicted failure: the engine ships no OCR, never reads the collector
 number, and cannot separate printings that share an illustration. See FINDINGS §2.
-`tests/engine.rs` pins both numbers, so a port that quietly changes the engine's
-behaviour fails the suite rather than the review.
+`tests/engine.rs` held both numbers until 2.25, so a port that quietly changed the
+engine's behaviour failed the suite rather than the review. It now holds card name and
+art (below).
 
 The table is 1.83.beta's. The pin is now 1.89.beta (fingerprint `e7615396c5ece313`),
 because upstream stopped serving 1.83.beta. Rerun on 2026-10-01 with ImageMagick-made
@@ -370,8 +371,21 @@ miss on both, landing on Foreign Black Border rather than Alpha, on top of the S
 to Plowshares miss alpha also has — except gamma's Swords miss lands on a third
 wrong printing, Intl. Collectors' Edition. Both still place Llanowar Elves in M19,
 which alpha has not since 1.90.beta.
-`web-check`'s per-tier run is what pins these: `ceiling()` in `web-check/src/lib.rs`
-holds each tier to its own two numbers, not alpha's.
+2.25 (pinned 2027-01-01, the first build past 2.05.beta the host runs, *Drift*) keeps
+every tier at **6/6** on card name, and every pick is a printing with the fixture's art,
+but the exact printings moved with its catalogue (129637 cards). On the web, page and
+worker alike: alpha **2/6** (Black Lotus and Counterspell on 30th Anniversary Edition,
+Shock on Duel Decks: Speed vs. Cunning, Swords on Foreign Black Border), lambda **5/6**
+(Counterspell on Secret Lair Drop), gamma **2/6** (Black Lotus on Oversized 90's Promos,
+Counterspell and Swords on Foreign Black Border, Llanowar Elves on Game Night). Boot is
+6.5-8.7 s with the files served from the sandbox.
+
+So both tests hold what the engine can see, the art, rather than where the catalogue
+puts a tie: 6/6 on card name and 6/6 on a printing sharing the fixture's Scryfall
+`illustration_id` (`tests/support/cases.rs`, one table for both), with the exact
+printing printed and not held. By that measure every build and tier above was 6/6. A
+pin merges when these pass (*The archive*), and a number that moved with the catalogue
+would have held back every build that reshuffled a reprint.
 
 It only pins them where it can run. Every engine case needs the upstream blobs, and
 the accuracy ones need `magick` too; without either they skip and the suite still

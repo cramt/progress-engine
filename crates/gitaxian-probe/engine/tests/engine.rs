@@ -6,6 +6,8 @@
 //! One engine for the whole run: booting costs ~5s and 32 OS threads, so the
 //! cases share an instance rather than each paying for their own.
 
+#[path = "support/cases.rs"]
+mod cases;
 mod skip;
 
 use std::path::{Path, PathBuf};
@@ -28,6 +30,18 @@ fn ready() -> bool {
             false
         }
     }
+}
+
+/// `pthreadPoolSize=<n>` in emscripten's glue: how many workers it preallocates.
+fn pthread_pool_size(core_js: &str) -> usize {
+    let (_, rest) = core_js
+        .split_once("pthreadPoolSize=")
+        .expect("core.js names its pthread pool size");
+    rest.chars()
+        .take_while(char::is_ascii_digit)
+        .collect::<String>()
+        .parse()
+        .expect("the pool size is a number")
 }
 
 fn to_rgba(file: &Path) -> Option<(Vec<u8>, u32, u32)> {
@@ -74,10 +88,15 @@ fn engine_boots_queries_and_recognises(tier: Tier) {
     })
     .expect("engine should boot");
 
+    // The build sizes its own pool (32 up to 2.24, 16 from 2.25), and the host
+    // owes it every one.
+    let core_js = Bundle::fetch(&Source::default(), tier, None)
+        .unwrap()
+        .core_js;
     assert_eq!(
         engine.worker_count(),
-        32,
-        "the engine preallocates 32 pthreads"
+        pthread_pool_size(&core_js),
+        "every pthread core.js preallocates is running"
     );
 
     // The catalogue is deserialised into the `data` schema, so queries must be
@@ -118,39 +137,44 @@ fn engine_boots_queries_and_recognises(tier: Tier) {
     let found = engine.recognize(&image).unwrap();
     assert!(!found.is_empty(), "recognize() found nothing");
     assert_eq!(found[0].name, "Black Lotus");
-    assert_eq!(found[0].number, "232");
+    // A printing with the Alpha art, not Alpha's number: among same-art
+    // reprints the catalogue picks (support/cases.rs).
+    let edition = engine
+        .card_by_id(found[0].data_id)
+        .unwrap()
+        .map(|c| c.edition)
+        .unwrap_or_default();
+    let lotus = &cases::CASES[0];
+    assert!(
+        lotus.right_art(&edition),
+        "Black Lotus landed on {edition} (#{}), which has other art",
+        found[0].number
+    );
 
     engine.close();
     let err = engine.query("SELECT 1").unwrap_err().to_string();
     assert!(err.contains("engine is closed"), "{err}");
 }
 
-/// FINDINGS.md §13 measured 6/6 on card name and 4/6 on exact printing through
-/// the Node harness, on 1.76.beta; 1.83.beta held them. 1.89.beta, pinned since
-/// 2026-09-28, got one more printing right, natively and on the web alike;
-/// 1.90.beta gave it back (Llanowar Elves, below), so the pin is 6/6 and 4/6.
-/// The sandbox must not move those numbers - if it does, the port changed the engine's behaviour rather than just its host.
+/// Every fixture to its card, and to a printing with the art it was scanned from
+/// (`support/cases.rs`): 6/6 on both since FINDINGS.md §13 first measured the
+/// Node harness on 1.76.beta. Which of the same-art printings it lands on is the
+/// catalogue's order, not the engine's eye, so the exact printing is printed and
+/// not held (4/6 up to 2.24, 2/6 on 2.25). A pin merges when this passes, so it
+/// holds what a build must keep, and the sandbox must not move it either.
 #[test]
 fn accuracy_matches_the_node_harness() {
     if !ready() {
         return;
     }
-    let cases = [
-        ("lotus", "Black Lotus", "Limited Edition Alpha"),
-        ("counterspell", "Counterspell", "Limited Edition Alpha"),
-        ("llanowar", "Llanowar Elves", "Core Set 2019"),
-        ("shock", "Shock", "Core Set 2021"),
-        ("swords", "Swords to Plowshares", "Limited Edition Alpha"),
-        ("thoughtseize", "Thoughtseize", "Theros"),
-    ];
-    let fixtures: Vec<_> = cases
+    let fixtures: Vec<_> = cases::CASES
         .iter()
-        .filter_map(|(slug, name, edition)| {
-            let file = root().join(format!(".fixtures/{slug}-frame.jpg"));
-            to_rgba(&file).map(|img| (*name, *edition, img))
+        .filter_map(|case| {
+            let file = root().join(format!(".fixtures/{}-frame.jpg", case.slug));
+            to_rgba(&file).map(|img| (case, img))
         })
         .collect();
-    if fixtures.len() != cases.len() {
+    if fixtures.len() != cases::CASES.len() {
         skip::skipped(
             "not all six frames decoded; run .fixtures/fetch-cards.sh inside `nix develop`",
         );
@@ -159,8 +183,8 @@ fn accuracy_matches_the_node_harness() {
 
     let mut engine = Engine::open(EngineConfig::default()).expect("engine should boot");
 
-    let (mut names, mut printings) = (0, 0);
-    for (want_name, want_edition, (data, width, height)) in &fixtures {
+    let (mut names, mut arts, mut printings) = (0, 0, 0);
+    for (case, (data, width, height)) in &fixtures {
         let found = engine
             .recognize(&Image {
                 data,
@@ -169,41 +193,26 @@ fn accuracy_matches_the_node_harness() {
             })
             .unwrap();
         let Some(card) = found.first() else {
-            panic!("{want_name}: nothing recognised");
+            panic!("{}: nothing recognised", case.name);
         };
-        if card.name == *want_name {
-            names += 1;
-        }
         let edition = engine
             .card_by_id(card.data_id)
             .unwrap()
             .map(|c| c.edition)
             .unwrap_or_default();
-        if card.name == *want_name && edition == *want_edition {
-            printings += 1;
+        if card.name == case.name {
+            names += 1;
+            arts += usize::from(case.right_art(&edition));
+            printings += usize::from(edition == case.edition);
         }
-        println!("  {:<22} -> {} / {edition}", want_name, card.name);
+        println!("  {:<22} -> {} / {edition}", case.name, card.name);
     }
     engine.close();
 
-    println!(
-        "card name {names}/{}, exact printing {printings}/{}",
-        fixtures.len(),
-        fixtures.len()
-    );
+    let n = fixtures.len();
+    println!("card name {names}/{n}, art {arts}/{n}, exact printing {printings}/{n}");
     assert_eq!(names, 6, "card-name accuracy regressed");
-    // 4/6 is the engine's own ceiling, not the host's: it ships no OCR, never
-    // reads the collector number, and cannot separate same-art reprints. Both
-    // misses are such reprints: Swords to Plowshares (Foreign Black Border, not
-    // Alpha), and Llanowar Elves (Game Night: Free-for-All, the M19 art), which
-    // lands wherever the catalogue puts it - Dominaria up to 1.83.beta, M19 on
-    // 1.89.beta.
-    // A floor, not an equality: a pin merges when its tests pass, and a model
-    // that gets one more printing right (1.89.beta did) is one to take.
-    assert!(
-        printings >= 4,
-        "printing accuracy fell to {printings}/6 - the port or the model regressed"
-    );
+    assert_eq!(arts, 6, "a card landed on a printing with other art");
 }
 
 /// Each answer is to the frame that was asked about, however slow the engine

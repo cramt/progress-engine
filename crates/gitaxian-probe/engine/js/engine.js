@@ -222,14 +222,26 @@
     return jobs.submit(mod[name](...args));
   };
 
-  const withBuffer = async (bytes, fn) => {
-    const ptr = mod._malloc(bytes.length);
-    if (!ptr) fail(`could not allocate ${bytes.length} bytes in the wasm heap`);
+  // The app's loader since 2.06.beta (FINDINGS.md §8): unload whatever model
+  // is selected, then hand init a table of (ptr, len) pairs, one per chunk.
+  // The engine keeps the chunks, so only the table is freed.
+  const loadModel = async (bytes) => {
+    await call("_rec_set_model", -1);
+    const count = Math.ceil(bytes.length / ABI.modelChunkBytes);
+    const table = mod._malloc(count * 8);
+    if (!table) fail(`could not allocate the model's table of ${count} chunks`);
     try {
-      mod.HEAPU8.set(bytes, ptr);
-      return await jobs.submit(fn(ptr, bytes.length));
+      for (let i = 0; i < count; i++) {
+        const chunk = bytes.subarray(i * ABI.modelChunkBytes, (i + 1) * ABI.modelChunkBytes);
+        const ptr = mod._malloc(chunk.length);
+        if (!ptr) fail(`could not allocate ${chunk.length} bytes of the model`);
+        mod.HEAPU8.set(chunk, ptr);
+        mod.setValue(table + i * 8, ptr, "i32");
+        mod.setValue(table + i * 8 + 4, chunk.length, "i32");
+      }
+      await jobs.submit(mod._rec_alpha_init(table, count));
     } finally {
-      mod._free(ptr);
+      mod._free(table);
     }
   };
 
@@ -346,7 +358,7 @@
 
       progress("model", 0, `loading ${tier} model`);
       const modelBytes = ops.op_probe_artifact(`model-${tier}.dat`);
-      await withBuffer(modelBytes, (ptr, len) => mod._rec_alpha_init(ptr, len));
+      await loadModel(modelBytes);
       await call("_rec_set_model", 0);
 
       maskPtr = mod._malloc(ABI.maskBytes);

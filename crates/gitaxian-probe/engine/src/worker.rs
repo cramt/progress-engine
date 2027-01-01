@@ -1,6 +1,7 @@
 //! The Emscripten pthread pool, as real OS threads running real V8 isolates.
 //!
-//! The engine preallocates 32 threads at startup and `run()` does not complete
+//! The engine preallocates its pool at startup (`pthreadPoolSize` in core.js:
+//! 32 up to 2.24, 16 from 2.25) and `run()` does not complete
 //! until every one of them has acknowledged the shared memory and the compiled
 //! module, so the pool cannot be faked. Each worker is its own isolate with its
 //! own copy of the sandbox; what travels between them is a structured clone
