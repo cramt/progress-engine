@@ -5535,6 +5535,31 @@ Tyrant. Neriv, Heart of the Storm, whose "would deal damage" names no
 recipient and whose creature must have entered this turn, is still
 refused.
 
+Then the object of every trigger event that is of one object, where
+before only entering, attacking and blocking were: Daru Spiritualist's
+"Whenever a Cleric creature you control becomes the target of a spell or
+ability, it gets +0/+2 until end of turn." The object a `Let` binds ("a
+Cleric creature you control") is the event's filter, and the one the
+engine records as the trigger fires is the ability's "it", read as it is
+or last existed (CR 608.2h): the permanent that became the target, was
+dealt damage, dealt it (to a player or not, combat or not, now recorded
+as the damage's source), became tapped, was tapped for mana, turned face
+up, transformed or attacked unblocked. "Enchanted creature" and "equipped
+creature" becoming tapped or being dealt damage are whatever the trigger's
+permanent is attached to just after the event (CR 303.4m, 301.5f,
+603.10), as for attacking. Post-rotation Standard is unchanged, 2,443 of
+3,825 run, 2,209 of them whole: its four cards stop at a second node
+(Cryoshatter's "it" of two binders, Hawkeye's Bow's damage by another
+object to each opponent, Impostor Syndrome's copy, Quilled Greatwurm's
+cast from a graveyard by removing counters). Outside it Daru Spiritualist, Necropolis Regent, Shaman of
+the Great Hunt, Rite of Passage, Insolence, Betrayal, Spirit Shackle,
+Soul Link, Binding Agony and Stinging Licid run. The milestone follows
+28,035 of its lines (88.55%, from 28,013), Daru Spiritualist's game now
+past the card to a Goblin Lackey "may" the replay takes for the wrong
+card (it puts the first card a later line shows and never goes back over
+the others); the full replay follows 188,620 lines (from 188,515), and
+the Commander rooms are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

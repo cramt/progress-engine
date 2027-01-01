@@ -6300,22 +6300,12 @@ pub fn triggered(
             scope.event_object = binder(what, bind);
         }
     }
-    // The one permanent that entered, attacked (alone, CR 506.5), blocked
-    // or became blocked: the engine records it as the trigger's object as
-    // it triggers, so a `Let`'s "it" is that object, read as it is or last
-    // existed (CR 608.2h). Not an "or" (whose parts may bind apart); a
-    // dying is below.
+    // The one permanent the event is of, which the engine records as the
+    // trigger's object as it triggers, so a `Let`'s "it" is that object,
+    // read as it is or last existed (CR 608.2h); a dying is below.
     if let i::Trigger::When(e) = trigger {
-        let what = match (&event, &**e) {
-            (TriggerEvent::AttacksAlone(_), i::Event::AttacksAlone { what, .. })
-            | (TriggerEvent::Enters(_), i::Event::Enters { what, .. })
-            | (TriggerEvent::Attacks(_), i::Event::Attacks(what))
-            | (TriggerEvent::BecomesBlocked(_), i::Event::BecomesBlocked(what))
-            | (TriggerEvent::Blocks(_), i::Event::Blocks(what)) => Some(what),
-            _ => None,
-        };
-        if let Some(what) = what {
-            scope.triggering = binder(what, bind);
+        if let Some(what) = triggering_binder(&event, e, bind) {
+            scope.triggering = Some(what);
         }
         // The Sibsig Ceremony's "if you cast it" names the creature that
         // entered, the trigger's object, and no other bound one.
@@ -6487,6 +6477,38 @@ pub fn chapter(
     Ok(triggered)
 }
 
+/// The `Let` binder of the one object a trigger event is of, when the
+/// engine records that object as the trigger's (`Game::triggers`): the
+/// permanent that entered, attacked, blocked, was dealt damage, dealt it,
+/// became tapped or the target of a spell or ability, and so on. Not an
+/// "or", whose parts may bind apart.
+fn triggering_binder(event: &TriggerEvent, e: &i::Event, bind: &[Objects]) -> Option<usize> {
+    let what = match (event, e) {
+        (TriggerEvent::AttacksAlone(_), i::Event::AttacksAlone { what, .. })
+        | (TriggerEvent::Enters(_), i::Event::Enters { what, .. })
+        | (TriggerEvent::Attacks(_), i::Event::Attacks(what))
+        | (TriggerEvent::BecomesBlocked(_), i::Event::BecomesBlocked(what))
+        | (TriggerEvent::Blocks(_), i::Event::Blocks(what))
+        | (TriggerEvent::AttacksUnblocked(_), i::Event::AttacksUnblocked { what, .. })
+        | (TriggerEvent::DealtDamage(_), i::Event::IsDealtDamage(what))
+        | (
+            TriggerEvent::DealsDamage { .. },
+            i::Event::DealsDamage(what) | i::Event::DealsCombatDamage(what),
+        )
+        | (
+            TriggerEvent::DealsDamageToPlayer { .. },
+            i::Event::DealsCombatDamageToPlayer(what) | i::Event::DealsDamageTo { what, .. },
+        )
+        | (TriggerEvent::TurnedFaceUp(_), i::Event::TurnedFaceUp(what))
+        | (TriggerEvent::TransformsInto(_), i::Event::TransformsInto { what, .. })
+        | (TriggerEvent::BecomesTapped(_), i::Event::BecomesTapped(what))
+        | (TriggerEvent::TappedForMana(_), i::Event::TapsForMana { what, .. })
+        | (TriggerEvent::BecomesTarget { .. }, i::Event::BecomesTarget { what, .. }) => what,
+        _ => return None,
+    };
+    binder(what, bind)
+}
+
 /// "A source", unqualified.
 fn a_source() -> Objects {
     Objects {
@@ -6593,7 +6615,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 n,
             }
         }
-        i::Event::Attacks(what) => TriggerEvent::Attacks(attacker(&bound(what))?),
+        i::Event::Attacks(what) => TriggerEvent::Attacks(watched(&bound(what))?),
         // Only a permanent's own exerting: its exerter is the one who
         // attacks with it, which a filter read of another doesn't say.
         i::Event::Exerts {
@@ -6621,38 +6643,41 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             filter: Filter(Vec::new()),
             n: 1,
         },
-        i::Event::IsDealtDamage(what) => TriggerEvent::DealtDamage(entering(what)?),
+        i::Event::IsDealtDamage(what) => TriggerEvent::DealtDamage(watched(&bound(what))?),
         // Armadillo Cloak's "Whenever enchanted creature deals damage":
         // the creature the Aura is attached to just after the damage is
         // dealt (CR 603.10), which it still is, as for "deals combat damage
         // to a player" below.
         i::Event::DealsDamage(what) => TriggerEvent::DealsDamage {
-            filter: match what.quant {
-                Quant::Enchanted => objects(what)?,
-                _ => entering(what)?,
+            filter: match bound(what) {
+                what @ Objects {
+                    quant: Quant::Enchanted,
+                    ..
+                } => objects(&what)?,
+                what => entering(&what)?,
             },
             combat: false,
         },
         // Drinker of Sorrow's "Whenever this creature deals combat
         // damage": to a player, a creature or a planeswalker, all at once.
         i::Event::DealsCombatDamage(what) => TriggerEvent::DealsDamage {
-            filter: entering(what)?,
+            filter: entering(&bound(what))?,
             combat: true,
         },
-        i::Event::TurnedFaceUp(what) => TriggerEvent::TurnedFaceUp(entering(what)?),
+        i::Event::TurnedFaceUp(what) => TriggerEvent::TurnedFaceUp(entering(&bound(what))?),
         i::Event::TransformsInto { what, into }
             if into.quant == Quant::SelfRef && into.filter == i::Filter::default() =>
         {
-            TriggerEvent::TransformsInto(entering(what)?)
+            TriggerEvent::TransformsInto(entering(&bound(what))?)
         }
-        i::Event::BecomesTapped(what) => TriggerEvent::BecomesTapped(entering(what)?),
+        i::Event::BecomesTapped(what) => TriggerEvent::BecomesTapped(watched(&bound(what))?),
         // "you tap": only a permanent's controller activates its mana
         // abilities (CR 602.2), so the permanent is one you control.
         i::Event::TapsForMana {
             who: i::Player::You,
             what,
         } => {
-            let mut f = entering(what)?;
+            let mut f = entering(&bound(what))?;
             f.0.push(Pred::YouControl);
             TriggerEvent::TappedForMana(f)
         }
@@ -6674,7 +6699,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             ) =>
         {
             TriggerEvent::BecomesTarget {
-                filter: entering(what)?,
+                filter: entering(&bound(what))?,
                 spell: false,
                 by_opponent: !filter.posts.is_empty(),
             }
@@ -6683,7 +6708,7 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
         // spell a `Let` binds, of any kind.
         i::Event::BecomesTarget { what, of: Some(of) } if bound(of) == any_spell() => {
             TriggerEvent::BecomesTarget {
-                filter: entering(what)?,
+                filter: entering(&bound(what))?,
                 spell: true,
                 by_opponent: false,
             }
@@ -6871,10 +6896,10 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
         // allows others attacking anything but that player (CR 506.6),
         // which isn't read.
         i::Event::AttacksAlone { what, at: None } => {
-            TriggerEvent::AttacksAlone(attacker(&bound(what))?)
+            TriggerEvent::AttacksAlone(watched(&bound(what))?)
         }
         i::Event::AttacksUnblocked { what, at: None } => {
-            TriggerEvent::AttacksUnblocked(entering(what)?)
+            TriggerEvent::AttacksUnblocked(entering(&bound(what))?)
         }
         // "A source", the bare word: any object that deals damage (CR
         // 120.2), a spell or an ability's source as much as a creature.
@@ -6892,10 +6917,10 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
                 [i::Recipient::Player(
                     i::Player::APlayer | i::Player::AnOpponent
                 )]
-            ) && what.filter.kind != Some(i::Noun::Source) =>
+            ) && bound(what).filter.kind != Some(i::Noun::Source) =>
         {
             TriggerEvent::DealsDamageToPlayer {
-                what: entering(what)?,
+                what: entering(&bound(what))?,
                 combat: false,
                 opponent: matches!(to.as_slice(), [i::Recipient::Player(i::Player::AnOpponent)]),
             }
@@ -6935,9 +6960,12 @@ fn when(e: &i::Event, bound: &dyn Fn(&Objects) -> Objects) -> Result<TriggerEven
             })?)
         }
         i::Event::DealsCombatDamageToPlayer(what) => TriggerEvent::DealsDamageToPlayer {
-            what: match what.quant {
-                Quant::Enchanted | Quant::Equipped => objects(what)?,
-                _ => with_counters(what, entering)?,
+            what: match bound(what) {
+                what @ Objects {
+                    quant: Quant::Enchanted | Quant::Equipped,
+                    ..
+                } => objects(&what)?,
+                what => with_counters(&what, entering)?,
             },
             combat: true,
             opponent: false,
@@ -7684,11 +7712,12 @@ fn beside(o: &Objects) -> Option<Result<TriggerEvent, String>> {
     )
 }
 
-/// The creature an attack trigger watches: as `entering` reads it, or
-/// "equipped creature" or "enchanted creature", whatever the trigger's
-/// permanent is attached to as the attackers are declared (CR 301.5f,
-/// 303.4m, 508.2a).
-fn attacker(o: &Objects) -> Result<Filter, String> {
+/// The permanent a trigger on attacking, becoming tapped or being dealt
+/// damage watches: as `entering` reads it, or "equipped creature" or
+/// "enchanted creature", whatever the trigger's permanent is attached to
+/// just after the event (CR 301.5f, 303.4m, 508.2a, 603.10): as the
+/// attackers are declared, the permanent taps or the damage is dealt.
+fn watched(o: &Objects) -> Result<Filter, String> {
     match o.quant {
         Quant::Enchanted | Quant::Equipped => objects(o),
         _ => entering(o),

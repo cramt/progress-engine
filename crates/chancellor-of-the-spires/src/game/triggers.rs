@@ -905,7 +905,7 @@ impl Game {
                             // CR 603.2c: an occurrence for each player the
                             // source dealt damage, "that many" being how much.
                             what.matches(&seen(*source))
-                                .then_some((None, Some(*amount)))
+                                .then_some((Some(*source), Some(*amount)))
                                 .into_iter()
                                 .collect()
                         }
@@ -919,7 +919,7 @@ impl Game {
                         ) => ((*c || !combat)
                             && all.contains_key(source)
                             && f.matches(&seen(*source)))
-                        .then_some((None, Some(*amount)))
+                        .then_some((Some(*source), Some(*amount)))
                         .into_iter()
                         .collect(),
                         (TriggerEvent::TransformsInto(f), Event::Transformed(id))

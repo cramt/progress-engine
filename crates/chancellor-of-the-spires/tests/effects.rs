@@ -1065,6 +1065,62 @@ fn invented(name: &str) -> Option<CardText> {
             vec![Color::White],
             Some(pt(1, 1)),
         ),
+        // Daru Spiritualist, for {0}.
+        "Test Spiritualist" => (
+            "Creature — Human Cleric",
+            "{0}",
+            "Whenever a Cleric creature you control becomes the target of a spell or ability, it gets +0/+2 until end of turn.",
+            vec![Color::White],
+            Some(pt(1, 1)),
+        ),
+        // Necropolis Regent's trigger, on a {0} enchantment.
+        "Test Regent" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control deals combat damage to a player, put that many +1/+1 counters on it.",
+            vec![Color::Black],
+            None,
+        ),
+        // Quilled Greatwurm's trigger, on a {0} enchantment.
+        "Test Greatwurm" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control deals combat damage during your turn, put that many +1/+1 counters on it.",
+            vec![Color::Green],
+            None,
+        ),
+        // Rite of Passage, for {0}.
+        "Test Rite" => (
+            "Enchantment",
+            "{0}",
+            "Whenever a creature you control is dealt damage, put a +1/+1 counter on it.",
+            vec![Color::Green],
+            None,
+        ),
+        // A vanilla 0/4 for {0}.
+        "Test Zero Four" => (
+            "Creature — Wall",
+            "{0}",
+            "",
+            vec![Color::White],
+            Some(pt(0, 4)),
+        ),
+        // Insolence, for {0}.
+        "Test Insolence" => (
+            "Enchantment — Aura",
+            "{0}",
+            "Enchant creature\nWhenever enchanted creature becomes tapped, this Aura deals 2 damage to that creature's controller.",
+            vec![Color::Red],
+            None,
+        ),
+        // Binding Agony, for {0}.
+        "Test Binding Agony" => (
+            "Enchantment — Aura",
+            "{0}",
+            "Enchant creature\nWhenever enchanted creature is dealt damage, this Aura deals that much damage to that creature's controller.",
+            vec![Color::Black],
+            None,
+        ),
         // Tetsuko Umezawa, Pursuer's block trigger, for {0}.
         "Test Pursuer" => (
             "Creature — Human Rogue",
@@ -29997,6 +30053,302 @@ fn a_block_trigger_reads_the_blocker_it_names() {
     my_next_main(&mut game);
     block(&mut game, two_one);
     assert_eq!(game.player(THEM).life(), 18, "the 2/1's toughness of 1");
+}
+
+/// Daru Spiritualist's "Whenever a Cleric creature you control becomes
+/// the target of a spell or ability, it gets +0/+2 until end of turn.":
+/// the creature targeted is the trigger's object, so a Shock at it
+/// resolves after the trigger and leaves a 1/3 with 2 damage. A Shock at
+/// my Memnite, no Cleric, triggers nothing.
+#[test]
+fn a_becomes_target_trigger_reads_the_creature_it_names() {
+    let mut game = deal(
+        &[
+            ("Test Spiritualist", 20),
+            ("Memnite", 20),
+            ("Test Free Shock", 20),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Test Spiritualist", 1),
+            ("Memnite", 1),
+            ("Test Free Shock", 2),
+        ],
+    );
+    cast(&mut game, "Test Spiritualist", None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let cleric = creature(&game, "Test Spiritualist").expect("mine");
+    let memnite = creature(&game, "Memnite").expect("mine");
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Object(memnite)]),
+    );
+    resolve(&mut game);
+    assert!(creature(&game, "Memnite").is_none(), "no Cleric, no +0/+2");
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Object(cleric)]),
+    );
+    resolve(&mut game);
+    assert_eq!(
+        pt_of(&game, cleric),
+        pt(1, 3),
+        "the trigger, above the Shock"
+    );
+    resolve(&mut game);
+    assert!(game.permanents().contains_key(&cleric), "2 damage on a 1/3");
+}
+
+/// Memnites for me and them, and `mine` cast on my first turn; their
+/// Memnite cast on their first, back at my second turn's precombat main.
+fn memnites_with(mine: &'static str) -> (Game, ObjectId, ObjectId) {
+    let mut game = deal_both(
+        &[("Forest", 20), ("Memnite", 20), (mine, 20)],
+        &[("Forest", 30), ("Memnite", 30)],
+        &[("Memnite", 1), (mine, 1)],
+        &[("Memnite", 1)],
+    );
+    cast(&mut game, mine, None);
+    resolve(&mut game);
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let ours = creature(&game, "Memnite").expect("mine");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    let theirs = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != ours
+                && game
+                    .card(game.permanents()[*id].card)
+                    .is_some_and(|t| t.name == "Memnite")
+        })
+        .expect("theirs");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    (game, ours, theirs)
+}
+
+/// Their Memnite attacking me on their next turn, `blocker` blocking it.
+fn their_memnite_attacks(game: &mut Game, theirs: ObjectId, blocker: Option<ObjectId>) {
+    pass_until(game, THEM, Step::PrecombatMain);
+    to_attackers(game);
+    step(game, Answer::Attack(vec![(theirs, ME)]));
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(
+                game,
+                Answer::Block(blocker.map(|b| (b, theirs)).into_iter().collect()),
+            ),
+            _ => step(game, Answer::Act(Action::Pass)),
+        };
+    }
+}
+
+/// Necropolis Regent's "Whenever a creature you control deals combat
+/// damage to a player, put that many +1/+1 counters on it.": the creature
+/// that dealt the damage is the trigger's object (CR 510.2, 603.2), so my
+/// Memnite gets one counter; theirs, dealing me 1, none.
+#[test]
+fn a_combat_damage_to_a_player_trigger_reads_the_creature_that_dealt_it() {
+    let (mut game, ours, theirs) = memnites_with("Test Regent");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(ours, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.player(THEM).life(), 19);
+    assert_eq!(game.counters_on(ours, &Counter::PlusOne), 1);
+    their_memnite_attacks(&mut game, theirs, None);
+    assert_eq!(game.player(ME).life(), 19);
+    assert_eq!(game.counters_on(theirs, &Counter::PlusOne), 0, "not mine");
+}
+
+/// Quilled Greatwurm's "Whenever a creature you control deals combat
+/// damage during your turn, put that many +1/+1 counters on it.": my
+/// Memnite attacking gets one counter; theirs, attacking me, none; mine
+/// blocking theirs on their next turn, as a 2/2 dealing 2, none (CR
+/// 603.2).
+#[test]
+fn a_combat_damage_trigger_reads_the_creature_that_dealt_it_in_its_turn() {
+    let (mut game, ours, theirs) = memnites_with("Test Greatwurm");
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(ours, THEM)]));
+    through_combat(&mut game);
+    assert_eq!(game.counters_on(ours, &Counter::PlusOne), 1);
+    their_memnite_attacks(&mut game, theirs, None);
+    assert_eq!(game.player(ME).life(), 19);
+    assert_eq!(game.counters_on(theirs, &Counter::PlusOne), 0, "not mine");
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    their_memnite_attacks(&mut game, theirs, Some(ours));
+    assert!(!game.permanents().contains_key(&theirs), "dealt 2");
+    assert_eq!(game.counters_on(ours, &Counter::PlusOne), 1, "their turn");
+}
+
+/// Rite of Passage's "Whenever a creature you control is dealt damage,
+/// put a +1/+1 counter on it.": the creature dealt the damage is the
+/// trigger's object, so my 0/4 Shocked becomes a 1/5; theirs, Shocked
+/// too, gets none.
+#[test]
+fn a_dealt_damage_trigger_reads_the_creature_dealt_it() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 20),
+            ("Test Rite", 10),
+            ("Test Zero Four", 10),
+            ("Test Free Shock", 20),
+        ],
+        &[("Forest", 30), ("Test Zero Four", 30)],
+        &[
+            ("Test Rite", 1),
+            ("Test Zero Four", 1),
+            ("Test Free Shock", 2),
+        ],
+        &[("Test Zero Four", 1)],
+    );
+    cast(&mut game, "Test Rite", None);
+    resolve(&mut game);
+    cast(&mut game, "Test Zero Four", None);
+    resolve(&mut game);
+    let ours = creature(&game, "Test Zero Four").expect("mine");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Zero Four", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let theirs = *game
+        .permanents()
+        .keys()
+        .find(|id| {
+            **id != ours
+                && game
+                    .card(game.permanents()[*id].card)
+                    .is_some_and(|t| t.name == "Test Zero Four")
+        })
+        .expect("theirs");
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Object(theirs)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(theirs, &Counter::PlusOne), 0, "not mine");
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Object(ours)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(ours, &Counter::PlusOne), 1);
+    assert_eq!(pt_of(&game, ours), pt(1, 5));
+}
+
+/// Insolence's "Whenever enchanted creature becomes tapped, this Aura
+/// deals 2 damage to that creature's controller.": whatever it is
+/// attached to as the creature taps (CR 303.4m, 603.2e), so their two
+/// Memnites attacking, one enchanted, cost them 2 life, not 4.
+#[test]
+fn an_enchanted_creature_becoming_tapped_is_the_trigger_of_its_aura() {
+    let mut game = deal_both(
+        &[("Forest", 20), ("Test Insolence", 40)],
+        &[("Forest", 30), ("Memnite", 30)],
+        &[("Test Insolence", 1)],
+        &[("Memnite", 2)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    cast_as(&mut game, THEM, "Memnite", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let memnites: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Memnite"))
+        .map(|(id, _)| *id)
+        .collect();
+    let [enchanted, bare] = memnites[..] else {
+        panic!("{memnites:?}")
+    };
+    cast(
+        &mut game,
+        "Test Insolence",
+        Some(vec![Target::Object(enchanted)]),
+    );
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    to_attackers(&mut game);
+    step(&mut game, Answer::Attack(vec![(enchanted, ME), (bare, ME)]));
+    while game.step_now() <= Step::EndOfCombat {
+        match game.decision() {
+            Decision::Blockers { .. } => step(&mut game, Answer::Block(vec![])),
+            _ => step(&mut game, Answer::Act(Action::Pass)),
+        };
+    }
+    assert_eq!(game.player(THEM).life(), 18, "the enchanted one alone");
+    assert_eq!(game.player(ME).life(), 18);
+}
+
+/// Binding Agony's "Whenever enchanted creature is dealt damage, this
+/// Aura deals that much damage to that creature's controller.": whatever
+/// it is attached to just after the damage (CR 303.4m, 603.10), so a
+/// Shock at their enchanted 0/4 costs them 2 life, and one at their other
+/// 0/4 nothing.
+#[test]
+fn an_enchanted_creature_dealt_damage_is_the_trigger_of_its_aura() {
+    let mut game = deal_both(
+        &[
+            ("Forest", 20),
+            ("Test Binding Agony", 10),
+            ("Test Free Shock", 30),
+        ],
+        &[("Forest", 30), ("Test Zero Four", 30)],
+        &[("Test Binding Agony", 1), ("Test Free Shock", 2)],
+        &[("Test Zero Four", 2)],
+    );
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    cast_as(&mut game, THEM, "Test Zero Four", None);
+    resolve(&mut game);
+    cast_as(&mut game, THEM, "Test Zero Four", None);
+    resolve(&mut game);
+    pass_until(&mut game, ME, Step::PrecombatMain);
+    let walls: Vec<ObjectId> = game
+        .permanents()
+        .iter()
+        .filter(|(_, p)| {
+            game.card(p.card)
+                .is_some_and(|t| t.name == "Test Zero Four")
+        })
+        .map(|(id, _)| *id)
+        .collect();
+    let [enchanted, bare] = walls[..] else {
+        panic!("{walls:?}")
+    };
+    cast(
+        &mut game,
+        "Test Binding Agony",
+        Some(vec![Target::Object(enchanted)]),
+    );
+    resolve(&mut game);
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Object(bare)]),
+    );
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 20, "not the enchanted one");
+    cast(
+        &mut game,
+        "Test Free Shock",
+        Some(vec![Target::Object(enchanted)]),
+    );
+    resolve(&mut game);
+    resolve(&mut game);
+    assert_eq!(game.player(THEM).life(), 18, "that much, to its controller");
 }
 
 /// CR 510.2, 603.10: Sword of Fire and Ice's "Whenever equipped creature
