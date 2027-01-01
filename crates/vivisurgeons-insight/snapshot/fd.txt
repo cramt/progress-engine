@@ -817,8 +817,8 @@ type: Instant
 cost: {1}{U}
 > Counter target instant or sorcery spell that targets you.
 > Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, you may copy the spell countered this way. You may choose new targets for the copy.
-= Spell([Counter { what: Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [TargetsRecipient(Player(You))], or: None } }, unless: None }])
-= BROKE at "countered" after: spell mastery — if there are two or more instant and/or sorcery cards in your graveyard , you may copy the spell
+= Let { bind: [/* target */ Objects { quant: Target { n: N(1), up_to: false }, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Spell), posts: [TargetsRecipient(Player(You))], or: None } }], ability: Spell([Counter { what: Objects { quant: Introduced(0) /* target */, filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: None }]) }
+= Labelled { label: "spell mastery", ability: Spell([If { order: Leading, cond: AmountIs { n: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }), op: Ge, value: N(2) }, then: [May { who: You, then: [Copy { what: Objects { quant: LinkedBound { line: 0, binder: 0 }, filter: Filter { alts: [], kind: Some(Spell), posts: [Marked(Countered)], or: None } }, may_choose_new_targets: true, except: [] }] }] }]) }
 
 ## Rat King, Pale Piper
 face: Rat King, Pale Piper

@@ -2040,6 +2040,9 @@ pub enum Marked {
     /// "the number of cards drawn this way" (Rise of the Deathbringer): drawn
     /// by the effect before ([drawn-this-way]). Only with "this way".
     Drawn,
+    /// "for each spell countered this way" (Swift Silence): countered by
+    /// the effect before ([countered-this-way]). Only with "this way".
+    Countered,
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -503,7 +503,7 @@ cost: {2}{U}{U}
 > This spell can't be countered.
 > Counter all spells your opponents control and all abilities your opponents control. Create a 1/1 blue and black Faerie creature token with flying for each spell and ability countered this way.
 = Static([Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeCountered }])
-= BROKE at "." after: counter all spells your opponents control and all abilities your opponents control
+= Spell([Counter { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Spell), posts: [Controller(EachOpponent)], or: None } }, unless: None }, Counter { what: Objects { quant: All, filter: Filter { alts: [], kind: Some(Ability), posts: [Controller(EachOpponent)], or: None } }, unless: None }, Create { who: You, n: CountOf(Objects { quant: Plural, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Marked(Countered)], or: None } }), token: Token { tapped: false, pt: Some(Pt { power: N(1), toughness: N(1), signed: false }), colors: [Blue, Black], types: ["faerie", "creature"], keywords: [Keyword { name: "flying", param: None }], abilities: [], named: None, attacking: None } }])
 
 ## Gorehorn Raider
 face: Gorehorn Raider

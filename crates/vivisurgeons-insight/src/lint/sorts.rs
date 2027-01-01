@@ -248,7 +248,8 @@ fn gone(m: Marked) -> bool {
         | Marked::Cast
         | Marked::Cycled
         | Marked::Copied
-        | Marked::Drawn => true,
+        | Marked::Drawn
+        | Marked::Countered => true,
         Marked::Chosen
         | Marked::Tapped
         | Marked::Removed

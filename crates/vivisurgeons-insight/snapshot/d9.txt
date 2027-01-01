@@ -840,7 +840,7 @@ cost: {3}{R}
 > Whenever this Vehicle attacks, the next instant spell and the next sorcery spell you cast this turn each have cascade.
 > Crew 2
 = Static([SetPower { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, equal_to: CountOf(Objects { quant: Plural, filter: Filter { alts: [[Type("instant")], [Type("sorcery")]], kind: Some(Card), posts: [In(Graveyard(You))], or: None } }) }])
-= BROKE at "and" after: whenever this vehicle attacks , the next instant spell
+= BROKE at "the" after: whenever this vehicle attacks , the next instant spell and
 = Keywords([Keyword { name: "crew", param: Some(N(N(2))) }])
 
 ## Song of Blood

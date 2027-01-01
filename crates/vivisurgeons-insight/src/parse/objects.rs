@@ -457,7 +457,9 @@ pub(super) fn descriptor(p: &mut P) -> Option<Adj> {
 
 pub(super) fn kind(p: &mut P) -> Option<Noun> {
     alt!(p;
-        |p| p.one_of(&["spells or abilities", "spell or ability", "spells and abilities"]).map(|_| Noun::SpellOrAbility),
+        // "for each spell and ability countered this way" (Glen Elendra's
+        // Answer): each object of either kind, as the plural says it.
+        |p| p.one_of(&["spells or abilities", "spell or ability", "spells and abilities", "spell and ability"]).map(|_| Noun::SpellOrAbility),
         |p| p.one_of(&["permanent cards", "permanent card"]).map(|_| Noun::PermanentCard),
         |p| p.one_of(&["permanents", "permanent"]).map(|_| Noun::Permanent),
         |p| p.one_of(&["spells", "spell"]).map(|_| Noun::Spell),
@@ -2754,6 +2756,7 @@ fn marked_this_way(p: &mut P) -> Option<Marked> {
         |p| p.word("removed").map(|_| Marked::Removed),
         |p| p.word("manifested").map(|_| Marked::Manifested),
         |p| p.word("drawn").map(|_| Marked::Drawn),
+        |p| p.word("countered").map(|_| Marked::Countered),
     )
 }
 

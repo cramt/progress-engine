@@ -100,10 +100,10 @@ reports every one. The lists in `milestones/` say where they came from, and
 |---|---|---|---|
 | EDHREC top 1000 | 990/991 (99.9%) | 1801/1802 (99.9%) | pinned; Saw in Half was outside the old corpus |
 | My decks: every card in the 20 decks of cramt/mtg | 1201/1207 (99.5%) | 2498/2504 (99.8%) | reopened by 3 new decks; 1023 cards pinned |
-| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3646/3812 (95.6%) | 7433/7603 (97.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
+| Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3647/3812 (95.7%) | 7434/7603 (97.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
-| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 239/554 (43.1%) | 907/1235 (73.4%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 5062/5452 (92.8%) | 10563/10969 (96.3%) | |
+| MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 240/554 (43.3%) | 908/1235 (73.5%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
+| All of Standard | 5063/5452 (92.9%) | 10564/10969 (96.3%) | |
 | EDHREC top 2000 | 1907/1987 (96.0%) | 3760/3848 (97.7%) | |
 | EDHREC top 5000 | 4549/4977 (91.4%) | 9623/10079 (95.5%) | |
 | Commander precons | 5309/6151 (86.3%) | 11338/12228 (92.7%) | |

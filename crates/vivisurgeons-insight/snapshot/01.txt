@@ -848,7 +848,7 @@ face: Võx, Child of the Collective
 type: Legendary Artifact Creature — Borg
 cost: {4}{U}
 > When Võx enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted. (They cost {1} less to cast for each opponent.)
-= BROKE at "and" after: when ~ enters and at the beginning of your first main phase , the next artifact creature spell
+= BROKE at "the" after: when ~ enters and at the beginning of your first main phase , the next artifact creature spell and
 
 ## Wavesifter
 face: Wavesifter

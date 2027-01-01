@@ -576,6 +576,14 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
             Some(v.into_iter().map(|what| Effect::Destroy { what, no_regen }).collect())
         },
         |p| { p.word("exile")?; object_list(p).map(|v| v.into_iter().map(Effect::Exile).collect()) },
+        // "Counter all spells your opponents control and all abilities your
+        // opponents control" (Glen Elendra's Answer): a counter each, as
+        // "destroy" and "exile" say two ([counter-both]). An "unless" ends
+        // no clause `object_list` takes, so it stays the one `Counter`'s.
+        |p| {
+            p.word("counter")?;
+            object_list(p).map(|v| v.into_iter().map(|what| Effect::Counter { what, unless: None }).collect())
+        },
         // "Return target creature and target land to their owners' hands"
         // (Churning Eddy), "Return this card and target land card from your
         // graveyard to the battlefield tapped" (Sandman): one verb, one

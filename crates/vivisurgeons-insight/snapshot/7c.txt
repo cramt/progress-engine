@@ -1096,7 +1096,7 @@ face: Whirlwind Denial
 type: Instant
 cost: {2}{U}
 > For each spell and ability your opponents control, counter it unless its controller pays {4}.
-= BROKE at "control" after: for each spell and ability your opponents
+= Spell([ForEach { order: Leading, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(SpellOrAbility), posts: [Controller(EachOpponent)], or: None } }, then: [Counter { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, unless: Some((ControllerOf(Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }), [Mana(Mana(["4"]))])) }] }])
 
 ## Whisper Agent
 face: Whisper Agent

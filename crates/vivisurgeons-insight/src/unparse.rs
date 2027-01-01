@@ -4035,6 +4035,7 @@ fn marked_word(m: Marked) -> &'static str {
         Marked::PutOntoBattlefield => "put onto the battlefield",
         Marked::Manifested => "manifested",
         Marked::Drawn => "drawn",
+        Marked::Countered => "countered",
         Marked::Cast => "cast",
         Marked::Played => "played",
         Marked::Cycled => "cycled",
@@ -8097,6 +8098,7 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
             (Some(Effect::Move { .. } | Effect::EntersAttacking { .. }), Effect::Move { .. })
             | (Some(Effect::Destroy { .. }), Effect::Destroy { .. })
             | (Some(Effect::Exile(_)), Effect::Exile(_))
+            | (Some(Effect::Counter { unless: None, .. }), Effect::Counter { unless: None, .. })
             | (Some(Effect::Tap(_)), Effect::Tap(_))
             | (Some(Effect::Untap(_)), Effect::Untap(_))
             | (

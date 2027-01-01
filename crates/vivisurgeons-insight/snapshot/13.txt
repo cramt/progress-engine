@@ -724,7 +724,7 @@ face: Swift Silence
 type: Instant
 cost: {2}{W}{U}{U}
 > Counter all other spells. Draw a card for each spell countered this way.
-= BROKE at "countered" after: counter all other spells . draw a card for each spell
+= Spell([Counter { what: Objects { quant: All, filter: Filter { alts: [[State(Other)]], kind: Some(Spell), posts: [], or: None } }, unless: None }, ForEach { order: Trailing, each: Objects { quant: Plural, filter: Filter { alts: [], kind: Some(Spell), posts: [Marked(Countered)], or: None } }, then: [Draw { who: You, n: N(1) }] }])
 
 ## Tangle Wire
 face: Tangle Wire
