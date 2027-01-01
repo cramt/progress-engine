@@ -2054,10 +2054,23 @@ fn static_body_first(p: &mut P) -> Option<Vec<Static>> {
             let what = antecedent();
             p.one_of(&["a", "an"])?;
             let types = group(p).filter(|g| g.iter().all(|a| matches!(a, Adj::Type(_) | Adj::Subtype(_) | Adj::Supertype(_) | Adj::Color(_))))?;
-            p.words("with base power and toughness")?;
-            let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
-            p.bump();
-            let mut v = vec![is_static(what.clone(), set_of(types)), Static::BasePt { what: what.clone(), pt }];
+            p.word("with")?;
+            // "it's an artifact creature with power and toughness each
+            // equal to its mana value" (Animate Artifact), as March of the
+            // Machines' "is an artifact creature with …" reads.
+            let size = alt!(p;
+                |p| {
+                    p.words("base power and toughness")?;
+                    let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
+                    p.bump();
+                    Some(Static::BasePt { what: what.clone(), pt })
+                },
+                |p| {
+                    p.words("power and toughness each equal to")?;
+                    measure(p).map(|n| Static::BasePtEqual { what: what.clone(), each_equal_to: n })
+                },
+            )?;
+            let mut v = vec![is_static(what.clone(), set_of(types)), size];
             while let Some(more) = p.attempt(|p| {
                 p.one_of(&[", and", ",", "and"])?;
                 predicate_static(p, &what)

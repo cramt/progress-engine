@@ -20785,6 +20785,24 @@ fn statics_joined(o: &mut Out, ss: &[Static]) {
     let mut i = 0;
     while i < ss.len() {
         let s = &ss[i];
+        // "it's an artifact creature with power and toughness each equal
+        // to its mana value" (Animate Artifact): the size said with the
+        // types it follows, as in `statics`.
+        if let (
+            Some(Static::Is { what, .. }),
+            Static::BasePtEqual {
+                what: w2,
+                each_equal_to,
+            },
+        ) = (i.checked_sub(1).map(|k| &ss[k]), s)
+        {
+            if what == w2 {
+                o.w("with power and toughness each equal to");
+                measure(o, each_equal_to);
+                i += 1;
+                continue;
+            }
+        }
         if i > 0 {
             syn::joiner(o, false);
             if static_subject(s).is_some() && static_subject(s) == static_subject(&ss[i - 1]) {

@@ -121,3 +121,27 @@ fn what_the_new_object_has_listed_after_its_base_size() {
     assert!(!c.contains("HasAbility"), "{c}");
     round_trips(&ls);
 }
+
+#[test]
+fn its_a_type_with_size_equal_to_an_amount() {
+    // [base-size-said-after], static form: Animate Artifact's "it's an
+    // artifact creature with power and toughness each equal to its mana
+    // value", as March of the Machines' "is an artifact creature with …".
+    let (a, ls) = trees(
+        "Enchantment — Aura",
+        "As long as enchanted artifact isn't a creature, it's an artifact creature with power and toughness each equal to its mana value.",
+    );
+    assert!(
+        a.contains("then: [Is { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: Listed([Type(\"artifact\"), Type(\"creature\")]) }, BasePtEqual { what: Objects { quant: Bound(0), filter: Filter { alts: [], kind: None, posts: [], or: None } }, each_equal_to: ManaValueOf(Objects { quant: Bound(0)"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: "it's an artifact creature" with no size is the bare `Is`.
+    let (b, ls) = trees(
+        "Enchantment — Aura",
+        "As long as enchanted artifact isn't a creature, it's an artifact creature.",
+    );
+    assert!(b.contains("then: [Is {"), "{b}");
+    assert!(!b.contains("BasePtEqual"), "{b}");
+    round_trips(&ls);
+}
