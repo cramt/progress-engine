@@ -18647,9 +18647,41 @@ fn statics_unended(o: &mut Out, ss: &[Static]) {
             // "… with base power and toughness 1/1 named Legitimate
             // Businessperson" ([is-named]).
             if let Static::IsNamed { name, .. } = next {
-                if matches!(ss[j - 1], Static::Is { .. } | Static::BasePt { .. }) {
+                if matches!(
+                    ss[j - 1],
+                    Static::Is { .. } | Static::BasePt { .. } | Static::HasAbility { .. }
+                ) {
                     o.w("named");
                     o.w(name);
+                    j += 1;
+                    continue;
+                }
+            }
+            // "is a Dragon with base power and toughness 4/4, flying, and
+            // "{R}: …"" (Goddric), "… 1/1 and "{T}: Add {C}"" (Honest
+            // Work): what the new object has, listed after its size
+            // ([is-a-with-list]).
+            {
+                if in_with_list(ss, j) {
+                    let item = |o: &mut Out| match next {
+                        Static::HasAbility { ability, .. } => quoted(o, ability),
+                        Static::Modify { has, .. } => keyword_list(o, has),
+                        _ => {}
+                    };
+                    let once = out(|o| {
+                        syn::joiner(o, false);
+                        let n = static_subject(next).map(obj_num).unwrap_or(Num::Sg);
+                        let with_verb = out(|o| {
+                            o.verb("have", n);
+                            item(o);
+                        });
+                        syn::gapped(o, with_verb, out(item));
+                    });
+                    let again = out(|o| {
+                        o.tok(Tok::Period);
+                        static_full(o, next);
+                    });
+                    syn::said_again(o, once, again);
                     j += 1;
                     continue;
                 }
@@ -20728,6 +20760,27 @@ fn play_what_from(o: &mut Out, what: &Objects, z: &Zone) {
     from_zone(o, z);
 }
 
+/// Whether the static at `i` is what the new object has, listed after its
+/// base size: "is a Dragon with base power and toughness 4/4, flying, and
+/// "{R}: …"" (Goddric) ([is-a-with-list]).
+fn in_with_list(ss: &[Static], i: usize) -> bool {
+    let with_item = |s: &Static| {
+        matches!(s, Static::HasAbility { .. })
+            || matches!(s, Static::Modify { pt: None, per: None, has, .. } if !has.is_empty())
+    };
+    if !with_item(&ss[i]) {
+        return false;
+    }
+    let mut k = i;
+    while k > 0 && with_item(&ss[k - 1]) {
+        k -= 1;
+    }
+    k >= 2
+        && matches!(ss[k - 1], Static::BasePt { .. })
+        && matches!(ss[k - 2], Static::Is { .. })
+        && static_subject(&ss[k - 1]) == static_subject(&ss[i])
+}
+
 fn statics_joined(o: &mut Out, ss: &[Static]) {
     let mut i = 0;
     while i < ss.len() {
@@ -20742,6 +20795,7 @@ fn statics_joined(o: &mut Out, ss: &[Static]) {
                 // "has" said once for both, as in `statics`.
                 let pred = if matches!(ss[i - 1], Static::Modify { .. } | Static::HasAbility { .. })
                     && matches!(s, Static::HasAbility { .. })
+                    || in_with_list(ss, i)
                 {
                     let without = out(|o| o.0.extend(pred.0.iter().skip(1).cloned()));
                     out(|o| syn::gapped(o, pred, without))

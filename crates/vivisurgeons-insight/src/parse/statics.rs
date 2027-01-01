@@ -2042,6 +2042,30 @@ fn static_body_more(p: &mut P) -> Option<Vec<Static>> {
 /// copy before ". When you do, …".
 fn static_body_first(p: &mut P) -> Option<Vec<Static>> {
     alt!(p;
+        // "As long as this creature is tapped, it's a Human Citizen with
+        // base power and toughness 1/1 and can't be blocked" (Futurist
+        // Operative): "it's" the subject and verb of "is a … with base
+        // power and toughness", then the same subject's other predicates,
+        // the tree of "This creature is a …" ([base-size-said-after]).
+        // Here, before the bare "it's a Human Citizen" reads and leaves
+        // "with".
+        |p| {
+            p.word("it's")?;
+            let what = antecedent();
+            p.one_of(&["a", "an"])?;
+            let types = group(p).filter(|g| g.iter().all(|a| matches!(a, Adj::Type(_) | Adj::Subtype(_) | Adj::Supertype(_) | Adj::Color(_))))?;
+            p.words("with base power and toughness")?;
+            let pt = match p.peek()? { Tok::Pt(pt) if !pt.signed => *pt, _ => return None };
+            p.bump();
+            let mut v = vec![is_static(what.clone(), set_of(types)), Static::BasePt { what: what.clone(), pt }];
+            while let Some(more) = p.attempt(|p| {
+                p.one_of(&[", and", ",", "and"])?;
+                predicate_static(p, &what)
+            }) {
+                v.extend(more);
+            }
+            Some(v)
+        },
         // "You can't cast this spell unless there are seven or more cards
         // in your graveyard" (Proft), "You can't cast ~ unless an opponent
         // lost life this turn" (Rakdos, Lord of Riots): "cast this spell
@@ -2643,6 +2667,20 @@ fn predicate_static(p: &mut P, what: &Objects) -> Option<Vec<Static>> {
                     // "is a Vehicle artifact with crew 5" (Swift Reconfiguration).
                     |p| keyword_list(p).map(|has| Static::Modify { what: what.clone(), pt: None, has, per: None }),
                 )?);
+                // "… with base power and toughness 4/4, flying, and "{R}: …""
+                // (Goddric), "… 1/1 and "{T}: Add {C}"" (Honest Work): more
+                // that the new object has, after its size ([is-a-with-list]).
+                if matches!(v.last(), Some(Static::BasePt { .. })) {
+                    while let Some(s) = p.attempt(|p| {
+                        p.one_of(&[", and", ",", "and"])?;
+                        alt!(p;
+                            |p| quoted(p).map(|a| Static::HasAbility { what: what.clone(), ability: Box::new(a) }),
+                            |p| keyword_list(p).map(|has| Static::Modify { what: what.clone(), pt: None, has, per: None }),
+                        )
+                    }) {
+                        v.push(s);
+                    }
+                }
                 // "… with base power and toughness 1/1 named Legitimate
                 // Businessperson" (Witness Protection) ([is-named]).
                 if let Some(name) = p.attempt(|p| { p.word("named")?; super::effects::card_name(p, &[]) }) {

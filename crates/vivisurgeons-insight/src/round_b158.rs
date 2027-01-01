@@ -59,3 +59,65 @@ fn a_keyword_lost_and_keywords_gained_by_one_subject() {
     assert!(c.contains("Modify { what: Objects { quant: SelfRef"), "{c}");
     round_trips(&ls);
 }
+
+#[test]
+fn its_a_type_with_base_size_then_the_subjects_other_predicates() {
+    // [base-size-said-after], static form: Futurist Operative's "it's a
+    // Human Citizen with base power and toughness 1/1 and can't be
+    // blocked" while tapped.
+    let (a, ls) = trees(
+        "Creature — Human Rogue",
+        "As long as this creature is tapped, it's a Human Citizen with base power and toughness 1/1 and can't be blocked.",
+    );
+    assert!(
+        a.contains("then: [Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: Subtypes([Subtype(\"human\"), Subtype(\"citizen\")]) }, BasePt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Pt { power: N(1), toughness: N(1), signed: false } }, Restrict {"),
+        "{a}"
+    );
+    round_trips(&ls);
+    // Near miss: "it's" with no base size stays the bare `Is`.
+    let (b, ls) = trees(
+        "Creature — Human Rogue",
+        "As long as this creature is tapped, it's a Human Citizen.",
+    );
+    assert!(b.contains("then: [Is {"), "{b}");
+    assert!(!b.contains("BasePt"), "{b}");
+    round_trips(&ls);
+}
+
+#[test]
+fn what_the_new_object_has_listed_after_its_base_size() {
+    // [is-a-with-list]: Goddric's "is a Dragon with base power and
+    // toughness 4/4, flying, and "{R}: …"".
+    let (a, ls) = trees(
+        "Legendary Creature — Human Bard",
+        "As long as two or more nonland permanents entered the battlefield under your control this turn, Some Card is a Dragon with base power and toughness 4/4, flying, and \"{R}: Dragons you control get +1/+0 until end of turn.\"",
+    );
+    assert!(a.contains("BasePt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Pt { power: N(4), toughness: N(4), signed: false } }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, has: [Keyword { name: \"flying\", param: None }], per: None }, HasAbility {"), "{a}");
+    round_trips(&ls);
+    // Honest Work: a quoted ability, then the name.
+    let (b, ls) = trees(
+        "Enchantment — Aura",
+        "Enchanted creature loses all abilities and is a Citizen with base power and toughness 1/1 and \"{T}: Add {C}\" named Humble Merchant.",
+    );
+    assert!(
+        b.contains("HasAbility { what: Objects { quant: Enchanted"),
+        "{b}"
+    );
+    assert!(
+        b.contains("IsNamed { what: Objects { quant: Enchanted"),
+        "{b}"
+    );
+    round_trips(&ls);
+    // Near miss: "and can't be blocked" after the size is the subject's
+    // own predicate, a `Restrict`, not something it has.
+    let (c, ls) = trees(
+        "Enchantment — Aura",
+        "Enchanted creature is a Citizen with base power and toughness 1/1 and can't be blocked.",
+    );
+    assert!(
+        c.contains("Restrict { what: Objects { quant: Enchanted"),
+        "{c}"
+    );
+    assert!(!c.contains("HasAbility"), "{c}");
+    round_trips(&ls);
+}

@@ -350,7 +350,7 @@ type: Creature — Human Ninja
 cost: {3}{U}
 > As long as this creature is tapped, it's a Human Citizen with base power and toughness 1/1 and can't be blocked.
 > {2}{U}: Untap this creature.
-= BROKE at "with" after: as long as this creature is tapped , it's a human citizen
+= Static([AsLongAs { order: Leading, cond: Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [[State(Tapped)]], kind: None, posts: [], or: None } }, then: [Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, types: Subtypes([Subtype("human"), Subtype("citizen")]) }, BasePt { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: Pt { power: N(1), toughness: N(1), signed: false } }, Restrict { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, rule: CantBeBlocked }] }])
 = Activated { cost: [Mana(Mana(["2", "U"]))], effect: [Untap(Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } })], limits: [] }
 
 ## Gargoyle Flock
