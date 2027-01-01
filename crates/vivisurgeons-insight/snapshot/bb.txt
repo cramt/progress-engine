@@ -1034,7 +1034,7 @@ cost: {2}{B}
 > Hexproof (This creature can't be the target of spells or abilities your opponents control.)
 > {3}{B}: Until end of turn, this creature loses hexproof and gains first strike and deathtouch. (It deals combat damage before creatures without first strike. Any amount of damage it deals to a creature is enough to destroy it.)
 = Keywords([Keyword { name: "hexproof", param: None }])
-= BROKE at "first" after: {3} {B} : until end of turn , this creature loses hexproof and gains
+= Activated { cost: [Mana(Mana(["3", "B"]))], effect: [During { dur: UntilEndOfTurn, then: [LoseKeywords { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, keywords: [Keyword { name: "hexproof", param: None }], dur: Permanent }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "first strike", param: None }, Keyword { name: "deathtouch", param: None }], dur: Permanent }] }], limits: [] }
 
 ## Zombie Cannibal
 face: Zombie Cannibal

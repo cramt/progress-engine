@@ -441,7 +441,7 @@ cost: {7}
 > Defender (This creature can't attack.)
 > When a creature attacks you or a planeswalker you control, if this creature has defender, it loses defender and gains trample.
 = Keywords([Keyword { name: "defender", param: None }])
-= BROKE at "trample" after: when a creature attacks you or a planeswalker you control , if this creature has defender , it loses defender and gains
+= Triggered { trigger: InterveningIf(When(AttacksAnyOf { what: Objects { quant: One, filter: Filter { alts: [[Type("creature")]], kind: None, posts: [], or: None } }, to: [Player(You), Objects(Objects { quant: One, filter: Filter { alts: [[Type("planeswalker")]], kind: None, posts: [Controller(You)], or: None } })] }), Is { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, filter: Filter { alts: [], kind: None, posts: [WithKeyword("defender")], or: None } }), effect: [LoseKeywords { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, keywords: [Keyword { name: "defender", param: None }], dur: Permanent }, Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "trample", param: None }], dur: Permanent }], limits: [] }
 
 ## Harmless Offering
 face: Harmless Offering

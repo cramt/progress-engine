@@ -103,7 +103,7 @@ reports every one. The lists in `milestones/` say where they came from, and
 | Standard after the early-2027 rotation: every card Scryfall makes legal in `future` | 3645/3812 (95.6%) | 7432/7603 (97.8%) | TRK added; 7 previewed NAU cards stay outside the corpus until it releases on 2027-02-05 |
 | Modern metagame: every card in MTGGoldfish's 60 archetypes, sideboards included | 571/571 | 1164/1164 | done |
 | MTGO logs: every card that keeps a cached Magic Online game from Chancellor's replay | 238/554 (43.0%) | 906/1235 (73.4%) | round 1's 149 done; round 2 (2026-12-20) adds the 414 still blocking a game |
-| All of Standard | 5059/5452 (92.8%) | 10560/10969 (96.3%) | |
+| All of Standard | 5060/5452 (92.8%) | 10561/10969 (96.3%) | |
 | EDHREC top 2000 | 1907/1987 (96.0%) | 3760/3848 (97.7%) | |
 | EDHREC top 5000 | 4549/4977 (91.4%) | 9623/10079 (95.5%) | |
 | Commander precons | 5308/6151 (86.3%) | 11337/12228 (92.7%) | |
@@ -173,7 +173,7 @@ The semantics log, `semantics/`, records each call, one row per file.
 | Modern metagame (pinned) | 1164/1164 (100%) |
 | My decks (pinned) | 2136/2136 (100%) |
 | EDHREC top 2000 | 3758/3758 (100%) |
-| All parsed abilities | 55384/55403 (99.97%) |
+| All parsed abilities | 55390/55409 (99.97%) |
 
 `tests/roundtrip.rs` holds every pinned ability to it. A second test renames
 each pinned card, in its name and in its text (the whole name, and a leading

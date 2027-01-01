@@ -7471,6 +7471,59 @@ fn clauses_in(o: &mut Out, es: &[Effect], cx: &Cx, top: bool) {
                 continue;
             }
         }
+        // "this creature loses defender and gains flying" (Gargoyle
+        // Sentinel), "gains flying and loses trample" (Canopy Dragon): one
+        // subject, one duration, in the order written ([loses-and-gains]).
+        if let Some((what, d, first, second)) = match (e, es.get(i + 1)) {
+            (
+                Effect::LoseKeywords {
+                    what,
+                    keywords,
+                    dur: d,
+                },
+                Some(Effect::Modify {
+                    what: w2,
+                    pt: None,
+                    gains,
+                    dur: d2,
+                }),
+            ) if same_subject(what, w2) && d == d2 && !gains.is_empty() => {
+                Some((what, d, ("lose", keywords), ("gain", gains)))
+            }
+            (
+                Effect::Modify {
+                    what,
+                    pt: None,
+                    gains,
+                    dur: d,
+                },
+                Some(Effect::LoseKeywords {
+                    what: w2,
+                    keywords,
+                    dur: d2,
+                }),
+            ) if same_subject(what, w2) && d == d2 && !gains.is_empty() => {
+                Some((what, d, ("gain", gains), ("lose", keywords)))
+            }
+            _ => None,
+        } {
+            for (n, (verb, ks)) in [first, second].into_iter().enumerate() {
+                if n == 0 {
+                    obj_subj(o, what, verb);
+                } else {
+                    o.w("and");
+                    o.verb(verb, obj_num(what));
+                }
+                for (j, k) in ks.iter().enumerate() {
+                    list_sep(o, j, ks.len(), "and");
+                    keyword(o, k);
+                }
+            }
+            dur(o, d);
+            last = Out(o.0[start..].to_vec());
+            i += 2;
+            continue;
+        }
         // "She loses all abilities and gains haste" (Hellcat, Undying
         // Vigilante): one subject, one duration ([loses-and-gains]).
         if let (

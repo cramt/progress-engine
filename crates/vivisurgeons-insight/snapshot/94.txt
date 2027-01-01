@@ -162,7 +162,7 @@ cost: {4}{G}{G}
 > Trample
 > {1}{G}: This creature gains flying and loses trample until end of turn.
 = Keywords([Keyword { name: "trample", param: None }])
-= BROKE at "trample" after: {1} {G} : this creature gains flying and loses
+= Activated { cost: [Mana(Mana(["1", "G"]))], effect: [Modify { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, pt: None, gains: [Keyword { name: "flying", param: None }], dur: UntilEndOfTurn }, LoseKeywords { what: Objects { quant: SelfRef, filter: Filter { alts: [], kind: None, posts: [], or: None } }, keywords: [Keyword { name: "trample", param: None }], dur: UntilEndOfTurn }], limits: [] }
 
 ## Carnivorous Canopy
 face: Carnivorous Canopy

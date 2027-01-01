@@ -919,7 +919,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         },
         // "She loses all abilities and gains haste" (Hellcat, Undying
         // Vigilante): the abilities lost, then the keywords gained, in the
-        // order written so what it gains it keeps (CR 613.7a), one subject,
+        // order written so what it gains it keeps (CR 608.2c, 613.7b), one subject,
         // one duration ([loses-and-gains]).
         |p| {
             let what = objects(p)?;
@@ -932,6 +932,32 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
                 Effect::Loses { what: what.clone(), lost: vec![Lost::All { other: false, of: Characteristic::Abilities }], dur: dur.clone() },
                 Effect::Modify { what, pt: None, gains, dur },
             ])
+        },
+        // "this creature loses defender and gains flying" (Gargoyle
+        // Sentinel), "gains flying and loses trample" (Canopy Dragon): a
+        // named keyword lost and keywords gained, in the order written
+        // (CR 608.2c, 613.7b), one subject, one duration
+        // ([loses-and-gains]).
+        |p| {
+            let what = objects(p)?;
+            let lose_first = p.peek_word().is_some_and(|w| w == "loses" || w == "lose");
+            let (lost, gains) = if lose_first {
+                p.verb("lose")?;
+                let l = super::keyword_list(p)?;
+                p.word("and")?;
+                p.verb("gain")?;
+                (l, super::keyword_list(p)?)
+            } else {
+                p.verb("gain")?;
+                let g = super::keyword_list(p)?;
+                p.word("and")?;
+                p.verb("lose")?;
+                (super::keyword_list(p)?, g)
+            };
+            let dur = p.attempt(duration).unwrap_or(Duration::Permanent);
+            let lose = Effect::LoseKeywords { what: what.clone(), keywords: lost, dur: dur.clone() };
+            let gain = Effect::Modify { what, pt: None, gains, dur };
+            Some(if lose_first { vec![lose, gain] } else { vec![gain, lose] })
         },
         // "instead that card is revealed and put on the bottom of that
         // player's library" (Wheel of Sun and Moon): the passive of "reveal
@@ -952,7 +978,7 @@ pub(super) fn clause(p: &mut P) -> Option<Vec<Effect>> {
         // 9" (Monument to Perfection), "becomes an enchantment and loses all
         // abilities" (Soul Sculptor): the new characteristics, the abilities
         // lost, then the keywords gained, in that order, so what it gains
-        // it keeps (CR 613.7a, one effect's parts in the order written;
+        // it keeps (CR 608.2c, the order written; 613.7b, 613.7: timestamps;
         // [becomes-loses-gains]). One subject, one duration.
         |p| {
             let what = objects(p)?;
