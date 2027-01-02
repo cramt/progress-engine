@@ -15776,6 +15776,16 @@ pub fn put_counter(kind: &i::CounterKind) -> Result<Counter, String> {
     }
 }
 
+/// Which counters an activation cost takes off its source.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CountersRemoved {
+    /// Triskelion's "a +1/+1 counter".
+    Of(Counter),
+    /// Glen Elendra Guardian's "a counter": of whatever kinds are on it,
+    /// as the payer picks where it has more than one.
+    Any,
+}
+
 /// An activated ability's cost, of the kinds the engine pays (CR 602.2b,
 /// 601.2h): tapping its source, life (CR 119.4), sacrificing the source
 /// (CR 701.21a), and cards of its activator's.
@@ -15798,7 +15808,7 @@ pub struct ActivationCost {
     /// Triskelion's "Remove a +1/+1 counter from this creature": counters
     /// taken off its source as it is activated, so one without as many
     /// can't be (CR 602.2b, 118.3).
-    pub remove_counters: Option<(Counter, u32)>,
+    pub remove_counters: Option<(CountersRemoved, u32)>,
     /// Recurring Nightmare's "Return this enchantment to its owner's
     /// hand": the source leaves for its owner's hand as it is activated
     /// (CR 602.2b, 601.2h).
@@ -16417,7 +16427,13 @@ fn activation_cost(cost: &[i::Cost]) -> Result<ActivationCost, String> {
                 from,
             } if paid.remove_counters.is_none() && itself(from) => {
                 let kind = counter(kind).ok_or("an activation cost of a counter")?;
-                paid.remove_counters = Some((kind, *n));
+                paid.remove_counters = Some((CountersRemoved::Of(kind), *n));
+            }
+            i::Cost::RemoveAnyCounters {
+                n: i::Amount::N(n),
+                from,
+            } if paid.remove_counters.is_none() && itself(from) => {
+                paid.remove_counters = Some((CountersRemoved::Any, *n));
             }
             other => return Err(format!("an activation cost of {}", short(other))),
         }

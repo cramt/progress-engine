@@ -516,13 +516,48 @@ impl Game {
         let Some(object) = object else {
             unreachable!("only a permanent's abilities are activated")
         };
+        let removed: Vec<(Counter, u32)> = match &cost.remove_counters {
+            None => vec![],
+            Some((lower::CountersRemoved::Of(kind), n)) => vec![(kind.clone(), *n)],
+            // "Remove a counter": the kind is the payer's to pick (CR
+            // 601.2h), which only one kind on it, or as many counters on
+            // it as the cost takes, leaves nothing to.
+            Some((lower::CountersRemoved::Any, n)) => {
+                let on: Vec<(Counter, u32)> = self.battlefield.objects[&object]
+                    .counters
+                    .iter()
+                    .filter(|(_, k)| **k > 0)
+                    .map(|(c, k)| (c.clone(), *k))
+                    .collect();
+                let total: u32 = on.iter().map(|(_, k)| k).sum();
+                match &on[..] {
+                    [] => {
+                        unreachable!("a counter cost is offered only with the counters to pay it")
+                    }
+                    [(one, _)] => vec![(one.clone(), *n)],
+                    _ if total == *n => on.clone(),
+                    _ => {
+                        let card = self.permanents[&object].card;
+                        self.halted = Some(Rejected::Refused {
+                            card: self.face_name(card).unwrap_or("a permanent").to_string(),
+                            refusal: Unrunnable::new(
+                                "a counter of any kind removed from several",
+                                "removes a counter of its controller's choice as a cost, from a \
+                                 permanent with counters of more than one kind",
+                            ),
+                        });
+                        return;
+                    }
+                }
+            }
+        };
         if cost.tap {
             self.tap(object);
         }
         // CR 119.4.
         self.lose_life(p, cost.life);
-        if let Some((kind, n)) = &cost.remove_counters {
-            self.battlefield.remove_counters(object, kind, *n);
+        for (kind, n) in removed {
+            self.battlefield.remove_counters(object, &kind, n);
         }
         // CR 606.4.
         match cost.loyalty {

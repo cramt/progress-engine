@@ -5661,6 +5661,18 @@ Evil and 4 more run whole: **2,450 of 3,825 still run, 2,242 whole
 (58.6%)**. The milestone and the Commander rooms are unchanged, and
 the full replay follows 189,287 lines (from 189,278).
 
+Then "Remove a counter from this creature" and "Remove two counters from
+this creature" as a cost take counters of any kind off the ability's
+permanent, which is offered only with as many on it (CR 602.2b, 118.3).
+Which kind comes off is the payer's choice. The engine doesn't ask for
+it, so it pays only where nothing is left to choose: one kind on the
+permanent, or as many counters on it as the cost takes. Any other
+payment is refused by name as it is paid. So Glen Elendra Guardian,
+Moonlit Lamenter, Loch Mare's two abilities and 7 more run whole:
+**2,450 of 3,825 still run, 2,250 whole (58.8%)**. The milestone and
+the Commander rooms are unchanged, and the full replay follows 189,330
+lines and 550 games to the end (from 189,287 and 549).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

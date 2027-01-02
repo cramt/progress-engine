@@ -1008,11 +1008,18 @@ impl Game {
                     let (legal, unsure) = self.payable_cards(p, c);
                     legal.len() + unsure < c.count as usize
                 });
-                let counters_short = def
-                    .cost
-                    .remove_counters
-                    .as_ref()
-                    .is_some_and(|(kind, n)| self.counters_on(id, kind) < *n);
+                let counters_short =
+                    def.cost
+                        .remove_counters
+                        .as_ref()
+                        .is_some_and(|(kind, n)| match kind {
+                            lower::CountersRemoved::Of(kind) => self.counters_on(id, kind) < *n,
+                            // A permanent the game has no record of has no
+                            // counters to pay with.
+                            lower::CountersRemoved::Any => {
+                                self.all_counters_on(id).is_none_or(|c| c < *n)
+                            }
+                        });
                 // CR 606.3: in a main phase of its controller's turn with
                 // the stack empty, once each turn of all its loyalty
                 // abilities; CR 606.6: a negative cost only with as many

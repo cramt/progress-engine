@@ -57273,3 +57273,154 @@ fn teyo_puts_no_loyalty_counter_on_a_creature() {
     assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
     assert_eq!(game.counters_on(memnite, &Counter::loyalty()), 0);
 }
+
+/// Moonlit Lamenter on the battlefield with its -1/-1 counter, four
+/// Plains to pay for it and its ability, in my precombat main phase.
+fn lamenter_with_its_counter(stun: bool) -> (Game, ObjectId) {
+    let mut game = deal(
+        &[("Plains", 40), ("Moonlit Lamenter", 10), ("Stun Dart", 10)],
+        &[("Forest", 60)],
+        &[("Plains", 4), ("Moonlit Lamenter", 1), ("Stun Dart", 1)],
+    );
+    for _ in 0..2 {
+        play(&mut game, "Plains");
+        my_next_main(&mut game);
+    }
+    play(&mut game, "Plains");
+    cast(&mut game, "Moonlit Lamenter", None);
+    resolve(&mut game);
+    let lamenter = creature(&game, "Moonlit Lamenter").unwrap();
+    assert_eq!(game.counters_on(lamenter, &Counter::MinusOne), 1);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    if stun {
+        cast(&mut game, "Stun Dart", Some(vec![Target::Object(lamenter)]));
+        resolve(&mut game);
+        assert_eq!(game.counters_on(lamenter, &Counter::Stun), 1);
+    }
+    (game, lamenter)
+}
+
+/// CR 602.2b, 601.2h, 118.3: Moonlit Lamenter's "{1}{W}, Remove a counter
+/// from this creature: Draw a card. Activate only as a sorcery." takes
+/// the one -1/-1 counter on it, of whatever kind it is, and with no
+/// counter left isn't offered again.
+#[test]
+fn a_counter_of_any_kind_is_removed_to_pay_for_an_ability() {
+    let (mut game, lamenter) = lamenter_with_its_counter(false);
+    let hand = game.player(ME).hand().len();
+    let d = activate(&mut game, lamenter);
+    pay(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drew");
+    assert_eq!(game.all_counters_on(lamenter), Some(0), "paid");
+    assert!(
+        !offered(&game)
+            .iter()
+            .any(|a| matches!(a, Action::Activate(x) if x.source == lamenter)),
+        "no counter to pay with"
+    );
+}
+
+/// With a -1/-1 counter and a stun counter on Moonlit Lamenter, which one
+/// "Remove a counter" takes is its controller's choice, which the engine
+/// doesn't ask: refused by name as it is paid.
+#[test]
+fn a_counter_of_any_kind_from_several_kinds_is_refused() {
+    let (mut game, lamenter) = lamenter_with_its_counter(true);
+    let a = offered(&game)
+        .into_iter()
+        .find(|a| matches!(a, Action::Activate(x) if x.source == lamenter))
+        .expect("two counters to pay with");
+    let mut r = game.step(Answer::Act(a));
+    while let Ok(Decision::Pay { actions, .. }) = &r {
+        let pay = actions
+            .iter()
+            .find(|a| matches!(a, Payment::Spend(_)))
+            .or_else(|| actions.iter().find(|a| matches!(a, Payment::Mana(_))))
+            .copied()
+            .expect("a way to pay");
+        r = game.step(Answer::Pay(pay));
+    }
+    let Err(Rejected::Refused { card, refusal }) = r else {
+        panic!("{r:?}")
+    };
+    assert_eq!(card, "Moonlit Lamenter");
+    assert!(
+        refusal.node.contains("any kind removed from several"),
+        "{refusal:?}"
+    );
+}
+
+/// CR 602.2b, 601.2h, 118.3: Loch Mare's "This creature enters with
+/// three -1/-1 counters on it." and "{1}{U}, Remove a counter from this
+/// creature: Draw a card." twice leave one -1/-1 counter; Stun Dart adds a
+/// stun counter. "{2}{U}, Remove two counters from this creature: Tap
+/// target creature. Put a stun counter on it." then takes both, there
+/// being nothing to choose, and with none left only the stun counter it
+/// put on itself is there.
+#[test]
+fn as_many_counters_as_a_cost_takes_are_removed_whatever_their_kinds() {
+    let mut game = deal(
+        &[
+            ("Island", 30),
+            ("Plains", 10),
+            ("Loch Mare", 10),
+            ("Stun Dart", 10),
+        ],
+        &[("Forest", 60)],
+        &[
+            ("Island", 4),
+            ("Plains", 1),
+            ("Loch Mare", 1),
+            ("Stun Dart", 1),
+        ],
+    );
+    let mare_ability = |game: &Game, mare: ObjectId, first: bool| {
+        let mine = offered(game)
+            .into_iter()
+            .filter(|a| matches!(a, Action::Activate(x) if x.source == mare));
+        match first {
+            true => mine.min(),
+            false => mine.max(),
+        }
+    };
+    play(&mut game, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Loch Mare", None);
+    resolve(&mut game);
+    let mare = creature(&game, "Loch Mare").unwrap();
+    assert_eq!(game.counters_on(mare, &Counter::MinusOne), 3);
+    let draw = |game: &mut Game| {
+        let a = mare_ability(game, mare, true).expect("its draw");
+        let d = step(game, Answer::Act(a));
+        pay(game, d);
+        resolve(game);
+    };
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    draw(&mut game);
+    assert_eq!(game.counters_on(mare, &Counter::MinusOne), 2);
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    draw(&mut game);
+    assert_eq!(game.counters_on(mare, &Counter::MinusOne), 1);
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Stun Dart", Some(vec![Target::Object(mare)]));
+    resolve(&mut game);
+    assert_eq!(game.counters_on(mare, &Counter::Stun), 1);
+    let tap = mare_ability(&game, mare, false).expect("two counters");
+    assert_ne!(Some(tap), mare_ability(&game, mare, true), "both offered");
+    let Decision::Targets { .. } = step(&mut game, Answer::Act(tap)) else {
+        panic!("a target: {:?}", game.decision())
+    };
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(mare)]));
+    pay(&mut game, d);
+    assert_eq!(game.all_counters_on(mare), Some(0), "both paid");
+    resolve(&mut game);
+    assert!(game.permanents()[&mare].tapped);
+    assert_eq!(game.counters_on(mare, &Counter::Stun), 1, "its own");
+    assert_eq!(game.counters_on(mare, &Counter::MinusOne), 0);
+}
