@@ -15976,6 +15976,21 @@ pub struct ActivationLimits {
     /// owner with its front face's characteristics (CR 712.6a): which
     /// zone, and how.
     pub elsewhere: Option<Elsewhere>,
+    /// "This ability costs {1} less to activate for each Island you
+    /// control": generic mana off its total cost (CR 601.2f, 118.7a).
+    pub cost_less: Option<AbilityCostLess>,
+}
+
+/// How much generic mana an activated ability's own cost change takes
+/// off its total cost, counted as that cost is determined (CR 601.2f).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AbilityCostLess {
+    /// The Lonely Mountain's "{1} less … for each Equipment you control":
+    /// `each` for each of the activator's permanents the filter matches.
+    Each { each: u32, of: Filter },
+    /// Diary of Dreams's "{1} less … for each page counter on this
+    /// artifact": `each` for each counter of the kind on its permanent.
+    CountersOnItself { each: u32, of: Counter },
 }
 
 /// The zone other than the battlefield an activated ability functions
@@ -16085,6 +16100,14 @@ fn activated_with(
             i::Limit::OnlyIf(c) => limited.only_if.push(only_if(c)?),
             i::Limit::OnlyDuringYourUpkeep => limited.your_upkeep = true,
             i::Limit::OnlyDuringYourTurn => limited.your_turn = true,
+            i::Limit::CostChange {
+                by,
+                less,
+                per,
+                cond,
+            } if limited.cost_less.is_none() => {
+                limited.cost_less = Some(ability_cost_less(by, *less, per.as_ref(), cond.as_ref())?)
+            }
             other => return Err(format!("an activated ability limited by {}", short(other))),
         }
     }
@@ -16167,6 +16190,11 @@ fn activated_with(
         .collect::<Result<_, String>>()?;
     let mut cost = activation_cost(&cost)?;
     cost.loyalty = loyalty;
+    // CR 601.2f: the reduction is off the total cost, X included, which
+    // the engine fixes before X is announced.
+    if limited.cost_less.is_some() && cost.x > 0 {
+        return Err("an activated ability's own cost change beside an X".into());
+    }
     let mut scope = Scope::new(bind);
     scope.paid = paid;
     // CR 107.3a: an X in its cost, "{X}" or "−X", is announced.
@@ -16197,6 +16225,7 @@ fn activated_with(
             || !limited.only_if.is_empty()
             || limited.your_upkeep
             || limited.your_turn
+            || limited.cost_less.is_some()
         {
             return Err("an activated ability from a hand limited by more than timing".into());
         }
@@ -16222,7 +16251,11 @@ fn activated_with(
         if moves_itself && !scope.program.targets.is_empty() {
             return Err("an activated ability from a graveyard with a target".into());
         }
-        if limited.once_per_turn || limited.only_once || !limited.only_if.is_empty() {
+        if limited.once_per_turn
+            || limited.only_once
+            || !limited.only_if.is_empty()
+            || limited.cost_less.is_some()
+        {
             return Err("an activated ability from a graveyard limited by more than timing".into());
         }
         // `actions`' graveyard scan reads only sorcery speed and the upkeep.
@@ -19177,6 +19210,75 @@ pub enum OwnCostIf {
     /// Dreaded Bat-Cloud's "if a creature died this turn": what happened
     /// this turn holds for its caster, as an intervening "if" reads it.
     ThisTurn(ThisTurn),
+}
+
+/// An activated ability's "This ability costs {1} less to activate for
+/// each …", as `AbilityCostLess`.
+fn ability_cost_less(
+    by: &i::Mana,
+    less: bool,
+    per: Option<&i::Amount>,
+    cond: Option<&i::Condition>,
+) -> Result<AbilityCostLess, String> {
+    if !less {
+        return Err("an activated ability's own cost increase".into());
+    }
+    if let Some(c) = cond {
+        return Err(format!(
+            "an activated ability's own cost change if {}",
+            short(c)
+        ));
+    }
+    if by.0 == ["X"] {
+        return Err(format!(
+            "an activated ability's own cost change by X of {}",
+            per.map_or_else(|| "nothing".into(), |a| short(a))
+        ));
+    }
+    if by.0.is_empty() {
+        return Err("an activated ability's own cost change of no mana".into());
+    }
+    let each =
+        by.0.iter()
+            .map(|s| s.parse::<u32>().ok())
+            .sum::<Option<u32>>()
+            .ok_or("an activated ability's own cost change of other than generic mana")?;
+    match per {
+        Some(i::Amount::CountOf(o)) => {
+            if let Some(kind) = counters_on_itself(o) {
+                return Ok(AbilityCostLess::CountersOnItself { each, of: kind? });
+            }
+            let yours = Post::Controller(i::Player::You);
+            if o.quant != Quant::Plural || !o.filter.posts.contains(&yours) {
+                return Err(
+                    "an activated ability's own cost change for each of other than permanents you control"
+                        .into(),
+                );
+            }
+            let f = objects(&Objects {
+                quant: Quant::All,
+                filter: o.filter.clone(),
+            })?;
+            // Counted of the activator's permanents, so whatever else
+            // the filter reads must be what each one is.
+            let (mine, rest): (Vec<Pred>, Vec<Pred>) =
+                f.0.into_iter().partition(|p| *p == Pred::YouControl);
+            if mine.is_empty() || rest.iter().any(|p| !p.of_characteristics()) {
+                return Err(
+                    "an activated ability's own cost change for each of a relative filter".into(),
+                );
+            }
+            Ok(AbilityCostLess::Each {
+                each,
+                of: Filter(rest),
+            })
+        }
+        Some(other) => Err(format!(
+            "an activated ability's own cost change by {}",
+            short(other)
+        )),
+        None => Err("an activated ability's own cost change of a fixed amount".into()),
+    }
 }
 
 /// A spell's change to its own cost, as `OwnCostChange`, or `None` for any

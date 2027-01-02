@@ -5673,6 +5673,20 @@ Moonlit Lamenter, Loch Mare's two abilities and 7 more run whole:
 the Commander rooms are unchanged, and the full replay follows 189,330
 lines and 550 games to the end (from 189,287 and 549).
 
+Then an activated ability's own "This ability costs {1} less to
+activate for each Island you control" takes that much generic mana off
+its total cost (CR 601.2f, 118.7a), counted as it is activated: for each
+of its activator's permanents a filter of characteristics matches, or
+for each counter of a kind on its own permanent. Nothing it counts can
+change before the total cost is locked in, since its targets don't count
+and an X beside it is refused. Also refused by name: a cost increase, a
+condition, a count of anything else, a filter relative to the ability's
+permanent, and a hand or graveyard ability with such a reduction, whose
+payment reads none. So Waterbending Scroll, Diary of Dreams, The Lonely
+Mountain and Qiqirn Merchant run whole: **2,450 of 3,825 still run,
+2,254 whole (58.9%)**. The milestone, the Commander rooms and the full
+replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

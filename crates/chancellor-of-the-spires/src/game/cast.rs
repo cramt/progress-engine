@@ -269,6 +269,25 @@ impl Game {
                 ) {
                     cost.mana = Some(mana.reduced_by(printed));
                 }
+                // CR 601.2f, 118.7a: its own reduction off the generic
+                // mana. What it counts can't change before the total
+                // cost is determined: no X is announced (`lower`
+                // refuses one), and its targets don't count.
+                if let (Some(change), Some(mana)) = (&def.limits.cost_less, cost.mana.as_mut()) {
+                    let less = match change {
+                        lower::AbilityCostLess::Each { each, of } => {
+                            each * self
+                                .characteristics()
+                                .values()
+                                .filter(|c| c.controller == p && of.matches_card(c))
+                                .count() as u32
+                        }
+                        lower::AbilityCostLess::CountersOnItself { each, of } => {
+                            each * self.counters_on(a.source, of)
+                        }
+                    };
+                    mana.generic = mana.generic.saturating_sub(less);
+                }
                 let slots = def.program.targets.clone();
                 let limits = def.limits.clone();
                 let modal = def.modes.is_some();

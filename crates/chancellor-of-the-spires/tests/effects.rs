@@ -16716,6 +16716,19 @@ fn an_ability_from_a_graveyard_costing_more_than_mana_is_carried() {
         dormant,
         vec!["an activated ability: an activated ability from a graveyard limited to your turn"]
     );
+    // The graveyard scan and payment read no reduction of its cost.
+    let (refused, dormant) = Game::reads(&CardText {
+        oracle: Oracle::OneFace(
+            "{3}: Return this card from your graveyard to your hand. This ability costs {1} less to activate for each Island you control."
+                .into(),
+        ),
+        ..card("Test Grave Hopper")
+    });
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activated ability from a graveyard limited by more than timing"]
+    );
     let (refused, dormant) = Game::reads(&card("Test Grave Scholar"));
     assert!(refused.is_none(), "{refused:?}");
     assert_eq!(
@@ -16903,6 +16916,11 @@ fn an_ability_discarding_its_card_naming_it_is_carried() {
         (
             "Pay 2 life, Discard this card: Draw a card.",
             "an activation cost other than mana from a hand",
+        ),
+        // The hand scan and payment read no reduction of its cost.
+        (
+            "{3}, Discard this card: Draw a card. This ability costs {1} less to activate for each Island you control.",
+            "an activated ability from a hand limited by more than timing",
         ),
     ] {
         let (refused, dormant) = Game::reads(&CardText {
@@ -57423,4 +57441,109 @@ fn as_many_counters_as_a_cost_takes_are_removed_whatever_their_kinds() {
     assert!(game.permanents()[&mare].tapped);
     assert_eq!(game.counters_on(mare, &Counter::Stun), 1, "its own");
     assert_eq!(game.counters_on(mare, &Counter::MinusOne), 0);
+}
+
+/// How many of `p`'s permanents named `name` are untapped.
+fn untapped_named(game: &Game, p: PlayerId, name: &str) -> usize {
+    game.permanents()
+        .values()
+        .filter(|perm| {
+            game.owner(perm.card) == p
+                && !perm.tapped
+                && game.card(perm.card).is_some_and(|t| t.name == name)
+        })
+        .count()
+}
+
+/// CR 601.2f, 118.7a: Waterbending Scroll's "{6}, {T}: Draw a card. This
+/// ability costs {1} less to activate for each Island you control." with
+/// three Islands costs {3}, all three of them, their two Islands not
+/// counted.
+#[test]
+fn an_abilitys_own_cost_is_less_for_each_permanent_you_control() {
+    let mut game = deal_both(
+        &[("Island", 40), ("Waterbending Scroll", 20)],
+        &[("Island", 60)],
+        &[("Island", 3), ("Waterbending Scroll", 1)],
+        &[("Island", 2)],
+    );
+    play(&mut game, "Island");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    cast(&mut game, "Waterbending Scroll", None);
+    resolve(&mut game);
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Island");
+    my_next_main(&mut game);
+    play(&mut game, "Island");
+    let scroll = creature(&game, "Waterbending Scroll").unwrap();
+    let hand = game.player(ME).hand().len();
+    let d = activate(&mut game, scroll);
+    pay(&mut game, d);
+    assert_eq!(untapped_named(&game, ME, "Island"), 0, "{{3}}, all three");
+    resolve(&mut game);
+    assert_eq!(game.player(ME).hand().len(), hand + 1, "drew");
+}
+
+/// CR 601.2f, 118.7a: Diary of Dreams's "{5}, {T}: Draw a card. This
+/// ability costs {1} less to activate for each page counter on this
+/// artifact.", with the two page counters its "Whenever you cast an
+/// instant or sorcery spell, put a page counter on this artifact." put,
+/// costs {3}.
+#[test]
+fn an_abilitys_own_cost_is_less_for_each_counter_on_it() {
+    let mut game = deal_both(
+        &[("Plains", 40), ("Diary of Dreams", 10), ("Stun Dart", 10)],
+        &[("Forest", 60)],
+        &[("Plains", 4), ("Diary of Dreams", 1), ("Stun Dart", 2)],
+        &[("Forest", 1)],
+    );
+    play(&mut game, "Plains");
+    pass_until(&mut game, THEM, Step::PrecombatMain);
+    play_as(&mut game, THEM, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Plains");
+    cast(&mut game, "Diary of Dreams", None);
+    resolve(&mut game);
+    let diary = creature(&game, "Diary of Dreams").unwrap();
+    let forest = creature(&game, "Forest").unwrap();
+    for _ in 0..2 {
+        my_next_main(&mut game);
+        play(&mut game, "Plains");
+        cast(&mut game, "Stun Dart", Some(vec![Target::Object(forest)]));
+        resolve(&mut game);
+        resolve(&mut game);
+    }
+    assert_eq!(game.counters_on(diary, &Counter::named("page")), 2);
+    assert_eq!(untapped_named(&game, ME, "Plains"), 3);
+    let d = activate(&mut game, diary);
+    pay(&mut game, d);
+    assert_eq!(untapped_named(&game, ME, "Plains"), 0, "{{3}}");
+}
+
+/// CR 601.2f: an ability's own reduction is carried, never offered,
+/// where the engine can't count it as the total cost is determined:
+/// beside an X, announced before it, or for each of a filter relative to
+/// the ability's permanent.
+#[test]
+fn an_abilitys_own_cost_change_it_cant_count_is_carried() {
+    for (text, why) in [
+        (
+            "{X}, {T}: Draw X cards. This ability costs {1} less to activate for each Island you control.",
+            "an activated ability's own cost change beside an X",
+        ),
+        (
+            "{4}, {T}: Draw a card. This ability costs {1} less to activate for each other artifact you control.",
+            "an activated ability's own cost change for each of a relative filter",
+        ),
+    ] {
+        let (refused, dormant) = Game::reads(&CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Waterbending Scroll")
+        });
+        assert!(refused.is_none(), "{text}: {refused:?}");
+        assert_eq!(dormant, vec![format!("an activated ability: {why}")], "{text}");
+    }
 }
