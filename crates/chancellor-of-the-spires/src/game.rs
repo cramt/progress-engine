@@ -609,6 +609,11 @@ struct Runnable {
     /// Activated abilities that function only in its owner's graveyard
     /// (CR 113.6m), by index: offered there, never on the battlefield.
     graveyard_abilities: BTreeMap<u16, Activated>,
+    /// The printed cost of every loyalty ability it has, by index, those
+    /// the game refuses to run included: a log line paying one is that
+    /// ability's activation, refused by name as it is activated (CR
+    /// 606.4).
+    loyalty_costs: BTreeMap<u16, lower::LoyaltyCost>,
     /// Suspend (CR 702.62a): its time counters, cost and triggered
     /// abilities.
     suspend: Option<lower::Suspend>,
@@ -5505,15 +5510,12 @@ impl Game {
         returns.then_some(*controller)
     }
 
-    /// The loyalty costs of the loyalty abilities of a card of this text
-    /// the engine runs (CR 606.2, 606.4).
+    /// The printed loyalty costs of the loyalty abilities of a card of
+    /// this text, those the engine refuses to run included (CR 606.2,
+    /// 606.4).
     pub fn loyalty_costs(text: &CardText) -> Vec<lower::LoyaltyCost> {
         match &known(text.clone()).runs {
-            Ok(runs) => runs
-                .activated
-                .values()
-                .filter_map(|a| a.as_ref().ok()?.cost.loyalty)
-                .collect(),
+            Ok(runs) => runs.loyalty_costs.values().copied().collect(),
             Err(_) => Vec::new(),
         }
     }
@@ -6512,6 +6514,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         cycling: None,
         graveyard_copy: None,
         graveyard_abilities: BTreeMap::new(),
+        loyalty_costs: BTreeMap::new(),
         suspend: None,
         plot: None,
         cost_changes: BTreeMap::new(),
@@ -6634,6 +6637,9 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
             // cost; one the engine can't run is carried and refused as it
             // is activated, as any activated ability is.
             i::Ability::Loyalty { change, effect } => {
+                if let Ok(cost) = lower::loyalty_cost(change) {
+                    runs.loyalty_costs.insert(n, cost);
+                }
                 let def = lower::loyalty(bind, change, effect).map_err(|node| {
                     Unrunnable::new(
                         node.clone(),

@@ -1406,7 +1406,7 @@ cast trigger now counts the caster's spells this turn that its filter
 matches, "their second spell each turn" and "your first spell during
 each opponent's turn" alike, and refuses any other count by name.
 
-Worked card by card from there, **on 2027-01-01 371 of the 500 replay to
+Worked card by card from there, **on 2027-01-02 371 of the 500 replay to
 the end and 88.57% of their lines are followed** (28,039 of 31,659), 3
 of them relying on a land the log never names (2 to the end) and 18 on a
 card no one named in a graveyard having no ability there (8 to the end),
@@ -5598,6 +5598,12 @@ line shows diverges. No post-rotation Standard card was waiting on it
 (2,450 of 3,825 still run, 2,213 whole) and the milestone is unchanged,
 but the full replay follows 189,077 lines (from 188,593) and 547 games to
 the end (from 544); no game stops at Liliana's +1 now (46 did).
+
+Then a loyalty ability the engine refuses keeps its printed cost (CR
+606.4), so the line paying it is that activation's cost and the game
+stops at the refusal by name (Ugin, the Ineffable's +1, Wrenn and
+Realmbreaker's), where before the line was read as counters something
+else put and diverged.
 
 ## Speed
 

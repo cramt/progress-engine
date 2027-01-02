@@ -15962,13 +15962,18 @@ pub fn loyalty(
     change: &Signed,
     effect: &[i::Effect],
 ) -> Result<Activated, String> {
-    let cost = match change {
+    activated_with(bind, &[], effect, &[], Some(loyalty_cost(change)?))
+}
+
+/// The loyalty cost a loyalty ability's symbol prints (CR 606.4), read
+/// whether or not the game runs what the ability does.
+pub fn loyalty_cost(change: &Signed) -> Result<LoyaltyCost, String> {
+    Ok(match change {
         Signed::N(n) if *n >= 0 => LoyaltyCost::Put(n.unsigned_abs()),
         Signed::N(n) => LoyaltyCost::Remove(n.unsigned_abs()),
         Signed::MinusX => LoyaltyCost::RemoveX,
         Signed::PlusX => return Err("a loyalty cost of +X".into()),
-    };
-    activated_with(bind, &[], effect, &[], Some(cost))
+    })
 }
 
 fn activated_with(

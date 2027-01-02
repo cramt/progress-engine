@@ -54,6 +54,22 @@ fn walker() -> CardText {
     }
 }
 
+/// Test Walker with Ugin, the Ineffable's +1 in place of its +2: a
+/// loyalty ability the engine refuses to run ("With one of some cards").
+fn refused_walker() -> CardText {
+    CardText {
+        name: "Test Refused Walker".into(),
+        oracle: Oracle::OneFace(
+            "+1: Exile the top card of your library face down and look at it. Create a 2/2 \
+             colorless Spirit creature token. When that token leaves the battlefield, put the \
+             exiled card into your hand.\n\
+             0: You gain 2 life."
+                .into(),
+        ),
+        ..walker()
+    }
+}
+
 /// A face of a two-faced card, as Scryfall has it.
 fn face(name: &str, type_line: &str, cost: &str, text: &str, colors: &[Color]) -> CardText {
     CardText {
@@ -587,6 +603,7 @@ fn cards(name: &str) -> Option<CardText> {
         "Forest" | "Island" | "Plains" => Some(CardText::basic(name)),
         "Grizzly Bears" => Some(bears()),
         "Test Walker" => Some(walker()),
+        "Test Refused Walker" => Some(refused_walker()),
         "Test Sanctum" => Some(face(
             "Test Sanctum",
             "Land",
@@ -12985,6 +13002,40 @@ fn a_loyalty_counter_line_is_the_cost_of_the_ability_the_next_line_activates() {
         .map(|(id, _)| *id)
         .expect("on the battlefield");
     assert_eq!(game.counters_on(walker, &Counter::loyalty()), 3);
+}
+
+/// CR 606.4: the line putting a loyalty counter on Test Refused Walker,
+/// cast the turn before, pays its +1, which the engine refuses to run:
+/// the activation is refused by name, never read as counters something
+/// else put that no line shows resolve.
+#[test]
+fn a_loyalty_cost_of_an_ability_the_engine_refuses_stops_at_its_refusal() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        alice casts [Test Refused Walker].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice puts a loyalty counter on [Test Refused Walker].
+        alice activates an ability of [Test Refused Walker] (Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand.).
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    let End::Stopped { stop, .. } = &r.end else {
+        panic!("{:?}", r.end)
+    };
+    assert!(
+        matches!(stop, Stop::Refused { card, .. } if card == "Test Refused Walker"),
+        "{stop:?}"
+    );
 }
 
 /// CR 107.3a: a −X's cost the log prints, if at all, as "removes a
