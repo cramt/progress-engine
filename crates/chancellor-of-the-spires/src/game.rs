@@ -1965,10 +1965,11 @@ enum Choosing {
     /// targets are chosen (CR 601.2c, 601.2f), a reduction "if it targets"
     /// one of them among them.
     Spell { base: ManaCost, from_command: bool },
-    /// The activated ability on top of the stack, from `object`, then its
-    /// mana cost, if it has one, is paid (CR 602.2b).
+    /// The activated ability on top of the stack, from `object`, or from
+    /// its card in a graveyard with none, then its mana cost, if it has
+    /// one, is paid (CR 602.2b).
     Ability {
-        object: ObjectId,
+        object: Option<ObjectId>,
         cards: Option<lower::CardsPaid>,
         owed: Option<ManaCost>,
     },
@@ -6630,7 +6631,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     });
                     match def {
-                        Ok(def) if def.limits.in_graveyard => {
+                        Ok(def) if def.limits.in_graveyard.is_some() => {
                             runs.graveyard_abilities.insert(n, def);
                         }
                         def => {
@@ -6694,8 +6695,8 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                 };
                 let def = lower::activated(bind, cost, effect, limits)
                     .and_then(|def| match def.limits.in_graveyard {
-                        true => Err(format!("a {name} ability from a graveyard")),
-                        false => Ok(def),
+                        Some(_) => Err(format!("a {name} ability from a graveyard")),
+                        None => Ok(def),
                     })
                     .map(|mut def| {
                         def.limits.only_once = true;
@@ -7940,7 +7941,7 @@ fn granted_activated(def: Result<Activated, String>, kind: &str) -> Result<Activ
     // CR 113.6c, 702.178b: one that functions from a graveyard is granted
     // there too by max speed, which the engine offers only on the
     // battlefield.
-    if def.limits.in_graveyard {
+    if def.limits.in_graveyard.is_some() {
         return Err(refuse("a granted ability from a graveyard".into()));
     }
     // "Activate only once each turn": kept by the ability's index on its

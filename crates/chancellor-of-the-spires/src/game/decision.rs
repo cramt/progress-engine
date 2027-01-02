@@ -47,7 +47,7 @@ impl Game {
             } => {
                 let (controller, object) = match choosing {
                     Choosing::Spell { .. } => (*player, None),
-                    Choosing::Ability { object, .. } => (*player, Some(*object)),
+                    Choosing::Ability { object, .. } => (*player, *object),
                     Choosing::Trigger { pending, .. } => (pending.controller, pending.object),
                 };
                 let source = self.source_chars(*card, object);

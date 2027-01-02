@@ -2794,7 +2794,7 @@ impl Driver<'_> {
                     unreachable!("only a card's line activates from a graveyard")
                 };
                 let name = card.name().to_string();
-                let did = self.activate_from_graveyard(i, p, &name)?;
+                let did = self.activate_from_graveyard(i, p, &name, &a.targets)?;
                 self.did(i, did);
             }
             Activates(a) => {
@@ -7665,13 +7665,15 @@ impl Driver<'_> {
 
     /// Activate `name`'s ability from `p`'s graveyard (CR 113.6m, 602.2):
     /// offered at its timing, within this turn, its cost paid as an
-    /// ability's. Two cards of the name there are alike to every later
-    /// line, both public in the same zone, so the first is taken.
+    /// ability's, at the targets the line names. Two cards of the name
+    /// there are alike to every later line, both public in the same zone,
+    /// so the first is taken.
     fn activate_from_graveyard(
         &mut self,
         i: usize,
         p: PlayerId,
         name: &str,
+        targets: &[log::Aim],
     ) -> Result<String, Stop> {
         let text = self.text(name)?;
         let game = self.game();
@@ -7711,7 +7713,7 @@ impl Driver<'_> {
             self.pass()?;
         };
         self.act(Answer::Act(action))?;
-        let paid = self.aim_and_pay(i, &[], name)?;
+        let paid = self.aim_and_pay(i, targets, name)?;
         Ok(format!(
             "activated {name}'s ability from the graveyard (CR 113.6m), {paid}"
         ))

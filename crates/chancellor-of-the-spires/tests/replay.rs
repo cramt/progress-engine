@@ -590,6 +590,7 @@ const INDEXED: &[&str] = &[
     "Gempalm Incinerator",
     "Ajani Resolute",
     "Teyo, Lightshield Expert",
+    "Adorned Crocodile",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13941,6 +13942,52 @@ fn eternal_dragon_returns_from_the_graveyard_in_its_owners_upkeep() {
         .iter()
         .any(|c| game.card(*c).is_some_and(|t| t.name == "Eternal Dragon")));
     assert_eq!(on_battlefield(&game, "Plains"), 5);
+}
+
+/// CR 113.6m, 602.2b: alice discards Adorned Crocodile, and in her next
+/// main phase activates its "Renew — {B}, Exile this card from your
+/// graveyard: Put a +1/+1 counter on target creature." at her Memnite,
+/// the line naming no exile: the card leaves her graveyard as the cost is
+/// paid and the counter is put.
+#[test]
+fn a_renew_line_exiles_its_card_and_puts_its_counter() {
+    let lines = "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        Turn 1: alice
+        alice draws a card.
+        alice discards [Adorned Crocodile].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Swamp].
+        alice casts [Memnite].
+        alice activates an ability of [Adorned Crocodile] (Put a +1/+1 counter on target creature.) targeting [Memnite].
+        alice puts a +1/+1 counter on [Memnite].
+        bob has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let alice = PlayerId(1);
+    assert!(game.player(alice).graveyard().is_empty());
+    assert!(game
+        .exile()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Adorned Crocodile")));
+    let memnite = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Memnite"))
+        .map(|(o, _)| *o)
+        .unwrap();
+    assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
 }
 
 /// The same line after her draw, in her main phase, where the ability is

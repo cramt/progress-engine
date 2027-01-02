@@ -333,7 +333,7 @@ impl Game {
             ) => {
                 let (controller, object) = match &choosing {
                     Choosing::Spell { .. } => (player, None),
-                    Choosing::Ability { object, .. } => (player, Some(*object)),
+                    Choosing::Ability { object, .. } => (player, *object),
                     Choosing::Trigger { pending, .. } => (pending.controller, pending.object),
                 };
                 let source = self.source_chars(card, object);
@@ -1348,7 +1348,7 @@ impl Game {
                 }
                 let owed = owed.unwrap_or_default().plus_generic(more);
                 let owed = (owed != ManaCost::default()).then_some(owed);
-                self.ability_targets(player, card, object, slots, cards, owed);
+                self.ability_targets(player, card, Some(object), slots, cards, owed);
             }
             (
                 Waiting::CyclingX {

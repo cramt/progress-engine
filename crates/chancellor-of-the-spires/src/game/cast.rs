@@ -198,19 +198,25 @@ impl Game {
                 self.put_in_exile(card);
                 self.pay_ability(p, card, None, def.cost.mana);
             }
-            // CR 602.2a–b: on the stack from the graveyard, where its card
-            // stays, then its cost paid.
+            // CR 602.2a–b, 601.2c, 601.2h: on the stack from the graveyard, then its
+            // targets chosen and its cost paid; its card stays there
+            // unless the cost exiles it (`pay_own_costs`).
             Action::ActivateFromGraveyard(card, n) => {
                 let Some(def) = self.runs_of(card).graveyard_abilities.get(&n).cloned() else {
                     unreachable!("only an ability from a graveyard that runs is offered")
                 };
                 self.before_cast = Some(Box::new(self.clone()));
                 self.abilities += 1;
-                let stamp = *self
-                    .graveyard_stamps
-                    .get(&card)
-                    .expect("every card in a graveyard has a timestamp");
-                self.graveyard_activated.insert(self.abilities, stamp);
+                // One whose effect moves its card does nothing once the
+                // card is a new object (CR 400.7), so which one it was
+                // activated from is kept.
+                if def.limits.in_graveyard == Some(lower::GraveyardCard::Effect) {
+                    let stamp = *self
+                        .graveyard_stamps
+                        .get(&card)
+                        .expect("every card in a graveyard has a timestamp");
+                    self.graveyard_activated.insert(self.abilities, stamp);
+                }
                 self.stack.push_back(StackObject::Ability {
                     source: card,
                     object: None,
@@ -221,7 +227,7 @@ impl Game {
                     mode: None,
                     seq: self.abilities,
                 });
-                self.pay_ability(p, card, None, def.cost.mana);
+                self.ability_targets(p, card, None, def.program.targets, None, def.cost.mana);
             }
             Action::Activate(a) => {
                 let card = self.permanents[&a.source].card;
@@ -310,7 +316,7 @@ impl Game {
                 owed: cost.mana,
             };
         } else {
-            self.ability_targets(p, card, object, slots, cost.cards, cost.mana);
+            self.ability_targets(p, card, Some(object), slots, cost.cards, cost.mana);
         }
     }
 
@@ -346,12 +352,13 @@ impl Game {
     }
 
     /// An activated ability's targets chosen, if it has any (CR 602.2b,
-    /// 601.2c), then its cost paid.
+    /// 601.2c), then its cost paid: of the permanent `object`, or of
+    /// `card` in a graveyard with none.
     pub(super) fn ability_targets(
         &mut self,
         p: PlayerId,
         card: CardId,
-        object: ObjectId,
+        object: Option<ObjectId>,
         slots: Vec<TargetSpec>,
         cards: Option<lower::CardsPaid>,
         owed: Option<ManaCost>,
@@ -446,9 +453,29 @@ impl Game {
             Some(def) => def.cost.clone(),
             // Cycling's and embalm's costs were paid as each went on the
             // stack, and one from a graveyard costs mana alone
-            // (`lower::activated`).
+            // (`lower::activated`), but for exiling its card from there
+            // (CR 113.6m, 406.2).
             None => match self.card_ability_elsewhere(source, ability) {
-                true => return,
+                true => {
+                    let exiled = ability.printed().is_some_and(|(side, n)| {
+                        self.face_runs(source, side)
+                            .graveyard_abilities
+                            .get(&n)
+                            .is_some_and(|def| {
+                                def.limits.in_graveyard == Some(lower::GraveyardCard::ExiledAsCost)
+                            })
+                    });
+                    if exiled {
+                        assert!(
+                            self.player(p).graveyard.contains(&source),
+                            "an ability exiling its card is offered only from its activator's graveyard"
+                        );
+                        let left = self.players[p.0 as usize].graveyard.take_card(source);
+                        self.left_graveyard(p, left);
+                        self.put_in_exile(source);
+                    }
+                    return;
+                }
                 false => unreachable!("only an ability that runs is activated"),
             },
         };

@@ -422,6 +422,28 @@ fn names_itself(effects: &[i::Effect]) -> bool {
     finds.0
 }
 
+/// Whether instructions name "the cards exiled with" their source, which
+/// the engine follows by the source object (CR 607.2a).
+fn names_exiled_with_itself(effects: &[i::Effect]) -> bool {
+    use vivisurgeons_insight::walk::{Visitor, Walk};
+    struct Finds(bool);
+    impl Visitor for Finds {
+        fn enter(&mut self, o: &mut Objects) -> bool {
+            self.0 |= o
+                .filter
+                .posts
+                .iter()
+                .any(|p| matches!(p, Post::ExiledWith(s) if itself(s)));
+            true
+        }
+    }
+    let mut finds = Finds(false);
+    for e in effects {
+        e.clone().walk(&mut finds);
+    }
+    finds.0
+}
+
 /// Whether instructions add mana anywhere in them, a nested ability's
 /// aside.
 fn adds_mana(effects: &[i::Effect]) -> bool {
@@ -15940,8 +15962,21 @@ pub struct ActivationLimits {
     /// It moves its own card out of its owner's graveyard, so it
     /// functions only there (CR 113.6m: Eternal Dragon's "Return this
     /// card from your graveyard to your hand"), activated by that owner
-    /// with the card's front face's characteristics (CR 712.6a).
-    pub in_graveyard: bool,
+    /// with the card's front face's characteristics (CR 712.6a); and how.
+    pub in_graveyard: Option<GraveyardCard>,
+}
+
+/// How an ability that functions only in its card's owner's graveyard
+/// moves the card out of there (CR 113.6m).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GraveyardCard {
+    /// Its effect does, so the card stays until it resolves (Eternal
+    /// Dragon's "Return this card from your graveyard to your hand").
+    Effect,
+    /// Its cost does, so the card is exiled as it is activated (CR
+    /// 602.2b, 601.2h: Adorned Crocodile's "Exile this card from your
+    /// graveyard").
+    ExiledAsCost,
 }
 
 /// An activated ability's cost and effect, with the `Let` that binds its
@@ -16005,7 +16040,7 @@ fn activated_with(
         for (k, m) in modes.iter().enumerate() {
             let k = u8::try_from(k).expect("at most 16 modes");
             let def = activated_with(bind, cost, m, limits, loyalty)?;
-            if def.limits.in_graveyard {
+            if def.limits.in_graveyard.is_some() {
                 return Err("a modal activated ability with a mode from a graveyard".into());
             }
             lowered.push((k, def.program));
@@ -16025,6 +16060,26 @@ fn activated_with(
             other => return Err(format!("an activated ability limited by {}", short(other))),
         }
     }
+    // Adorned Crocodile's "Exile this card from your graveyard": a cost
+    // that moves its card out of its owner's graveyard, so the ability
+    // functions only there (CR 113.6m), paid by the engine apart from the
+    // rest (`Game::pay_own_costs`).
+    let exiles_from_graveyard = |c: &i::Cost| {
+        matches!(c, i::Cost::Exile(o)
+            if o.quant == Quant::SelfRef
+                && o.filter.posts == [Post::In(i::Zone::Graveyard(i::Player::You))]
+                && i::Filter { posts: Vec::new(), ..o.filter.clone() } == i::Filter::default())
+    };
+    let exiled_as_cost = match cost.iter().filter(|c| exiles_from_graveyard(c)).count() {
+        0 => false,
+        1 => true,
+        _ => return Err("an activation cost exiling its card twice".into()),
+    };
+    let cost: Vec<i::Cost> = cost
+        .iter()
+        .filter(|c| !exiles_from_graveyard(c))
+        .cloned()
+        .collect();
     // "Sacrifice a creature: …the sacrificed creature's power", station's
     // "Tap another untapped creature you control: …the tapped creature's
     // power": the cost names a `Let` binder, the one permanent sacrificed
@@ -16078,7 +16133,11 @@ fn activated_with(
     // hand": it functions only there (CR 113.6m), where the engine offers
     // one whose cost is mana alone, with no target and no limit but its
     // timing: one a permanent's cost or limit would read has none.
-    if moves_itself_from_graveyard(&effects) {
+    let moves_itself = moves_itself_from_graveyard(&effects);
+    if moves_itself && exiled_as_cost {
+        return Err("an activated ability moving its card from a graveyard twice".into());
+    }
+    if moves_itself || exiled_as_cost {
         let mana_alone = ActivationCost {
             mana: cost.mana.clone(),
             ..ActivationCost::default()
@@ -16086,7 +16145,9 @@ fn activated_with(
         if cost != mana_alone {
             return Err("an activation cost other than mana from a graveyard".into());
         }
-        if !scope.program.targets.is_empty() {
+        // One whose card stays until it resolves is activated with no
+        // target chosen (`Action::ActivateFromGraveyard`).
+        if moves_itself && !scope.program.targets.is_empty() {
             return Err("an activated ability from a graveyard with a target".into());
         }
         if limited.once_per_turn || limited.only_once || !limited.only_if.is_empty() {
@@ -16096,17 +16157,38 @@ fn activated_with(
         if limited.your_turn {
             return Err("an activated ability from a graveyard limited to your turn".into());
         }
-        // Its card, once it has left the graveyard, is a new object (CR
-        // 400.7), and the game resolves the ability as doing nothing then.
-        if !matches!(
-            effects.as_slice(),
-            [Effect::SelfFromGraveyardToHand | Effect::SelfFromGraveyardToBattlefield { .. }]
-        ) {
-            return Err(
-                "an activated ability from a graveyard doing more than returning its card".into(),
-            );
+        if exiled_as_cost {
+            // Its card is exiled by the time it resolves, a new object (CR
+            // 400.7) the engine follows no "this card" or "it" to, and the
+            // ability has no object to be its source.
+            if names_itself(effect) || names_exiled_with_itself(effect) {
+                return Err("an activated ability from a graveyard naming its card".into());
+            }
+            // A target chosen before its card is exiled (CR 601.2c comes
+            // before 601.2h) could be that card, which "another" would
+            // have to tell from the rest with no object to tell it by.
+            if scope.program.targets.iter().any(TargetSpec::in_graveyard) {
+                return Err(
+                    "an activated ability exiling its card with a target card in a graveyard"
+                        .into(),
+                );
+            }
+            limited.in_graveyard = Some(GraveyardCard::ExiledAsCost);
+        } else {
+            // Its card, once it has left the graveyard, is a new object
+            // (CR 400.7), and the game resolves the ability as doing
+            // nothing then.
+            if !matches!(
+                effects.as_slice(),
+                [Effect::SelfFromGraveyardToHand | Effect::SelfFromGraveyardToBattlefield { .. }]
+            ) {
+                return Err(
+                    "an activated ability from a graveyard doing more than returning its card"
+                        .into(),
+                );
+            }
+            limited.in_graveyard = Some(GraveyardCard::Effect);
         }
-        limited.in_graveyard = true;
     }
     // The engine pays a cost moving the source or the hand before its
     // targets are chosen, so a source sacrificed or a hand discarded would

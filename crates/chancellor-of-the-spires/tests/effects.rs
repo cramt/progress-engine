@@ -16727,6 +16727,149 @@ fn an_ability_from_a_graveyard_costing_more_than_mana_is_carried() {
     assert!(dormant.is_empty(), "{dormant:?}");
 }
 
+/// CR 113.6m, 602.2b, 601.2c, 601.2h: Adorned Crocodile's "Renew — {B},
+/// Exile this card from your graveyard: Put a +1/+1 counter on target
+/// creature. Activate only as a sorcery." is offered from my graveyard,
+/// never from my hand nor with no creature to aim at (CR 601.2c); it aims
+/// at a creature with its card still there, then exiles the card as its
+/// cost is paid, and resolves with the card gone. Taken back at its
+/// payment (CR 734.1), the card is in my graveyard again.
+#[test]
+fn renew_exiles_its_card_from_my_graveyard_as_its_cost_is_paid() {
+    let mut game = deal(
+        &[
+            ("Swamp", 30),
+            ("Adorned Crocodile", 10),
+            ("Test Discard", 10),
+            ("Memnite", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Swamp", 1),
+            ("Adorned Crocodile", 1),
+            ("Test Discard", 1),
+            ("Memnite", 1),
+        ],
+    );
+    play(&mut game, "Swamp");
+    let croc = in_hand(&game, ME, "Adorned Crocodile").unwrap();
+    assert!(!offers_from_graveyard(&game, croc), "not from a hand");
+    cast(&mut game, "Test Discard", None);
+    next_discard(&mut game);
+    step(&mut game, Answer::Discard(vec![croc]));
+    assert!(game.player(ME).graveyard().contains(&croc));
+    assert!(
+        !offers_from_graveyard(&game, croc),
+        "no creature to put the counter on"
+    );
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = permanent_named(&game, "Memnite");
+    assert!(offers_from_graveyard(&game, croc));
+    let Decision::Priority { actions, .. } = game.decision() else {
+        unreachable!()
+    };
+    let a = *actions
+        .iter()
+        .find(|a| matches!(a, Action::ActivateFromGraveyard(c, _) if *c == croc))
+        .unwrap();
+    let d = step(&mut game, Answer::Act(a));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    assert!(
+        game.player(ME).graveyard().contains(&croc),
+        "until its cost is paid"
+    );
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(memnite)]));
+    assert!(matches!(d, Decision::Pay { .. }), "{d:?}");
+    assert!(game.exile().contains(&croc), "exiled as the cost is paid");
+    let mut back = game.clone();
+    step(&mut back, Answer::Pay(Payment::Cancel));
+    assert!(back.player(ME).graveyard().contains(&croc), "taken back");
+    assert!(!back.exile().contains(&croc));
+    assert!(back.stack().is_empty());
+    pay_all(&mut game, d);
+    assert!(!game.player(ME).graveyard().contains(&croc));
+    assert!(game.exile().contains(&croc));
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
+    assert!(!offers_from_graveyard(&game, croc), "its card is gone");
+}
+
+/// CR 113.6m, 400.7: an ability exiling its card from a graveyard as its
+/// cost runs when it names no card but its targets, and is carried when
+/// it names its card, which is a new object in exile by then, or aims at
+/// a card in a graveyard, which could be that card.
+#[test]
+fn an_ability_exiling_its_card_from_a_graveyard_naming_it_is_carried() {
+    for whole in [
+        "Adorned Crocodile",
+        "Goldmeadow Nomad",
+        "Relentless Drednok",
+    ] {
+        let (refused, dormant) = Game::reads(&card(whole));
+        assert!(refused.is_none(), "{whole}: {refused:?}");
+        assert!(dormant.is_empty(), "{whole}: {dormant:?}");
+    }
+    // The cards exiled with its card, followed by an object it has none of.
+    let (refused, dormant) = Game::reads(&CardText {
+        oracle: Oracle::OneFace(
+            "{1}, Exile this card from your graveyard: Put all cards exiled with this card into their owner's hand."
+                .into(),
+        ),
+        ..card("Goldmeadow Nomad")
+    });
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activated ability from a graveyard naming its card"]
+    );
+    // Its card as the damage's source.
+    let (refused, dormant) = Game::reads(&CardText {
+        oracle: Oracle::OneFace(
+            "{1}{R}, Exile this card from your graveyard: This card deals 2 damage to any target. Activate only as a sorcery."
+                .into(),
+        ),
+        ..card("Goldmeadow Nomad")
+    });
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec!["an activated ability: an activated ability from a graveyard naming its card"]
+    );
+    let (refused, dormant) = Game::reads(&CardText {
+        oracle: Oracle::OneFace(
+            "{1}, Exile this card from your graveyard: Exile target card from a graveyard.".into(),
+        ),
+        ..card("Goldmeadow Nomad")
+    });
+    assert!(refused.is_none(), "{refused:?}");
+    assert_eq!(
+        dormant,
+        vec![
+            "an activated ability: an activated ability exiling its card with a target card in a graveyard"
+        ]
+    );
+    for (text, node) in [
+        (
+            "{1}, Exile this card from your graveyard: Return this card from your graveyard to your hand.",
+            "an activated ability: an activated ability moving its card from a graveyard twice",
+        ),
+        (
+            "{1}, Exile this card from your graveyard, Exile this card from your graveyard: You gain 1 life.",
+            "an activated ability: an activation cost exiling its card twice",
+        ),
+    ] {
+        let (refused, dormant) = Game::reads(&CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Goldmeadow Nomad")
+        });
+        assert!(refused.is_none(), "{refused:?}");
+        assert_eq!(dormant, vec![node], "{text}");
+    }
+}
+
 /// CR 602.5, 503.1: a permanent's "Activate only during your upkeep" is
 /// offered in its controller's upkeep, and not in their main phase.
 #[test]

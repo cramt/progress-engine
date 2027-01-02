@@ -5618,6 +5618,22 @@ token had. No post-rotation Standard card was waiting on either rule
 Commander rooms are unchanged, and the full replay follows 189,211 lines
 and 548 games to the end (from 189,077 and 547).
 
+Then an activated ability whose cost exiles its own card from its
+owner's graveyard ("Exile this card from your graveyard", renew's among
+them) functions only there (CR 113.6m) and is offered there at its
+timing, with a target if it has one and only when every target slot can
+be filled (CR 601.2c). Its targets are chosen with the card still in the
+graveyard, and the card is exiled as the cost is paid (CR 601.2h), so a
+payment taken back puts it back. Such an ability is carried when its
+cost is more than mana, when it names its own card (the damage's source,
+a copy of it, the cards exiled with it), which is a new object in exile
+by the time it resolves (CR 400.7), or when it aims at a card in a
+graveyard, which could be that card. So Adorned Crocodile's and Agent of
+Kotis's renew, Goldmeadow Nomad's and Stoic Grove-Guide's tokens,
+Relentless Drednok's draw and 12 more run whole: **2,450 of 3,825 still
+run, and 2,230 run whole (58.3%, from 2,213)**. The milestone, the
+Commander rooms and the full replay are unchanged.
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

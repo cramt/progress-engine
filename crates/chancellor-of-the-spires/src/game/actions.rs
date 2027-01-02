@@ -94,6 +94,15 @@ impl Game {
                 if limits.sorcery_speed && !sorcery_speed || limits.your_upkeep && !upkeep {
                     continue;
                 }
+                // CR 602.2b, 601.2c: a target slot nothing can fill.
+                let source = self.source_chars(*c, None);
+                if !def.program.targets.iter().all(|t| {
+                    !self
+                        .legal_targets(t, p, source.as_ref(), None, TargetX::Unannounced)
+                        .is_empty()
+                }) {
+                    continue;
+                }
                 actions.push(Action::ActivateFromGraveyard(*c, *n));
             }
         }
