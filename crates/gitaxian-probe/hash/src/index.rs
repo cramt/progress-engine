@@ -153,7 +153,12 @@ impl Index {
     }
 
     pub fn set(&self, printing: &Printing) -> &str {
-        &self.sets[printing.set as usize]
+        self.set_name(printing.set)
+    }
+
+    /// The set code `Printing::set` numbers.
+    pub fn set_name(&self, set: u16) -> &str {
+        &self.sets[set as usize]
     }
 
     pub fn hash_of(&self, entry: u32) -> Hash {

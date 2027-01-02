@@ -152,18 +152,27 @@ export function frameOf(
 }
 
 export type Boot =
+  /** Not asked for yet. */
+  | { phase: "idle" }
   | { phase: "booting"; stage: string; percent: number }
   | { phase: "ready"; scanner: ScannerHandle }
   | { phase: "failed"; message: string };
 
-/** The page's scanner for `model`, booted when first asked for. */
-export function useScanner(model: Model): Boot {
-  const [boot, setBoot] = useState<Boot>({
-    phase: "booting",
-    stage: "load",
-    percent: 0,
-  });
+/**
+ * The page's scanner for `model`, booted once `wanted`: its download is tens
+ * of MB, which a scan the hash reader settles never needs.
+ */
+export function useScanner(model: Model, wanted = true): Boot {
+  const [boot, setBoot] = useState<Boot>(
+    wanted
+      ? { phase: "booting", stage: "load", percent: 0 }
+      : { phase: "idle" },
+  );
   useEffect(() => {
+    if (!wanted) {
+      setBoot({ phase: "idle" });
+      return;
+    }
     let live = true;
     setBoot({ phase: "booting", stage: "load", percent: 0 });
     openScanner(model, (stage, percent) => {
@@ -180,6 +189,6 @@ export function useScanner(model: Model): Boot {
     return () => {
       live = false;
     };
-  }, [model]);
+  }, [model, wanted]);
   return boot;
 }

@@ -43,6 +43,13 @@ const PROBE_FILES = Object.fromEntries(
     ...Object.values(probePin.tiers).flatMap((t) => t.model),
   ].map((f) => [f.name, `${PROBE_BASE}${f.sha256}/${f.name}`]),
 );
+// The hash reader's index (ADR-0044), which `probe-index` builds from
+// Scryfall's images. Only the dev server has one so far, from the file
+// MELDWEB_PROBE_INDEX names: no build hosts one yet, so a build's scanner reads
+// with Delver alone.
+const HASH_INDEX = "/gitaxian-probe-index/cards.gphi";
+const hashIndexFile = process.env.MELDWEB_PROBE_INDEX;
+
 const TYPES: Record<string, string> = {
   ".js": "text/javascript",
   ".wasm": "application/wasm",
@@ -96,8 +103,8 @@ function gitaxianProbe(): Plugin {
       if (id !== `\0${PROBE}`) return;
       if (!enabled) return "export default null;";
       return [
-        `import init, { Scanner } from ${JSON.stringify(`/@fs${probeOut.glue}`)};`,
-        `export default { init, Scanner, base: ${JSON.stringify(PROBE_BASE)}, files: ${JSON.stringify(PROBE_FILES)} };`,
+        `import init, { HashReader, Scanner } from ${JSON.stringify(`/@fs${probeOut.glue}`)};`,
+        `export default { init, Scanner, HashReader, base: ${JSON.stringify(PROBE_BASE)}, files: ${JSON.stringify(PROBE_FILES)}, hashIndex: ${JSON.stringify(!building && hashIndexFile ? HASH_INDEX : null)} };`,
       ].join("\n");
     },
     configureServer(server) {
@@ -107,6 +114,12 @@ function gitaxianProbe(): Plugin {
         next();
       });
       if (!enabled) return;
+      if (hashIndexFile)
+        server.middlewares.use(HASH_INDEX, (_req, res) => {
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", statSync(hashIndexFile).size);
+          createReadStream(hashIndexFile).pipe(res);
+        });
       server.middlewares.use(PROBE_BASE, (req, res, next) => {
         const path = (req.url ?? "").split("?")[0] ?? "";
         const name = /^\/[0-9a-f]{64}\/([\w.-]+)$/.exec(path)?.[1];

@@ -14,6 +14,8 @@
 //! Empty on native targets, so the workspace still builds and tests there.
 #![cfg(target_arch = "wasm32")]
 
+mod hash;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 

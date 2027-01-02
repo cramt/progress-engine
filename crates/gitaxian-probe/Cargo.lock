@@ -814,6 +814,7 @@ dependencies = [
  "facet",
  "facet-json",
  "gitaxian-probe-engine",
+ "gitaxian-probe-hash",
  "js-sys",
  "wasm-bindgen",
  "wasm-bindgen-futures",

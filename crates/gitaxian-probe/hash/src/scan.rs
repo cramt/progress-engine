@@ -93,6 +93,12 @@ impl Scanner {
         &self.index
     }
 
+    /// Start a new feed: the next frame looks for a card rather than at where
+    /// the last one was.
+    pub fn forget(&mut self) {
+        self.tracked = None;
+    }
+
     /// `remembered_set` is the set the last card counted came from: a stack of
     /// cards being scanned is usually one set, so among printings the frame
     /// cannot tell apart, that set's is the one.

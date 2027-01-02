@@ -64,7 +64,21 @@ Time per frame, natively on luna:
 | About 12 | 60 to 100 ms, 300 to 600 ms when refinement runs | 19 to 20 ms |
 | 22 | median 133 ms, p90 708 ms | median 27 ms |
 
-Both are one thread. None of this has been measured in wasm or on a phone yet.
+Both are one thread.
+
+In wasm, the bindings Curator's worker runs (`bindgen/src/hash.rs`) were timed in Node, which uses Chrome's engine, on the same 66 frames with the load average at about 20, on 2027-01-02:
+
+| | Cold frame | Next frame |
+|---|---|---|
+| wasm (`hash/bench-wasm.mjs`) | median 398 ms, p90 1034 ms, max 2155 ms | median 52 ms |
+| native, same hour | 0.1 to 1.6 s | 28 to 135 ms |
+
+The two give the same answers: 65 named, none wrong, the same printings named and declined. Parsing the 7.5 MB index takes 176 ms. Under this load wasm runs 1 to 1.5 times native. A phone has not been measured yet; Curator's live scan shows the time per frame.
+
+```sh
+BENCH_DUMP=DIR cargo run --release -p gitaxian-probe-hash --example bench -- INDEX engine/.fixtures
+node hash/bench-wasm.mjs INDEX DIR   # after the web app's scripts/build-probe.mjs
+```
 
 The fixtures are Scryfall's own scans, so the index holds the very image each one was cut from. The harms are what make this a bench at all, and real phone photos of real cards are the test that counts: sleeves, foils, glare from a lamp, a hand's shadow.
 

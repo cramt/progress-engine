@@ -17,8 +17,25 @@ declare module "virtual:gitaxian-probe" {
     ): Promise<string>;
     close(): void;
   }
+  /** The hash reader (crates/gitaxian-probe/bindgen/src/hash.rs): synchronous, so run it in a worker. */
+  export interface HashReaderHandle {
+    readonly printings: number;
+    /** Seconds since 1970. */
+    readonly built: number;
+    forget(): void;
+    /** JSON: `HashRead`, see ../probe/hash.ts. */
+    read(
+      rgba: Uint8Array,
+      width: number,
+      height: number,
+      rememberedSet?: string | null,
+    ): string;
+  }
   const probe: {
     init(): Promise<unknown>;
+    HashReader: new (index: Uint8Array) => HashReaderHandle;
+    /** Where the hash reader's index is served, or null when this build has none. */
+    hashIndex: string | null;
     Scanner: {
       open(
         base: string,

@@ -9,8 +9,10 @@ Gitaxian Probe scanned with Delver X's engine alone: a neural network in wasm, r
 ## Two readers, the cheap one on every frame
 
 - **The hash reader** (`gitaxian-probe-hash`) runs on every frame, in one thread. It finds the outline with a Hough transform on a 320 px copy of the frame. Then it hashes the card flattened out of the frame: the DCT of a 64x64 grey grid, the 16x16 low frequencies, each bit whether a coefficient is above the median. It looks that up by Hamming distance in the index. It keeps the outline, so the next frame of the same card is hashed there without being found again.
-- **Delver** runs only on a frame where the hash found something card-shaped but could not name it: too far from every card, or too near two. It runs at most about once a second, and never while the hash still holds the same card. When the two name the same card, it counts without waiting for more frames.
+- **Delver** runs only on a frame where the hash found something card-shaped but could not name it: too far from every card, or too near two. It runs at most about once a second, and never while the hash still holds the same card. Counting a card at once when both readers name it was planned and dropped: they never read the same frame, so there is never a pair to agree.
 - Delver's download waits for the first frame that needs it, so a session of cards the hash reads never fetches it.
+- A frame where the hash is unsure and Delver did not read it counts as neither the card nor its absence, so a card flickering between read and unsure is not counted twice. A counted card must also be out of frame for 600 ms, not only two frames, before it counts again, since the hash reads about ten frames a second where Delver read one or two.
+- The live scan backs off to a frame every 400 ms after 20 frames in a row with nothing card-shaped, so a phone left looking at the table cools down.
 
 Replacing Delver outright was the other way. It stays because the fixtures are Scryfall's own scans and cannot say how either reader does on a sleeved, glared, foil card under a phone camera. Real photos will say whether it is worth keeping.
 
@@ -22,7 +24,7 @@ The hash is of the whole card, frame and set symbol included, so it tells printi
 - one set with several collector numbers, or
 - several sets.
 
-The set of the last card counted narrows it, since a stack being scanned is usually one set. Curator counts an undecided card by name and asks for the printing. Delver's pick among same-art printings was catalogue order, which is why the probe's accuracy gate had already moved from exact printing to card name and art.
+The set of the last card counted narrows it, since a stack being scanned is usually one set. Curator counts an undecided card by name, with the candidate printings in its log row to pick from; a pick swaps the by-name copy for that printing and becomes the remembered set. Delver's pick among same-art printings was catalogue order, which is why the probe's accuracy gate had already moved from exact printing to card name and art.
 
 ## The index is ours, built from Scryfall
 

@@ -240,17 +240,21 @@ fn main() {
         for (harm, image) in harms(&frame) {
             total += 1;
             let f = Frame::new(image.width, image.height, &image.rgba).unwrap();
-            let t = Instant::now();
-            // A blank frame first, so the scan is cold.
-            let blank = vec![0u8; 64 * 64 * 4];
-            scanner.scan(Frame::new(64, 64, &blank).unwrap(), None);
+            // The same frames for hash/bench-wasm.mjs, to time the wasm build.
+            if let Ok(dir) = std::env::var("BENCH_DUMP") {
+                let mut out = Vec::with_capacity(8 + image.rgba.len());
+                out.extend((image.width as u32).to_le_bytes());
+                out.extend((image.height as u32).to_le_bytes());
+                out.extend(&image.rgba);
+                std::fs::write(format!("{dir}/{slug}-{harm}.rgba"), out).unwrap();
+            }
+            scanner.forget();
             let t0 = Instant::now();
             let answer = scanner.scan(f, remembered);
             let cold = t0.elapsed();
             let t1 = Instant::now();
             let again = scanner.scan(f, remembered);
             let tracked = t1.elapsed();
-            let _ = t;
             let line = match &answer {
                 Answer::Nothing => "nothing card-shaped".to_string(),
                 Answer::Unsure { nearest, .. } => format!(
@@ -336,8 +340,7 @@ fn main() {
         ("noise", &noisy),
         ("checkerboard", &stripes),
     ] {
-        let blank = vec![0u8; 64 * 64 * 4];
-        scanner.scan(Frame::new(64, 64, &blank).unwrap(), None);
+        scanner.forget();
         let answer = scanner.scan(Frame::new(w, h, px).unwrap(), remembered);
         let said = match &answer {
             Answer::Nothing => "nothing card-shaped".to_string(),

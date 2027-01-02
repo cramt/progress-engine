@@ -37,3 +37,4 @@ js-sys = "0.3"
 
 gitaxian-probe-assets = { path = "assets" }
 gitaxian-probe-engine = { path = "engine" }
+gitaxian-probe-hash = { path = "hash" }

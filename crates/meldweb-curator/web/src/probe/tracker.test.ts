@@ -3,8 +3,8 @@ import { createTracker, TRACKING } from "./tracker";
 
 /** What each frame scanned, for frames of these names in turn. */
 function run(frames: string[][], confirm = 2, clear = 2): string[][] {
-  const tracker = createTracker({ confirm, clear });
-  return frames.map((f) => tracker.frame(f));
+  const tracker = createTracker({ confirm, clear, clearMs: 0 });
+  return frames.map((f, i) => tracker.frame(f, i));
 }
 
 describe("scanning a stream of frames", () => {
@@ -78,7 +78,7 @@ describe("scanning a stream of frames", () => {
   });
 
   it("says which cards it is holding", () => {
-    const tracker = createTracker({ confirm: 2, clear: 2 });
+    const tracker = createTracker({ confirm: 2, clear: 2, clearMs: 0 });
     tracker.frame(["Sol Ring"]);
     expect(tracker.holding("Sol Ring")).toBe(false);
     tracker.frame(["Sol Ring"]);
@@ -87,6 +87,18 @@ describe("scanning a stream of frames", () => {
     expect(tracker.holding("Sol Ring")).toBe(true);
     tracker.frame([]);
     expect(tracker.holding("Sol Ring")).toBe(false);
+  });
+
+  it("holds a card through quick missed frames until it is gone long enough", () => {
+    const tracker = createTracker({ confirm: 1, clear: 2, clearMs: 600 });
+    expect(tracker.frame(["Sol Ring"], 0)).toEqual(["Sol Ring"]);
+    tracker.frame([], 100);
+    tracker.frame([], 200);
+    tracker.frame([], 300);
+    expect(tracker.frame(["Sol Ring"], 400)).toEqual([]);
+    tracker.frame([], 500);
+    tracker.frame([], 1100);
+    expect(tracker.frame(["Sol Ring"], 1200)).toEqual(["Sol Ring"]);
   });
 
   it("keeps what it holds when the speed changes", () => {
