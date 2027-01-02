@@ -5605,6 +5605,19 @@ stops at the refusal by name (Ugin, the Ineffable's +1, Wrenn and
 Realmbreaker's), where before the line was read as counters something
 else put and diverged.
 
+Then the game counts the loyalty counters spells and abilities put on
+each permanent each turn, not a cost's nor those it entered with, and a
+loyalty line reports those put since the last line that began an action
+(a cast, an activation, a trigger, a land, an attack or block, a turn)
+that no line has shown yet. So Way of the Paradox's "empower Jace 5" is
+followed through "creates a Jace Token." and then its five counters (CR
+701.71a), and Fatehold Charm's "Draw a card. Empower Jace 2." through
+its draw line, where the replay had asked for more counters than the
+token had. No post-rotation Standard card was waiting on either rule
+(2,450 of 3,825 still run, 2,213 whole). The milestone and the
+Commander rooms are unchanged, and the full replay follows 189,211 lines
+and 548 games to the end (from 189,077 and 547).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14

@@ -677,12 +677,32 @@ impl Game {
         on: ObjectId,
         counters: Vec<(Counter, u32)>,
     ) {
+        self.put_counters_as(by, on, counters, false);
+    }
+
+    /// As `put_counters`, the loyalty counters a +N loyalty ability's
+    /// cost puts on its permanent (CR 606.4).
+    pub(super) fn put_loyalty_cost(&mut self, by: PlayerId, on: ObjectId, n: u32) {
+        self.put_counters_as(by, on, vec![(Counter::loyalty(), n)], true);
+    }
+
+    fn put_counters_as(
+        &mut self,
+        by: PlayerId,
+        on: ObjectId,
+        counters: Vec<(Counter, u32)>,
+        cost: bool,
+    ) {
         let mut put = Vec::new();
         for (kind, n) in counters {
             let n = n + self.more_counters(on, &kind, n, &[]);
             let before = self.counters_on(on, &kind);
             self.battlefield.put_counters(on, kind.clone(), n);
             self.lore_put(on, &kind, before);
+            if !cost && kind == Counter::loyalty() {
+                let added = self.counters_on(on, &kind).saturating_sub(before);
+                *self.loyalty_put.entry(on).or_default() += added;
+            }
             put.push((kind, before));
         }
         self.counters_put(by, on, put);

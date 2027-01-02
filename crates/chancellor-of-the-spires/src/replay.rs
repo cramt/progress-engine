@@ -446,6 +446,8 @@ pub fn replay_searching(
         settle: None,
         partial: None,
         counted: BTreeMap::new(),
+        loyalty_shown: (0, BTreeMap::new()),
+        loyalty_lines: LoyaltyLines::default(),
         named: HashMap::new(),
         trace: Vec::new(),
         seats: Vec::new(),
@@ -728,6 +730,17 @@ impl Reasons {
     }
 }
 
+/// `Game::loyalty_put` in turn `turn` as line `line`, the last to begin
+/// an action (a cast, an activation, a trigger, a land, an attack or
+/// block, a turn), began: what has been put since is what that action
+/// did, which the lines after it report.
+#[derive(Clone, Default)]
+struct LoyaltyLines {
+    line: Option<usize>,
+    turn: u32,
+    since: BTreeMap<ObjectId, u32>,
+}
+
 /// The replay's own record of the lines it has matched, put back with the
 /// game when it goes back to a checkpoint.
 #[derive(Clone)]
@@ -759,6 +772,8 @@ struct Knew {
     settle: Option<(usize, usize)>,
     partial: Option<(usize, usize)>,
     counted: BTreeMap<(ObjectId, Counter), u32>,
+    loyalty_shown: (u32, BTreeMap<ObjectId, u32>),
+    loyalty_lines: LoyaltyLines,
 }
 
 #[derive(Clone)]
@@ -882,6 +897,11 @@ struct Driver<'a> {
     partial: Option<(usize, usize)>,
     /// The counters the log has shown put on each permanent, by kind.
     counted: BTreeMap<(ObjectId, Counter), u32>,
+    /// The loyalty counters lines have shown spells and abilities put on
+    /// each permanent in the turn it names, against `Game::loyalty_put`.
+    loyalty_shown: (u32, BTreeMap<ObjectId, u32>),
+    /// `Game::loyalty_put` as the last line to begin an action began.
+    loyalty_lines: LoyaltyLines,
     named: HashMap<String, Option<CardText>>,
     trace: Vec<Traced>,
     /// The engine's player for each of the log's.
@@ -981,6 +1001,8 @@ impl Driver<'_> {
             settle: self.settle,
             partial: self.partial,
             counted: self.counted.clone(),
+            loyalty_shown: self.loyalty_shown.clone(),
+            loyalty_lines: self.loyalty_lines.clone(),
         }
     }
 
@@ -1014,6 +1036,8 @@ impl Driver<'_> {
         self.settle = knew.settle;
         self.partial = knew.partial;
         self.counted = knew.counted;
+        self.loyalty_shown = knew.loyalty_shown;
+        self.loyalty_lines = knew.loyalty_lines;
     }
 
     fn presumed_now(&self) -> usize {
@@ -1121,6 +1145,7 @@ impl Driver<'_> {
         while i < g.entries.len() {
             let entry = &g.entries[i];
             self.at = i;
+            self.loyalty_line(i, entry);
             match self.follow(g, i, entry) {
                 Ok(Next::Line(n)) => i = n,
                 Ok(Next::Done) => {
@@ -4085,6 +4110,9 @@ impl Driver<'_> {
                 // Those the log has shown now, so the next line's are more.
                 for counted in counters {
                     if let Some(key) = self.counters_on_named(counted)? {
+                        if key.1 == Counter::loyalty() {
+                            self.loyalty_shown(key.0, counted.count);
+                        }
                         *self.counted.entry(key).or_default() += counted.count;
                     }
                 }
@@ -12421,12 +12449,16 @@ impl Driver<'_> {
     }
 
     /// Loyalty counters a line shows put by a spell or ability are that
-    /// many more than its permanents have now, not than earlier lines
-    /// showed: a planeswalker enters with loyalty no line prints (CR
-    /// 306.5b), and loyalty leaves as a loyalty ability's cost (CR 606.4)
-    /// and as damage (CR 120.3c), so a count kept from earlier lines
-    /// would find a line's counters there before what puts them resolved,
-    /// or miss them after loyalty was spent.
+    /// many more than its permanents have now, less those spells and
+    /// abilities put this turn that no line has shown yet, not than
+    /// earlier lines showed: a planeswalker enters with loyalty no line
+    /// prints (CR 306.5b), and loyalty leaves as a loyalty ability's cost
+    /// (CR 606.4) and as damage (CR 120.3c), so a count kept from earlier
+    /// lines would find a line's counters there before what puts them
+    /// resolved, or miss them after loyalty was spent. Those not shown
+    /// yet are there when an earlier line resolved what put them, as
+    /// "creates a Jace Token" resolves the ability that then puts
+    /// loyalty counters on it, its next line.
     fn loyalty_from_now(&mut self, counters: &[log::Counted]) -> Result<(), Stop> {
         for counted in counters {
             let log::Target::Object(Object::Card(c)) = &counted.on else {
@@ -12443,12 +12475,74 @@ impl Driver<'_> {
                 .filter(|(_, p)| game.card(p.card).is_some_and(|t| t.is_called(&name)))
                 .map(|(id, _)| {
                     let key = (*id, Counter::loyalty());
-                    (key, game.counters_on(*id, &Counter::loyalty()))
+                    let now = game.counters_on(*id, &Counter::loyalty());
+                    (key, now.saturating_sub(self.unshown_loyalty(*id)))
                 })
                 .collect();
             self.counted.extend(now);
         }
         Ok(())
+    }
+
+    /// The loyalty counters spells and abilities put on `o` since the
+    /// last line that began an action that no line has shown: those this
+    /// line may report. Counters put before it that no line showed aren't
+    /// this line's to explain.
+    fn unshown_loyalty(&self, o: ObjectId) -> u32 {
+        let game = self.game.as_ref().expect("set up");
+        let (turn, shown) = &self.loyalty_shown;
+        let shown = match *turn == game.turn() {
+            // zero: an entry is made as a line first shows one.
+            true => shown.get(&o).copied().unwrap_or(0),
+            // zero: no line this turn has shown any.
+            false => 0,
+        };
+        let put = game.loyalty_put(o);
+        let LoyaltyLines { turn, since, .. } = &self.loyalty_lines;
+        let since = match *turn == game.turn() {
+            // zero: an entry is made as the first counter is put this turn.
+            true => since.get(&o).copied().unwrap_or(0),
+            // zero: the action began in an earlier turn, and the counts
+            // start again each turn.
+            false => 0,
+        };
+        put.saturating_sub(since).min(put.saturating_sub(shown))
+    }
+
+    /// As line `i` begins, if it begins an action.
+    fn loyalty_line(&mut self, i: usize, entry: &Entry) {
+        use Event::*;
+        let action = matches!(
+            entry.event,
+            TurnBegins(_)
+                | Casts(_)
+                | CastsFaceDown { .. }
+                | Activates(_)
+                | Trigger(_)
+                | PlaysLand { .. }
+                | Attacked { .. }
+                | Blocks { .. }
+                | Cycles { .. }
+        );
+        if !action || self.loyalty_lines.line == Some(i) {
+            return;
+        }
+        let Some(game) = self.game.as_ref() else {
+            return;
+        };
+        self.loyalty_lines = LoyaltyLines {
+            line: Some(i),
+            turn: game.turn(),
+            since: game.loyalty_put_all(),
+        };
+    }
+
+    fn loyalty_shown(&mut self, o: ObjectId, n: u32) {
+        let turn = self.game().turn();
+        if self.loyalty_shown.0 != turn {
+            self.loyalty_shown = (turn, BTreeMap::new());
+        }
+        *self.loyalty_shown.1.entry(o).or_default() += n;
     }
 
     /// The permanents a counters line names, for `died_with`.

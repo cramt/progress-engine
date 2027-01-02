@@ -3979,6 +3979,10 @@ pub struct Game {
     copies: Vector<Arc<Known>>,
     /// Tokens created this turn.
     created: u32,
+    /// Loyalty counters spells and abilities put on each permanent this
+    /// turn, not a loyalty ability's cost (CR 606.4) nor those it entered
+    /// with (CR 306.5b).
+    loyalty_put: OrdMap<ObjectId, u32>,
     /// Cards discarded this turn by an instruction that chose none of
     /// them ("discards all cards with that name").
     discarded: u32,
@@ -4380,6 +4384,7 @@ impl Game {
             copies: Vector::new(),
             shuffled: 0,
             created: 0,
+            loyalty_put: OrdMap::new(),
             discarded: 0,
             discarded_to_graveyard: OrdMap::new(),
             used: OrdSet::new(),
@@ -5535,6 +5540,20 @@ impl Game {
     /// How many tokens have been created this turn.
     pub fn created(&self) -> u32 {
         self.created
+    }
+
+    /// How many loyalty counters spells and abilities have put on
+    /// permanent `o` this turn: not a loyalty ability's cost (CR 606.4)
+    /// nor the loyalty it entered with (CR 306.5b).
+    pub fn loyalty_put(&self, o: ObjectId) -> u32 {
+        // zero: an entry is made as the first counter is put.
+        self.loyalty_put.get(&o).copied().unwrap_or(0)
+    }
+
+    /// `loyalty_put` for every permanent: those with none put this turn
+    /// have no entry.
+    pub fn loyalty_put_all(&self) -> BTreeMap<ObjectId, u32> {
+        self.loyalty_put.iter().map(|(o, n)| (*o, *n)).collect()
     }
 
     /// How many cards an instruction has put on the bottom of a library

@@ -900,6 +900,7 @@ impl Game {
         self.milled.clear();
         self.shuffled = 0;
         self.created = 0;
+        self.loyalty_put = OrdMap::new();
         self.discarded = 0;
         self.discarded_to_graveyard = OrdMap::new();
         self.used = OrdSet::new();

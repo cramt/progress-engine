@@ -465,7 +465,7 @@ impl Game {
         }
         // CR 606.4.
         match cost.loyalty {
-            Some(lower::LoyaltyCost::Put(n)) => self.put_counters(p, object, Counter::loyalty(), n),
+            Some(lower::LoyaltyCost::Put(n)) => self.put_loyalty_cost(p, object, n),
             Some(lower::LoyaltyCost::Remove(n)) => {
                 self.battlefield
                     .remove_counters(object, &Counter::loyalty(), n)

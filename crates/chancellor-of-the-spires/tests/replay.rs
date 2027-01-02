@@ -356,6 +356,8 @@ fn trick_goblin() -> CardText {
 /// The real cards the logs here name beyond these, from the card index.
 const INDEXED: &[&str] = &[
     "Annex",
+    "Arcane Amphisbaena",
+    "Fatehold Charm",
     "Portent of Calamity",
     "Nissa, Who Shakes the World",
     "Omen of the Sea",
@@ -13035,6 +13037,145 @@ fn a_loyalty_cost_of_an_ability_the_engine_refuses_stops_at_its_refusal() {
     assert!(
         matches!(stop, Stop::Refused { card, .. } if card == "Test Refused Walker"),
         "{stop:?}"
+    );
+}
+
+/// CR 701.71a: Arcane Amphisbaena's "When this creature enters, empower
+/// Jace 2." The log's "creates a Jace Token." resolves the trigger, its
+/// two loyalty counters too, and its next line shows those two: no more
+/// than the trigger put, whatever the token has now.
+#[test]
+fn empower_jaces_counters_shown_after_its_token_are_the_ones_it_put() {
+    let (_, r) = run(&empowered(
+        "alice puts two loyalty counters on [Jace Token].",
+    ));
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let jace = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Jace Token"))
+        .map(|(id, _)| *id)
+        .expect("the token");
+    assert_eq!(game.counters_on(jace, &Counter::loyalty()), 2);
+}
+
+/// CR 701.71a: Fatehold Charm's "Draw a card. Empower Jace 2." The log's
+/// draw line resolves the spell, token and counters too, and the lines
+/// after it report the rest of what it did: the two counters are the
+/// ones it put, two lines on.
+#[test]
+fn a_spells_empower_jace_counters_are_read_lines_after_it_resolved() {
+    let (_, r) = run("
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Plains].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Island].
+        alice casts [Fatehold Charm] choosing \"Draw a card. Empower Jace 2.\".
+        alice draws a card with [Fatehold Charm].
+        alice's [Fatehold Charm] creates a Jace Token.
+        alice puts two loyalty counters on [Jace Token].
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    ");
+    assert_eq!(r.end, End::Finished, "{:?}", r.trace);
+    let game = r.game.expect("set up");
+    let jace = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Jace Token"))
+        .map(|(id, _)| *id)
+        .expect("the token");
+    assert_eq!(game.counters_on(jace, &Counter::loyalty()), 2);
+}
+
+/// Empower Jace 2's counters are two, shown once: a line showing three,
+/// a second line showing two more with nothing left to put them, or a
+/// line showing them after another action began, isn't what the engine
+/// did.
+#[test]
+fn empower_jaces_counters_shown_as_more_than_it_put_diverge() {
+    for then in [
+        "alice puts three loyalty counters on [Jace Token].",
+        "alice puts two loyalty counters on [Jace Token].
+        alice puts two loyalty counters on [Jace Token].",
+        "alice casts [Memnite].
+        alice puts two loyalty counters on [Jace Token].",
+    ] {
+        let (_, r) = run(&empowered(then));
+        assert!(
+            matches!(
+                &r.end,
+                End::Stopped {
+                    stop: Stop::Diverged(Divergence::NeverOffered { .. })
+                        | Stop::GaveUp(Divergence::NeverOffered { .. }),
+                    ..
+                }
+            ),
+            "{then}: {:?}",
+            r.end
+        );
+    }
+}
+
+/// Arcane Amphisbaena cast on alice's second turn, its empower Jace
+/// creating the token, then `then`.
+fn empowered(then: &str) -> String {
+    format!(
+        "
+        alice chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: alice
+        alice skips their draw step.
+        alice plays [Forest].
+        Turn 1: bob
+        bob draws a card.
+        bob plays [Forest].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Forest].
+        alice casts [Arcane Amphisbaena].
+        alice puts triggered ability from [Arcane Amphisbaena] onto the stack (When this creature enters, empower Jace 2.).
+        alice's [Arcane Amphisbaena] creates a Jace Token.
+        {then}
+        bob has conceded from the game.
+        alice wins the game.
+        Winner: alice
+    "
+    )
+}
+
+/// CR 606.4: the two counters Test Walker's +2 costs are its cost, not
+/// counters an ability put, so a second line showing two more after the
+/// activation isn't explained by them and diverges.
+#[test]
+fn a_loyalty_costs_counters_are_not_an_effects_to_show() {
+    let (_, r) = run(&walked(
+        "alice puts two loyalty counters on [Test Walker].
+        alice activates an ability of [Test Walker] targeting bob (Test Walker deals 1 damage to any target.).
+        alice puts two loyalty counters on [Test Walker].",
+    ));
+    assert!(
+        matches!(
+            &r.end,
+            End::Stopped {
+                stop: Stop::Diverged(Divergence::NeverOffered { .. })
+                    | Stop::GaveUp(Divergence::NeverOffered { .. }),
+                ..
+            }
+        ),
+        "{:?}",
+        r.end
     );
 }
 
