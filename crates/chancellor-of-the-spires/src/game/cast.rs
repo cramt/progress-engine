@@ -210,13 +210,36 @@ impl Game {
                 // One whose effect moves its card does nothing once the
                 // card is a new object (CR 400.7), so which one it was
                 // activated from is kept.
-                if def.limits.in_graveyard == Some(lower::GraveyardCard::Effect) {
+                if def.limits.elsewhere
+                    == Some(lower::Elsewhere::Graveyard(lower::GraveyardCard::Effect))
+                {
                     let stamp = *self
                         .graveyard_stamps
                         .get(&card)
                         .expect("every card in a graveyard has a timestamp");
                     self.graveyard_activated.insert(self.abilities, stamp);
                 }
+                self.stack.push_back(StackObject::Ability {
+                    source: card,
+                    object: None,
+                    ability: ActivatedOf::Printed(Printed::Face(Side::Front), n),
+                    controller: p,
+                    targets: Vec::new(),
+                    x: None,
+                    mode: None,
+                    seq: self.abilities,
+                });
+                self.ability_targets(p, card, None, def.program.targets, None, def.cost.mana);
+            }
+            // CR 602.2b, 601.2c, 601.2h: on the stack from the hand, then
+            // its targets chosen and its cost paid, the card discarded
+            // with it (`pay_own_costs`).
+            Action::ActivateFromHand(card, n) => {
+                let Some(def) = self.runs_of(card).hand_abilities.get(&n).cloned() else {
+                    unreachable!("only an ability from a hand that runs is offered")
+                };
+                self.before_cast = Some(Box::new(self.clone()));
+                self.abilities += 1;
                 self.stack.push_back(StackObject::Ability {
                     source: card,
                     object: None,
@@ -452,19 +475,30 @@ impl Game {
         let cost = match self.activated_def(source, ability) {
             Some(def) => def.cost.clone(),
             // Cycling's and embalm's costs were paid as each went on the
-            // stack, and one from a graveyard costs mana alone
-            // (`lower::activated`), but for exiling its card from there
-            // (CR 113.6m, 406.2).
+            // stack, and one from a graveyard or a hand costs mana alone
+            // (`lower::activated`), but for exiling its card from the
+            // graveyard (CR 113.6m, 406.2) or discarding it from the hand
+            // (CR 701.9a).
             None => match self.card_ability_elsewhere(source, ability) {
                 true => {
-                    let exiled = ability.printed().is_some_and(|(side, n)| {
-                        self.face_runs(source, side)
-                            .graveyard_abilities
+                    let elsewhere = ability.printed().and_then(|(side, n)| {
+                        let runs = self.face_runs(source, side);
+                        runs.graveyard_abilities
                             .get(&n)
-                            .is_some_and(|def| {
-                                def.limits.in_graveyard == Some(lower::GraveyardCard::ExiledAsCost)
-                            })
+                            .or_else(|| runs.hand_abilities.get(&n))
+                            .and_then(|def| def.limits.elsewhere)
                     });
+                    if elsewhere == Some(lower::Elsewhere::Hand) {
+                        assert!(
+                            self.player(p).hand.contains(&source),
+                            "an ability discarding its card is offered only from its activator's hand"
+                        );
+                        self.discard_as(p, &[source], false);
+                    }
+                    let exiled = elsewhere
+                        == Some(lower::Elsewhere::Graveyard(
+                            lower::GraveyardCard::ExiledAsCost,
+                        ));
                     if exiled {
                         assert!(
                             self.player(p).graveyard.contains(&source),

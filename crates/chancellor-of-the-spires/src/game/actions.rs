@@ -56,6 +56,35 @@ impl Game {
                     .map(Action::Cycle),
             );
         }
+        // CR 113.6m, 602.5, 602.5d: an ability that functions only in its
+        // owner's hand, discarding the card, at its timing, but of a card
+        // whose name is banned (CR 602.5), and only when every target slot
+        // can be filled (CR 602.2b, 601.2c).
+        let banned = self.banned_names(&self.characteristics());
+        for c in &player.hand {
+            let Some(runs) = self.known(*c).and_then(|k| k.runs.as_ref().ok()) else {
+                continue;
+            };
+            if runs.hand_abilities.is_empty() {
+                continue;
+            }
+            if self.face_name(*c).is_none_or(|n| banned.contains(n)) {
+                continue;
+            }
+            for (n, def) in &runs.hand_abilities {
+                if def.limits.sorcery_speed && !sorcery_speed {
+                    continue;
+                }
+                let source = self.source_chars(*c, None);
+                if def.program.targets.iter().all(|t| {
+                    !self
+                        .legal_targets(t, p, source.as_ref(), None, TargetX::Unannounced)
+                        .is_empty()
+                }) {
+                    actions.push(Action::ActivateFromHand(*c, *n));
+                }
+            }
+        }
         // CR 702.128a, 702.129a, 602.5d: embalm and eternalize from the
         // graveyard as a sorcery, but of a card whose name is banned (CR
         // 602.5).
@@ -1412,6 +1441,27 @@ impl Game {
             .runs
             .as_ref()
             .is_ok_and(|r| r.graveyard_abilities.len() == 1 && r.activated.is_empty())
+    }
+
+    /// The Oracle text of each activated ability the engine runs that
+    /// functions only in its card's owner's hand, discarding it (CR
+    /// 113.6m), by its index, before any game.
+    pub fn hand_ability_texts(text: &CardText) -> Vec<(u16, String)> {
+        match &known(text.clone()).runs {
+            Ok(r) => r
+                .hand_abilities
+                .keys()
+                .map(|n| {
+                    let line = r
+                        .lowered
+                        .unread_text
+                        .get(*n as usize)
+                        .expect("every ability lowered has its text");
+                    (*n, line.clone())
+                })
+                .collect(),
+            Err(_) => Vec::new(),
+        }
     }
 
     /// How many cards a card's buyback discards (CR 702.27a), before any

@@ -15961,11 +15961,25 @@ pub struct ActivationLimits {
     /// "Activate only during your turn": while its controller is the
     /// active player (CR 602.1b, 602.5).
     pub your_turn: bool,
-    /// It moves its own card out of its owner's graveyard, so it
-    /// functions only there (CR 113.6m: Eternal Dragon's "Return this
-    /// card from your graveyard to your hand"), activated by that owner
-    /// with the card's front face's characteristics (CR 712.6a); and how.
-    pub in_graveyard: Option<GraveyardCard>,
+    /// It moves its own card out of a zone other than the battlefield,
+    /// so it functions only there (CR 113.6m), activated by the card's
+    /// owner with its front face's characteristics (CR 712.6a): which
+    /// zone, and how.
+    pub elsewhere: Option<Elsewhere>,
+}
+
+/// The zone other than the battlefield an activated ability functions
+/// in, because its cost or effect moves its card out of there (CR
+/// 113.6m).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Elsewhere {
+    /// Its owner's graveyard (Eternal Dragon's "Return this card from
+    /// your graveyard to your hand").
+    Graveyard(GraveyardCard),
+    /// Its owner's hand, the card discarded as the cost is paid (CR
+    /// 602.2b, 601.2h: Steel Wrecking Ball's "{1}{R}, Discard this card:
+    /// Destroy target artifact.").
+    Hand,
 }
 
 /// How an ability that functions only in its card's owner's graveyard
@@ -16042,8 +16056,10 @@ fn activated_with(
         for (k, m) in modes.iter().enumerate() {
             let k = u8::try_from(k).expect("at most 16 modes");
             let def = activated_with(bind, cost, m, limits, loyalty)?;
-            if def.limits.in_graveyard.is_some() {
-                return Err("a modal activated ability with a mode from a graveyard".into());
+            if def.limits.elsewhere.is_some() {
+                return Err(
+                    "a modal activated ability with a mode from a graveyard or a hand".into(),
+                );
             }
             lowered.push((k, def.program));
         }
@@ -16077,9 +16093,24 @@ fn activated_with(
         1 => true,
         _ => return Err("an activation cost exiling its card twice".into()),
     };
+    // Steel Wrecking Ball's "Discard this card": a cost that moves its
+    // card out of its owner's hand, so the ability functions only there
+    // (CR 113.6m), paid by the engine apart from the rest.
+    let discards_itself = |c: &i::Cost| {
+        matches!(c, i::Cost::Discard(o)
+            if o.quant == Quant::SelfRef && o.filter == i::Filter::default())
+    };
+    let discarded_as_cost = match cost.iter().filter(|c| discards_itself(c)).count() {
+        0 => false,
+        1 => true,
+        _ => return Err("an activation cost discarding its card twice".into()),
+    };
+    if exiled_as_cost && discarded_as_cost {
+        return Err("an activation cost exiling and discarding its card".into());
+    }
     let cost: Vec<i::Cost> = cost
         .iter()
-        .filter(|c| !exiles_from_graveyard(c))
+        .filter(|c| !exiles_from_graveyard(c) && !discards_itself(c))
         .cloned()
         .collect();
     // "Sacrifice a creature: …the sacrificed creature's power", station's
@@ -16139,6 +16170,35 @@ fn activated_with(
     if moves_itself && exiled_as_cost {
         return Err("an activated ability moving its card from a graveyard twice".into());
     }
+    if moves_itself && discarded_as_cost {
+        return Err("an activated ability moving its card from a hand and a graveyard".into());
+    }
+    if discarded_as_cost {
+        let mana_alone = ActivationCost {
+            mana: cost.mana.clone(),
+            ..ActivationCost::default()
+        };
+        if cost != mana_alone {
+            return Err("an activation cost other than mana from a hand".into());
+        }
+        // `actions`' hand scan reads only sorcery speed.
+        if limited.once_per_turn
+            || limited.only_once
+            || !limited.only_if.is_empty()
+            || limited.your_upkeep
+            || limited.your_turn
+        {
+            return Err("an activated ability from a hand limited by more than timing".into());
+        }
+        // Its card is in a graveyard by the time it resolves, a new object
+        // (CR 400.7) the engine follows no "this card" or "it" to, and the
+        // ability has no object to be its source: Trumpeting Carnosaur's
+        // "It deals 3 damage".
+        if names_itself(effect) || names_exiled_with_itself(effect) {
+            return Err("an activated ability from a hand naming its card".into());
+        }
+        limited.elsewhere = Some(Elsewhere::Hand);
+    }
     if moves_itself || exiled_as_cost {
         let mana_alone = ActivationCost {
             mana: cost.mana.clone(),
@@ -16175,7 +16235,7 @@ fn activated_with(
                         .into(),
                 );
             }
-            limited.in_graveyard = Some(GraveyardCard::ExiledAsCost);
+            limited.elsewhere = Some(Elsewhere::Graveyard(GraveyardCard::ExiledAsCost));
         } else {
             // Its card, once it has left the graveyard, is a new object
             // (CR 400.7), and the game resolves the ability as doing
@@ -16189,7 +16249,7 @@ fn activated_with(
                         .into(),
                 );
             }
-            limited.in_graveyard = Some(GraveyardCard::Effect);
+            limited.elsewhere = Some(Elsewhere::Graveyard(GraveyardCard::Effect));
         }
     }
     // The engine pays a cost moving the source or the hand before its

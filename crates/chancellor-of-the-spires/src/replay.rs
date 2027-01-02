@@ -547,6 +547,17 @@ struct Checkpoint {
     back: Back,
 }
 
+/// What a card discarded from its owner's hand as a cost pays for
+/// (`Driver::cycle`).
+#[derive(Clone, Copy)]
+enum FromHand<'a> {
+    /// Its cycling (CR 702.29a).
+    Cycling,
+    /// Its ability that functions only in a hand (CR 113.6m), by its
+    /// index, at the targets the activating line names.
+    Discarding(u16, &'a [log::Aim]),
+}
+
 /// The stops a choice the log doesn't show can cause, so the stops that
 /// are reason to go back and make it otherwise.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -2592,9 +2603,45 @@ impl Driver<'_> {
                         });
                     if let Some(j) = cycles {
                         // A payment gone back to goes on after both lines.
-                        self.cycle(p, c.name(), i, j)?;
+                        self.cycle(p, c.name(), i, j, FromHand::Cycling)?;
                         for k in i..=j {
                             self.did(k, format!("cycled {} (CR 702.29a)", c.name()));
+                        }
+                        return Ok(Next::Line(j + 1));
+                    }
+                    // "discards [Steel Wrecking Ball]." then "activates an
+                    // ability of [Steel Wrecking Ball] (Destroy target
+                    // artifact.)": the discard is the cost of the card's
+                    // ability that functions only in its hand (CR 113.6m).
+                    let activates = self.entries[i + 1..]
+                        .iter()
+                        .position(|e| !matches!(e.event, Chat { .. } | Watching { .. }))
+                        .map(|k| i + 1 + k)
+                        .and_then(|j| match &self.entries[j].event {
+                            Activates(a)
+                                if a.player == *player
+                                    && matches!(&a.card, Object::Card(x) if x.name() == c.name()) =>
+                            {
+                                Some((j, a.ability.clone(), a.targets.clone()))
+                            }
+                            _ => None,
+                        });
+                    let activates = match activates {
+                        Some((j, said, targets)) => self
+                            .hand_ability_said(c.name(), &said)?
+                            .map(|n| (j, n, targets)),
+                        None => None,
+                    };
+                    if let Some((j, n, targets)) = activates {
+                        self.cycle(p, c.name(), i, j, FromHand::Discarding(n, &targets))?;
+                        for k in i..=j {
+                            self.did(
+                                k,
+                                format!(
+                                    "activated {}'s ability from the hand (CR 113.6m)",
+                                    c.name()
+                                ),
+                            );
                         }
                         return Ok(Next::Line(j + 1));
                     }
@@ -6598,10 +6645,62 @@ impl Driver<'_> {
         self.act(Answer::ReturnToHand(chosen))
     }
 
-    /// `p` cycles the card of this name from their hand: offered any time
-    /// they have priority, the stack resolving first down to what a later
+    /// The index of `name`'s ability that functions only in a hand (CR
+    /// 113.6m) whose effect an "activates an ability of" line prints as
+    /// `said`: `None` when no such ability's does, and stopped by name when
+    /// another of its abilities' effects reads the same, since the line
+    /// doesn't say which.
+    fn hand_ability_said(&mut self, name: &str, said: &str) -> Result<Option<u16>, Stop> {
+        let Ok(text) = self.text(name) else {
+            return Ok(None);
+        };
+        let hand = Game::hand_ability_texts(&text);
+        if hand.is_empty() {
+            return Ok(None);
+        }
+        let said = said.trim().trim_end_matches("...").to_lowercase();
+        if said.is_empty() {
+            return Ok(None);
+        }
+        let reads = |line: &str| {
+            let effect = line.split_once(": ").map_or(line, |(_, e)| e);
+            effect.to_lowercase().starts_with(&said)
+        };
+        let from_hand: Vec<u16> = hand
+            .iter()
+            .filter(|(_, line)| reads(line))
+            .map(|(n, _)| *n)
+            .collect();
+        let elsewhere = text
+            .rules_text()
+            .lines()
+            .any(|line| reads(line) && !hand.iter().any(|(_, l)| l == line));
+        match from_hand.as_slice() {
+            [] => Ok(None),
+            [n] if !elsewhere => Ok(Some(*n)),
+            _ => Err(Stop::Unfollowed {
+                event: "Activates an ability that reads as one from a hand and another".into(),
+                card: Some(name.to_string()),
+            }),
+        }
+    }
+
+    /// `p` cycles the card of this name from their hand, or activates its
+    /// ability that discards it there (CR 113.6m): offered any time they
+    /// have priority, the stack resolving first down to what a later
     /// line shows resolving, as a play's does.
-    fn cycle(&mut self, p: PlayerId, name: &str, from: usize, i: usize) -> Followed {
+    fn cycle(
+        &mut self,
+        p: PlayerId,
+        name: &str,
+        from: usize,
+        i: usize,
+        how: FromHand<'_>,
+    ) -> Followed {
+        let what = match how {
+            FromHand::Cycling => "cycle",
+            FromHand::Discarding(..) => "activate from a hand",
+        };
         self.text(name)?;
         let turn = self.game().turn();
         // Cycled in response to what is on the stack if what follows says
@@ -6631,7 +6730,7 @@ impl Driver<'_> {
             let game = self.game();
             if game.turn() != turn {
                 return Err(Stop::Diverged(Divergence::NeverOffered {
-                    what: format!("cycle {name}"),
+                    what: format!("{what} {name}"),
                 }));
             }
             if let Decision::Priority { player, .. } = game.decision() {
@@ -6640,14 +6739,24 @@ impl Driver<'_> {
                         let Decision::Priority { actions, .. } = self.game().decision() else {
                             unreachable!("naming a card changes no decision")
                         };
-                        if actions.contains(&Action::Cycle(c)) {
-                            let before = self.game().clone();
-                            self.act(Answer::Act(Action::Cycle(c)))?;
-                            if let Decision::AnnounceX { .. } = self.game().decision() {
-                                self.cycling_x(from, i, before, name)?;
+                        match how {
+                            FromHand::Cycling if actions.contains(&Action::Cycle(c)) => {
+                                let before = self.game().clone();
+                                self.act(Answer::Act(Action::Cycle(c)))?;
+                                if let Decision::AnnounceX { .. } = self.game().decision() {
+                                    self.cycling_x(from, i, before, name)?;
+                                }
+                                self.aim_and_pay(i, &[], name)?;
+                                return Ok(());
                             }
-                            self.aim_and_pay(i, &[], name)?;
-                            return Ok(());
+                            FromHand::Discarding(n, targets)
+                                if actions.contains(&Action::ActivateFromHand(c, n)) =>
+                            {
+                                self.act(Answer::Act(Action::ActivateFromHand(c, n)))?;
+                                self.aim_and_pay(i, targets, name)?;
+                                return Ok(());
+                            }
+                            _ => {}
                         }
                         if let Some(r) = self.game().refusal(c) {
                             return Err(Stop::Refused {
@@ -6656,10 +6765,16 @@ impl Driver<'_> {
                                 why: r.why,
                             });
                         }
-                        return Err(Stop::Unfollowed {
-                            event: "Cycles".into(),
-                            card: Some(name.to_string()),
-                        });
+                        // One from a hand waits for its timing (CR 602.5d)
+                        // or a target (CR 601.2c) within the turn, as one
+                        // from a graveyard does, and is a divergence if
+                        // never offered.
+                        if let FromHand::Cycling = how {
+                            return Err(Stop::Unfollowed {
+                                event: "Cycles".into(),
+                                card: Some(name.to_string()),
+                            });
+                        }
                     }
                 }
             }

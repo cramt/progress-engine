@@ -384,6 +384,9 @@ impl Game {
                             _ if runs.graveyard_abilities.contains_key(&n) => {
                                 &runs.graveyard_abilities[&n].program
                             }
+                            _ if runs.hand_abilities.contains_key(&n) => {
+                                &runs.hand_abilities[&n].program
+                            }
                             (Some((k, def)), _) | (_, Some((k, def))) if *k == n => &def.program,
                             _ => &NONE,
                         }

@@ -16797,6 +16797,127 @@ fn renew_exiles_its_card_from_my_graveyard_as_its_cost_is_paid() {
     assert!(!offers_from_graveyard(&game, croc), "its card is gone");
 }
 
+/// Whether a priority decision offers an ability of `card` from its
+/// owner's hand that discards it.
+fn offers_from_hand(game: &Game, card: CardId) -> bool {
+    let Decision::Priority { actions, .. } = game.decision() else {
+        panic!("{:?}", game.decision())
+    };
+    actions
+        .iter()
+        .any(|a| matches!(a, Action::ActivateFromHand(c, _) if *c == card))
+}
+
+/// CR 113.6m, 602.2b, 601.2c, 601.2h: Steel Wrecking Ball's "{1}{R},
+/// Discard this card: Destroy target artifact." functions only in its
+/// owner's hand: offered there when an artifact can be its target, its
+/// target chosen with the card still in hand, and the card discarded as
+/// the cost is paid, back in hand when the activation is cancelled.
+#[test]
+fn an_ability_discarding_its_card_is_activated_from_my_hand() {
+    let mut game = deal(
+        &[
+            ("Mountain", 30),
+            ("Steel Wrecking Ball", 10),
+            ("Memnite", 10),
+        ],
+        &[("Island", 60)],
+        &[("Mountain", 2), ("Steel Wrecking Ball", 1), ("Memnite", 1)],
+    );
+    play(&mut game, "Mountain");
+    my_next_main(&mut game);
+    play(&mut game, "Mountain");
+    let ball = in_hand(&game, ME, "Steel Wrecking Ball").unwrap();
+    assert!(!offers_from_hand(&game, ball), "no artifact to destroy");
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = permanent_named(&game, "Memnite");
+    assert!(offers_from_hand(&game, ball));
+    let Decision::Priority { actions, .. } = game.decision() else {
+        unreachable!()
+    };
+    let a = *actions
+        .iter()
+        .find(|a| matches!(a, Action::ActivateFromHand(c, _) if *c == ball))
+        .unwrap();
+    let d = step(&mut game, Answer::Act(a));
+    assert!(matches!(d, Decision::Targets { .. }), "{d:?}");
+    assert!(
+        game.player(ME).hand().contains(&ball),
+        "until its cost is paid"
+    );
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(memnite)]));
+    assert!(matches!(d, Decision::Pay { .. }), "{d:?}");
+    assert!(
+        game.player(ME).graveyard().contains(&ball),
+        "discarded as the cost is paid"
+    );
+    let mut back = game.clone();
+    step(&mut back, Answer::Pay(Payment::Cancel));
+    assert!(back.player(ME).hand().contains(&ball), "taken back");
+    assert!(back.stack().is_empty());
+    pay_all(&mut game, d);
+    assert_eq!(game.stack().len(), 1);
+    resolve(&mut game);
+    assert!(game.stack().is_empty());
+    assert!(!game.permanents().contains_key(&memnite), "destroyed");
+    assert!(game.player(ME).graveyard().contains(&ball));
+    assert!(!offers_from_graveyard(&game, ball));
+}
+
+/// CR 113.6m, 400.7: an ability discarding its card from a hand as its
+/// cost runs when it names no card but its targets, and is carried when
+/// it names its card, a new object in a graveyard by the time it
+/// resolves, or costs or is limited by more than the engine offers from a
+/// hand.
+#[test]
+fn an_ability_discarding_its_card_naming_it_is_carried() {
+    for whole in [
+        "Steel Wrecking Ball",
+        "Sureshot Sower",
+        "Visionary's Dance",
+        "The Masters of Evil",
+    ] {
+        let (refused, dormant) = Game::reads(&card(whole));
+        assert!(refused.is_none(), "{whole}: {refused:?}");
+        assert!(dormant.is_empty(), "{whole}: {dormant:?}");
+    }
+    // "It deals 4 damage", "It deals damage equal to …": the discarded
+    // card as the damage's source.
+    for named in ["Team Avatar", "Gideon's Memorial"] {
+        let (refused, dormant) = Game::reads(&card(named));
+        assert!(refused.is_none(), "{named}: {refused:?}");
+        assert!(
+            dormant.contains(
+                &"an activated ability: an activated ability from a hand naming its card"
+                    .to_string()
+            ),
+            "{named}: {dormant:?}"
+        );
+    }
+    for (text, why) in [
+        (
+            "{1}, Discard this card: Draw a card. Activate only once each turn.",
+            "an activated ability from a hand limited by more than timing",
+        ),
+        (
+            "Pay 2 life, Discard this card: Draw a card.",
+            "an activation cost other than mana from a hand",
+        ),
+    ] {
+        let (refused, dormant) = Game::reads(&CardText {
+            oracle: Oracle::OneFace(text.into()),
+            ..card("Steel Wrecking Ball")
+        });
+        assert!(refused.is_none(), "{text}: {refused:?}");
+        assert_eq!(
+            dormant,
+            vec![format!("an activated ability: {why}")],
+            "{text}"
+        );
+    }
+}
+
 /// CR 122.1, 122.1b: Champion of Dusan's "Renew — {1}{G}, Exile this card from
 /// your graveyard: Put a +1/+1 counter and a trample counter on target
 /// creature." puts both kinds on the creature it aims at, not on itself.

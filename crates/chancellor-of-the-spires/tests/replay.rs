@@ -592,6 +592,7 @@ const INDEXED: &[&str] = &[
     "Teyo, Lightshield Expert",
     "Adorned Crocodile",
     "Qarsi Revenant",
+    "Steel Wrecking Ball",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13991,6 +13992,199 @@ fn a_renew_line_exiles_its_card_and_puts_its_counter() {
     assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
 }
 
+/// CR 113.6m, 701.9a: "discards [Steel Wrecking Ball]." then "activates an
+/// ability of [Steel Wrecking Ball] (Destroy target artifact.)": the
+/// discard is the cost of its "{1}{R}, Discard this card: Destroy target
+/// artifact.", activated from the hand at the line's target.
+#[test]
+fn a_discard_then_its_cards_ability_is_activated_from_the_hand() {
+    let lines = "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        bob casts [Memnite].
+        Turn 1: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice discards [Steel Wrecking Ball].
+        alice activates an ability of [Steel Wrecking Ball] (Destroy target artifact.) targeting [Memnite].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let (alice, bob) = (PlayerId(1), PlayerId(0));
+    assert!(game.player(alice).graveyard().iter().any(|c| game
+        .card(*c)
+        .is_some_and(|t| t.name == "Steel Wrecking Ball")));
+    assert!(game
+        .player(bob)
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Memnite")));
+    assert!(r
+        .trace
+        .iter()
+        .any(|t| t.did.contains("from the hand (CR 113.6m)")));
+}
+
+/// CR 113.6m, 602.5d: a discard printed in the draw step, the ability it
+/// pays for activated only as a sorcery: the activation waits for the main
+/// phase, where it is offered, as Magic Online prints both lines at once.
+#[test]
+fn a_hand_ability_activated_as_a_sorcery_waits_for_the_main_phase() {
+    let ball = || {
+        face(
+            "Test Sorcery Ball",
+            "Artifact",
+            "{5}",
+            "{R}, Discard this card: Destroy target artifact. Activate only as a sorcery.",
+            &[],
+        )
+    };
+    let (_, r) = run_with(
+        "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        bob casts [Memnite].
+        Turn 1: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice discards [Test Sorcery Ball].
+        alice activates an ability of [Test Sorcery Ball] (Destroy target artifact.) targeting [Memnite].
+        Turn 3: bob
+        bob draws a card.
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Test Sorcery Ball" => Some(ball()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    assert!(game
+        .player(PlayerId(0))
+        .graveyard()
+        .iter()
+        .any(|c| game.card(*c).is_some_and(|t| t.name == "Memnite")));
+}
+
+/// A discard, then a line printing an effect both the card's ability from
+/// a hand and another of its abilities have: the line doesn't say which,
+/// so the replay stops by name rather than take one.
+#[test]
+fn a_hand_ability_reading_as_another_stops_by_name() {
+    let twin = || {
+        face(
+            "Test Twin Ball",
+            "Artifact",
+            "{5}",
+            "{1}, {T}: Destroy target artifact.\n{R}, Discard this card: Destroy target artifact.",
+            &[],
+        )
+    };
+    let (_, r) = run_with(
+        "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        bob casts [Memnite].
+        Turn 1: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice discards [Test Twin Ball].
+        alice activates an ability of [Test Twin Ball] (Destroy target artifact.) targeting [Memnite].
+        bob has conceded from the game.
+    ",
+        &mut |n| match n {
+            "Test Twin Ball" => Some(twin()),
+            n => cards(n),
+        },
+        &[],
+    );
+    assert_eq!(
+        r.end,
+        End::Stopped {
+            entry: 10,
+            stop: Stop::Unfollowed {
+                event: "Activates an ability that reads as one from a hand and another".into(),
+                card: Some("Test Twin Ball".into()),
+            }
+        },
+        "{:#?}",
+        r.trace
+    );
+}
+
+/// "activates an ability of [Steel Wrecking Ball] (Draw a card.)": a line
+/// whose effect is no ability's that discards the card from a hand isn't
+/// taken for one, whatever the discard before it.
+#[test]
+fn a_discard_then_another_effect_of_the_card_is_no_hand_ability() {
+    let lines = "
+        bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        bob casts [Memnite].
+        Turn 1: alice
+        alice draws a card.
+        alice plays [Mountain].
+        Turn 2: bob
+        bob draws a card.
+        bob plays [Island].
+        Turn 2: alice
+        alice draws a card.
+        alice plays [Mountain].
+        alice discards [Steel Wrecking Ball].
+        alice activates an ability of [Steel Wrecking Ball] (Draw a card.)
+        bob has conceded from the game.
+    ";
+    let (_, r) = run(lines);
+    assert_ne!(r.end, End::Finished, "{:#?}", r.trace);
+    assert!(
+        !r.trace
+            .iter()
+            .any(|t| t.did.contains("from the hand (CR 113.6m)")),
+        "{:#?}",
+        r.trace
+    );
+    // Read as a cost of whatever the next line activates, as before.
+    assert!(
+        r.trace.iter().any(|t| t.entry == 16
+            && t.did == "discarded to pay for the ability the next line activates"),
+        "{:#?}",
+        r.trace
+    );
+}
+
 /// CR 122.1, 122.1b: Qarsi Revenant's "Renew — {2}{B}, Exile this card from your
 /// graveyard: Put a flying counter, a deathtouch counter, and a lifelink
 /// counter on target creature.", the three kinds on one line as Magic
@@ -14712,16 +14906,16 @@ fn a_graveyard_trigger_of_a_permanent_its_own_mana_ability_sacrifices_stops_by_n
 }
 
 /// Bob discards a card to pay for its own ability: channel's, which works
-/// from a hand, where the engine activates nothing. With alice's Grizzly
-/// Bears on the stack, the line is still one the replay follows no
-/// further, by its kind, not a search for a permanent that gives up.
+/// from a hand (CR 113.6m). With alice's Grizzly Bears on the stack, the
+/// line is that activation, in response, not a search for a permanent
+/// that gives up.
 #[test]
 fn a_card_discarded_for_its_own_ability_is_activated_from_a_hand() {
     let channeler = face(
         "Test Channeler",
         "Land",
         "",
-        "{T}: Add {U}.\nChannel — {1}{U}, Discard this card: Draw a card.",
+        "{T}: Add {U}.\nChannel — {U}, Discard this card: Draw a card.",
         &[],
     );
     let (_, r) = run_with(
@@ -14748,9 +14942,13 @@ fn a_card_discarded_for_its_own_ability_is_activated_from_a_hand() {
         },
         &[],
     );
-    assert_eq!(
-        r.end.stop().map(Stop::kind),
-        Some("unfollowed: Activates of a card not on the battlefield".to_string())
+    assert!(
+        r.trace
+            .iter()
+            .any(|t| t.entry == 11 && t.did.contains("from the hand (CR 113.6m)")),
+        "{:?} {:#?}",
+        r.end,
+        r.trace
     );
     // Another card discarded is no sign of where the ability is: the
     // replay looks for its permanent, as before.

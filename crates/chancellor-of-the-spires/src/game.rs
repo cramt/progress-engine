@@ -609,6 +609,10 @@ struct Runnable {
     /// Activated abilities that function only in its owner's graveyard
     /// (CR 113.6m), by index: offered there, never on the battlefield.
     graveyard_abilities: BTreeMap<u16, Activated>,
+    /// Activated abilities that function only in its owner's hand,
+    /// discarding it as their cost (CR 113.6m), by index: offered there,
+    /// never on the battlefield.
+    hand_abilities: BTreeMap<u16, Activated>,
     /// The printed cost of every loyalty ability it has, by index, those
     /// the game refuses to run included: a log line paying one is that
     /// ability's activation, refused by name as it is activated (CR
@@ -794,7 +798,11 @@ impl Runnable {
         {
             walk(&p.effects, &mut out);
         }
-        for a in self.graveyard_abilities.values() {
+        for a in self
+            .graveyard_abilities
+            .values()
+            .chain(self.hand_abilities.values())
+        {
             walk(&a.program.effects, &mut out);
         }
         for p in self
@@ -3522,6 +3530,10 @@ pub enum Action {
     /// An activated ability of a card in its owner's graveyard that
     /// functions only there, by its index (CR 113.6m, 602.2).
     ActivateFromGraveyard(CardId, u16),
+    /// An activated ability of a card in its owner's hand that functions
+    /// only there, discarding the card as its cost, by its index (CR
+    /// 113.6m, 602.2).
+    ActivateFromHand(CardId, u16),
     /// Begin casting a card from hand face down by its morph ability, at
     /// a creature's timing (CR 702.37c, 708.4). A hidden card is offered
     /// too: nothing in the game can tell which card is cast face down.
@@ -5322,7 +5334,8 @@ impl Game {
 
     /// An activated ability the engine runs, of `source`'s card: its own
     /// or one granted it. `None` for cycling, embalm and eternalize, an
-    /// ability that functions from a graveyard and one it can't run.
+    /// ability that functions from a graveyard or a hand and one it can't
+    /// run.
     pub(super) fn activated_def(&self, source: CardId, of: ActivatedOf) -> Option<&Activated> {
         match of {
             ActivatedOf::Printed(side, n) => self
@@ -5346,7 +5359,7 @@ impl Game {
 
     /// Whether `of` is one of `source`'s printed abilities activated other
     /// than from the battlefield: cycling, embalm or eternalize, or one
-    /// that functions from a graveyard (CR 113.6m).
+    /// that functions from a graveyard or a hand (CR 113.6m).
     pub(super) fn card_ability_elsewhere(&self, source: CardId, of: ActivatedOf) -> bool {
         let Some((side, n)) = of.printed() else {
             return false;
@@ -5355,6 +5368,7 @@ impl Game {
         runs.cycling.as_ref().is_some_and(|(k, _)| *k == n)
             || runs.graveyard_copy.as_ref().is_some_and(|(k, _)| *k == n)
             || runs.graveyard_abilities.contains_key(&n)
+            || runs.hand_abilities.contains_key(&n)
     }
 
     /// Whether a known card's statics grant an activated ability other
@@ -6534,6 +6548,7 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
         cycling: None,
         graveyard_copy: None,
         graveyard_abilities: BTreeMap::new(),
+        hand_abilities: BTreeMap::new(),
         loyalty_costs: BTreeMap::new(),
         suspend: None,
         plot: None,
@@ -6631,9 +6646,17 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                         )
                     });
                     match def {
-                        Ok(def) if def.limits.in_graveyard.is_some() => {
-                            runs.graveyard_abilities.insert(n, def);
-                        }
+                        Ok(def) => match def.limits.elsewhere {
+                            Some(lower::Elsewhere::Graveyard(_)) => {
+                                runs.graveyard_abilities.insert(n, def);
+                            }
+                            Some(lower::Elsewhere::Hand) => {
+                                runs.hand_abilities.insert(n, def);
+                            }
+                            None => {
+                                runs.activated.insert(n, Ok(def));
+                            }
+                        },
                         def => {
                             if let Err(r) = &def {
                                 runs.dormant
@@ -6694,8 +6717,13 @@ fn runnable(lowered: Lowered) -> Result<Runnable, Unrunnable> {
                     unreachable!("matched above")
                 };
                 let def = lower::activated(bind, cost, effect, limits)
-                    .and_then(|def| match def.limits.in_graveyard {
-                        Some(_) => Err(format!("a {name} ability from a graveyard")),
+                    .and_then(|def| match def.limits.elsewhere {
+                        Some(lower::Elsewhere::Graveyard(_)) => {
+                            Err(format!("a {name} ability from a graveyard"))
+                        }
+                        Some(lower::Elsewhere::Hand) => {
+                            Err(format!("a {name} ability from a hand"))
+                        }
                         None => Ok(def),
                     })
                     .map(|mut def| {
@@ -7940,9 +7968,13 @@ fn granted_activated(def: Result<Activated, String>, kind: &str) -> Result<Activ
     let def = def.map_err(refuse)?;
     // CR 113.6c, 702.178b: one that functions from a graveyard is granted
     // there too by max speed, which the engine offers only on the
-    // battlefield.
-    if def.limits.in_graveyard.is_some() {
-        return Err(refuse("a granted ability from a graveyard".into()));
+    // battlefield; and one from a hand, likewise.
+    match def.limits.elsewhere {
+        Some(lower::Elsewhere::Graveyard(_)) => {
+            return Err(refuse("a granted ability from a graveyard".into()))
+        }
+        Some(lower::Elsewhere::Hand) => return Err(refuse("a granted ability from a hand".into())),
+        None => {}
     }
     // "Activate only once each turn": kept by the ability's index on its
     // object (`Game::used`), which a granted one shares with the object's

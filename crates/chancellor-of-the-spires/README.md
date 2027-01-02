@@ -5643,6 +5643,24 @@ Revenant runs too: **2,450 of 3,825 still run, 2,234 whole (58.4%)**. The
 milestone and the Commander rooms are unchanged, and the full replay
 follows 189,278 lines and 549 games to the end (from 189,211 and 548).
 
+Then an activated ability whose cost discards its own card ("Discard
+this card") functions only in its owner's hand (CR 113.6m) and is
+offered there at its timing, but for a card whose name is banned (CR
+602.5), and only when every target slot can be filled. Its targets are
+chosen with the card still in the hand, and the card is discarded as the
+cost is paid (CR 601.2h, 701.9a), so a payment taken back puts it back.
+Such an ability is carried when its cost is more than mana, when it is
+limited by more than its timing, or when it names its own card, which is
+a new object in a graveyard by the time it resolves (CR 400.7): Gideon's
+Memorial's and Team Avatar's "It deals …". The replay reads "discards
+[X]." then "activates an ability of [X] (…)" as that activation only when
+the line's effect is that ability's and no other of the card's, stops by
+name when two read the same, and waits within the turn for its timing.
+So Steel Wrecking Ball, Sureshot Sower, Visionary's Dance, The Masters of
+Evil and 4 more run whole: **2,450 of 3,825 still run, 2,242 whole
+(58.6%)**. The milestone and the Commander rooms are unchanged, and
+the full replay follows 189,287 lines (from 189,278).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
