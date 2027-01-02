@@ -16797,6 +16797,51 @@ fn renew_exiles_its_card_from_my_graveyard_as_its_cost_is_paid() {
     assert!(!offers_from_graveyard(&game, croc), "its card is gone");
 }
 
+/// CR 122.1, 122.1b: Champion of Dusan's "Renew — {1}{G}, Exile this card from
+/// your graveyard: Put a +1/+1 counter and a trample counter on target
+/// creature." puts both kinds on the creature it aims at, not on itself.
+#[test]
+fn counters_of_two_kinds_are_put_on_a_target() {
+    let mut game = deal(
+        &[
+            ("Forest", 30),
+            ("Champion of Dusan", 10),
+            ("Test Discard", 10),
+            ("Memnite", 10),
+        ],
+        &[("Island", 60)],
+        &[
+            ("Forest", 2),
+            ("Champion of Dusan", 1),
+            ("Test Discard", 1),
+            ("Memnite", 1),
+        ],
+    );
+    play(&mut game, "Forest");
+    my_next_main(&mut game);
+    play(&mut game, "Forest");
+    let champion = in_hand(&game, ME, "Champion of Dusan").unwrap();
+    cast(&mut game, "Test Discard", None);
+    next_discard(&mut game);
+    step(&mut game, Answer::Discard(vec![champion]));
+    cast(&mut game, "Memnite", None);
+    resolve(&mut game);
+    let memnite = permanent_named(&game, "Memnite");
+    let Decision::Priority { actions, .. } = game.decision() else {
+        unreachable!()
+    };
+    let a = *actions
+        .iter()
+        .find(|a| matches!(a, Action::ActivateFromGraveyard(c, _) if *c == champion))
+        .expect("offered");
+    step(&mut game, Answer::Act(a));
+    let d = step(&mut game, Answer::Targets(vec![Target::Object(memnite)]));
+    pay_all(&mut game, d);
+    resolve(&mut game);
+    assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
+    assert_eq!(game.counters_on(memnite, &Counter::named("trample")), 1);
+}
+
 /// CR 113.6m, 400.7: an ability exiling its card from a graveyard as its
 /// cost runs when it names no card but its targets, and is carried when
 /// it names its card, which is a new object in exile by then, or aims at

@@ -591,6 +591,7 @@ const INDEXED: &[&str] = &[
     "Ajani Resolute",
     "Teyo, Lightshield Expert",
     "Adorned Crocodile",
+    "Qarsi Revenant",
 ];
 
 fn index() -> &'static IndexFile {
@@ -13988,6 +13989,58 @@ fn a_renew_line_exiles_its_card_and_puts_its_counter() {
         .map(|(o, _)| *o)
         .unwrap();
     assert_eq!(game.counters_on(memnite, &Counter::PlusOne), 1);
+}
+
+/// CR 122.1, 122.1b: Qarsi Revenant's "Renew — {2}{B}, Exile this card from your
+/// graveyard: Put a flying counter, a deathtouch counter, and a lifelink
+/// counter on target creature.", the three kinds on one line as Magic
+/// Online prints them.
+#[test]
+fn a_line_of_three_kinds_of_counter_a_target_is_given_is_followed() {
+    let mut lines = String::from(
+        "bob chooses to play first.
+        alice begins the game with seven cards in hand.
+        bob begins the game with seven cards in hand.
+        Turn 1: bob
+        bob skips their draw step.
+        bob plays [Island].
+        Turn 1: alice
+        alice draws a card.
+        alice discards [Qarsi Revenant].
+        ",
+    );
+    for t in 2..=4 {
+        lines += &format!(
+            "Turn {t}: bob
+            bob draws a card.
+            bob plays [Island].
+            Turn {t}: alice
+            alice draws a card.
+            alice plays [Swamp].
+            "
+        );
+    }
+    lines += "alice casts [Memnite].
+        alice activates an ability of [Qarsi Revenant] (Put a flying counter, a deathtouch counter, and a lifelink counter on target creature.) targeting [Memnite].
+        alice puts a deathtouch, a flying, and a lifelink counter on [Memnite].
+        bob has conceded from the game.
+        ";
+    let (_, r) = run(&lines);
+    assert_eq!(r.end, End::Finished, "{:#?}", r.trace);
+    let game = r.game.unwrap();
+    let memnite = game
+        .permanents()
+        .iter()
+        .find(|(_, p)| game.card(p.card).is_some_and(|t| t.name == "Memnite"))
+        .map(|(o, _)| *o)
+        .unwrap();
+    for kind in ["flying", "deathtouch", "lifelink"] {
+        assert_eq!(
+            game.counters_on(memnite, &Counter::named(kind)),
+            1,
+            "{kind}"
+        );
+    }
 }
 
 /// The same line after her draw, in her main phase, where the ability is

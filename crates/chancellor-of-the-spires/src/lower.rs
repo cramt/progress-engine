@@ -11024,9 +11024,11 @@ impl<'a> Scope<'a> {
                 counter: counter(kind).ok_or_else(node)?,
                 n: *k,
             },
-            // "Put a +1/+1 counter and a double strike counter on ~": the
-            // kinds put on at once.
-            i::Effect::PutCountersEach { counters, on } if itself(on) => Effect::PutCountersEach {
+            // "Put a +1/+1 counter and a double strike counter on ~", "put
+            // two +1/+1 counters and a reach counter on target creature":
+            // the kinds put on at once, one event (CR 603.2c), on each
+            // object it names (CR 122.1).
+            i::Effect::PutCountersEach { counters, on } => Effect::PutCountersEach {
                 on: self.on(on)?,
                 counters: counters
                     .iter()

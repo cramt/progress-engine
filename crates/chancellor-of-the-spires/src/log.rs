@@ -1544,14 +1544,18 @@ fn counted(reader: &Reader, s: &str, prep: &str) -> Option<Vec<Counted>> {
             return None;
         }
         let (aims, r) = reader.aims(r)?;
-        // "a +1/+1 and a double strike counter on [X]": one of each kind.
-        let kinds: Vec<(u32, &str)> = match kind.split_once(" and ") {
-            Some((first, second)) => {
-                let (m, second) = second.split_once(' ')?;
-                vec![(n, first), (count(m)?, second)]
-            }
-            None => vec![(n, kind)],
+        // "a +1/+1 and a double strike counter on [X]", "a deathtouch, a
+        // flying, and a lifelink counter on [X]": each kind, that many.
+        let (head, last) = match kind.rsplit_once(" and ") {
+            Some((head, last)) => (head.strip_suffix(',').unwrap_or(head), Some(last)),
+            None => (kind, None),
         };
+        let mut parts = head.split(", ");
+        let mut kinds: Vec<(u32, &str)> = vec![(n, parts.next()?)];
+        for part in parts.chain(last) {
+            let (m, kind) = part.split_once(' ')?;
+            kinds.push((count(m)?, kind));
+        }
         for a in aims {
             out.extend(kinds.iter().map(|(n, kind)| Counted {
                 count: *n,
@@ -3352,6 +3356,28 @@ mod tests {
                 .collect::<Vec<_>>(),
             [(1, "+1/+1"), (1, "double strike")]
         );
+        for (line, kinds) in [
+            (
+                "alice puts a deathtouch, a flying, and a lifelink counter on [Memnite].",
+                vec![(1, "deathtouch"), (1, "flying"), (1, "lifelink")],
+            ),
+            (
+                "alice puts two +1/+1 and a flying counter on [Memnite].",
+                vec![(2, "+1/+1"), (1, "flying")],
+            ),
+        ] {
+            let Event::PutsCounters { counters, .. } = one(line) else {
+                panic!("{line}")
+            };
+            assert_eq!(
+                counters
+                    .iter()
+                    .map(|c| (c.count, c.kind.as_str()))
+                    .collect::<Vec<_>>(),
+                kinds,
+                "{line}"
+            );
+        }
         assert_eq!(
             one("bob removes a +1/+1 counter from [Walking Ballista]."),
             Event::RemovesCounters {

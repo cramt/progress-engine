@@ -5634,6 +5634,15 @@ Relentless Drednok's draw and 12 more run whole: **2,450 of 3,825 still
 run, and 2,230 run whole (58.3%, from 2,213)**. The milestone, the
 Commander rooms and the full replay are unchanged.
 
+Then an instruction putting counters of several kinds at once puts them
+on whatever it names, not only on its own permanent, as one event (CR
+603.2c), and the replay reads Magic Online's line of three or more kinds,
+"puts a deathtouch, a flying, and a lifelink counter on [X].". So the
+renew of Champion of Dusan, Sagu Pummeler, Kheru Goldkeeper and Qarsi
+Revenant runs too: **2,450 of 3,825 still run, 2,234 whole (58.4%)**. The
+milestone and the Commander rooms are unchanged, and the full replay
+follows 189,278 lines and 549 games to the end (from 189,211 and 548).
+
 ## Speed
 
 On the research's game-scale board (300 objects; two layer 4 effects, 14
