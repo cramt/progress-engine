@@ -198,6 +198,8 @@
           ./crates/meldweb-curator/worker/src
           # The scanner's build names the engine files it fetches by this pin
           ./crates/gitaxian-probe/assets/pin.json
+          # and the hash reader's index by this one
+          ./crates/gitaxian-probe/hash/index.json
         ];
       };
       # node_modules come from pnpm2nix, which fetches each package by the

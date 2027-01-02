@@ -15,9 +15,9 @@ itself. Its second reader, `gitaxian-probe-hash`, reads a card with no model, by
 a perceptual hash of the whole card looked up in an index of every paper
 printing that `probe-index` builds from Scryfall's images; it is to run on every
 frame, with Delver only for the frames it cannot settle (ADR-0044). Curator's
-live scan runs it in a worker once the page has an index: only `pnpm dev` has
-one so far, from the file `MELDWEB_PROBE_INDEX` names, and without one it
-scans with Delver alone as before. It is a **cargo workspace of its own**, outside Gauntlet's, so `cargo`
+live scan runs it in a worker, every site build reading the index
+`hash/index.json` pins from the same ghcr.io archive, and `pnpm dev` the file
+`MELDWEB_PROBE_INDEX` names, scanning with Delver alone without one. It is a **cargo workspace of its own**, outside Gauntlet's, so `cargo`
 at the root does not build it; the flake builds and checks all of it, the
 prebuilt V8 its native host links fetched by hash. Its engine README
 and FINDINGS.md are the authority on it, and the notes below about decks,

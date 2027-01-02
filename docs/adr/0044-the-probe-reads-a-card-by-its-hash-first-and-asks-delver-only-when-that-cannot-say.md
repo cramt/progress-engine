@@ -30,6 +30,8 @@ The set of the last card counted narrows it, since a stack being scanned is usua
 
 `probe-index` builds it from Scryfall's default-cards bulk file: every paper printing's `small` image, or each face's for a card with two, hashed through the same code the browser runs. Tokens, emblems and art-series cards are left out. The images are cached, so a rebuild downloads only new printings, and a change to the hash rehashes without downloading. Scryfall's image origin has no rate limit. `small` (146x204) hashes within 4 to 12 bits of `large` for the same card, against 96 or more for another card, so the 1 GB of `small` images is enough where `normal` would be 8 GB.
 
+It is published as a blob in the public `ghcr.io/cramt/delver-x` archive, pinned by `crates/gitaxian-probe/hash/index.json`, and the Curator worker pipes it by digest like Delver's files, so the site never holds it. Nothing rebuilds it yet; a card printed after it was built is left to Delver.
+
 Moxfield's own index is not used or proxied. It is their data, its CORS answers only moxfield.com, and it sends no CORP header, so a cross-origin-isolated page could not load it anyway.
 
 ## Measured

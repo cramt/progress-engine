@@ -28,6 +28,15 @@ Measured on luna, 2027-01-01:
 - A rebuild from the cache takes 2.5 to 3.5 minutes, depending on load.
 - The index holds 35,062 names, 103,259 distinct hashes and 105,837 printings, in 7.5 MB.
 
+The site reads the index `index.json` pins: a blob in the public archive `ghcr.io/cramt/delver-x`, tagged `probe-index-<built>-<first 12 hex of its sha256>`, which the Curator worker pipes by digest as it does Delver's files. Nothing rebuilds it on a schedule yet, so a printing newer than `built` is not in it, and the hash reader reports such a card as unsure, leaving it to Delver. To publish a new one, after `oras login ghcr.io`:
+
+```sh
+cargo run --release -p gitaxian-probe-index -- cards.gphi
+oras push ghcr.io/cramt/delver-x:probe-index-<YYYYMMDD>-<12 hex> cards.gphi:application/octet-stream
+```
+
+Then write its sha256, tag, date and printing count into `index.json`.
+
 `small` is 146x204 and hashes within 4 to 12 bits of `large` for the same card, against 96 or more for another card (`examples/hash_jpeg.rs`). So `normal`, eight times the download, would add nothing.
 
 ## Measured
